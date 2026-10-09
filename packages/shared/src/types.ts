@@ -1,0 +1,105 @@
+export type RoomStatus =
+  | 'WAITING'
+  | 'SPINNING'
+  | 'CAPTAIN_PICK'
+  | 'DRAFTING'
+  | 'FINISHED';
+
+export type CaptainSelectionMethod = 'HOST_SELECT' | 'RANDOM';
+
+export type PlayerStatus =
+  | 'IN_WAITING'
+  | 'IN_SPIN_RESULT'
+  | 'CAPTAIN'
+  | 'PICKED'
+  | 'BENCH';
+
+export interface Player {
+  id: string;
+  userId?: string;
+  displayName: string;
+  score: number;
+  avatarUrl?: string;
+  isManual: boolean;
+  status: PlayerStatus;
+  isCaptain?: boolean;
+  teamId?: string; // e.g. "team_1", "team_2"
+  pickedAt?: Date | number;
+  socketId?: string;
+}
+
+export interface RoomConfig {
+  maxPlayers: number;
+  numCaptains: number;
+  captainSelectionMethod: CaptainSelectionMethod;
+  draftPattern: number[];
+  turnTimeout: number; // In seconds, 0 = no timeout
+  firstPickCaptainIndex: number; // 0: Captain 1 pick trước, 1: Captain 2 pick trước
+  team1Name: string;
+  team2Name: string;
+}
+
+export interface CaptainInfo {
+  playerId: string;
+  displayName: string;
+  teamIndex: number;
+  score: number;
+  avatarUrl?: string;
+}
+
+export interface Team {
+  id: string;
+  teamIndex: number;
+  name: string;
+  captainId: string;
+  players: Player[];
+  totalScore: number;
+}
+
+export interface DraftHistoryEntry {
+  captainId: string;
+  pickedPlayerId: string;
+  pickedPlayerName: string;
+  teamIndex: number;
+  timestamp: number;
+  isAutoPick?: boolean;
+}
+
+export interface DraftState {
+  currentStepIndex: number;
+  currentCaptainIndex: number; // 0 for Captain 1, 1 for Captain 2
+  currentTurnCaptainId: string;
+  picksRemainingInStep: number;
+  turnDeadlineMs: number;
+  firstPickCaptainIndex: number;
+  history: DraftHistoryEntry[];
+}
+
+export type BalanceTier = 'FAIR' | 'BALANCED' | 'SKILL_GAP';
+
+export interface MatchSummary {
+  teams: Team[];
+  teamScores: { teamIndex: number; name: string; score: number }[];
+  scoreDiff: number;
+  balanceTier: BalanceTier;
+  finishedAt: number;
+  draftHistory?: DraftHistoryEntry[];
+  durationMs?: number;
+}
+
+export interface RoomState {
+  code: string;
+  hostId: string;
+  hostDisplayName: string;
+  status: RoomStatus;
+  config: RoomConfig;
+  allPlayers: Player[];
+  spinResultPlayerIds: string[];
+  selectedCaptainIds?: string[];
+  availablePlayerIds: string[];
+  captains: CaptainInfo[];
+  teams: Record<string, Team>; // key: "team_1", "team_2"
+  draftState: DraftState | null;
+  matchSummary: MatchSummary | null;
+  serverTimeMs: number;
+}

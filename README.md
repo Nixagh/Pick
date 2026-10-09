@@ -1,0 +1,140 @@
+# AutoChess Ban/Pick Arena - Realtime Tournament Draft System
+
+Hệ thống bốc thăm, chọn đội trưởng và Ban/Pick theo thể thức **Snake Draft** thời gian thực (Realtime), phát triển chuyên biệt cho các giải đấu và buổi giao lưu AutoChess / Esports.
+
+Dựa trên tài liệu đặc tả [overview.md](overview.md) và thiết kế kiến trúc [FULLSTACK_DESIGN.md](FULLSTACK_DESIGN.md).
+
+---
+
+## 🌟 Tính Năng Nổi Bật
+
+1. **Phòng đấu Realtime (WebSocket):**
+   - Tạo phòng bằng 1 cú click với mã phòng ngắn gọn 6 ký tự.
+   - Sao chép mã phòng hoặc chia sẻ liên kết tức thì.
+   - Danh sách người chơi tham gia đồng bộ trực tiếp giữa mọi máy kết nối.
+
+2. **Hỗ trợ Người chơi Thủ công (Manual Players):**
+   - Host có thể thêm nhanh người chơi bằng Tên + Điểm MMR/ELO (dành cho các bạn không tiện vào web).
+
+3. **Vòng quay may mắn (The Lucky Spin):**
+   - Quay ngẫu nhiên chọn ra **Top $N$ người chơi** (Top 4, 6, 8, 10...) từ toàn bộ danh sách phòng.
+   - Hiệu ứng animation hiển thị thẻ người chơi trúng giải kịch tính.
+
+4. **Linh hoạt Cơ chế Chọn Đội Trưởng (Captains):**
+   - **Host tự tay chỉ định (HOST_SELECT):** Host click trực tiếp vào thẻ người chơi để gán làm Captain 1 & Captain 2.
+   - **Hệ thống ngẫu nhiên (RANDOM):** Tự động chọn 2 Đội trưởng từ Top $N$.
+
+5. **Đấu trường Ban/Pick (Snake Draft Engine):**
+   - Áp dụng chuẩn thể thức Snake Draft: `[1, 2, 1, 1, 1]...`
+     - Captain A chọn 1 &rarr; Captain B chọn 2 liên tiếp &rarr; Captain A chọn 1 &rarr; Đổi lượt luân phiên.
+   - **Kiểm soát quyền hạn (Role Authorization):** Chỉ Captain đang đến lượt mới sáng nút **PICK**, những người còn lại bị khóa tương tác.
+   - **Đồng hồ đếm ngược Server-side:** Tránh chênh lệch múi giờ hay lag mạng.
+   - **Cơ chế Auto-Pick khi hết giờ:** Nếu Captain không pick kịp, hệ thống tự động pick người chơi điểm cao nhất còn lại.
+
+6. **Tổng kết & Cân bằng Điểm số Trận đấu:**
+   - Tính tổng điểm 2 đội và độ chênh lệch: $\text{Diff} = |\sum \text{Score}_A - \sum \text{Score}_B|$.
+   - Tự động gắn nhãn cân bằng:
+     - 🟢 **Kèo Cực Cân Bằng (Fair Match)**: $\text{Diff} < 50$
+     - 🟡 **Tương Đối Cân Bằng**: $50 \le \text{Diff} \le 150$
+     - 🔴 **Có Chênh Lệch Trình Độ (Skill Gap)**: $\text{Diff} > 150$
+   - 1-Click sao chép kết quả đã format đẹp để gửi vào Discord / Zalo / Telegram.
+
+---
+
+## 📁 Cấu Trúc Dự Án (Monorepo)
+
+```
+BanPick/
+├── packages/
+│   └── shared/                  # @banpick/shared: Types, Socket Events, Draft Engine logic
+├── apps/
+│   ├── server/                  # @banpick/server: Node.js Express + Socket.IO Server
+│   │   ├── src/
+│   │   │   ├── services/        # RoomService, TimerManager (Auto-pick Daemon)
+│   │   │   ├── socket/          # socketHandler.ts (Realtime event dispatcher)
+│   │   │   ├── store/           # In-Memory Store (sẵn sàng gắn Redis Adapter)
+│   │   │   └── routes/          # REST API endpoints (/api/rooms)
+│   └── web/                     # @banpick/web: React (Vite) + Tailwind CSS + Zustand
+│       └── src/
+│           ├── components/      # LobbyView, SpinView, CaptainAssignView, DraftArenaView, SummaryView
+│           ├── store/           # Zustand useRoomStore
+│           └── socket.ts        # Socket.io Client
+├── overview.md                  # Bản yêu cầu ban đầu
+└── FULLSTACK_DESIGN.md          # Tài liệu thiết kế kiến trúc toàn diện
+```
+
+---
+
+## 🚀 Hướng Dẫn Cài Đặt & Chạy Ứng Dụng
+
+### Yêu cầu môi trường
+- **Node.js:** phiên bản 18+ (khuyên dùng Node 20 hoặc 22, hiện tại tương thích cả Node 25)
+- **npm:** phiên bản 9+
+
+### 1. Cài đặt các thư viện (Dependencies)
+Tại thư mục gốc của dự án, chạy:
+```bash
+npm install
+```
+
+### 2. Biên dịch thư viện dùng chung (@banpick/shared)
+```bash
+npm run build --workspace=@banpick/shared
+```
+
+### 3. Chạy môi trường Phát triển (Development)
+Chạy đồng thời cả Server Backend (Port 4000) và Web Frontend (Port 5173):
+```bash
+npm run dev
+```
+
+Hoặc chạy riêng lẻ từng app trong các terminal khác nhau:
+- **Chạy Server:**
+  ```bash
+  npm run dev:server
+  ```
+  *(Server sẽ chạy tại `http://localhost:4000`)*
+
+- **Chạy Web Client:**
+  ```bash
+  npm run dev:web
+  ```
+  *(Truy cập giao diện tại `http://localhost:5173`)*
+
+---
+
+## 🛠️ Quy Trình Thử Nghiệm Nhanh (Testing Flow)
+
+1. Mở trình duyệt truy cập `http://localhost:5173`.
+2. Bấm **"Tạo phòng mới"**, nhập tên Host (ví dụ: `Hoàng Bách (Host)`).
+3. Tại giao diện phòng chờ:
+   - Dùng form **"Thêm người chơi thủ công"** để thêm nhanh các người chơi khác:
+     - `Player 2` (MMR: 1100)
+     - `Player 3` (MMR: 950)
+     - `Player 4` (MMR: 1200)
+     - `Player 5` (MMR: 1050)
+     - `Player 6` (MMR: 980)
+     - `Player 7` (MMR: 1150)
+     - `Player 8` (MMR: 1020)
+   - Hoặc mở thêm tab ẩn danh (Incognito), chọn **"Gia nhập phòng"** và nhập mã phòng để thử nghiệm kết nối realtime từ 2 người dùng khác nhau.
+4. Bấm **"Bắt đầu Quay Danh Sách"** &rarr; Xem hiệu ứng quay chọn Top 8.
+5. Chọn 2 Đội trưởng & Bấm **"Xác nhận & Bắt đầu Ban/Pick"**.
+6. Thực hiện lượt chọn theo Snake Draft &rarr; Xem thanh tiến trình chuyển đổi và tổng MMR nhảy số realtime.
+7. Xem kết quả tổng kết trận đấu, độ chênh lệch điểm và sao chép kết quả!
+
+---
+
+## 🛡️ Sẵn Sàng Cho Production
+
+Khi cần triển khai trên server production:
+1. Thêm biến môi trường `.env` cho `apps/server`:
+   ```env
+   PORT=4000
+   CORS_ORIGIN=https://your-domain.com
+   REDIS_URL=redis://your-redis-host:6379
+   DATABASE_URL=postgresql://user:password@host:5432/banpick
+   ```
+2. Build toàn bộ workspace:
+   ```bash
+   npm run build
+   ```

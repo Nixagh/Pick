@@ -1,0 +1,219 @@
+# Hướng Dẫn Deploy Hệ Thống AutoChess Ban/Pick (Multi-Server Deployment)
+
+Tài liệu này hướng dẫn chi tiết cách triển khai độc lập từng thành phần của dự án trên các máy chủ / dịch vụ khác nhau:
+- **Server 1 (Frontend Web):** React (Vite) Single-Page Application (Vercel / Cloudflare Pages / Netlify / Nginx VPS).
+- **Server 2 (Backend Realtime):** Node.js Express + Socket.IO (Render / Railway / Fly.io / VPS Ubuntu + PM2).
+
+---
+
+## 1. Kiến Trúc Triển Khai Độc Lập
+
+```
+[ Người Dùng / Khán Giả ]
+      │
+      ├────────────────── HTTP (Load Web Assets) ─────────────────► [ SERVER 1: FRONTEND WEB ]
+      │                                                              (Vercel / Cloudflare / Nginx)
+      │                                                              https://banpick.example.com
+      │
+      └────── WebSocket & REST API (Realtime Ban/Pick) ──────────► [ SERVER 2: BACKEND REALTIME ]
+                                                                     (Render / Railway / VPS PM2)
+                                                                     https://api-banpick.example.com
+```
+
+---
+
+## 2. Chuẩn Bị & Biến Môi Trường (Environment Variables)
+
+### A. Phía Frontend (`apps/web/.env.production`)
+Tạo hoặc cấu hình biến môi trường trỏ đến địa chỉ Server 2 (Backend):
+
+```env
+VITE_BACKEND_URL=https://api-banpick.example.com
+```
+
+*(Lưu ý: Thay `https://api-banpick.example.com` bằng URL thực tế của Server Backend bạn đã deploy).*
+
+### B. Phía Backend (`apps/server/.env`)
+Cấu hình biến môi trường trên Server Backend:
+
+```env
+PORT=4000
+CORS_ORIGIN=https://banpick.example.com
+NODE_ENV=production
+```
+
+---
+
+## 3. Triển Khai Backend (Server 2: Node.js Express + Socket.IO)
+
+Do đây là kiến trúc monorepo sử dụng npm workspaces, Backend cần build package `@banpick/shared` trước khi chạy `@banpick/server`.
+
+### Cách 1: Deploy lên Nền tảng Cloud (Render / Railway)
+
+#### Cấu hình trên Render:
+1. Tạo **Web Service** mới và liên kết với Git repository.
+2. Thiết lập:
+   - **Root Directory:** để trống (chạy từ thư mục gốc của repo).
+   - **Environment:** `Node`.
+   - **Build Command:**
+     ```bash
+     npm install && npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server
+     ```
+   - **Start Command:**
+     ```bash
+     npm run start --workspace=@banpick/server
+     ```
+   - **Environment Variables:**
+     - `PORT`: `4000` (hoặc để Render tự cấp).
+     - `CORS_ORIGIN`: `https://banpick.example.com` (hoặc `*`).
+
+#### Cấu hình trên Railway:
+- Tạo Service mới từ GitHub repo.
+- Thêm Build Command: `npm install && npm run build`
+- Thêm Start Command: `node apps/server/dist/index.js`
+
+---
+
+### Cách 2: Deploy lên VPS Linux (Ubuntu + PM2 + Nginx)
+
+#### Bước 1: Cài đặt môi trường trên VPS
+```bash
+# Cập nhật hệ thống & cài Node.js (v20+)
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs nginx git
+
+# Cài đặt PM2 (Process Manager)
+sudo npm install -g pm2
+```
+
+#### Bước 2: Clone source code & Build
+```bash
+cd /var/www
+git clone <URL_REPO_CUA_BAN> banpick
+cd banpick
+
+# Cài dependencies & build
+npm install
+npm run build --workspace=@banpick/shared
+npm run build --workspace=@banpick/server
+```
+
+#### Bước 3: Khởi chạy Backend với PM2
+```bash
+pm2 start apps/server/dist/index.js --name "banpick-backend"
+pm2 save
+pm2 startup
+```
+
+#### Bước 4: Cấu hình Nginx làm Reverse Proxy & Hỗ trợ WebSocket
+Mở file cấu hình Nginx: `sudo nano /etc/nginx/sites-available/banpick-backend`
+
+```nginx
+server {
+    server_name api-banpick.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    listen 80;
+}
+```
+
+Kích hoạt site và cài SSL:
+```bash
+sudo ln -s /etc/nginx/sites-available/banpick-backend /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# Cài đặt chứng chỉ SSL miễn phí với Certbot
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d api-banpick.example.com
+```
+
+---
+
+## 4. Triển Khai Frontend (Server 1: React Vite SPA)
+
+Frontend là các file tĩnh (HTML, JS, CSS) đã được đóng gói, có thể host trên bất kỳ server hoặc CDN nào.
+
+### Cách 1: Deploy lên Vercel / Cloudflare Pages / Netlify (Miễn phí & Tối ưu)
+
+#### Cấu hình trên Vercel:
+1. Import repository vào Vercel.
+2. Cấu hình Project:
+   - **Framework Preset:** `Vite`
+   - **Root Directory:** `apps/web`
+   - **Build Command:** (Vercel tự phát hiện monorepo hoặc dùng):
+     ```bash
+     cd ../.. && npm install && npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/web
+     ```
+   - **Output Directory:** `dist`
+3. Thêm Environment Variable:
+   - `VITE_BACKEND_URL`: `https://api-banpick.example.com`
+
+#### Xử lý React SPA Router (Single Page Routing):
+Tạo file `apps/web/vercel.json` (nếu deploy trên Vercel) để tránh lỗi 404 khi người dùng F5 hoặc vào trực tiếp link `?room=CODE`:
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+---
+
+### Cách 2: Deploy Frontend lên VPS (Nginx)
+
+#### Bước 1: Build Frontend trên máy local hoặc CI/CD
+```bash
+# Đảm bảo VITE_BACKEND_URL được gán đúng trước khi build
+VITE_BACKEND_URL=https://api-banpick.example.com npm run build --workspace=@banpick/web
+```
+Thư mục sản phẩm sẽ nằm tại: `apps/web/dist`
+
+#### Bước 2: Upload thư mục `dist` lên VPS Frontend
+```bash
+scp -r apps/web/dist/* user@frontend-server-ip:/var/www/banpick-web/
+```
+
+#### Bước 3: Cấu hình Nginx cho Frontend
+Mở file: `sudo nano /etc/nginx/sites-available/banpick-web`
+
+```nginx
+server {
+    server_name banpick.example.com;
+    root /var/www/banpick-web;
+    index index.html;
+
+    location / {
+        # Fallback về index.html cho SPA Routing
+        try_files $uri $uri/ /index.html;
+    }
+
+    listen 80;
+}
+```
+
+Kích hoạt site & cấp SSL:
+```bash
+sudo ln -s /etc/nginx/sites-available/banpick-web /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d banpick.example.com
+```
+
+---
+
+## 5. Danh Sách Kiểm Tra Sau Khi Deploy (Checklist)
+
+1. [ ] **Kết nối WebSocket (WSS):** Mở trình duyệt F12 -> tab *Console* / *Network (WS)*, kiểm tra xem client có kết nối thành công đến Backend (`api-banpick.example.com`) không.
+2. [ ] **SSL / HTTPS đồng bộ:** Cả Frontend và Backend đều phải chạy `https://` và `wss://`. Tránh tình trạng *Mixed Content* (Frontend HTTPS gọi Backend HTTP sẽ bị trình duyệt chặn).
+3. [ ] **Thử nghiệm phòng thi đấu:**
+   - Tạo phòng mới, kiểm tra URL chia sẻ (`https://banpick.example.com/?room=ABCDEF`).
+   - Mở tab ẩn danh hoặc thiết bị khác, click vào link xem có tự động điền mã phòng và join realtime thành công không.
+   - Thử nghiệm các pha Quay danh sách, Host gán Captain, đổi phe và Ban/Pick xem độ trễ phản hồi.

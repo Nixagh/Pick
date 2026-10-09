@@ -1,0 +1,20 @@
+{
+  "name": "autochess-banpick-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Realtime Ban/Pick & Captain Draft System for AutoChess and Esports",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,WEB\" -c \"blue,green\" \"npm run dev --workspace=@banpick/server\" \"npm run dev --workspace=@banpick/web\"",
+    "dev:server": "npm run dev --workspace=@banpick/server",
+    "dev:web": "npm run dev --workspace=@banpick/web",
+    "build": "npm run build --workspaces",
+    "clean": "npm run clean --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

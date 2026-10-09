@@ -1,0 +1,606 @@
+import React, { useState } from 'react';
+import { useRoomStore } from '../store/useRoomStore';
+import { socket } from '../socket';
+import {
+  Users,
+  UserPlus,
+  Play,
+  Settings,
+  Trash2,
+  Crown,
+  Sparkles,
+  Award,
+  ChevronRight,
+  Info,
+  CheckSquare,
+  Square,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
+import { CaptainSelectionMethod } from '@banpick/shared';
+
+export const LobbyView: React.FC = () => {
+  const { roomState, currentRole } = useRoomStore();
+  const [manualName, setManualName] = useState('');
+  const [manualScore, setManualScore] = useState('15.0');
+  const [patternCustomInput, setPatternCustomInput] = useState(
+    roomState?.config.draftPattern?.join(', ') || '1, 2, 1, 1, 1'
+  );
+  const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
+  const [sortMode, setSortMode] = useState<'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC'>('DEFAULT');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (!roomState) return null;
+
+  const isHost = currentRole === 'HOST';
+  const players = roomState.allPlayers || [];
+  const config = roomState.config;
+
+  // Sorted players based on sortMode
+  const displayedPlayers = [...players].sort((a, b) => {
+    if (sortMode === 'SCORE_DESC') return b.score - a.score;
+    if (sortMode === 'SCORE_ASC') return a.score - b.score;
+    return 0; // DEFAULT: order in room.allPlayers
+  });
+
+  // If specific participants are selected, count them; otherwise all players participate
+  const effectiveParticipants =
+    selectedParticipantIds.length > 0
+      ? players.filter((p) => selectedParticipantIds.includes(p.id))
+      : players;
+
+  const canStartSpin = effectiveParticipants.length >= config.numCaptains;
+
+  const toggleParticipant = (playerId: string) => {
+    setSelectedParticipantIds((prev) => {
+      // If nothing selected yet, start by taking all players except this one if deselecting, or just select
+      const currentList = prev.length === 0 ? players.map((p) => p.id) : prev;
+      if (currentList.includes(playerId)) {
+        return currentList.filter((id) => id !== playerId);
+      } else {
+        return [...currentList, playerId];
+      }
+    });
+  };
+
+  const selectAllParticipants = () => {
+    setSelectedParticipantIds(players.map((p) => p.id));
+  };
+
+  const clearAllParticipants = () => {
+    setSelectedParticipantIds([]);
+  };
+
+  const handleAddManualPlayer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualName.trim() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    socket.emit(
+      'ADD_MANUAL_PLAYER',
+      {
+        roomCode: roomState.code,
+        displayName: manualName.trim(),
+        score: parseFloat(manualScore) || 15,
+      },
+      (res) => {
+        setIsSubmitting(false);
+        if (res?.success) {
+          setManualName('');
+          setManualScore('15.0');
+        } else if (res?.error) {
+          alert(res.error);
+        }
+      }
+    );
+  };
+
+  const handleApplyCustomPattern = () => {
+    try {
+      const parts = patternCustomInput
+        .split(',')
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => !isNaN(n) && n > 0);
+      if (parts.length === 0) {
+        alert('Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)');
+        return;
+      }
+      handleUpdateConfig('draftPattern', parts);
+    } catch {
+      alert('Định dạng mảng không hợp lệ');
+    }
+  };
+
+  const handleRemovePlayer = (playerId: string) => {
+    if (!confirm('Bạn có chắc muốn xóa người chơi này khỏi phòng?')) return;
+    socket.emit('REMOVE_PLAYER', {
+      roomCode: roomState.code,
+      playerId,
+    });
+  };
+
+  const handleUpdateConfig = (key: string, value: any) => {
+    socket.emit('UPDATE_CONFIG', {
+      roomCode: roomState.code,
+      config: { [key]: value },
+    });
+  };
+
+  const handleStartSpin = () => {
+    if (!canStartSpin) return;
+    const participantIds =
+      selectedParticipantIds.length > 0 ? selectedParticipantIds : undefined;
+    socket.emit('START_SPIN', { roomCode: roomState.code, participantIds });
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {/* Left: Players List & Add Manual (7 cols) */}
+      <div className="lg:col-span-7 space-y-6">
+        {/* Header card */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-white">Danh sách người chơi tham gia</h2>
+                <p className="text-sm text-slate-400">
+                  Hiện có <span className="font-semibold text-brand-400">{players.length}</span> người (Tối đa{' '}
+                  {config.maxPlayers} người cho vòng Ban/Pick)
+                </p>
+              </div>
+            </div>
+            {isHost && (
+              <span className="text-xs bg-amber-500/10 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full font-medium">
+                Bạn là Host
+              </span>
+            )}
+          </div>
+
+          {/* Quick Add Manual Player (Only for Host) */}
+          {isHost && (
+            <form onSubmit={handleAddManualPlayer} className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                <UserPlus className="w-4 h-4 text-brand-400" />
+                <span>Thêm người chơi thủ công (dành cho người chưa vào web)</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <input
+                  type="text"
+                  placeholder="Tên người chơi..."
+                  value={manualName}
+                  onChange={(e) => setManualName(e.target.value)}
+                  className="sm:col-span-7 px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  required
+                />
+                <input
+                  type="number"
+                  placeholder="Điểm / MMR"
+                  value={manualScore}
+                  onChange={(e) => setManualScore(e.target.value)}
+                  className="sm:col-span-3 px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !manualName.trim()}
+                  className="sm:col-span-2 px-3 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-slate-950 font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1"
+                >
+                  Thêm
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Participant Selection Controls & Sorting for Host */}
+          {players.length > 0 && (
+            <div className="mt-4 p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2.5">
+              {/* Row 1: Participant selection (Host only) */}
+              {isHost && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-300">
+                      Chọn người tham gia quay số:
+                    </span>
+                    <span className="text-xs font-mono font-bold text-brand-400">
+                      {selectedParticipantIds.length > 0
+                        ? `${selectedParticipantIds.length} / ${players.length} người`
+                        : `Tất cả (${players.length} người)`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={selectAllParticipants}
+                      className="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors border border-slate-700"
+                    >
+                      Chọn tất cả
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearAllParticipants}
+                      className="px-2.5 py-1 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 rounded-lg transition-colors border border-slate-700"
+                    >
+                      Mặc định (Tất cả)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Row 2: Sort order controls */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-brand-400" />
+                  <span>Sắp xếp:</span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSortMode('DEFAULT')}
+                    className={`px-2 py-1 text-xs rounded-lg font-semibold transition-all ${
+                      sortMode === 'DEFAULT'
+                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
+                        : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                    }`}
+                  >
+                    Thứ tự vào phòng
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortMode('SCORE_DESC')}
+                    className={`px-2 py-1 text-xs rounded-lg font-semibold flex items-center gap-1 transition-all ${
+                      sortMode === 'SCORE_DESC'
+                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
+                        : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                    }`}
+                  >
+                    <ArrowDown className="w-3 h-3" /> Điểm cao → thấp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSortMode('SCORE_ASC')}
+                    className={`px-2 py-1 text-xs rounded-lg font-semibold flex items-center gap-1 transition-all ${
+                      sortMode === 'SCORE_ASC'
+                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
+                        : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                    }`}
+                  >
+                    <ArrowUp className="w-3 h-3" /> Điểm thấp → cao
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Player Grid */}
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1">
+            {displayedPlayers.map((p, idx) => {
+              const isThisHost = p.id === roomState.hostId;
+              const isSelected =
+                selectedParticipantIds.length === 0 ||
+                selectedParticipantIds.includes(p.id);
+
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => isHost && toggleParticipant(p.id)}
+                  className={`p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all ${
+                    isHost ? 'cursor-pointer' : ''
+                  } ${
+                    isSelected
+                      ? 'border-slate-800/80 hover:border-brand-500/50'
+                      : 'border-slate-900 opacity-50 bg-slate-950/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    {/* Checkbox for Host */}
+                    {isHost && (
+                      <div className="text-brand-400 flex items-center justify-center">
+                        {isSelected ? (
+                          <CheckSquare className="w-4 h-4 text-brand-400" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-600" />
+                        )}
+                      </div>
+                    )}
+
+                    <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-300">
+                      {idx + 1}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-white text-sm truncate max-w-[130px]">
+                          {p.displayName}
+                        </span>
+                        {isThisHost && (
+                          <span title="Chủ phòng">
+                            <Crown className="w-4 h-4 text-amber-400" />
+                          </span>
+                        )}
+                        {p.isManual && (
+                          <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700">
+                            Thủ công
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                        <Award className="w-3.5 h-3.5 text-brand-400" />
+                        <span>Điểm: <strong className="text-brand-300 font-mono">{p.score}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {isHost && !isThisHost && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemovePlayer(p.id);
+                      }}
+                      className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                      title="Xóa người chơi"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Right: Room Config & Actions (5 cols) */}
+      <div className="lg:col-span-5 space-y-6">
+        {/* Settings Card */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+          <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
+            <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              <Settings className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-white text-lg">Cấu hình Vòng đấu</h3>
+              <p className="text-xs text-slate-400">Tùy chỉnh thể thức và quy tắc chia đội</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {/* Max Players */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Số người lấy vào vòng Draft (Top N)
+              </label>
+              <select
+                disabled={!isHost}
+                value={config.maxPlayers}
+                onChange={(e) => handleUpdateConfig('maxPlayers', parseInt(e.target.value, 10))}
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
+              >
+                <option value={4}>4 người chơi (2 vs 2)</option>
+                <option value={6}>6 người chơi (3 vs 3)</option>
+                <option value={8}>8 người chơi (4 vs 4) - Chuẩn</option>
+                <option value={10}>10 người chơi (5 vs 5)</option>
+              </select>
+            </div>
+
+            {/* Captain Selection Mode */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Hình thức chọn Đội trưởng (Captains)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('captainSelectionMethod', 'HOST_SELECT')}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    config.captainSelectionMethod === 'HOST_SELECT'
+                      ? 'bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5 text-amber-400" /> Host chỉ định
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">Host tự tay bấm chọn ai làm Captain</p>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('captainSelectionMethod', 'RANDOM')}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    config.captainSelectionMethod === 'RANDOM'
+                      ? 'bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" /> Ngẫu nhiên
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">Hệ thống quay ngẫu nhiên 2 Captain</p>
+                </button>
+              </div>
+            </div>
+
+            {/* Turn Timeout */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Thời gian đếm ngược mỗi lượt Pick (giây)
+              </label>
+              <select
+                disabled={!isHost}
+                value={config.turnTimeout}
+                onChange={(e) => handleUpdateConfig('turnTimeout', parseInt(e.target.value, 10))}
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
+              >
+                <option value={0}>∞ Không giới hạn thời gian (Vô tận)</option>
+                <option value={15}>15 giây (Nhanh)</option>
+                <option value={30}>30 giây (Chuẩn)</option>
+                <option value={45}>45 giây (Thư thả)</option>
+                <option value={60}>60 giây (Chiến thuật)</option>
+              </select>
+            </div>
+
+            {/* Team Names Configuration */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Cấu hình Tên 2 Đội
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <input
+                    disabled={!isHost}
+                    type="text"
+                    placeholder="Tên Đội 1 (Xanh)"
+                    value={config.team1Name || 'Team Xanh'}
+                    onChange={(e) => handleUpdateConfig('team1Name', e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-950 border border-blue-500/40 rounded-xl text-xs text-blue-300 focus:outline-none focus:border-blue-400 disabled:opacity-60 font-semibold"
+                  />
+                </div>
+                <div>
+                  <input
+                    disabled={!isHost}
+                    type="text"
+                    placeholder="Tên Đội 2 (Đỏ)"
+                    value={config.team2Name || 'Team Đỏ'}
+                    onChange={(e) => handleUpdateConfig('team2Name', e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-950 border border-rose-500/40 rounded-xl text-xs text-rose-300 focus:outline-none focus:border-rose-400 disabled:opacity-60 font-semibold"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* First Pick Captain Option */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Đội trưởng nào được quyền Pick trước
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('firstPickCaptainIndex', 0)}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    (config.firstPickCaptainIndex || 0) === 0
+                      ? 'bg-blue-500/15 border-blue-500 text-white shadow-lg shadow-blue-500/10 ring-1 ring-blue-500/40'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                >
+                  <span className="text-xs font-bold text-blue-400 block">🔵 {config.team1Name || 'Đội 1'}</span>
+                  <span className="text-[10px] text-slate-400">Pick trước lượt đầu</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('firstPickCaptainIndex', 1)}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    config.firstPickCaptainIndex === 1
+                      ? 'bg-rose-500/15 border-rose-500 text-white shadow-lg shadow-rose-500/10 ring-1 ring-rose-500/40'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                >
+                  <span className="text-xs font-bold text-rose-400 block">🔴 {config.team2Name || 'Đội 2'}</span>
+                  <span className="text-[10px] text-slate-400">Pick trước lượt đầu</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Draft Pattern Customization */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                <span>Quy tắc Snake Draft</span>
+                <span className="text-[11px] font-mono text-brand-400 font-bold">
+                  [{config.draftPattern?.join(', ')}]
+                </span>
+              </label>
+              <div className="grid grid-cols-3 gap-1.5 mb-2">
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('draftPattern', [1, 2, 1, 1, 1])}
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
+                    config.draftPattern?.join(',') === '1,2,1,1,1'
+                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  1-2-1-1-1 (Chuẩn)
+                </button>
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('draftPattern', [1, 2, 2, 1])}
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
+                    config.draftPattern?.join(',') === '1,2,2,1'
+                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  1-2-2-1 (Rút gọn)
+                </button>
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig('draftPattern', [1, 1, 1, 1, 1, 1])}
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
+                    config.draftPattern?.join(',') === '1,1,1,1,1,1'
+                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  1-1-1-1-1-1 (1v1)
+                </button>
+              </div>
+
+              {isHost && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="Tùy chỉnh: 1, 2, 1, 1, 1..."
+                    value={patternCustomInput}
+                    onChange={(e) => setPatternCustomInput(e.target.value)}
+                    className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCustomPattern}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    Lưu
+                  </button>
+                </div>
+              )}
+            </div>
+
+          {/* Action Button: Start Spin */}
+          <div className="pt-2">
+            {isHost ? (
+              <button
+                onClick={handleStartSpin}
+                disabled={!canStartSpin}
+                className="w-full py-3.5 px-6 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold rounded-xl shadow-lg shadow-brand-500/25 transition-all flex items-center justify-center gap-2 group"
+              >
+                <Play className="w-5 h-5 fill-slate-950 group-hover:scale-110 transition-transform" />
+                <span>
+                  Bắt đầu Quay Danh Sách{' '}
+                  <span className="font-mono text-xs opacity-80">
+                    ({effectiveParticipants.length} người)
+                  </span>
+                </span>
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            ) : (
+              <div className="text-center py-4 px-3 bg-slate-950/50 border border-slate-800 rounded-xl text-sm text-slate-400">
+                ⏳ Đang chờ Host bắt đầu quay danh sách...
+              </div>
+            )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

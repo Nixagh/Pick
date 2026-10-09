@@ -1,0 +1,103 @@
+import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState } from './types';
+
+export interface ClientToServerEvents {
+  JOIN_ROOM: (
+    payload: {
+      roomCode: string;
+      displayName: string;
+      score?: number;
+      userId?: string;
+      avatarUrl?: string;
+    },
+    callback?: (res: { success: boolean; error?: string; state?: RoomState; playerId?: string }) => void
+  ) => void;
+
+  UPDATE_CONFIG: (
+    payload: {
+      roomCode: string;
+      config: Partial<RoomConfig>;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  ADD_MANUAL_PLAYER: (
+    payload: {
+      roomCode: string;
+      displayName: string;
+      score: number;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  REMOVE_PLAYER: (
+    payload: {
+      roomCode: string;
+      playerId: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  START_SPIN: (
+    payload: { roomCode: string; participantIds?: string[] },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  SELECT_CAPTAINS: (
+    payload: {
+      roomCode: string;
+      captainPlayerIds: string[];
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  ASSIGN_CAPTAINS: (
+    payload: {
+      roomCode: string;
+      captainPlayerIds: string[];
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  SWAP_CAPTAIN_TEAMS: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  START_DRAFT: (
+    payload: { roomCode: string; firstPickCaptainIndex?: number },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  MAKE_PICK: (
+    payload: {
+      roomCode: string;
+      selectedPlayerId: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  RESET_ROOM: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  LEAVE_ROOM: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean }) => void
+  ) => void;
+}
+
+export interface ServerToClientEvents {
+  ROOM_STATE_UPDATE: (payload: { state: RoomState; role?: 'HOST' | 'CAPTAIN' | 'PLAYER'; playerId?: string }) => void;
+  SPIN_STARTED: (payload: { durationMs: number }) => void;
+  SPIN_RESULT: (payload: { topPlayers: Player[]; nextStep: 'HOST_ASSIGN' | 'RANDOM_CAPTAINS' }) => void;
+  CAPTAINS_ASSIGNED: (payload: { captains: CaptainInfo[]; draftReady: boolean }) => void;
+  TURN_STARTED: (payload: { captainId: string; teamIndex: number; picksLeft: number; deadlineMs: number }) => void;
+  PICK_SUCCESS: (payload: {
+    captainId: string;
+    pickedPlayer: Player;
+    isAutoPick?: boolean;
+  }) => void;
+  DRAFT_COMPLETE: (payload: { summary: MatchSummary }) => void;
+  ERROR_NOTIFICATION: (payload: { message: string; code?: string }) => void;
+}
