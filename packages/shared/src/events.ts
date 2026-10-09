@@ -29,6 +29,14 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  ADD_MANUAL_PLAYERS_BULK: (
+    payload: {
+      roomCode: string;
+      input: string; // "tên điểm" per line, space-separated
+    },
+    callback?: (res: { success: boolean; error?: string; addedCount?: number }) => void
+  ) => void;
+
   REMOVE_PLAYER: (
     payload: {
       roomCode: string;
@@ -98,6 +106,8 @@ export interface ServerToClientEvents {
     pickedPlayer: Player;
     isAutoPick?: boolean;
   }) => void;
+  PLAYER_PICKED: (payload: { pickedPlayerId: string; teamIndex: number; teamColor: string }) => void;
+  TEAM_COLORS_SET: (payload: { team1Color: string; team2Color: string }) => void;
   DRAFT_COMPLETE: (payload: { summary: MatchSummary }) => void;
   ERROR_NOTIFICATION: (payload: { message: string; code?: string }) => void;
 }

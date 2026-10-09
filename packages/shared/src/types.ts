@@ -24,6 +24,7 @@ export interface Player {
   status: PlayerStatus;
   isCaptain?: boolean;
   teamId?: string; // e.g. "team_1", "team_2"
+  teamColor?: string; // 'blue', 'red', or custom color
   pickedAt?: Date | number;
   socketId?: string;
 }
@@ -37,6 +38,7 @@ export interface RoomConfig {
   firstPickCaptainIndex: number; // 0: Captain 1 pick trước, 1: Captain 2 pick trước
   team1Name: string;
   team2Name: string;
+  teamColors: [string, string]; // [teamA color, teamB color], e.g., ['blue', 'red']
 }
 
 export interface CaptainInfo {

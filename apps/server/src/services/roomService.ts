@@ -44,6 +44,7 @@ export class RoomService {
     const config: RoomConfig = {
       ...DEFAULT_ROOM_CONFIG,
       ...configOverrides,
+      teamColors: configOverrides?.teamColors || ['blue', 'red'], // Default colors
     };
 
     const room: RoomState = {
@@ -152,6 +153,55 @@ export class RoomService {
     room.allPlayers = room.allPlayers.filter((p) => p.id !== playerId);
     this.roomStore.saveRoom(room);
     return room;
+  }
+
+  public addManualPlayersBulk(
+    roomCode: string,
+    hostPlayerId: string,
+    input: string
+  ): { room: RoomState; addedCount: number; players: Player[] } {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+    if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền thêm người chơi');
+    if (room.status !== 'WAITING') throw new Error('Không thể thêm người chơi khi phòng đã bắt đầu');
+
+    const lines = input.split('\n').filter((line) => line.trim() !== '');
+    if (lines.length === 0) {
+      throw new Error('Không có dữ liệu để nhập');
+    }
+
+    // Limit: 20 people per bulk import
+    if (lines.length > 20) {
+      throw new Error('Chỉ được nhập tối đa 20 người chơi một lần');
+    }
+
+    const newPlayers: Player[] = [];
+
+    lines.forEach((line) => {
+      const trimmed = line.trim();
+      // Split by space: "tên điểm" or "tên  điểm"
+      const parts = trimmed.split(/\s+/);
+      
+      if (parts.length >= 1) {
+        const displayName = parts[0];
+        const scoreStr = parts[1];
+        const score = scoreStr && !isNaN(Number(scoreStr)) ? Number(scoreStr) : 15;
+
+        const newPlayer: Player = {
+          id: uuidv4(),
+          displayName,
+          score,
+          isManual: true,
+          status: 'IN_WAITING',
+        };
+
+        newPlayers.push(newPlayer);
+        room.allPlayers.push(newPlayer);
+      }
+    });
+
+    this.roomStore.saveRoom(room);
+    return { room, addedCount: newPlayers.length, players: newPlayers };
   }
 
   public updateConfig(roomCode: string, hostPlayerId: string, partialConfig: Partial<RoomConfig>): RoomState {
@@ -292,6 +342,10 @@ export class RoomService {
     const teamsRecord: Record<string, Team> = {};
     const captainsList: CaptainInfo[] = [];
 
+    // Get team colors from config
+    const team1Color = room.config.teamColors?.[0] || 'blue';
+    const team2Color = room.config.teamColors?.[1] || 'red';
+
     captainIds.forEach((cId, idx) => {
       const player = room.allPlayers.find((p) => p.id === cId);
       if (!player) return;
@@ -299,6 +353,7 @@ export class RoomService {
       player.isCaptain = true;
       player.status = 'CAPTAIN';
       player.teamId = `team_${idx + 1}`;
+      player.teamColor = idx === 0 ? team1Color : team2Color;
 
       captainsList.push({
         playerId: player.id,
@@ -401,9 +456,12 @@ export class RoomService {
     const currentCaptain = room.captains[room.draftState.currentCaptainIndex];
     const teamKey = `team_${currentCaptain.teamIndex}`;
     const team = room.teams[teamKey];
+    const teamColor = currentCaptain.teamIndex === 1 ? room.config.teamColors?.[0] : room.config.teamColors?.[1];
+    
     if (team) {
       pickedPlayer.status = 'PICKED';
       pickedPlayer.teamId = team.id;
+      pickedPlayer.teamColor = teamColor;
       pickedPlayer.pickedAt = new Date();
       team.players.push(pickedPlayer);
       team.totalScore = Math.round(team.players.reduce((sum, p) => sum + p.score, 0) * 10) / 10;

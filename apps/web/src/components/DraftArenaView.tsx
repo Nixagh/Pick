@@ -62,6 +62,17 @@ export const DraftArenaView: React.FC = () => {
     );
   };
 
+  // Get team color from player's teamId
+  const getPlayerTeamColor = (playerId: string): 'blue' | 'red' | 'gold' | null => {
+    const player = roomState.allPlayers.find((p) => p.id === playerId);
+    if (!player) return null;
+    
+    if (player.isCaptain) return 'gold';
+    if (player.teamId === 'team_1') return 'blue';
+    if (player.teamId === 'team_2') return 'red';
+    return null;
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
       {/* 1. Header Bar: Roadmap & Countdown Timer */}
@@ -186,25 +197,31 @@ export const DraftArenaView: React.FC = () => {
 
             {/* Team 1 Player list */}
             <div className="space-y-2">
-              {team1?.players.map((p, idx) => (
-                <div
-                  key={p.id}
-                  className="p-2.5 bg-slate-950/70 border border-slate-800/80 rounded-xl flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
-                    <span className="text-sm font-semibold text-white truncate max-w-[110px]">
-                      {p.displayName}
-                    </span>
-                    {p.isCaptain && (
-                      <span className="text-[10px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-bold">
-                        CPT
+              {team1?.players.map((p, idx) => {
+                const isCaptain = p.isCaptain;
+                const bgClass = isCaptain ? 'bg-amber-500/10 border-amber-500/30' : 'bg-blue-500/5 border-blue-500/20';
+                const borderClass = isCaptain ? 'border-amber-500/30' : 'border-slate-800/80';
+                
+                return (
+                  <div
+                    key={p.id}
+                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
+                      <span className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? 'text-amber-300' : 'text-white'}`}>
+                        {p.displayName}
                       </span>
-                    )}
+                      {isCaptain && (
+                        <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
+                          CPT
+                        </span>
+                      )}
+                    </div>
+                    <span className={`font-mono text-xs ${isCaptain ? 'text-amber-400' : 'text-slate-400'}`}>{p.score}</span>
                   </div>
-                  <span className="font-mono text-xs text-slate-400">{p.score}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -271,45 +288,73 @@ export const DraftArenaView: React.FC = () => {
 
           {/* Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-1">
-            {availablePlayers.map((player) => (
-              <div
-                key={player.id}
-                className={`p-4 bg-slate-950 border rounded-xl flex flex-col justify-between transition-all ${
-                  isMyTurn
-                    ? 'border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10'
-                    : 'border-slate-800 opacity-90'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-white text-sm">
-                      {player.displayName.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <h5 className="font-bold text-white text-sm truncate max-w-[120px]">
-                        {player.displayName}
-                      </h5>
-                      <span className="text-xs text-brand-400 font-mono">Điểm: {player.score}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pick Button */}
-                <button
-                  type="button"
-                  onClick={() => handlePickPlayer(player.id)}
-                  disabled={!isMyTurn || pickingId === player.id}
-                  className={`w-full py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
-                    isMyTurn
-                      ? 'bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer'
-                      : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+            {availablePlayers.map((player) => {
+              const playerTeamColor = getPlayerTeamColor(player.id);
+              const isPicked = !!playerTeamColor;
+              
+              return (
+                <div
+                  key={player.id}
+                  className={`p-4 rounded-xl flex flex-col justify-between transition-all border ${
+                    isPicked
+                      ? playerTeamColor === 'blue'
+                        ? 'bg-blue-500/10 border-blue-500/30'
+                        : playerTeamColor === 'red'
+                        ? 'bg-red-500/10 border-red-500/30'
+                        : 'bg-amber-500/10 border-amber-500/30'
+                      : isMyTurn
+                      ? 'bg-slate-950 border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10 hover:animate-pulse'
+                      : 'bg-slate-950 border-slate-800 opacity-90'
                   }`}
                 >
-                  <Zap className="w-3.5 h-3.5" />
-                  <span>{isMyTurn ? 'CHỌN NGAY (PICK)' : 'KHÓA'}</span>
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-white text-sm ${
+                        playerTeamColor === 'blue' ? 'bg-blue-600 border-blue-400' :
+                        playerTeamColor === 'red' ? 'bg-rose-600 border-rose-400' :
+                        playerTeamColor === 'gold' ? 'bg-amber-500 border-amber-300' :
+                        'bg-slate-800 border-slate-700'
+                      }`}>
+                        {player.displayName.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <h5 className={`font-bold text-sm truncate max-w-[120px] ${
+                          playerTeamColor === 'blue' ? 'text-blue-400' :
+                          playerTeamColor === 'red' ? 'text-rose-400' :
+                          playerTeamColor === 'gold' ? 'text-amber-400' :
+                          'text-white'
+                        }`}>
+                          {player.displayName}
+                        </h5>
+                        <span className={`text-xs font-mono ${
+                          playerTeamColor === 'blue' ? 'text-blue-400/80' :
+                          playerTeamColor === 'red' ? 'text-rose-400/80' :
+                          playerTeamColor === 'gold' ? 'text-amber-400/80' :
+                          'text-brand-400'
+                        }`}>
+                          {playerTeamColor === 'gold' ? '👑 Captain' : `Điểm: ${player.score}`}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pick Button */}
+                  <button
+                    type="button"
+                    onClick={() => handlePickPlayer(player.id)}
+                    disabled={!isMyTurn || pickingId === player.id || isPicked}
+                    className={`w-full py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
+                      isMyTurn && !isPicked
+                        ? 'bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer animate-bounce'
+                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }`}
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>{isMyTurn && !isPicked ? 'CHỌN NGAY (PICK)' : isPicked ? 'ĐÃ CHỌN' : 'KHÓA'}</span>
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           {availablePlayers.length === 0 && (
@@ -340,25 +385,31 @@ export const DraftArenaView: React.FC = () => {
 
             {/* Team 2 Player list */}
             <div className="space-y-2">
-              {team2?.players.map((p, idx) => (
-                <div
-                  key={p.id}
-                  className="p-2.5 bg-slate-950/70 border border-slate-800/80 rounded-xl flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
-                    <span className="text-sm font-semibold text-white truncate max-w-[110px]">
-                      {p.displayName}
-                    </span>
-                    {p.isCaptain && (
-                      <span className="text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded font-bold">
-                        CPT
+              {team2?.players.map((p, idx) => {
+                const isCaptain = p.isCaptain;
+                const bgClass = isCaptain ? 'bg-amber-500/10 border-amber-500/30' : 'bg-rose-500/5 border-rose-500/20';
+                const borderClass = isCaptain ? 'border-amber-500/30' : 'border-slate-800/80';
+                
+                return (
+                  <div
+                    key={p.id}
+                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
+                      <span className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? 'text-amber-300' : 'text-white'}`}>
+                        {p.displayName}
                       </span>
-                    )}
+                      {isCaptain && (
+                        <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
+                          CPT
+                        </span>
+                      )}
+                    </div>
+                    <span className={`font-mono text-xs ${isCaptain ? 'text-amber-400' : 'text-slate-400'}`}>{p.score}</span>
                   </div>
-                  <span className="font-mono text-xs text-slate-400">{p.score}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 

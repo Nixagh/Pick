@@ -27,6 +27,7 @@ export const LobbyView: React.FC = () => {
   const [patternCustomInput, setPatternCustomInput] = useState(
     roomState?.config.draftPattern?.join(', ') || '1, 2, 1, 1, 1'
   );
+  const [bulkInput, setBulkInput] = useState('');
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
   const [sortMode, setSortMode] = useState<'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC'>('DEFAULT');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -89,6 +90,28 @@ export const LobbyView: React.FC = () => {
         if (res?.success) {
           setManualName('');
           setManualScore('15.0');
+        } else if (res?.error) {
+          alert(res.error);
+        }
+      }
+    );
+  };
+
+  const handleAddManualPlayersBulk = () => {
+    if (!bulkInput.trim() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    socket.emit(
+      'ADD_MANUAL_PLAYERS_BULK',
+      {
+        roomCode: roomState.code,
+        input: bulkInput,
+      },
+      (res) => {
+        setIsSubmitting(false);
+        if (res?.success) {
+          setBulkInput('');
+          alert(`Đã thêm ${res.addedCount || 0} người chơi thành công!`);
         } else if (res?.error) {
           alert(res.error);
         }
@@ -191,6 +214,44 @@ export const LobbyView: React.FC = () => {
                   Thêm
                 </button>
               </div>
+            </form>
+          )}
+
+          {/* Bulk Import Form (Only for Host) */}
+          {isHost && (
+            <form onSubmit={(e) => { e.preventDefault(); handleAddManualPlayersBulk(); }} className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                  <Users className="w-4 h-4 text-purple-400" />
+                  <span>Nhập danh sách hàng loạt</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBulkInput('')}
+                  className="text-xs text-slate-500 hover:text-rose-400 transition-colors"
+                >
+                  Clear
+                </button>
+              </div>
+              <div className="text-[10px] text-slate-500 mb-1.5">
+                <p>Mỗi dòng: <code className="text-purple-300 font-mono">tên điểm</code></p>
+                <p>Ví dụ: <code className="text-slate-400 font-mono">Hoàng Bách 1200</code>, <code className="text-slate-400 font-mono">Nguyễn A 1050</code></p>
+              </div>
+              <textarea
+                placeholder="Nhập danh sách người chơi..."
+                value={bulkInput}
+                onChange={(e) => setBulkInput(e.target.value)}
+                rows={4}
+                className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 font-mono resize-none"
+              />
+              <button
+                type="submit"
+                disabled={isSubmitting || !bulkInput.trim()}
+                className="w-full px-3 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1"
+              >
+                <Users className="w-4 h-4" />
+                <span>Nhập hàng loạt (Tối đa 20 người)</span>
+              </button>
             </form>
           )}
 

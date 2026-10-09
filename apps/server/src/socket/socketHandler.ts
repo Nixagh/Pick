@@ -105,6 +105,24 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    // 3b. ADD_MANUAL_PLAYERS_BULK
+    socket.on('ADD_MANUAL_PLAYERS_BULK', ({ roomCode, input }, callback) => {
+      try {
+        const room = roomService.getRoom(roomCode);
+        if (!room) throw new Error('Phòng không tồn tại');
+
+        const { room: updatedRoom, addedCount } = roomService.addManualPlayersBulk(roomCode, room.hostId, input);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        io.to(roomCode.toUpperCase()).emit('ERROR_NOTIFICATION', { 
+          message: `Đã thêm ${addedCount} người chơi thành công!` 
+        });
+        if (callback) callback({ success: true, addedCount });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
     // 4. REMOVE_PLAYER
     socket.on('REMOVE_PLAYER', ({ roomCode, playerId }, callback) => {
       try {
@@ -179,6 +197,13 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         if (!room) throw new Error('Phòng không tồn tại');
 
         const updatedRoom = roomService.assignCaptains(roomCode, room.hostId, captainPlayerIds);
+        
+        // Emit TEAM_COLORS_SET for frontend
+        io.to(roomCode.toUpperCase()).emit('TEAM_COLORS_SET', {
+          team1Color: updatedRoom.config.teamColors?.[0] || 'blue',
+          team2Color: updatedRoom.config.teamColors?.[1] || 'red',
+        });
+        
         io.to(roomCode.toUpperCase()).emit('CAPTAINS_ASSIGNED', {
           captains: updatedRoom.captains,
           draftReady: true,
@@ -247,6 +272,13 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           captainId,
           pickedPlayer: result.pickedPlayer,
           isAutoPick: false,
+        });
+
+        // Emit PLAYER_PICKED for frontend animation
+        io.to(roomCode.toUpperCase()).emit('PLAYER_PICKED', {
+          pickedPlayerId: selectedPlayerId,
+          teamIndex: result.pickedPlayer.teamId ? parseInt(result.pickedPlayer.teamId.split('_')[1]) : 0,
+          teamColor: result.pickedPlayer.teamColor || 'gray',
         });
 
         if (result.isComplete && result.room.matchSummary) {

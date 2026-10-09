@@ -9,6 +9,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   firstPickCaptainIndex: 0, // 0 for Captain 1, 1 for Captain 2
   team1Name: 'Team Xanh',
   team2Name: 'Team Đỏ',
+  teamColors: ['blue', 'red'],
 };
 
 export interface NextTurnResult {
