@@ -89,8 +89,8 @@ export function calculateMatchBalance(teamsRecord: Record<string, Team>): MatchS
   });
 
   const scores = teamScores.map((ts) => ts.score);
-  const maxScore = Math.max(...scores, 0);
-  const minScore = Math.min(...scores, 0);
+  const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
+  const minScore = scores.length > 0 ? Math.min(...scores) : 0;
   const diff = Math.round(Math.abs(maxScore - minScore) * 10) / 10;
 
   let balanceTier: BalanceTier = 'FAIR';
