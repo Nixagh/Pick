@@ -8,13 +8,14 @@
     "apps/*"
   ],
   "scripts": {
+    "predev": "npm run build --workspace=@banpick/shared",
     "dev": "concurrently -n \"SERVER,WEB\" -c \"blue,green\" \"npm run dev --workspace=@banpick/server\" \"npm run dev --workspace=@banpick/web\"",
     "dev:server": "npm run dev --workspace=@banpick/server",
     "dev:web": "npm run dev --workspace=@banpick/web",
-    "build": "npm run build --workspaces",
+    "build": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server && npm run build --workspace=@banpick/web",
     "clean": "npm run clean --workspaces"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2"
+    "concurrently": "^9.2.5"
   }
 }

@@ -80,7 +80,7 @@ export const App: React.FC = () => {
     setErrorMsg('');
 
     try {
-      const serverUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:4000';
+      const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
       const parsedScore = parseFloat(scoreInput) || 15;
       const res = await fetch(`${serverUrl}/api/rooms`, {
         method: 'POST',
