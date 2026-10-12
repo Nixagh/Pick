@@ -14,6 +14,11 @@ in `packages/shared`.
 - Browser requests use the same origin by default. `VITE_BACKEND_URL` remains
   available for installations with a separate backend.
 - To build all packages in dependency order, run `npm run build`.
+- Production publishing builds with `npm run build` and starts with `npm start`.
+  The production server serves the built web app, REST API, and Socket.IO on the
+  deployment-provided port (5000 when run locally without `PORT`).
+- Publishing is configured for a VM deployment to support realtime sockets and
+  in-memory room state.
 
 ## Services and limitations
 
