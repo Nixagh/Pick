@@ -1,16 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { useRoomStore } from '../store/useRoomStore';
-import { socket } from '../socket';
-import confetti from 'canvas-confetti';
-import { Trophy, Copy, Check, RotateCcw, Swords, Scale, Crown, History, Clock, Bot } from 'lucide-react';
-import { PlayerAvatar } from './PlayerAvatar';
+import React, { useEffect, useState } from "react";
+import { useRoomStore } from "../store/useRoomStore";
+import { socket } from "../socket";
+import confetti from "canvas-confetti";
+import {
+  Trophy,
+  Copy,
+  Check,
+  RotateCcw,
+  Swords,
+  Scale,
+  Crown,
+  History,
+  Clock,
+  Bot,
+} from "lucide-react";
+import { PlayerAvatar } from "./PlayerAvatar";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
   const [copied, setCopied] = useState(false);
 
   const summary = roomState?.matchSummary;
-  const isHost = currentRole === 'HOST';
+  const isHost = currentRole === "HOST";
 
   useEffect(() => {
     // Fire celebratory confetti!
@@ -28,20 +39,20 @@ export const SummaryView: React.FC = () => {
 
   const getTierBadge = () => {
     switch (summary.balanceTier) {
-      case 'FAIR':
+      case "FAIR":
         return {
-          label: 'KÈO CỰC CÂN BẰNG (FAIR MATCH)',
-          color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+          label: "KÈO CỰC CÂN BẰNG (FAIR MATCH)",
+          color: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
         };
-      case 'BALANCED':
+      case "BALANCED":
         return {
-          label: 'TƯƠNG ĐỐI CÂN BẰNG',
-          color: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+          label: "TƯƠNG ĐỐI CÂN BẰNG",
+          color: "bg-amber-500/20 text-amber-400 border-amber-500/30",
         };
-      case 'SKILL_GAP':
+      case "SKILL_GAP":
         return {
-          label: 'CÓ CHÊNH LỆCH TRÌNH ĐỘ',
-          color: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+          label: "CÓ CHÊNH LỆCH TRÌNH ĐỘ",
+          color: "bg-rose-500/20 text-rose-400 border-rose-500/30",
         };
     }
   };
@@ -51,11 +62,11 @@ export const SummaryView: React.FC = () => {
   const handleCopyResult = () => {
     const text = `🏆 KẾT QUẢ CHIA ĐỘI AUTOCHESS (Phòng ${roomState.code})
 --------------------------------------------------
-🔵 ${team1?.name || 'Đội 1'} (Tổng điểm: ${team1?.totalScore}):
-${team1?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? ' [Captain]' : ''}`).join('\n')}
+🔵 ${team1?.name || "Đội 1"} (Tổng điểm: ${team1?.totalScore}):
+${team1?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? " [Captain]" : ""}`).join("\n")}
 
-🔴 ${team2?.name || 'Đội 2'} (Tổng điểm: ${team2?.totalScore}):
-${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? ' [Captain]' : ''}`).join('\n')}
+🔴 ${team2?.name || "Đội 2"} (Tổng điểm: ${team2?.totalScore}):
+${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? " [Captain]" : ""}`).join("\n")}
 
 ⚖️ Chênh lệch điểm: ${summary.scoreDiff} (${tier.label})
 --------------------------------------------------`;
@@ -66,8 +77,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
   };
 
   const handleResetRoom = () => {
-    if (!confirm('Đặt lại phòng để quay và pick lại từ đầu?')) return;
-    socket.emit('RESET_ROOM', { roomCode: roomState.code });
+    if (!confirm("Đặt lại phòng để quay và pick lại từ đầu?")) return;
+    socket.emit("RESET_ROOM", { roomCode: roomState.code });
   };
 
   return (
@@ -78,36 +89,63 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
           <Trophy className="w-4 h-4 text-emerald-400" />
           <span>VÒNG BAN / PICK ĐÃ HOÀN TẤT</span>
         </div>
-        <h2 className="text-3xl sm:text-4xl font-black text-white">Kết Quả Chia Đội Trận Đấu</h2>
+        <h2 className="text-3xl sm:text-4xl font-black text-white">
+          Kết Quả Chia Đội Trận Đấu
+        </h2>
         <div className="flex items-center justify-center gap-3 pt-2">
-          <span className={`text-xs px-3.5 py-1 rounded-full font-bold border ${tier.color}`}>
+          <span
+            className={`text-xs px-3.5 py-1 rounded-full font-bold border ${tier.color}`}
+          >
             {tier.label}
           </span>
           <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
             <Scale className="w-3.5 h-3.5 text-slate-300" />
-            <span>Chênh lệch: <strong className="text-white">{summary.scoreDiff}</strong> MMR</span>
+            <span>
+              Chênh lệch:{" "}
+              <strong className="text-white">{summary.scoreDiff}</strong> MMR
+            </span>
           </div>
         </div>
       </div>
 
       {/* Score Diff Hero Block */}
       <div className="flex flex-col items-center justify-center py-4 gap-2">
-        <div className={`flex flex-col items-center gap-1 px-8 py-4 rounded-2xl border-2 shadow-2xl ${
-          summary.balanceTier === 'FAIR'
-            ? 'bg-emerald-950/60 border-emerald-500/50 shadow-emerald-500/10'
-            : summary.balanceTier === 'BALANCED'
-            ? 'bg-amber-950/60 border-amber-500/50 shadow-amber-500/10'
-            : 'bg-rose-950/60 border-rose-500/50 shadow-rose-500/10'
-        }`}>
-          <span className={`text-xs font-bold uppercase tracking-widest ${
-            summary.balanceTier === 'FAIR' ? 'text-emerald-400' :
-            summary.balanceTier === 'BALANCED' ? 'text-amber-400' : 'text-rose-400'
-          }`}>Chênh lệch điểm</span>
-          <span className={`text-6xl font-black tabular-nums leading-none ${
-            summary.balanceTier === 'FAIR' ? 'text-emerald-300' :
-            summary.balanceTier === 'BALANCED' ? 'text-amber-300' : 'text-rose-300'
-          }`}>{summary.scoreDiff}</span>
-          <span className={`text-sm font-bold mt-1 px-3 py-0.5 rounded-full border ${tier.color}`}>{tier.label}</span>
+        <div
+          className={`flex flex-col items-center gap-1 px-8 py-4 rounded-2xl border-2 shadow-2xl ${
+            summary.balanceTier === "FAIR"
+              ? "bg-emerald-950/60 border-emerald-500/50 shadow-emerald-500/10"
+              : summary.balanceTier === "BALANCED"
+                ? "bg-amber-950/60 border-amber-500/50 shadow-amber-500/10"
+                : "bg-rose-950/60 border-rose-500/50 shadow-rose-500/10"
+          }`}
+        >
+          <span
+            className={`text-xs font-bold uppercase tracking-widest ${
+              summary.balanceTier === "FAIR"
+                ? "text-emerald-400"
+                : summary.balanceTier === "BALANCED"
+                  ? "text-amber-400"
+                  : "text-rose-400"
+            }`}
+          >
+            Chênh lệch điểm
+          </span>
+          <span
+            className={`text-6xl font-black tabular-nums leading-none ${
+              summary.balanceTier === "FAIR"
+                ? "text-emerald-300"
+                : summary.balanceTier === "BALANCED"
+                  ? "text-amber-300"
+                  : "text-rose-300"
+            }`}
+          >
+            {summary.scoreDiff}
+          </span>
+          <span
+            className={`text-sm font-bold mt-1 px-3 py-0.5 rounded-full border ${tier.color}`}
+          >
+            {tier.label}
+          </span>
         </div>
       </div>
 
@@ -126,13 +164,19 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                 A
               </div>
               <div>
-                <h3 className="font-extrabold text-white text-lg">{team1?.name}</h3>
-                <span className="text-xs text-blue-400 font-semibold">Phe Xanh</span>
+                <h3 className="font-extrabold text-white text-lg">
+                  {team1?.name}
+                </h3>
+                <span className="text-xs text-blue-400 font-semibold">
+                  Phe Xanh
+                </span>
               </div>
             </div>
             <div className="text-right">
               <span className="text-xs text-slate-400 block">Tổng điểm</span>
-              <span className="font-mono text-2xl font-black text-blue-400">{team1?.totalScore}</span>
+              <span className="font-mono text-2xl font-black text-blue-400">
+                {team1?.totalScore}
+              </span>
             </div>
           </div>
 
@@ -142,21 +186,31 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                 key={p.id}
                 className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between ${
                   p.id === myPlayerId
-                    ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
-                    : ''
+                    ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                    : ""
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono text-slate-500 w-4">{idx + 1}.</span>
-                  <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="h-9 w-9 border border-slate-700" />
-                  <span className="font-semibold text-white text-sm">{p.displayName}</span>
+                  <span className="text-xs font-mono text-slate-500 w-4">
+                    {idx + 1}.
+                  </span>
+                  <PlayerAvatar
+                    displayName={p.displayName}
+                    avatarUrl={p.avatarUrl}
+                    className="h-9 w-9 border border-slate-700"
+                  />
+                  <span className="font-semibold text-white text-sm">
+                    {p.displayName}
+                  </span>
                   {p.isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
                       <Crown className="w-3 h-3" /> Captain
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-xs font-bold text-slate-300">{p.score} điểm</span>
+                <span className="font-mono text-xs font-bold text-slate-300">
+                  {p.score} điểm
+                </span>
               </div>
             ))}
           </div>
@@ -170,13 +224,19 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                 B
               </div>
               <div>
-                <h3 className="font-extrabold text-white text-lg">{team2?.name}</h3>
-                <span className="text-xs text-rose-400 font-semibold">Phe Đỏ</span>
+                <h3 className="font-extrabold text-white text-lg">
+                  {team2?.name}
+                </h3>
+                <span className="text-xs text-rose-400 font-semibold">
+                  Phe Đỏ
+                </span>
               </div>
             </div>
             <div className="text-right">
               <span className="text-xs text-slate-400 block">Tổng điểm</span>
-              <span className="font-mono text-2xl font-black text-rose-400">{team2?.totalScore}</span>
+              <span className="font-mono text-2xl font-black text-rose-400">
+                {team2?.totalScore}
+              </span>
             </div>
           </div>
 
@@ -186,21 +246,31 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                 key={p.id}
                 className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between ${
                   p.id === myPlayerId
-                    ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
-                    : ''
+                    ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                    : ""
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono text-slate-500 w-4">{idx + 1}.</span>
-                  <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="h-9 w-9 border border-slate-700" />
-                  <span className="font-semibold text-white text-sm">{p.displayName}</span>
+                  <span className="text-xs font-mono text-slate-500 w-4">
+                    {idx + 1}.
+                  </span>
+                  <PlayerAvatar
+                    displayName={p.displayName}
+                    avatarUrl={p.avatarUrl}
+                    className="h-9 w-9 border border-slate-700"
+                  />
+                  <span className="font-semibold text-white text-sm">
+                    {p.displayName}
+                  </span>
                   {p.isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
                       <Crown className="w-3 h-3" /> Captain
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-xs font-bold text-slate-300">{p.score} điểm</span>
+                <span className="font-mono text-xs font-bold text-slate-300">
+                  {p.score} điểm
+                </span>
               </div>
             ))}
           </div>
@@ -215,43 +285,51 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
               <History className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-base">Lịch Sử Vòng Ban / Pick (Draft Timeline)</h3>
-              <p className="text-xs text-slate-400">Chi tiết thứ tự chọn người chơi của từng Captain</p>
+              <h3 className="font-bold text-white text-base">
+                Lịch Sử Vòng Ban / Pick (Draft Timeline)
+              </h3>
+              <p className="text-xs text-slate-400">
+                Chi tiết thứ tự chọn người chơi của từng Captain
+              </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto pr-1">
             {summary.draftHistory.map((entry, idx) => {
               const isTeam1 = entry.teamIndex === 1;
-              const captain = roomState.captains.find((c) => c.playerId === entry.captainId);
-              const pickedPlayer = roomState.allPlayers.find((player) => player.id === entry.pickedPlayerId);
-              const teamName = isTeam1 ? team1?.name || 'Đội 1' : team2?.name || 'Đội 2';
+              const captain = roomState.captains.find(
+                (c) => c.playerId === entry.captainId,
+              );
+              const pickedPlayer = roomState.allPlayers.find(
+                (player) => player.id === entry.pickedPlayerId,
+              );
+              const teamName = isTeam1
+                ? team1?.name || "Đội 1"
+                : team2?.name || "Đội 2";
 
               return (
                 <div
                   key={idx}
-                  className={`p-3 rounded-xl border flex items-center justify-between transition-all ${
+                  className={`m-1 p-3 rounded-xl border flex items-center justify-between transition-all ${
                     isTeam1
-                      ? 'bg-blue-950/20 border-blue-500/20 hover:border-blue-500/40'
-                      : 'bg-rose-950/20 border-rose-500/20 hover:border-rose-500/40'
-                  } ${
-                    entry.pickedPlayerId === myPlayerId
-                      ? 'outline outline-2 outline-emerald-300 outline-offset-1'
-                      : ''
+                      ? "bg-blue-950/20 border-blue-500/20 hover:border-blue-500/40"
+                      : "bg-rose-950/20 border-rose-500/20 hover:border-rose-500/40"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-mono font-bold shrink-0 ${
                         isTeam1
-                          ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                          : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                          ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                          : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                       }`}
                     >
                       {idx + 1}
                     </div>
                     <PlayerAvatar
-                      displayName={pickedPlayer?.displayName || entry.pickedPlayerName}
+                      displayName={
+                        pickedPlayer?.displayName || entry.pickedPlayerName
+                      }
                       avatarUrl={pickedPlayer?.avatarUrl}
                       className="h-8 w-8 border border-slate-700"
                     />
@@ -278,11 +356,11 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                       isTeam1
-                        ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                        : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                        ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                        : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
                     }`}
                   >
-                    {isTeam1 ? 'Team 1' : 'Team 2'}
+                    {isTeam1 ? "Team 1" : "Team 2"}
                   </span>
                 </div>
               );
@@ -297,8 +375,16 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
           onClick={handleCopyResult}
           className="py-3 px-6 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl border border-slate-700 transition-all flex items-center gap-2 text-sm shadow-lg"
         >
-          {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-          <span>{copied ? 'Đã sao chép vào bộ nhớ tạm!' : 'Sao chép kết quả đội hình'}</span>
+          {copied ? (
+            <Check className="w-4 h-4 text-emerald-400" />
+          ) : (
+            <Copy className="w-4 h-4" />
+          )}
+          <span>
+            {copied
+              ? "Đã sao chép vào bộ nhớ tạm!"
+              : "Sao chép kết quả đội hình"}
+          </span>
         </button>
 
         {isHost && (

@@ -388,7 +388,7 @@ export const LobbyView: React.FC = () => {
                       : "border-slate-900 opacity-50 bg-slate-950/40"
                   } ${
                     p.id === myPlayerId
-                      ? "bg-amber-950/40 border border-amber-500/80 shadow-lg shadow-amber-500/20 rounded-xl p-3"
+                      ? "bg-purple-950/60 border border-emerald-400 shadow-md shadow-purple-500/20 rounded-xl p-3"
                       : ""
                   }`}
                 >

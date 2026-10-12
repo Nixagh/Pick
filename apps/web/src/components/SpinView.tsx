@@ -1,15 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { useRoomStore } from '../store/useRoomStore';
-import { Sparkles, Dices, Users } from 'lucide-react';
-import { PlayerAvatar } from './PlayerAvatar';
+import React, { useEffect, useState } from "react";
+import { useRoomStore } from "../store/useRoomStore";
+import { Sparkles, Dices, Users } from "lucide-react";
+import { PlayerAvatar } from "./PlayerAvatar";
 
 export const SpinView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
-  const [dots, setDots] = useState('');
+  const [dots, setDots] = useState("");
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setDots((prev) => (prev.length >= 3 ? '' : prev + '.'));
+      setDots((prev) => (prev.length >= 3 ? "" : prev + "."));
     }, 400);
     return () => clearInterval(interval);
   }, []);
@@ -27,10 +27,12 @@ export const SpinView: React.FC = () => {
           <span>VÒNG QUAY MAY MẮN AUTOCHESS</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-          Đang ngẫu nhiên chọn Top {roomState.config.maxPlayers} người chơi{dots}
+          Đang ngẫu nhiên chọn Top {roomState.config.maxPlayers} người chơi
+          {dots}
         </h2>
         <p className="text-slate-400 text-sm max-w-md mx-auto">
-          Hệ thống đang xáo trộn danh sách người chơi trong phòng để chọn ra những chiến binh bước vào sàn đấu Ban/Pick.
+          Hệ thống đang xáo trộn danh sách người chơi trong phòng để chọn ra
+          những chiến binh bước vào sàn đấu Ban/Pick.
         </p>
       </div>
 
@@ -49,8 +51,8 @@ export const SpinView: React.FC = () => {
               }}
               className={`px-5 py-4 bg-slate-900/90 border border-purple-500/30 shadow-xl shadow-purple-500/10 rounded-2xl flex items-center gap-3 animate-bounce ${
                 player.id === myPlayerId
-                  ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/30'
-                  : ''
+                  ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/30 bg-purple-950/60"
+                  : ""
               }`}
             >
               <div className="relative">
@@ -64,8 +66,12 @@ export const SpinView: React.FC = () => {
                 </span>
               </div>
               <div className="text-left">
-                <p className="font-bold text-white text-sm">{player.displayName}</p>
-                <p className="text-xs text-purple-400 font-mono">Điểm: {player.score}</p>
+                <p className="font-bold text-white text-sm">
+                  {player.displayName}
+                </p>
+                <p className="text-xs text-purple-400 font-mono">
+                  Điểm: {player.score}
+                </p>
               </div>
             </div>
           ))}
@@ -74,7 +80,9 @@ export const SpinView: React.FC = () => {
 
       <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-mono">
         <Dices className="w-4 h-4 animate-spin text-purple-400" />
-        <span>Thuật toán ngẫu nhiên công bằng dựa trên Fisher-Yates Shuffle</span>
+        <span>
+          Thuật toán ngẫu nhiên công bằng dựa trên Fisher-Yates Shuffle
+        </span>
       </div>
     </div>
   );

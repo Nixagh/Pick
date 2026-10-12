@@ -1,14 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { useRoomStore } from '../store/useRoomStore';
-import { socket } from '../socket';
-import { Clock, Shield, Award, UserCheck, ArrowRight, Zap, Check, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { PlayerAvatar } from './PlayerAvatar';
+import React, { useEffect, useState } from "react";
+import { useRoomStore } from "../store/useRoomStore";
+import { socket } from "../socket";
+import {
+  Clock,
+  Shield,
+  Award,
+  UserCheck,
+  ArrowRight,
+  Zap,
+  Check,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
+import { PlayerAvatar } from "./PlayerAvatar";
 
 export const DraftArenaView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
   const [timeLeft, setTimeLeft] = useState<number>(30);
   const [pickingId, setPickingId] = useState<string | null>(null);
-  const [sortMode, setSortMode] = useState<'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC'>('SCORE_DESC');
+  const [sortMode, setSortMode] = useState<
+    "DEFAULT" | "SCORE_DESC" | "SCORE_ASC"
+  >("SCORE_DESC");
 
   const draftState = roomState?.draftState;
 
@@ -17,7 +30,10 @@ export const DraftArenaView: React.FC = () => {
     if (!draftState?.turnDeadlineMs) return;
 
     const updateTimer = () => {
-      const remaining = Math.max(0, Math.ceil((draftState.turnDeadlineMs - Date.now()) / 1000));
+      const remaining = Math.max(
+        0,
+        Math.ceil((draftState.turnDeadlineMs - Date.now()) / 1000),
+      );
       setTimeLeft(remaining);
     };
 
@@ -30,17 +46,17 @@ export const DraftArenaView: React.FC = () => {
 
   const currentCaptain = roomState.captains[draftState.currentCaptainIndex];
   const isMyTurn = currentCaptain?.playerId === myPlayerId;
-  const team1 = roomState.teams['team_1'];
-  const team2 = roomState.teams['team_2'];
+  const team1 = roomState.teams["team_1"];
+  const team2 = roomState.teams["team_2"];
   const pattern = roomState.config.draftPattern;
 
   const baseAvailablePlayers = roomState.allPlayers.filter((p) =>
-    roomState.availablePlayerIds.includes(p.id)
+    roomState.availablePlayerIds.includes(p.id),
   );
 
   const availablePlayers = [...baseAvailablePlayers].sort((a, b) => {
-    if (sortMode === 'SCORE_DESC') return b.score - a.score;
-    if (sortMode === 'SCORE_ASC') return a.score - b.score;
+    if (sortMode === "SCORE_DESC") return b.score - a.score;
+    if (sortMode === "SCORE_ASC") return a.score - b.score;
     return 0;
   });
 
@@ -49,7 +65,7 @@ export const DraftArenaView: React.FC = () => {
 
     setPickingId(playerId);
     socket.emit(
-      'MAKE_PICK',
+      "MAKE_PICK",
       {
         roomCode: roomState.code,
         selectedPlayerId: playerId,
@@ -59,18 +75,20 @@ export const DraftArenaView: React.FC = () => {
         if (res?.error) {
           alert(res.error);
         }
-      }
+      },
     );
   };
 
   // Get team color from player's teamId
-  const getPlayerTeamColor = (playerId: string): 'blue' | 'red' | 'gold' | null => {
+  const getPlayerTeamColor = (
+    playerId: string,
+  ): "blue" | "red" | "gold" | null => {
     const player = roomState.allPlayers.find((p) => p.id === playerId);
     if (!player) return null;
-    
-    if (player.isCaptain) return 'gold';
-    if (player.teamId === 'team_1') return 'blue';
-    if (player.teamId === 'team_2') return 'red';
+
+    if (player.isCaptain) return "gold";
+    if (player.teamId === "team_1") return "blue";
+    if (player.teamId === "team_2") return "red";
     return null;
   };
 
@@ -84,11 +102,11 @@ export const DraftArenaView: React.FC = () => {
             <div
               className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white shadow-lg ${
                 draftState.currentCaptainIndex === 0
-                  ? 'bg-blue-600 shadow-blue-500/20'
-                  : 'bg-rose-600 shadow-rose-500/20'
+                  ? "bg-blue-600 shadow-blue-500/20"
+                  : "bg-rose-600 shadow-rose-500/20"
               }`}
             >
-              {draftState.currentCaptainIndex === 0 ? 'T1' : 'T2'}
+              {draftState.currentCaptainIndex === 0 ? "T1" : "T2"}
             </div>
             {currentCaptain && (
               <PlayerAvatar
@@ -96,8 +114,8 @@ export const DraftArenaView: React.FC = () => {
                 avatarUrl={currentCaptain.avatarUrl}
                 className={`h-10 w-10 border border-slate-700 ${
                   currentCaptain.playerId === myPlayerId
-                    ? 'outline outline-2 outline-emerald-300 outline-offset-2'
-                    : ''
+                    ? "outline outline-2 outline-emerald-300 outline-offset-2"
+                    : ""
                 }`}
               />
             )}
@@ -109,15 +127,15 @@ export const DraftArenaView: React.FC = () => {
                 <span
                   className={`text-xs px-2 py-0.5 rounded font-bold ${
                     draftState.currentCaptainIndex === 0
-                      ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                      : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                      ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+                      : "bg-rose-500/20 text-rose-400 border border-rose-500/30"
                   }`}
                 >
                   Còn {draftState.picksRemainingInStep} lượt
                 </span>
               </div>
               <h3 className="text-lg font-extrabold text-white">
-                {currentCaptain ? currentCaptain.displayName : 'Đang xử lý...'}
+                {currentCaptain ? currentCaptain.displayName : "Đang xử lý..."}
                 {isMyTurn && (
                   <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded bg-amber-500 text-slate-950">
                     LƯỢT CỦA BẠN!
@@ -130,13 +148,14 @@ export const DraftArenaView: React.FC = () => {
           {/* Snake Pattern Progression Bar */}
           <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-3 bg-slate-950/60 rounded-xl border border-slate-800">
             {pattern.map((count, idx) => {
-              const captainIdx = ((draftState.firstPickCaptainIndex || 0) + idx) % 2;
+              const captainIdx =
+                ((draftState.firstPickCaptainIndex || 0) + idx) % 2;
               const isCurrentStep = idx === draftState.currentStepIndex;
               const isPastStep = idx < draftState.currentStepIndex;
               const teamLabel =
                 captainIdx === 0
-                  ? roomState.config.team1Name || 'Đội 1'
-                  : roomState.config.team2Name || 'Đội 2';
+                  ? roomState.config.team1Name || "Đội 1"
+                  : roomState.config.team2Name || "Đội 2";
 
               return (
                 <div key={idx} className="flex items-center gap-1.5">
@@ -144,11 +163,11 @@ export const DraftArenaView: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       isCurrentStep
                         ? captainIdx === 0
-                          ? 'bg-blue-500 text-white ring-2 ring-blue-400/50 scale-105'
-                          : 'bg-rose-500 text-white ring-2 ring-rose-400/50 scale-105'
+                          ? "bg-blue-500 text-white ring-2 ring-blue-400/50 scale-105"
+                          : "bg-rose-500 text-white ring-2 ring-rose-400/50 scale-105"
                         : isPastStep
-                        ? 'bg-slate-800 text-slate-500 line-through'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800'
+                          ? "bg-slate-800 text-slate-500 line-through"
+                          : "bg-slate-900 text-slate-400 border border-slate-800"
                     }`}
                   >
                     {teamLabel} ({count})
@@ -165,21 +184,29 @@ export const DraftArenaView: React.FC = () => {
           <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl">
             <Clock
               className={`w-5 h-5 ${
-                draftState.turnDeadlineMs && draftState.turnDeadlineMs > 0 && timeLeft <= 5
-                  ? 'text-rose-500 animate-bounce'
-                  : 'text-amber-400'
+                draftState.turnDeadlineMs &&
+                draftState.turnDeadlineMs > 0 &&
+                timeLeft <= 5
+                  ? "text-rose-500 animate-bounce"
+                  : "text-amber-400"
               }`}
             />
             <div className="text-right">
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider block">Thời gian</span>
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
+                Thời gian
+              </span>
               <span
                 className={`font-mono text-lg font-black ${
-                  draftState.turnDeadlineMs && draftState.turnDeadlineMs > 0 && timeLeft <= 5
-                    ? 'text-rose-500 animate-pulse'
-                    : 'text-white'
+                  draftState.turnDeadlineMs &&
+                  draftState.turnDeadlineMs > 0 &&
+                  timeLeft <= 5
+                    ? "text-rose-500 animate-pulse"
+                    : "text-white"
                 }`}
               >
-                {draftState.turnDeadlineMs && draftState.turnDeadlineMs > 0 ? `${timeLeft}s` : '∞ Vô tận'}
+                {draftState.turnDeadlineMs && draftState.turnDeadlineMs > 0
+                  ? `${timeLeft}s`
+                  : "∞ Vô tận"}
               </span>
             </div>
           </div>
@@ -197,13 +224,19 @@ export const DraftArenaView: React.FC = () => {
                   A
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm">{team1?.name || 'Đội 1'}</h4>
+                  <h4 className="font-bold text-white text-sm">
+                    {team1?.name || "Đội 1"}
+                  </h4>
                   <p className="text-xs text-blue-400">Team Xanh</p>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">Tổng điểm</span>
-                <span className="font-mono font-bold text-blue-400 text-sm">{team1?.totalScore || 0}</span>
+                <span className="text-[10px] text-slate-400 block">
+                  Tổng điểm
+                </span>
+                <span className="font-mono font-bold text-blue-400 text-sm">
+                  {team1?.totalScore || 0}
+                </span>
               </div>
             </div>
 
@@ -211,22 +244,34 @@ export const DraftArenaView: React.FC = () => {
             <div className="space-y-2">
               {team1?.players.map((p, idx) => {
                 const isCaptain = p.isCaptain;
-                const bgClass = isCaptain ? 'bg-amber-500/10 border-amber-500/30' : 'bg-blue-500/5 border-blue-500/20';
-                const borderClass = isCaptain ? 'border-amber-500/30' : 'border-slate-800/80';
-                
+                const bgClass = isCaptain
+                  ? "bg-amber-500/10 border-amber-500/30"
+                  : "bg-blue-500/5 border-blue-500/20";
+                const borderClass = isCaptain
+                  ? "border-amber-500/30"
+                  : "border-slate-800/80";
+
                 return (
                   <div
                     key={p.id}
                     className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all ${
                       p.id === myPlayerId
-                        ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
-                        : ''
+                        ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                        : ""
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
-                      <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="h-8 w-8 border border-slate-700" />
-                      <span className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? 'text-amber-300' : 'text-white'}`}>
+                      <span className="text-xs font-mono text-slate-500">
+                        {idx + 1}.
+                      </span>
+                      <PlayerAvatar
+                        displayName={p.displayName}
+                        avatarUrl={p.avatarUrl}
+                        className="h-8 w-8 border border-slate-700"
+                      />
+                      <span
+                        className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? "text-amber-300" : "text-white"}`}
+                      >
                         {p.displayName}
                       </span>
                       {isCaptain && (
@@ -235,7 +280,11 @@ export const DraftArenaView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className={`font-mono text-xs ${isCaptain ? 'text-amber-400' : 'text-slate-400'}`}>{p.score}</span>
+                    <span
+                      className={`font-mono text-xs ${isCaptain ? "text-amber-400" : "text-slate-400"}`}
+                    >
+                      {p.score}
+                    </span>
                   </div>
                 );
               })}
@@ -258,7 +307,9 @@ export const DraftArenaView: React.FC = () => {
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
-                {isMyTurn ? '👉 Hãy click vào nút PICK người chơi bạn muốn chọn!' : 'Đang chờ Captain chọn...'}
+                {isMyTurn
+                  ? "👉 Hãy click vào nút PICK người chơi bạn muốn chọn!"
+                  : "Đang chờ Captain chọn..."}
               </p>
             </div>
 
@@ -266,36 +317,36 @@ export const DraftArenaView: React.FC = () => {
             <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
               <button
                 type="button"
-                onClick={() => setSortMode('SCORE_DESC')}
+                onClick={() => setSortMode("SCORE_DESC")}
                 title="Điểm cao nhất trước"
                 className={`px-2 py-1 rounded font-semibold flex items-center gap-1 transition-all ${
-                  sortMode === 'SCORE_DESC'
-                    ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                    : 'text-slate-400 hover:text-white'
+                  sortMode === "SCORE_DESC"
+                    ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 <ArrowDown className="w-3 h-3" /> Cao nhất
               </button>
               <button
                 type="button"
-                onClick={() => setSortMode('SCORE_ASC')}
+                onClick={() => setSortMode("SCORE_ASC")}
                 title="Điểm thấp nhất trước"
                 className={`px-2 py-1 rounded font-semibold flex items-center gap-1 transition-all ${
-                  sortMode === 'SCORE_ASC'
-                    ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                    : 'text-slate-400 hover:text-white'
+                  sortMode === "SCORE_ASC"
+                    ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 <ArrowUp className="w-3 h-3" /> Thấp nhất
               </button>
               <button
                 type="button"
-                onClick={() => setSortMode('DEFAULT')}
+                onClick={() => setSortMode("DEFAULT")}
                 title="Mặc định theo thứ tự vào phòng"
                 className={`px-2 py-1 rounded font-semibold transition-all ${
-                  sortMode === 'DEFAULT'
-                    ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                    : 'text-slate-400 hover:text-white'
+                  sortMode === "DEFAULT"
+                    ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 Gốc
@@ -308,24 +359,24 @@ export const DraftArenaView: React.FC = () => {
             {availablePlayers.map((player) => {
               const playerTeamColor = getPlayerTeamColor(player.id);
               const isPicked = !!playerTeamColor;
-              
+
               return (
                 <div
                   key={player.id}
-                  className={`p-4 rounded-xl flex flex-col justify-between transition-all border ${
+                  className={`m-1 p-4 rounded-xl flex flex-col justify-between transition-all border ${
                     isPicked
-                      ? playerTeamColor === 'blue'
-                        ? 'bg-blue-500/10 border-blue-500/30'
-                        : playerTeamColor === 'red'
-                        ? 'bg-red-500/10 border-red-500/30'
-                        : 'bg-amber-500/10 border-amber-500/30'
+                      ? playerTeamColor === "blue"
+                        ? "bg-blue-500/10 border-blue-500/30"
+                        : playerTeamColor === "red"
+                          ? "bg-red-500/10 border-red-500/30"
+                          : "bg-amber-500/10 border-amber-500/30"
                       : isMyTurn
-                      ? 'bg-slate-950 border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10 hover:animate-pulse'
-                      : 'bg-slate-950 border-slate-800 opacity-90'
+                        ? "bg-slate-950 border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10 hover:animate-pulse"
+                        : "bg-slate-950 border-slate-800 opacity-90"
                   } ${
                     player.id === myPlayerId
-                      ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
-                      : ''
+                      ? "bg-purple-950/60 outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                      : ""
                   }`}
                 >
                   <div className="flex items-center justify-between mb-3">
@@ -334,28 +385,43 @@ export const DraftArenaView: React.FC = () => {
                         displayName={player.displayName}
                         avatarUrl={player.avatarUrl}
                         className={`h-10 w-10 border ${
-                          playerTeamColor === 'blue' ? 'border-blue-400' :
-                          playerTeamColor === 'red' ? 'border-rose-400' :
-                          playerTeamColor === 'gold' ? 'border-amber-300' :
-                          'border-slate-700'
+                          playerTeamColor === "blue"
+                            ? "border-blue-400"
+                            : playerTeamColor === "red"
+                              ? "border-rose-400"
+                              : playerTeamColor === "gold"
+                                ? "border-amber-300"
+                                : "border-slate-700"
                         }`}
                       />
                       <div>
-                        <h5 className={`font-bold text-sm truncate max-w-[120px] ${
-                          playerTeamColor === 'blue' ? 'text-blue-400' :
-                          playerTeamColor === 'red' ? 'text-rose-400' :
-                          playerTeamColor === 'gold' ? 'text-amber-400' :
-                          'text-white'
-                        }`}>
+                        <h5
+                          className={`font-bold text-sm truncate max-w-[120px] ${
+                            playerTeamColor === "blue"
+                              ? "text-blue-400"
+                              : playerTeamColor === "red"
+                                ? "text-rose-400"
+                                : playerTeamColor === "gold"
+                                  ? "text-amber-400"
+                                  : "text-white"
+                          }`}
+                        >
                           {player.displayName}
                         </h5>
-                        <span className={`text-xs font-mono ${
-                          playerTeamColor === 'blue' ? 'text-blue-400/80' :
-                          playerTeamColor === 'red' ? 'text-rose-400/80' :
-                          playerTeamColor === 'gold' ? 'text-amber-400/80' :
-                          'text-brand-400'
-                        }`}>
-                          {playerTeamColor === 'gold' ? '👑 Captain' : `Điểm: ${player.score}`}
+                        <span
+                          className={`text-xs font-mono ${
+                            playerTeamColor === "blue"
+                              ? "text-blue-400/80"
+                              : playerTeamColor === "red"
+                                ? "text-rose-400/80"
+                                : playerTeamColor === "gold"
+                                  ? "text-amber-400/80"
+                                  : "text-brand-400"
+                          }`}
+                        >
+                          {playerTeamColor === "gold"
+                            ? "👑 Captain"
+                            : `Điểm: ${player.score}`}
                         </span>
                       </div>
                     </div>
@@ -368,12 +434,18 @@ export const DraftArenaView: React.FC = () => {
                     disabled={!isMyTurn || pickingId === player.id || isPicked}
                     className={`w-full py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
                       isMyTurn && !isPicked
-                        ? 'bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer animate-bounce'
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        ? "bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer animate-bounce"
+                        : "bg-slate-800 text-slate-500 cursor-not-allowed"
                     }`}
                   >
                     <Zap className="w-3.5 h-3.5" />
-                    <span>{isMyTurn && !isPicked ? 'CHỌN NGAY (PICK)' : isPicked ? 'ĐÃ CHỌN' : 'KHÓA'}</span>
+                    <span>
+                      {isMyTurn && !isPicked
+                        ? "CHỌN NGAY (PICK)"
+                        : isPicked
+                          ? "ĐÃ CHỌN"
+                          : "KHÓA"}
+                    </span>
                   </button>
                 </div>
               );
@@ -396,13 +468,19 @@ export const DraftArenaView: React.FC = () => {
                   B
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm">{team2?.name || 'Đội 2'}</h4>
+                  <h4 className="font-bold text-white text-sm">
+                    {team2?.name || "Đội 2"}
+                  </h4>
                   <p className="text-xs text-rose-400">Team Đỏ</p>
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">Tổng điểm</span>
-                <span className="font-mono font-bold text-rose-400 text-sm">{team2?.totalScore || 0}</span>
+                <span className="text-[10px] text-slate-400 block">
+                  Tổng điểm
+                </span>
+                <span className="font-mono font-bold text-rose-400 text-sm">
+                  {team2?.totalScore || 0}
+                </span>
               </div>
             </div>
 
@@ -410,22 +488,34 @@ export const DraftArenaView: React.FC = () => {
             <div className="space-y-2">
               {team2?.players.map((p, idx) => {
                 const isCaptain = p.isCaptain;
-                const bgClass = isCaptain ? 'bg-amber-500/10 border-amber-500/30' : 'bg-rose-500/5 border-rose-500/20';
-                const borderClass = isCaptain ? 'border-amber-500/30' : 'border-slate-800/80';
-                
+                const bgClass = isCaptain
+                  ? "bg-amber-500/10 border-amber-500/30"
+                  : "bg-rose-500/5 border-rose-500/20";
+                const borderClass = isCaptain
+                  ? "border-amber-500/30"
+                  : "border-slate-800/80";
+
                 return (
                   <div
                     key={p.id}
                     className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all ${
                       p.id === myPlayerId
-                        ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
-                        : ''
+                        ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                        : ""
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
-                      <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="h-8 w-8 border border-slate-700" />
-                      <span className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? 'text-amber-300' : 'text-white'}`}>
+                      <span className="text-xs font-mono text-slate-500">
+                        {idx + 1}.
+                      </span>
+                      <PlayerAvatar
+                        displayName={p.displayName}
+                        avatarUrl={p.avatarUrl}
+                        className="h-8 w-8 border border-slate-700"
+                      />
+                      <span
+                        className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? "text-amber-300" : "text-white"}`}
+                      >
                         {p.displayName}
                       </span>
                       {isCaptain && (
@@ -434,7 +524,11 @@ export const DraftArenaView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className={`font-mono text-xs ${isCaptain ? 'text-amber-400' : 'text-slate-400'}`}>{p.score}</span>
+                    <span
+                      className={`font-mono text-xs ${isCaptain ? "text-amber-400" : "text-slate-400"}`}
+                    >
+                      {p.score}
+                    </span>
                   </div>
                 );
               })}
