@@ -1,30 +1,17 @@
 import { RoomModel, IRoom } from '../models/Room.model';
 import { RoomState, Player, CaptainInfo, Team, DraftState, MatchSummary } from '@banpick/shared';
-import { UserModel, IUser } from '../models/User.model';
 import { Types } from 'mongoose';
 
 export class RoomRepository {
-  async findUserById(userId: string): Promise<any | null> {
-    const userDoc = await UserModel.findOne({ externalId: userId }).lean<IUser>();
-    if (!userDoc) return null;
-    return this.mapToUser(userDoc);
+  async findByCode(code: string): Promise<any | null> {
+    const roomDoc = await RoomModel.findOne({ code: code.toUpperCase() }).lean<IRoom>();
+    if (!roomDoc) return null;
+    return this.mapToRoomState(roomDoc);
   }
 
-  async upsertUser(userId: string, displayName: string, score: number, avatarUrl?: string): Promise<any> {
-    const userDoc = await UserModel.findOneAndUpdate(
-      { externalId: userId },
-      {
-        displayName,
-        score,
-        avatarUrl,
-        $setOnInsert: {
-          externalId: userId,
-          createdAt: new Date(),
-        },
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
-    return this.mapToUser(userDoc);
+  async findAll(): Promise<any[]> {
+    const roomDocs = await RoomModel.find().lean<IRoom[]>();
+    return roomDocs.map(doc => this.mapToRoomState(doc));
   }
 
   async saveFinishedRoom(room: RoomState): Promise<void> {
@@ -38,16 +25,6 @@ export class RoomRepository {
   async findFinishedRooms(): Promise<any[]> {
     const roomDocs = await RoomModel.find({ status: 'FINISHED' }).sort({ 'matchSummary.finishedAt': -1 }).limit(50).lean();
     return roomDocs.map(doc => this.mapToRoomState(doc));
-  }
-
-  private mapToUser(doc: IUser): any {
-    return {
-      externalId: doc.externalId,
-      displayName: doc.displayName,
-      score: doc.score,
-      avatarUrl: doc.avatarUrl,
-      createdAt: doc.createdAt,
-    };
   }
 
   private mapToRoomState(doc: any): any {

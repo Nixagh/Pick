@@ -2,10 +2,12 @@ import { Router } from 'express';
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
+import { AdminService } from '../services/adminService';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
 const roomStore = RoomStore.getInstance();
+const adminService = new AdminService();
 
 // Update user profile (can be called from anywhere, not just in room)
 roomRouter.post('/profile', async (req, res) => {
@@ -69,4 +71,68 @@ roomRouter.get('/', (_req, res) => {
     maxPlayers: r.config.maxPlayers,
   }));
   return res.json({ rooms });
+});
+
+// Sync Excel for specific players in a room (Host only)
+roomRouter.post('/:code/sync-excel', async (req, res) => {
+  try {
+    const { code } = req.params;
+    const { excelUrl, playerNames } = req.body;
+    
+    if (!excelUrl) {
+      return res.status(400).json({ error: 'Missing excelUrl' });
+    }
+    
+    if (!playerNames || !Array.isArray(playerNames) || playerNames.length === 0) {
+      return res.status(400).json({ error: 'Missing or invalid playerNames array' });
+    }
+    
+    // Verify room exists
+    const room = roomService.getRoom(code);
+    if (!room) {
+      return res.status(404).json({ error: 'Phòng không tồn tại' });
+    }
+    
+    // Process each name from playerNames
+    const processed: string[] = [];
+    const updated: string[] = [];
+    const notFoundNames: string[] = [];
+    
+    // Fetch and parse Excel once
+    const excelData = await adminService.getSharePointFetcher().fetchAndParseExcel(excelUrl);
+    
+    for (const excelName of playerNames) {
+      processed.push(excelName);
+      
+      // Find exact match in room
+      const roomPlayer = room.allPlayers.find(p => 
+        p.displayName.toLowerCase() === excelName.toLowerCase().trim()
+      );
+      
+      if (roomPlayer && roomPlayer.userId) {
+        // Find score in Excel
+        const excelItem = excelData.find(e => e.name.toLowerCase() === excelName.toLowerCase());
+        
+        if (excelItem && typeof excelItem.score === 'number') {
+          // Update user score
+          await adminService.updateUserScore(roomPlayer.userId!, excelItem.score);
+          updated.push(excelName);
+        } else {
+          notFoundNames.push(excelName);
+        }
+      } else {
+        notFoundNames.push(excelName);
+      }
+    }
+    
+    return res.json({
+      success: true,
+      processed: processed.length,
+      updated: updated.length,
+      notFound: notFoundNames.length,
+      notFoundNames,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
 });

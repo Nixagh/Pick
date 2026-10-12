@@ -4,6 +4,7 @@ import cors from 'cors';
 import { config } from './config';
 import { connectMongoDB } from './store/mongoService';
 import { roomRouter } from './routes/roomRoutes';
+import { adminRouter } from './routes/adminRoutes';
 import { Server } from 'socket.io';
 import { setupSocketHandlers } from './socket/socketHandler';
 
@@ -16,6 +17,7 @@ app.use(express.json());
 
 // routes
 app.use('/api/rooms', roomRouter);
+app.use('/api/admin', adminRouter);
 
 // socket.io
 const io = new Server(server, {

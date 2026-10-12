@@ -1,11 +1,14 @@
 import { RoomRepository } from '../repositories/RoomRepository';
+import { UserRepository } from '../repositories/UserRepository';
 
 export class MongoStore {
   private static instance: MongoStore;
-  private repository: RoomRepository;
+  private roomRepository: RoomRepository;
+  private userRepository: UserRepository;
 
   private constructor() {
-    this.repository = new RoomRepository();
+    this.roomRepository = new RoomRepository();
+    this.userRepository = new UserRepository();
   }
 
   public static getInstance(): MongoStore {
@@ -15,22 +18,28 @@ export class MongoStore {
     return MongoStore.instance;
   }
 
+  // User methods
   public async getUser(userId: string): Promise<any | null> {
-    return await this.repository.findUserById(userId);
+    return await this.userRepository.findById(userId);
   }
 
   public async saveUser(userId: string, displayName: string, score: number, avatarUrl?: string): Promise<any> {
-    return await this.repository.upsertUser(userId, displayName, score, avatarUrl);
+    return await this.userRepository.upsertUser(userId, displayName, score, avatarUrl);
+  }
+
+  // Room methods
+  public async getRoom(roomCode: string): Promise<any | null> {
+    return await this.roomRepository.findByCode(roomCode.toUpperCase());
   }
 
   public async saveRoomWhenFinished(room: any): Promise<void> {
     if (room.status === 'FINISHED' && room.matchSummary) {
-      await this.repository.saveFinishedRoom(room);
+      await this.roomRepository.saveFinishedRoom(room);
     }
   }
 
   public async getAllFinishedRooms(): Promise<any[]> {
-    return await this.repository.findFinishedRooms();
+    return await this.roomRepository.findFinishedRooms();
   }
 }
 

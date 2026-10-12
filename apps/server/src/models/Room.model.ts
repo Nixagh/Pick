@@ -70,7 +70,6 @@ export const RoomSchema = new Schema<IRoom>({
 // Indexes (unique: true already set in schema definition for code field)
 RoomSchema.index({ status: 1 });
 RoomSchema.index({ 'hostId': 1 });
-RoomSchema.index({ 'players.userId': 1 });
 RoomSchema.index({ 'matchSummary.finishedAt': -1 });
 
 // Hooks
