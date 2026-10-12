@@ -11,6 +11,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
+import { TimerManager } from './timerManager';
 
 const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
 
@@ -487,6 +488,11 @@ export class RoomService {
       history: [],
     };
 
+    // Set up timeout for first turn
+    if (hasTimeout && onTimeout) {
+      TimerManager.getInstance().setTurnTimer(roomCode, room.config.turnTimeout, onTimeout);
+    }
+
     this.roomStore.saveRoom(room);
     return room;
   }
@@ -572,6 +578,13 @@ export class RoomService {
     room.draftState.picksRemainingInStep = nextTurn.picksLeft;
     room.draftState.turnDeadlineMs = hasTimeout ? Date.now() + room.config.turnTimeout * 1000 : 0;
 
+    // Set up timeout for next turn
+    if (hasTimeout && onTimeout) {
+      TimerManager.getInstance().setTurnTimer(roomCode, room.config.turnTimeout, onTimeout);
+    } else {
+      TimerManager.getInstance().clearTurnTimer(roomCode);
+    }
+
     this.roomStore.saveRoom(room);
 
     return { room, pickedPlayer, isComplete: false };
@@ -595,8 +608,11 @@ export class RoomService {
       return { room, isComplete: true };
     }
 
+    // Clear existing timer before making auto pick
+    TimerManager.getInstance().clearTurnTimer(roomCode);
+
     const availablePlayers = room.allPlayers.filter((p) => room.availablePlayerIds.includes(p.id));
-    availablePlayers.sort((a, b) => b.score - a.score);
+    availablePlayers.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     const chosen = availablePlayers[0];
 
     return this.makePick(roomCode, room.draftState.currentTurnCaptainId, chosen.id, onTimeout, true);

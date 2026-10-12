@@ -39,7 +39,7 @@ export class UserRepository {
           createdAt: new Date(),
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return this.mapToUser(userDoc);
   }
@@ -48,7 +48,7 @@ export class UserRepository {
     const userDoc = await UserModel.findOneAndUpdate(
       { externalId: userId },
       { score },
-      { new: true }
+      { returnDocument: 'after' }
     );
     return userDoc ? this.mapToUser(userDoc) : null;
   }

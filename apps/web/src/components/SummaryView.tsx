@@ -387,7 +387,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
           </span>
         </button>
 
-        {isHost && (
+        {/*{isHost && (
           <button
             onClick={handleResetRoom}
             className="py-3 px-6 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 text-slate-950 font-black rounded-xl transition-all flex items-center gap-2 text-sm shadow-xl shadow-brand-500/20"
@@ -395,7 +395,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
             <RotateCcw className="w-4 h-4" />
             <span>Đặt lại phòng & Bốc thăm lại</span>
           </button>
-        )}
+        )}*/}
       </div>
     </div>
   );
