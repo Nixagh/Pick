@@ -27,6 +27,7 @@ interface RoomStoreState {
   myPlayerId: string | null;
   myDisplayName: string;
   myScore: string;
+  myAvatarUrl: string;
   isConnected: boolean;
   isSpinning: boolean;
 
@@ -35,6 +36,7 @@ interface RoomStoreState {
   setMyPlayerId: (id: string | null) => void;
   setMyDisplayName: (name: string) => void;
   setMyScore: (score: string) => void;
+  setMyAvatarUrl: (avatarUrl: string) => void;
   setIsConnected: (connected: boolean) => void;
   setIsSpinning: (spinning: boolean) => void;
   leaveRoom: () => void;
@@ -46,6 +48,7 @@ export const useRoomStore = create<RoomStoreState>((set) => ({
   myPlayerId: safeGet('banpick_player_id'),
   myDisplayName: safeGet('banpick_player_name') || '',
   myScore: safeGet('banpick_player_score') || '15.0',
+  myAvatarUrl: safeGet('banpick_player_avatar') || '',
   isConnected: false,
   isSpinning: false,
 
@@ -62,6 +65,11 @@ export const useRoomStore = create<RoomStoreState>((set) => ({
   setMyScore: (myScore) => {
     safeSet('banpick_player_score', myScore);
     set({ myScore });
+  },
+  setMyAvatarUrl: (myAvatarUrl) => {
+    if (myAvatarUrl) safeSet('banpick_player_avatar', myAvatarUrl);
+    else safeRemove('banpick_player_avatar');
+    set({ myAvatarUrl });
   },
   setIsConnected: (isConnected) => set({ isConnected }),
   setIsSpinning: (isSpinning) => set({ isSpinning }),

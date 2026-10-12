@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { Sparkles, Dices, Users } from 'lucide-react';
+import { PlayerAvatar } from './PlayerAvatar';
 
 export const SpinView: React.FC = () => {
-  const { roomState } = useRoomStore();
+  const { roomState, myPlayerId } = useRoomStore();
   const [dots, setDots] = useState('');
 
   useEffect(() => {
@@ -46,10 +47,21 @@ export const SpinView: React.FC = () => {
               style={{
                 animationDelay: `${idx * 150}ms`,
               }}
-              className="px-5 py-4 bg-slate-900/90 border border-purple-500/30 shadow-xl shadow-purple-500/10 rounded-2xl flex items-center gap-3 animate-bounce"
+              className={`px-5 py-4 bg-slate-900/90 border border-purple-500/30 shadow-xl shadow-purple-500/10 rounded-2xl flex items-center gap-3 animate-bounce ${
+                player.id === myPlayerId
+                  ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/30'
+                  : ''
+              }`}
             >
-              <div className="w-8 h-8 rounded-lg bg-purple-600/30 border border-purple-500/40 flex items-center justify-center font-mono font-bold text-purple-300 text-xs">
-                {idx + 1}
+              <div className="relative">
+                <PlayerAvatar
+                  displayName={player.displayName}
+                  avatarUrl={player.avatarUrl}
+                  className="h-10 w-10 rounded-xl border border-purple-500/40"
+                />
+                <span className="absolute -bottom-1 -right-1 rounded bg-purple-700 px-1 text-[9px] font-bold text-white">
+                  {idx + 1}
+                </span>
               </div>
               <div className="text-left">
                 <p className="font-bold text-white text-sm">{player.displayName}</p>

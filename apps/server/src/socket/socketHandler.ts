@@ -46,7 +46,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           cleanCode,
           displayName,
           socket.id,
-          numericScore && !isNaN(numericScore) ? numericScore : undefined,
+          Number.isFinite(numericScore) ? numericScore : undefined,
           userId,
           avatarUrl
         );
@@ -72,10 +72,23 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    socket.on('UPDATE_PLAYER_PROFILE', ({ roomCode, playerId, score, avatarUrl }, callback) => {
+      try {
+        const updatedRoom = roomService.updatePlayerProfile(roomCode, socket.id, playerId, {
+          ...(score !== undefined ? { score } : {}),
+          ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+        });
+        io.to(updatedRoom.code.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+      }
+    });
+
     // 2. UPDATE_CONFIG
     socket.on('UPDATE_CONFIG', ({ roomCode, config }, callback) => {
       try {
-        const socketEntry = roomStore.unregisterSocket(socket.id);
+        const socketEntry = roomStore.getSocketEntry(socket.id);
         const hostPlayerId = socketEntry?.playerId;
         // Or get from room
         const room = roomService.getRoom(roomCode);

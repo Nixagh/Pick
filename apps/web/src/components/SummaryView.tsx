@@ -3,9 +3,10 @@ import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import confetti from 'canvas-confetti';
 import { Trophy, Copy, Check, RotateCcw, Swords, Scale, Crown, History, Clock, Bot } from 'lucide-react';
+import { PlayerAvatar } from './PlayerAvatar';
 
 export const SummaryView: React.FC = () => {
-  const { roomState, currentRole } = useRoomStore();
+  const { roomState, currentRole, myPlayerId } = useRoomStore();
   const [copied, setCopied] = useState(false);
 
   const summary = roomState?.matchSummary;
@@ -139,10 +140,15 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
             {team1?.players.map((p, idx) => (
               <div
                 key={p.id}
-                className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between"
+                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between ${
+                  p.id === myPlayerId
+                    ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
+                    : ''
+                }`}
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-mono text-slate-500 w-4">{idx + 1}.</span>
+                  <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="h-9 w-9 border border-slate-700" />
                   <span className="font-semibold text-white text-sm">{p.displayName}</span>
                   {p.isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
@@ -178,10 +184,15 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
             {team2?.players.map((p, idx) => (
               <div
                 key={p.id}
-                className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between"
+                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between ${
+                  p.id === myPlayerId
+                    ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
+                    : ''
+                }`}
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-mono text-slate-500 w-4">{idx + 1}.</span>
+                  <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="h-9 w-9 border border-slate-700" />
                   <span className="font-semibold text-white text-sm">{p.displayName}</span>
                   {p.isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
@@ -213,6 +224,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
             {summary.draftHistory.map((entry, idx) => {
               const isTeam1 = entry.teamIndex === 1;
               const captain = roomState.captains.find((c) => c.playerId === entry.captainId);
+              const pickedPlayer = roomState.allPlayers.find((player) => player.id === entry.pickedPlayerId);
               const teamName = isTeam1 ? team1?.name || 'Đội 1' : team2?.name || 'Đội 2';
 
               return (
@@ -222,6 +234,10 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                     isTeam1
                       ? 'bg-blue-950/20 border-blue-500/20 hover:border-blue-500/40'
                       : 'bg-rose-950/20 border-rose-500/20 hover:border-rose-500/40'
+                  } ${
+                    entry.pickedPlayerId === myPlayerId
+                      ? 'outline outline-2 outline-emerald-300 outline-offset-1'
+                      : ''
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -234,6 +250,11 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                     >
                       {idx + 1}
                     </div>
+                    <PlayerAvatar
+                      displayName={pickedPlayer?.displayName || entry.pickedPlayerName}
+                      avatarUrl={pickedPlayer?.avatarUrl}
+                      className="h-8 w-8 border border-slate-700"
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-white text-xs truncate">

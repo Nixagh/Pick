@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { Shield, Copy, Check, Users, Wifi, WifiOff, LogOut, Link2 } from 'lucide-react';
+import { RoomProfileManager } from './RoomProfileManager';
 
 export const Header: React.FC = () => {
   const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
@@ -66,6 +67,8 @@ export const Header: React.FC = () => {
         {/* Room Info & Status */}
         {roomState && (
           <div className="flex items-center gap-3">
+            <RoomProfileManager />
+
             {/* Status Badge */}
             <div className={`px-3 py-1 rounded-full text-xs font-semibold border ${statusInfo.color}`}>
               {statusInfo.text}

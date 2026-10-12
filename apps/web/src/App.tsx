@@ -7,6 +7,7 @@ import { SpinView } from './components/SpinView';
 import { CaptainAssignView } from './components/CaptainAssignView';
 import { DraftArenaView } from './components/DraftArenaView';
 import { SummaryView } from './components/SummaryView';
+import { AvatarPicker } from './components/PlayerAvatar';
 import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -14,10 +15,12 @@ export const App: React.FC = () => {
     roomState,
     myDisplayName,
     myScore,
+    myAvatarUrl,
     setRoomState,
     setCurrentRole,
     setMyDisplayName,
     setMyScore,
+    setMyAvatarUrl,
     setMyPlayerId,
     setIsConnected,
   } = useRoomStore();
@@ -28,6 +31,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE'>(initialUrlRoom ? 'JOIN' : 'CREATE');
   const [displayNameInput, setDisplayNameInput] = useState(myDisplayName || '');
   const [scoreInput, setScoreInput] = useState(myScore || '15.0');
+  const [avatarInput, setAvatarInput] = useState(myAvatarUrl || '');
   const [roomCodeInput, setRoomCodeInput] = useState(initialUrlRoom);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -38,10 +42,16 @@ export const App: React.FC = () => {
 
     socket.on('connect', () => {
       setIsConnected(true);
-      // Auto re-join if url has ?room= and displayName already exists
       const roomParam = new URLSearchParams(window.location.search).get('room');
-      if (roomParam && myDisplayName) {
-        socket.emit('JOIN_ROOM', { roomCode: roomParam, displayName: myDisplayName, score: parseFloat(scoreInput) || 15 }, (res) => {
+      const savedProfile = useRoomStore.getState();
+      if (roomParam && savedProfile.myDisplayName) {
+        socket.emit('JOIN_ROOM', {
+          roomCode: roomParam,
+          displayName: savedProfile.myDisplayName,
+          score: Number(savedProfile.myScore) || 15,
+          userId: savedProfile.myPlayerId || undefined,
+          avatarUrl: savedProfile.myAvatarUrl || undefined,
+        }, (res) => {
           if (res?.state) {
             if (res.playerId) setMyPlayerId(res.playerId);
             setRoomState(res.state);
@@ -58,6 +68,13 @@ export const App: React.FC = () => {
       setRoomState(state);
       if (role) setCurrentRole(role);
       if (playerId) setMyPlayerId(playerId);
+      const store = useRoomStore.getState();
+      const myId = playerId || store.myPlayerId;
+      const myPlayer = state.allPlayers.find((player) => player.id === myId);
+      if (myPlayer) {
+        store.setMyScore(String(myPlayer.score));
+        store.setMyAvatarUrl(myPlayer.avatarUrl || '');
+      }
     });
 
     socket.on('ERROR_NOTIFICATION', ({ message }) => {
@@ -70,7 +87,14 @@ export const App: React.FC = () => {
       socket.off('ROOM_STATE_UPDATE');
       socket.off('ERROR_NOTIFICATION');
     };
-  }, [myDisplayName]);
+  }, []);
+
+  useEffect(() => {
+    if (!roomState) {
+      setScoreInput(myScore || '15.0');
+      setAvatarInput(myAvatarUrl || '');
+    }
+  }, [roomState, myScore, myAvatarUrl]);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +105,8 @@ export const App: React.FC = () => {
 
     try {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
-      const parsedScore = parseFloat(scoreInput) || 15;
+      const requestedScore = Number(scoreInput);
+      const parsedScore = Number.isFinite(requestedScore) ? requestedScore : 15;
       const res = await fetch(`${serverUrl}/api/rooms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,6 +124,7 @@ export const App: React.FC = () => {
       const { code, hostPlayer, room } = await res.json();
       setMyDisplayName(displayNameInput.trim());
       setMyScore(scoreInput.trim());
+      setMyAvatarUrl(avatarInput);
       setMyPlayerId(hostPlayer.id);
       setCurrentRole('HOST');
 
@@ -110,6 +136,7 @@ export const App: React.FC = () => {
           displayName: displayNameInput.trim(),
           score: parsedScore,
           userId: hostPlayer.id,
+          avatarUrl: avatarInput || undefined,
         },
         (joinRes) => {
           setIsLoading(false);
@@ -136,7 +163,9 @@ export const App: React.FC = () => {
     const cleanCode = roomCodeInput.trim().toUpperCase();
     setMyDisplayName(displayNameInput.trim());
     setMyScore(scoreInput.trim());
-    const parsedScore = parseFloat(scoreInput) || 15;
+    setMyAvatarUrl(avatarInput);
+    const requestedScore = Number(scoreInput);
+    const parsedScore = Number.isFinite(requestedScore) ? requestedScore : 15;
 
     socket.emit(
       'JOIN_ROOM',
@@ -144,6 +173,7 @@ export const App: React.FC = () => {
         roomCode: cleanCode,
         displayName: displayNameInput.trim(),
         score: parsedScore,
+        avatarUrl: avatarInput || undefined,
       },
       (res) => {
         setIsLoading(false);
@@ -229,6 +259,20 @@ export const App: React.FC = () => {
               {errorMsg}
             </div>
           )}
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+            <AvatarPicker
+              displayName={displayNameInput || 'Người chơi'}
+              avatarUrl={avatarInput}
+              onAvatarChange={(avatarUrl) => {
+                setAvatarInput(avatarUrl);
+                setMyAvatarUrl(avatarUrl);
+              }}
+            />
+            <p className="mt-2 text-xs text-slate-500">
+              Ảnh đại diện sẽ được chia sẻ với mọi người trong phòng.
+            </p>
+          </div>
 
           {activeTab === 'CREATE' ? (
             <form onSubmit={handleCreateRoom} className="space-y-4">

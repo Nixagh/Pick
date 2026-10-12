@@ -12,6 +12,16 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string; state?: RoomState; playerId?: string }) => void
   ) => void;
 
+  UPDATE_PLAYER_PROFILE: (
+    payload: {
+      roomCode: string;
+      playerId: string;
+      score?: number;
+      avatarUrl?: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
   UPDATE_CONFIG: (
     payload: {
       roomCode: string;

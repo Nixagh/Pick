@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { Crown, Sparkles, Play, CheckCircle2, Shield, UserCheck, ArrowLeftRight } from 'lucide-react';
+import { PlayerAvatar } from './PlayerAvatar';
 
 export const CaptainAssignView: React.FC = () => {
-  const { roomState, currentRole } = useRoomStore();
+  const { roomState, currentRole, myPlayerId } = useRoomStore();
 
   const isHost = currentRole === 'HOST';
   const isHostSelect = roomState?.config.captainSelectionMethod === 'HOST_SELECT';
@@ -138,7 +139,11 @@ export const CaptainAssignView: React.FC = () => {
                 isSelected || isAlreadyCaptain
                   ? 'bg-gradient-to-b from-amber-500/20 to-slate-900 border-amber-500 shadow-xl shadow-amber-500/10 ring-2 ring-amber-500/40 scale-102'
                   : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-              } ${!isHost && 'cursor-default'}`}
+              } ${!isHost && 'cursor-default'} ${
+                player.id === myPlayerId
+                  ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/20'
+                  : ''
+              }`}
             >
               {/* Badge Captain */}
               {(isSelected || isAlreadyCaptain) && (
@@ -158,9 +163,11 @@ export const CaptainAssignView: React.FC = () => {
                 </div>
               )}
 
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-lg text-white mb-3">
-                {player.displayName.charAt(0).toUpperCase()}
-              </div>
+              <PlayerAvatar
+                displayName={player.displayName}
+                avatarUrl={player.avatarUrl}
+                className="mx-auto mb-3 h-14 w-14 rounded-2xl border border-slate-700 text-lg"
+              />
 
               <div className="text-center">
                 <h4 className="font-bold text-white text-base truncate">{player.displayName}</h4>
@@ -230,9 +237,10 @@ export const CaptainAssignView: React.FC = () => {
                     </div>
                   </div>
                   {c1Player && (
-                    <span className="font-mono text-xs font-bold text-blue-300">
-                      {c1Player.score} điểm
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <PlayerAvatar displayName={c1Player.displayName} avatarUrl={c1Player.avatarUrl} className="h-8 w-8 border border-blue-500/40" />
+                      <span className="font-mono text-xs font-bold text-blue-300">{c1Player.score} điểm</span>
+                    </div>
                   )}
                 </div>
               );
@@ -257,9 +265,10 @@ export const CaptainAssignView: React.FC = () => {
                     </div>
                   </div>
                   {c2Player && (
-                    <span className="font-mono text-xs font-bold text-rose-300">
-                      {c2Player.score} điểm
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <PlayerAvatar displayName={c2Player.displayName} avatarUrl={c2Player.avatarUrl} className="h-8 w-8 border border-rose-500/40" />
+                      <span className="font-mono text-xs font-bold text-rose-300">{c2Player.score} điểm</span>
+                    </div>
                   )}
                 </div>
               );

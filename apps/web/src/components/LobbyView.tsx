@@ -19,9 +19,10 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import { CaptainSelectionMethod } from '@banpick/shared';
+import { PlayerAvatar } from './PlayerAvatar';
 
 export const LobbyView: React.FC = () => {
-  const { roomState, currentRole } = useRoomStore();
+  const { roomState, currentRole, myPlayerId } = useRoomStore();
   const [manualName, setManualName] = useState('');
   const [manualScore, setManualScore] = useState('15.0');
   const [patternCustomInput, setPatternCustomInput] = useState(
@@ -353,7 +354,11 @@ export const LobbyView: React.FC = () => {
                     isSelected
                       ? 'border-slate-800/80 hover:border-brand-500/50'
                       : 'border-slate-900 opacity-50 bg-slate-950/40'
-                  }`}
+                    } ${
+                      p.id === myPlayerId
+                        ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
+                        : ''
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     {/* Checkbox for Host */}
@@ -367,8 +372,15 @@ export const LobbyView: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-slate-300">
-                      {idx + 1}
+                    <div className="relative">
+                      <PlayerAvatar
+                        displayName={p.displayName}
+                        avatarUrl={p.avatarUrl}
+                        className="h-10 w-10 rounded-xl border border-slate-700"
+                      />
+                      <span className="absolute -bottom-1 -right-1 rounded bg-slate-700 px-1 text-[9px] font-bold text-white">
+                        {idx + 1}
+                      </span>
                     </div>
                     <div>
                       <div className="flex items-center gap-2">

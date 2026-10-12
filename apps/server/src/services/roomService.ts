@@ -12,6 +12,19 @@ import { v4 as uuidv4 } from 'uuid';
 import { RoomStore } from '../store/roomStore';
 import { TimerManager } from './timerManager';
 
+const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
+
+function validateAvatarUrl(avatarUrl: string): string {
+  if (avatarUrl === '') return avatarUrl;
+  if (
+    avatarUrl.length > MAX_AVATAR_DATA_URL_LENGTH ||
+    !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(avatarUrl)
+  ) {
+    throw new Error('Ảnh đại diện không hợp lệ hoặc vượt quá dung lượng cho phép');
+  }
+  return avatarUrl;
+}
+
 export class RoomService {
   private roomStore = RoomStore.getInstance();
   private timerManager = TimerManager.getInstance();
@@ -83,6 +96,7 @@ export class RoomService {
     if (!room) {
       throw new Error('Phòng không tồn tại');
     }
+    const safeAvatarUrl = avatarUrl ? validateAvatarUrl(avatarUrl) : undefined;
 
     // Check if player already exists in room by userId or displayName
     let player = room.allPlayers.find(
@@ -95,7 +109,7 @@ export class RoomService {
       // Reconnect existing player
       player.socketId = socketId;
       if (typeof score === 'number' && !isNaN(score)) player.score = score;
-      if (avatarUrl) player.avatarUrl = avatarUrl;
+      if (safeAvatarUrl) player.avatarUrl = safeAvatarUrl;
     } else {
       if (room.status !== 'WAITING') {
         throw new Error('Phòng đấu đã bắt đầu, không thể tham gia thêm người chơi mới');
@@ -105,7 +119,7 @@ export class RoomService {
         id: uuidv4(),
         userId,
         displayName,
-        avatarUrl,
+        avatarUrl: safeAvatarUrl,
         score: typeof score === 'number' && !isNaN(score) ? score : 15,
         isManual: false,
         status: 'IN_WAITING',
@@ -117,6 +131,66 @@ export class RoomService {
     this.roomStore.registerSocket(socketId, room.code, player.id);
     this.roomStore.saveRoom(room);
     return { room, player };
+  }
+
+  public updatePlayerProfile(
+    roomCode: string,
+    socketId: string,
+    targetPlayerId: string,
+    updates: { score?: number; avatarUrl?: string }
+  ): RoomState {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+
+    const socketEntry = this.roomStore.getSocketEntry(socketId);
+    if (!socketEntry || socketEntry.roomCode !== room.code.toUpperCase()) {
+      throw new Error('Bạn cần tham gia phòng trước khi cập nhật hồ sơ');
+    }
+
+    const requester = room.allPlayers.find((player) => player.id === socketEntry.playerId);
+    const target = room.allPlayers.find((player) => player.id === targetPlayerId);
+    if (!requester || !target) throw new Error('Không tìm thấy người chơi');
+
+    const isHost = requester.id === room.hostId;
+    if (!isHost && requester.id !== target.id) {
+      throw new Error('Bạn chỉ được cập nhật hồ sơ của chính mình');
+    }
+
+    if (updates.score !== undefined) {
+      if (room.status !== 'WAITING') {
+        throw new Error('Chỉ có thể sửa điểm khi phòng đang chờ');
+      }
+      if (!Number.isFinite(updates.score) || updates.score < 0 || updates.score > 30) {
+        throw new Error('Điểm phải nằm trong khoảng từ 0 đến 30');
+      }
+      target.score = updates.score;
+    }
+
+    if (updates.avatarUrl !== undefined) {
+      target.avatarUrl = validateAvatarUrl(updates.avatarUrl);
+    }
+
+    if (updates.score === undefined && updates.avatarUrl === undefined) {
+      throw new Error('Không có thông tin nào để cập nhật');
+    }
+
+    room.captains = room.captains.map((captain) =>
+      captain.playerId === target.id
+        ? { ...captain, score: target.score, avatarUrl: target.avatarUrl }
+        : captain
+    );
+
+    const syncPlayerSnapshot = (player: Player) => {
+      if (player.id === target.id) {
+        player.score = target.score;
+        player.avatarUrl = target.avatarUrl;
+      }
+    };
+    Object.values(room.teams).forEach((team) => team.players.forEach(syncPlayerSnapshot));
+    room.matchSummary?.teams.forEach((team) => team.players.forEach(syncPlayerSnapshot));
+
+    this.roomStore.saveRoom(room);
+    return room;
   }
 
   public addManualPlayer(

@@ -1,0 +1,132 @@
+import React, { useEffect, useId, useState } from 'react';
+import { ImagePlus, UserRound } from 'lucide-react';
+
+interface PlayerAvatarProps {
+  displayName: string;
+  avatarUrl?: string;
+  className?: string;
+}
+
+export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
+  displayName,
+  avatarUrl,
+  className = '',
+}) => {
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => setHasError(false), [avatarUrl]);
+
+  return (
+    <div
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-slate-300 ${className}`}
+      aria-label={`Ảnh đại diện của ${displayName}`}
+    >
+      {avatarUrl && !hasError ? (
+        <img
+          src={avatarUrl}
+          alt={`Ảnh đại diện của ${displayName}`}
+          className="h-full w-full object-cover"
+          onError={() => setHasError(true)}
+        />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center font-bold">
+          {displayName.trim().charAt(0).toUpperCase() || <UserRound className="h-1/2 w-1/2" />}
+        </span>
+      )}
+    </div>
+  );
+};
+
+export async function imageFileToAvatarDataUrl(file: File): Promise<string> {
+  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!supportedTypes.includes(file.type)) {
+    throw new Error('Vui lòng chọn ảnh JPG, PNG hoặc WebP');
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error('Ảnh tải lên phải nhỏ hơn 8 MB');
+  }
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const size = 160;
+    const cropSize = Math.min(bitmap.width, bitmap.height);
+    const cropX = (bitmap.width - cropSize) / 2;
+    const cropY = (bitmap.height - cropSize) / 2;
+    canvas.width = size;
+    canvas.height = size;
+
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Không thể xử lý ảnh trên trình duyệt này');
+
+    context.drawImage(bitmap, cropX, cropY, cropSize, cropSize, 0, 0, size, size);
+    const result = canvas.toDataURL('image/jpeg', 0.78);
+    if (result.length > 180_000) throw new Error('Ảnh sau khi xử lý vẫn quá lớn');
+    return result;
+  } finally {
+    bitmap.close();
+  }
+}
+
+interface AvatarPickerProps {
+  displayName: string;
+  avatarUrl?: string;
+  onAvatarChange: (avatarUrl: string) => void | Promise<void>;
+  compact?: boolean;
+}
+
+export const AvatarPicker: React.FC<AvatarPickerProps> = ({
+  displayName,
+  avatarUrl,
+  onAvatarChange,
+  compact = false,
+}) => {
+  const inputId = useId();
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setIsProcessing(true);
+    try {
+      await onAvatarChange(await imageFileToAvatarDataUrl(file));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Không thể tải ảnh đại diện');
+    } finally {
+      setIsProcessing(false);
+      input.value = '';
+    }
+  };
+
+  return (
+    <div className={`flex items-center ${compact ? 'gap-2' : 'gap-3'}`}>
+      <PlayerAvatar
+        displayName={displayName}
+        avatarUrl={avatarUrl}
+        className={compact ? 'h-9 w-9 border border-slate-700' : 'h-14 w-14 border-2 border-slate-700'}
+      />
+      <div className="min-w-0">
+        <input
+          id={inputId}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          onChange={handleFileChange}
+          disabled={isProcessing}
+        />
+        <label
+          htmlFor={inputId}
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 transition-colors hover:border-brand-500/50 hover:text-white ${
+            compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-sm'
+          } ${isProcessing ? 'pointer-events-none opacity-60' : ''}`}
+        >
+          <ImagePlus className="h-4 w-4" />
+          {isProcessing ? 'Đang xử lý...' : avatarUrl ? 'Đổi ảnh' : 'Tải ảnh lên'}
+        </label>
+        {!compact && <p className="mt-1 text-[11px] text-slate-500">JPG, PNG hoặc WebP · tối đa 8 MB</p>}
+      </div>
+    </div>
+  );
+};
