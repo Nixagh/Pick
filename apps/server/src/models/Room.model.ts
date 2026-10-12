@@ -67,8 +67,7 @@ export const RoomSchema = new Schema<IRoom>({
   updatedAt: { type: Date, default: Date.now },
 });
 
-// Indexes
-RoomSchema.index({ code: 1 }, { unique: true });
+// Indexes (unique: true already set in schema definition for code field)
 RoomSchema.index({ status: 1 });
 RoomSchema.index({ 'hostId': 1 });
 RoomSchema.index({ 'players.userId': 1 });

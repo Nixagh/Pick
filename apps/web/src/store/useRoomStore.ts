@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { v4 as uuidv4 } from 'uuid';
 import { RoomState } from '@banpick/shared';
 
 const safeGet = (key: string): string | null => {
@@ -21,10 +22,20 @@ const safeRemove = (key: string): void => {
   } catch {}
 };
 
+// Generate or get existing user ID
+const getOrCreateUserId = (): string => {
+  let userId = safeGet('banpick_user_id');
+  if (!userId) {
+    userId = uuidv4();
+    safeSet('banpick_user_id', userId);
+  }
+  return userId;
+};
+
 interface RoomStoreState {
   roomState: RoomState | null;
   currentRole: 'HOST' | 'CAPTAIN' | 'PLAYER';
-  myPlayerId: string | null;
+  myPlayerId: string | null; // ID này chỉ dùng trong socket session
   myDisplayName: string;
   myScore: string;
   myAvatarUrl: string;
@@ -40,12 +51,13 @@ interface RoomStoreState {
   setIsConnected: (connected: boolean) => void;
   setIsSpinning: (spinning: boolean) => void;
   leaveRoom: () => void;
+  setFullProfile: (profile: Partial<RoomStoreState>) => void;
 }
 
-export const useRoomStore = create<RoomStoreState>((set) => ({
+export const useRoomStore = create<RoomStoreState>((set, get) => ({
   roomState: null,
   currentRole: 'PLAYER',
-  myPlayerId: safeGet('banpick_player_id'),
+  myPlayerId: null, // Socket session ID, reset mỗi khi vào room mới
   myDisplayName: safeGet('banpick_player_name') || '',
   myScore: safeGet('banpick_player_score') || '15.0',
   myAvatarUrl: safeGet('banpick_player_avatar') || '',
@@ -77,4 +89,16 @@ export const useRoomStore = create<RoomStoreState>((set) => ({
     safeRemove('banpick_player_id');
     set({ roomState: null, currentRole: 'PLAYER', myPlayerId: null });
   },
+  setFullProfile: (profile) => {
+    if (profile.myDisplayName) safeSet('banpick_player_name', profile.myDisplayName);
+    if (profile.myScore) safeSet('banpick_player_score', profile.myScore);
+    if (profile.myAvatarUrl) {
+      if (profile.myAvatarUrl) safeSet('banpick_player_avatar', profile.myAvatarUrl);
+      else safeRemove('banpick_player_avatar');
+    }
+    set(profile);
+  },
 }));
+
+// Export helper to get current user ID (fixed per browser)
+export const getCurrentUserId = (): string => getOrCreateUserId();

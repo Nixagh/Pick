@@ -359,7 +359,7 @@ const migrate = async () => {
     await RoomModel.findOneAndUpdate(
       { code: room.code },
       room,
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   }
   

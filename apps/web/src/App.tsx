@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { socket } from './socket';
-import { useRoomStore } from './store/useRoomStore';
+import { useRoomStore, getCurrentUserId } from './store/useRoomStore';
 import { Header } from './components/Header';
 import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
@@ -27,6 +27,9 @@ export const App: React.FC = () => {
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialUrlRoom = urlParams.get('room') || '';
+  
+  // Get fixed user ID per browser
+  const userId = getCurrentUserId();
 
   const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE'>(initialUrlRoom ? 'JOIN' : 'CREATE');
   const [displayNameInput, setDisplayNameInput] = useState(myDisplayName || '');
@@ -35,6 +38,32 @@ export const App: React.FC = () => {
   const [roomCodeInput, setRoomCodeInput] = useState(initialUrlRoom);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isProfileSynced, setIsProfileSynced] = useState(false);
+
+  // Sync user profile to MongoDB when component mounts (every page load)
+  useEffect(() => {
+    const syncUserProfile = async () => {
+      if (userId && myDisplayName) {
+        const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
+        try {
+          await fetch(`${serverUrl}/api/rooms/profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId,
+              displayName: myDisplayName,
+              score: Number(myScore) || 15,
+              avatarUrl: myAvatarUrl,
+            }),
+          });
+          setIsProfileSynced(true);
+        } catch (err) {
+          console.error('Failed to sync user profile:', err);
+        }
+      }
+    };
+    syncUserProfile();
+  }, [userId, myDisplayName, myScore, myAvatarUrl]);
 
   // Socket Lifecycle setup
   useEffect(() => {
@@ -50,7 +79,7 @@ export const App: React.FC = () => {
           roomCode: roomParam,
           displayName: savedProfile.myDisplayName,
           score: Number(savedProfile.myScore) || 15,
-          userId: savedProfile.myPlayerId || undefined,
+          userId: savedProfile.myPlayerId || userId,
           avatarUrl: savedProfile.myAvatarUrl || undefined,
         }, (res) => {
           if (res?.state) {
@@ -136,7 +165,7 @@ export const App: React.FC = () => {
           roomCode: code,
           displayName: displayNameInput.trim(),
           score: parsedScore,
-          userId: hostPlayer.id,
+          userId: userId, // Use fixed userId from localStorage
           avatarUrl: avatarInput || undefined,
         },
         (joinRes) => {
@@ -178,6 +207,7 @@ export const App: React.FC = () => {
         roomCode: cleanCode,
         displayName: displayNameInput.trim(),
         score: parsedScore,
+        userId: userId, // Use fixed userId from localStorage
         avatarUrl: avatarInput || undefined,
       },
       (res) => {

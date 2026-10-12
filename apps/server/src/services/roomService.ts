@@ -9,8 +9,8 @@ import {
   Team,
 } from '@banpick/shared';
 import { v4 as uuidv4 } from 'uuid';
+import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
-import { TimerManager } from './timerManager';
 
 const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
 
@@ -27,7 +27,6 @@ function validateAvatarUrl(avatarUrl: string): string {
 
 export class RoomService {
   private roomStore = RoomStore.getInstance();
-  private timerManager = TimerManager.getInstance();
 
   private generateRoomCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -57,7 +56,7 @@ export class RoomService {
     const config: RoomConfig = {
       ...DEFAULT_ROOM_CONFIG,
       ...configOverrides,
-      teamColors: configOverrides?.teamColors || ['blue', 'red'], // Default colors
+      teamColors: configOverrides?.teamColors || ['blue', 'red'],
     };
 
     const room: RoomState = {
@@ -84,21 +83,20 @@ export class RoomService {
     return this.roomStore.getRoom(roomCode);
   }
 
-  public joinRoom(
+  public async joinRoom(
     roomCode: string,
     displayName: string,
     socketId: string,
     score?: number,
     userId?: string,
     avatarUrl?: string
-  ): { room: RoomState; player: Player } {
+  ): Promise<{ room: RoomState; player: Player }> {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) {
       throw new Error('Phòng không tồn tại');
     }
     const safeAvatarUrl = avatarUrl ? validateAvatarUrl(avatarUrl) : undefined;
 
-    // Check if player already exists in room by userId or displayName
     let player = room.allPlayers.find(
       (p) =>
         (userId && (p.id === userId || p.userId === userId)) ||
@@ -106,7 +104,6 @@ export class RoomService {
     );
 
     if (player) {
-      // Reconnect existing player
       player.socketId = socketId;
       if (typeof score === 'number' && !isNaN(score)) player.score = score;
       if (safeAvatarUrl) player.avatarUrl = safeAvatarUrl;
@@ -126,9 +123,17 @@ export class RoomService {
         socketId,
       };
       room.allPlayers.push(player);
+
+      // Save user profile to MongoDB if userId exists
+      if (userId) {
+        try {
+          await mongoStore.saveUser(userId, displayName, typeof score === 'number' ? score : 15, safeAvatarUrl);
+        } catch (err) {
+          console.error('Failed to save user profile:', err);
+        }
+      }
     }
 
-    this.roomStore.registerSocket(socketId, room.code, player.id);
     this.roomStore.saveRoom(room);
     return { room, player };
   }
@@ -142,18 +147,20 @@ export class RoomService {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) throw new Error('Phòng không tồn tại');
 
-    const socketEntry = this.roomStore.getSocketEntry(socketId);
-    if (!socketEntry || socketEntry.roomCode !== room.code.toUpperCase()) {
-      throw new Error('Bạn cần tham gia phòng trước khi cập nhật hồ sơ');
-    }
-
-    const requester = room.allPlayers.find((player) => player.id === socketEntry.playerId);
+    // Find the target player
     const target = room.allPlayers.find((player) => player.id === targetPlayerId);
-    if (!requester || !target) throw new Error('Không tìm thấy người chơi');
+    if (!target) throw new Error('Không tìm thấy người chơi');
 
+    // Find the requester by socketId
+    const requester = room.allPlayers.find((player) => player.id === socketId || player.socketId === socketId);
+    if (!requester) throw new Error('Không tìm thấy người chơi');
+
+    // Only allow updates if requester is host OR is updating own profile
     const isHost = requester.id === room.hostId;
-    if (!isHost && requester.id !== target.id) {
-      throw new Error('Bạn chỉ được cập nhật hồ sơ của chính mình');
+    const isSelfUpdate = requester.id === targetPlayerId;
+    
+    if (!isHost && !isSelfUpdate) {
+      throw new Error('Bạn chỉ được cập nhật hồ sơ của chính mình hoặc phải là Host');
     }
 
     if (updates.score !== undefined) {
@@ -186,7 +193,7 @@ export class RoomService {
         player.avatarUrl = target.avatarUrl;
       }
     };
-    Object.values(room.teams).forEach((team) => team.players.forEach(syncPlayerSnapshot));
+    (Object.values(room.teams) as Team[]).forEach((team) => team.players.forEach(syncPlayerSnapshot));
     room.matchSummary?.teams.forEach((team) => team.players.forEach(syncPlayerSnapshot));
 
     this.roomStore.saveRoom(room);
@@ -244,7 +251,6 @@ export class RoomService {
       throw new Error('Không có dữ liệu để nhập');
     }
 
-    // Limit: 20 people per bulk import
     if (lines.length > 20) {
       throw new Error('Chỉ được nhập tối đa 20 người chơi một lần');
     }
@@ -253,7 +259,6 @@ export class RoomService {
 
     lines.forEach((line) => {
       const trimmed = line.trim();
-      // Split by space: "tên điểm" or "tên  điểm"
       const parts = trimmed.split(/\s+/);
       
       if (parts.length >= 1) {
@@ -309,7 +314,6 @@ export class RoomService {
     if (!room) throw new Error('Phòng không tồn tại');
     if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền kích hoạt quay danh sách');
 
-    // Filter candidate players based on participantIds (if specified and valid)
     let candidatePlayers = room.allPlayers;
     if (participantIds && participantIds.length > 0) {
       candidatePlayers = room.allPlayers.filter((p) => participantIds.includes(p.id));
@@ -320,11 +324,9 @@ export class RoomService {
     }
 
     const maxP = Math.min(room.config.maxPlayers, candidatePlayers.length);
-    // Shuffle candidate players
     const shuffled = [...candidatePlayers].sort(() => 0.5 - Math.random());
     const topPlayers = shuffled.slice(0, maxP);
 
-    // Update statuses
     const topPlayerIds = topPlayers.map((p) => p.id);
     room.allPlayers.forEach((p) => {
       if (topPlayerIds.includes(p.id)) {
@@ -348,11 +350,10 @@ export class RoomService {
     if (room.config.captainSelectionMethod === 'HOST_SELECT') {
       room.status = 'CAPTAIN_PICK';
     } else {
-      // RANDOM: Select K random captains from topPlayers
       const shuffled = [...room.spinResultPlayerIds].sort(() => 0.5 - Math.random());
       const captainIds = shuffled.slice(0, room.config.numCaptains);
       this.applyCaptains(room, captainIds);
-      room.status = 'CAPTAIN_PICK'; // Ready to start draft or host can review
+      room.status = 'CAPTAIN_PICK';
     }
 
     this.roomStore.saveRoom(room);
@@ -378,7 +379,6 @@ export class RoomService {
       throw new Error(`Vui lòng chọn đúng ${room.config.numCaptains} đội trưởng`);
     }
 
-    // Verify all captain IDs are within spinResultPlayerIds
     for (const cId of captainIds) {
       if (!room.spinResultPlayerIds.includes(cId)) {
         throw new Error('Đội trưởng phải thuộc danh sách Top người chơi vừa quay');
@@ -400,7 +400,6 @@ export class RoomService {
     }
 
     if (room.captains.length >= 2) {
-      // Swap the 2 captains in room.captains
       const captainIds = [room.captains[1].playerId, room.captains[0].playerId];
       room.selectedCaptainIds = captainIds;
       this.applyCaptains(room, captainIds);
@@ -416,7 +415,6 @@ export class RoomService {
     const teamsRecord: Record<string, Team> = {};
     const captainsList: CaptainInfo[] = [];
 
-    // Get team colors from config
     const team1Color = room.config.teamColors?.[0] || 'blue';
     const team2Color = room.config.teamColors?.[1] || 'red';
 
@@ -452,8 +450,6 @@ export class RoomService {
 
     room.captains = captainsList;
     room.teams = teamsRecord;
-
-    // Available players for picking = Top players minus the captains
     room.availablePlayerIds = room.spinResultPlayerIds.filter((id) => !captainIds.includes(id));
   }
 
@@ -491,11 +487,6 @@ export class RoomService {
       history: [],
     };
 
-    if (hasTimeout) {
-      this.timerManager.setTurnTimer(room.code, room.config.turnTimeout, onTimeout);
-    } else {
-      this.timerManager.clearTurnTimer(room.code);
-    }
     this.roomStore.saveRoom(room);
     return room;
   }
@@ -513,12 +504,10 @@ export class RoomService {
       throw new Error('Phòng hiện không trong giai đoạn Ban/Pick');
     }
 
-    // Verify it is this captain's turn
     if (room.draftState.currentTurnCaptainId !== captainPlayerId) {
       throw new Error('Chưa đến lượt của bạn');
     }
 
-    // Verify player is available
     if (!room.availablePlayerIds.includes(selectedPlayerId)) {
       throw new Error('Người chơi này không khả dụng để chọn');
     }
@@ -526,7 +515,6 @@ export class RoomService {
     const pickedPlayer = room.allPlayers.find((p) => p.id === selectedPlayerId);
     if (!pickedPlayer) throw new Error('Không tìm thấy thông tin người chơi');
 
-    // Add player to the active team
     const currentCaptain = room.captains[room.draftState.currentCaptainIndex];
     const teamKey = `team_${currentCaptain.teamIndex}`;
     const team = room.teams[teamKey];
@@ -537,14 +525,12 @@ export class RoomService {
       pickedPlayer.teamId = team.id;
       pickedPlayer.teamColor = teamColor;
       pickedPlayer.pickedAt = new Date();
-      team.players.push(pickedPlayer);
-      team.totalScore = Math.round(team.players.reduce((sum, p) => sum + p.score, 0) * 10) / 10;
+      (team.players as Player[]).push(pickedPlayer);
+      team.totalScore = Math.round((team.players as Player[]).reduce((sum: number, p: Player) => sum + p.score, 0) * 10) / 10;
     }
 
-    // Remove from available list
     room.availablePlayerIds = room.availablePlayerIds.filter((id) => id !== selectedPlayerId);
 
-    // Record draft history
     room.draftState.history.push({
       captainId: currentCaptain.playerId,
       pickedPlayerId: pickedPlayer.id,
@@ -554,7 +540,6 @@ export class RoomService {
       isAutoPick,
     });
 
-    // Check if available pool is empty OR pattern finished
     const nextTurn = resolveNextTurn(
       room.config.draftPattern,
       room.draftState.currentStepIndex,
@@ -566,17 +551,18 @@ export class RoomService {
     const isPoolEmpty = room.availablePlayerIds.length === 0;
 
     if (nextTurn.isFinished || isPoolEmpty) {
-      // Completed draft!
-      this.timerManager.clearTurnTimer(room.code);
       room.status = 'FINISHED';
       const summary = calculateMatchBalance(room.teams);
       summary.draftHistory = [...room.draftState.history];
       room.matchSummary = summary;
       this.roomStore.saveRoom(room);
+      
+      // Save finished room to MongoDB
+      mongoStore.saveRoomWhenFinished(room);
+      
       return { room, pickedPlayer, isComplete: true };
     }
 
-    // Advance to next pick/step
     const nextCaptain = room.captains[nextTurn.captainIndex];
     const hasTimeout = room.config.turnTimeout && room.config.turnTimeout > 0;
 
@@ -586,11 +572,6 @@ export class RoomService {
     room.draftState.picksRemainingInStep = nextTurn.picksLeft;
     room.draftState.turnDeadlineMs = hasTimeout ? Date.now() + room.config.turnTimeout * 1000 : 0;
 
-    if (hasTimeout) {
-      this.timerManager.setTurnTimer(room.code, room.config.turnTimeout, onTimeout);
-    } else {
-      this.timerManager.clearTurnTimer(room.code);
-    }
     this.roomStore.saveRoom(room);
 
     return { room, pickedPlayer, isComplete: false };
@@ -608,10 +589,12 @@ export class RoomService {
       summary.draftHistory = [...room.draftState.history];
       room.matchSummary = summary;
       this.roomStore.saveRoom(room);
+      
+      mongoStore.saveRoomWhenFinished(room);
+      
       return { room, isComplete: true };
     }
 
-    // Pick player with highest score
     const availablePlayers = room.allPlayers.filter((p) => room.availablePlayerIds.includes(p.id));
     availablePlayers.sort((a, b) => b.score - a.score);
     const chosen = availablePlayers[0];
@@ -624,31 +607,16 @@ export class RoomService {
     if (!room) throw new Error('Phòng không tồn tại');
     if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền đặt lại phòng');
 
-    this.timerManager.clearTurnTimer(room.code);
-
-    room.status = 'WAITING';
-    room.spinResultPlayerIds = [];
-    room.availablePlayerIds = [];
-    room.captains = [];
-    room.teams = {};
-    room.draftState = null;
-    room.matchSummary = null;
-
-    room.allPlayers.forEach((p) => {
-      p.status = 'IN_WAITING';
-      p.isCaptain = false;
-      p.teamId = undefined;
-    });
-
-    this.roomStore.saveRoom(room);
-    return room;
+    this.roomStore.deleteRoom(roomCode);
+    
+    // Re-create room state for reset
+    return this.createRoom(room.hostDisplayName, undefined, room.config).room;
   }
 
   public handlePlayerDisconnect(roomCode: string, playerId: string): { room: RoomState | null; removed: boolean } {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) return { room: null, removed: false };
 
-    // Only auto-remove during WAITING phase
     if (room.status !== 'WAITING') {
       return { room, removed: false };
     }
@@ -657,13 +625,10 @@ export class RoomService {
     if (playerIndex === -1) return { room, removed: false };
 
     const player = room.allPlayers[playerIndex];
-    // Do not remove manual players (added via text by host)
     if (player.isManual) return { room, removed: false };
 
-    // Remove player from list
     room.allPlayers.splice(playerIndex, 1);
 
-    // If host disconnected, transfer host to next player or delete if empty
     if (room.hostId === playerId) {
       if (room.allPlayers.length > 0) {
         const nextHost = room.allPlayers[0];
