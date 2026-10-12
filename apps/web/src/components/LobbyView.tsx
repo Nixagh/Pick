@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { useRoomStore } from '../store/useRoomStore';
-import { socket } from '../socket';
+import React, { useState } from "react";
+import { useRoomStore } from "../store/useRoomStore";
+import { socket } from "../socket";
 import {
   Users,
   UserPlus,
@@ -17,32 +17,36 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-} from 'lucide-react';
-import { CaptainSelectionMethod } from '@banpick/shared';
-import { PlayerAvatar } from './PlayerAvatar';
+} from "lucide-react";
+import { CaptainSelectionMethod } from "@banpick/shared";
+import { PlayerAvatar } from "./PlayerAvatar";
 
 export const LobbyView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
-  const [manualName, setManualName] = useState('');
-  const [manualScore, setManualScore] = useState('15.0');
+  const [manualName, setManualName] = useState("");
+  const [manualScore, setManualScore] = useState("15.0");
   const [patternCustomInput, setPatternCustomInput] = useState(
-    roomState?.config.draftPattern?.join(', ') || '1, 2, 1, 1, 1'
+    roomState?.config.draftPattern?.join(", ") || "1, 2, 1, 1, 1",
   );
-  const [bulkInput, setBulkInput] = useState('');
-  const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
-  const [sortMode, setSortMode] = useState<'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC'>('DEFAULT');
+  const [bulkInput, setBulkInput] = useState("");
+  const [selectedParticipantIds, setSelectedParticipantIds] = useState<
+    string[]
+  >([]);
+  const [sortMode, setSortMode] = useState<
+    "DEFAULT" | "SCORE_DESC" | "SCORE_ASC"
+  >("DEFAULT");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!roomState) return null;
 
-  const isHost = currentRole === 'HOST';
+  const isHost = currentRole === "HOST";
   const players = roomState.allPlayers || [];
   const config = roomState.config;
 
   // Sorted players based on sortMode
   const displayedPlayers = [...players].sort((a, b) => {
-    if (sortMode === 'SCORE_DESC') return b.score - a.score;
-    if (sortMode === 'SCORE_ASC') return a.score - b.score;
+    if (sortMode === "SCORE_DESC") return b.score - a.score;
+    if (sortMode === "SCORE_ASC") return a.score - b.score;
     return 0; // DEFAULT: order in room.allPlayers
   });
 
@@ -80,7 +84,7 @@ export const LobbyView: React.FC = () => {
 
     setIsSubmitting(true);
     socket.emit(
-      'ADD_MANUAL_PLAYER',
+      "ADD_MANUAL_PLAYER",
       {
         roomCode: roomState.code,
         displayName: manualName.trim(),
@@ -89,12 +93,12 @@ export const LobbyView: React.FC = () => {
       (res) => {
         setIsSubmitting(false);
         if (res?.success) {
-          setManualName('');
-          setManualScore('15.0');
+          setManualName("");
+          setManualScore("15.0");
         } else if (res?.error) {
           alert(res.error);
         }
-      }
+      },
     );
   };
 
@@ -103,7 +107,7 @@ export const LobbyView: React.FC = () => {
 
     setIsSubmitting(true);
     socket.emit(
-      'ADD_MANUAL_PLAYERS_BULK',
+      "ADD_MANUAL_PLAYERS_BULK",
       {
         roomCode: roomState.code,
         input: bulkInput,
@@ -111,41 +115,41 @@ export const LobbyView: React.FC = () => {
       (res) => {
         setIsSubmitting(false);
         if (res?.success) {
-          setBulkInput('');
+          setBulkInput("");
           alert(`Đã thêm ${res.addedCount || 0} người chơi thành công!`);
         } else if (res?.error) {
           alert(res.error);
         }
-      }
+      },
     );
   };
 
   const handleApplyCustomPattern = () => {
     try {
       const parts = patternCustomInput
-        .split(',')
+        .split(",")
         .map((s) => parseInt(s.trim(), 10))
         .filter((n) => !isNaN(n) && n > 0);
       if (parts.length === 0) {
-        alert('Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)');
+        alert("Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)");
         return;
       }
-      handleUpdateConfig('draftPattern', parts);
+      handleUpdateConfig("draftPattern", parts);
     } catch {
-      alert('Định dạng mảng không hợp lệ');
+      alert("Định dạng mảng không hợp lệ");
     }
   };
 
   const handleRemovePlayer = (playerId: string) => {
-    if (!confirm('Bạn có chắc muốn xóa người chơi này khỏi phòng?')) return;
-    socket.emit('REMOVE_PLAYER', {
+    if (!confirm("Bạn có chắc muốn xóa người chơi này khỏi phòng?")) return;
+    socket.emit("REMOVE_PLAYER", {
       roomCode: roomState.code,
       playerId,
     });
   };
 
   const handleUpdateConfig = (key: string, value: any) => {
-    socket.emit('UPDATE_CONFIG', {
+    socket.emit("UPDATE_CONFIG", {
       roomCode: roomState.code,
       config: { [key]: value },
     });
@@ -155,7 +159,7 @@ export const LobbyView: React.FC = () => {
     if (!canStartSpin) return;
     const participantIds =
       selectedParticipantIds.length > 0 ? selectedParticipantIds : undefined;
-    socket.emit('START_SPIN', { roomCode: roomState.code, participantIds });
+    socket.emit("START_SPIN", { roomCode: roomState.code, participantIds });
   };
 
   return (
@@ -170,10 +174,15 @@ export const LobbyView: React.FC = () => {
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Danh sách người chơi tham gia</h2>
+                <h2 className="text-xl font-bold text-white">
+                  Danh sách người chơi tham gia
+                </h2>
                 <p className="text-sm text-slate-400">
-                  Hiện có <span className="font-semibold text-brand-400">{players.length}</span> người (Tối đa{' '}
-                  {config.maxPlayers} người cho vòng Ban/Pick)
+                  Hiện có{" "}
+                  <span className="font-semibold text-brand-400">
+                    {players.length}
+                  </span>{" "}
+                  người (Tối đa {config.maxPlayers} người cho vòng Ban/Pick)
                 </p>
               </div>
             </div>
@@ -186,10 +195,15 @@ export const LobbyView: React.FC = () => {
 
           {/* Quick Add Manual Player (Only for Host) */}
           {isHost && (
-            <form onSubmit={handleAddManualPlayer} className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+            <form
+              onSubmit={handleAddManualPlayer}
+              className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3"
+            >
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
                 <UserPlus className="w-4 h-4 text-brand-400" />
-                <span>Thêm người chơi thủ công (dành cho người chưa vào web)</span>
+                <span>
+                  Thêm người chơi thủ công (dành cho người chưa vào web)
+                </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <input
@@ -220,7 +234,13 @@ export const LobbyView: React.FC = () => {
 
           {/* Bulk Import Form (Only for Host) */}
           {isHost && (
-            <form onSubmit={(e) => { e.preventDefault(); handleAddManualPlayersBulk(); }} className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAddManualPlayersBulk();
+              }}
+              className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3"
+            >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
                   <Users className="w-4 h-4 text-purple-400" />
@@ -228,15 +248,27 @@ export const LobbyView: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setBulkInput('')}
+                  onClick={() => setBulkInput("")}
                   className="text-xs text-slate-500 hover:text-rose-400 transition-colors"
                 >
                   Clear
                 </button>
               </div>
               <div className="text-[10px] text-slate-500 mb-1.5">
-                <p>Mỗi dòng: <code className="text-purple-300 font-mono">tên điểm</code></p>
-                <p>Ví dụ: <code className="text-slate-400 font-mono">Hoàng Bách 1200</code>, <code className="text-slate-400 font-mono">Nguyễn A 1050</code></p>
+                <p>
+                  Mỗi dòng:{" "}
+                  <code className="text-purple-300 font-mono">tên điểm</code>
+                </p>
+                <p>
+                  Ví dụ:{" "}
+                  <code className="text-slate-400 font-mono">
+                    Hoàng Bách 1200
+                  </code>
+                  ,{" "}
+                  <code className="text-slate-400 font-mono">
+                    Nguyễn A 1050
+                  </code>
+                </p>
               </div>
               <textarea
                 placeholder="Nhập danh sách người chơi..."
@@ -300,33 +332,33 @@ export const LobbyView: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setSortMode('DEFAULT')}
+                    onClick={() => setSortMode("DEFAULT")}
                     className={`px-2 py-1 text-xs rounded-lg font-semibold transition-all ${
-                      sortMode === 'DEFAULT'
-                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                        : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      sortMode === "DEFAULT"
+                        ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
+                        : "bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800"
                     }`}
                   >
                     Thứ tự vào phòng
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSortMode('SCORE_DESC')}
+                    onClick={() => setSortMode("SCORE_DESC")}
                     className={`px-2 py-1 text-xs rounded-lg font-semibold flex items-center gap-1 transition-all ${
-                      sortMode === 'SCORE_DESC'
-                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                        : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      sortMode === "SCORE_DESC"
+                        ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
+                        : "bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800"
                     }`}
                   >
                     <ArrowDown className="w-3 h-3" /> Điểm cao → thấp
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSortMode('SCORE_ASC')}
+                    onClick={() => setSortMode("SCORE_ASC")}
                     className={`px-2 py-1 text-xs rounded-lg font-semibold flex items-center gap-1 transition-all ${
-                      sortMode === 'SCORE_ASC'
-                        ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
-                        : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      sortMode === "SCORE_ASC"
+                        ? "bg-brand-500/20 text-brand-300 border border-brand-500/30"
+                        : "bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800"
                     }`}
                   >
                     <ArrowUp className="w-3 h-3" /> Điểm thấp → cao
@@ -348,17 +380,17 @@ export const LobbyView: React.FC = () => {
                 <div
                   key={p.id}
                   onClick={() => isHost && toggleParticipant(p.id)}
-                  className={`p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all ${
-                    isHost ? 'cursor-pointer' : ''
+                  className={`m-1 p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all ${
+                    isHost ? "cursor-pointer" : ""
                   } ${
                     isSelected
-                      ? 'border-slate-800/80 hover:border-brand-500/50'
-                      : 'border-slate-900 opacity-50 bg-slate-950/40'
-                    } ${
-                      p.id === myPlayerId
-                        ? 'outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20'
-                        : ''
-                    }`}
+                      ? "border-slate-800/80 hover:border-brand-500/50"
+                      : "border-slate-900 opacity-50 bg-slate-950/40"
+                  } ${
+                    p.id === myPlayerId
+                      ? "bg-amber-950/40 border border-amber-500/80 shadow-lg shadow-amber-500/20 rounded-xl p-3"
+                      : ""
+                  }`}
                 >
                   <div className="flex items-center gap-3">
                     {/* Checkbox for Host */}
@@ -400,7 +432,12 @@ export const LobbyView: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
                         <Award className="w-3.5 h-3.5 text-brand-400" />
-                        <span>Điểm: <strong className="text-brand-300 font-mono">{p.score}</strong></span>
+                        <span>
+                          Điểm:{" "}
+                          <strong className="text-brand-300 font-mono">
+                            {p.score}
+                          </strong>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -433,8 +470,12 @@ export const LobbyView: React.FC = () => {
               <Settings className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-white text-lg">Cấu hình Vòng đấu</h3>
-              <p className="text-xs text-slate-400">Tùy chỉnh thể thức và quy tắc chia đội</p>
+              <h3 className="font-bold text-white text-lg">
+                Cấu hình Vòng đấu
+              </h3>
+              <p className="text-xs text-slate-400">
+                Tùy chỉnh thể thức và quy tắc chia đội
+              </p>
             </div>
           </div>
 
@@ -447,7 +488,9 @@ export const LobbyView: React.FC = () => {
               <select
                 disabled={!isHost}
                 value={config.maxPlayers}
-                onChange={(e) => handleUpdateConfig('maxPlayers', parseInt(e.target.value, 10))}
+                onChange={(e) =>
+                  handleUpdateConfig("maxPlayers", parseInt(e.target.value, 10))
+                }
                 className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
               >
                 <option value={4}>4 người chơi (2 vs 2)</option>
@@ -466,33 +509,43 @@ export const LobbyView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('captainSelectionMethod', 'HOST_SELECT')}
+                  onClick={() =>
+                    handleUpdateConfig("captainSelectionMethod", "HOST_SELECT")
+                  }
                   className={`p-3 rounded-xl border text-left transition-all ${
-                    config.captainSelectionMethod === 'HOST_SELECT'
-                      ? 'bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                    config.captainSelectionMethod === "HOST_SELECT"
+                      ? "bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
                 >
                   <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Crown className="w-3.5 h-3.5 text-amber-400" /> Host chỉ định
+                    <Crown className="w-3.5 h-3.5 text-amber-400" /> Host chỉ
+                    định
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">Host tự tay bấm chọn ai làm Captain</p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Host tự tay bấm chọn ai làm Captain
+                  </p>
                 </button>
 
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('captainSelectionMethod', 'RANDOM')}
+                  onClick={() =>
+                    handleUpdateConfig("captainSelectionMethod", "RANDOM")
+                  }
                   className={`p-3 rounded-xl border text-left transition-all ${
-                    config.captainSelectionMethod === 'RANDOM'
-                      ? 'bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                    config.captainSelectionMethod === "RANDOM"
+                      ? "bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
                 >
                   <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-purple-400" /> Ngẫu nhiên
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" /> Ngẫu
+                    nhiên
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">Hệ thống quay ngẫu nhiên 2 Captain</p>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Hệ thống quay ngẫu nhiên 2 Captain
+                  </p>
                 </button>
               </div>
             </div>
@@ -505,7 +558,12 @@ export const LobbyView: React.FC = () => {
               <select
                 disabled={!isHost}
                 value={config.turnTimeout}
-                onChange={(e) => handleUpdateConfig('turnTimeout', parseInt(e.target.value, 10))}
+                onChange={(e) =>
+                  handleUpdateConfig(
+                    "turnTimeout",
+                    parseInt(e.target.value, 10),
+                  )
+                }
                 className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
               >
                 <option value={0}>∞ Không giới hạn thời gian (Vô tận)</option>
@@ -527,8 +585,10 @@ export const LobbyView: React.FC = () => {
                     disabled={!isHost}
                     type="text"
                     placeholder="Tên Đội 1 (Xanh)"
-                    value={config.team1Name || 'Team Xanh'}
-                    onChange={(e) => handleUpdateConfig('team1Name', e.target.value)}
+                    value={config.team1Name || "Team Xanh"}
+                    onChange={(e) =>
+                      handleUpdateConfig("team1Name", e.target.value)
+                    }
                     className="w-full px-3 py-2 bg-slate-950 border border-blue-500/40 rounded-xl text-xs text-blue-300 focus:outline-none focus:border-blue-400 disabled:opacity-60 font-semibold"
                   />
                 </div>
@@ -537,8 +597,10 @@ export const LobbyView: React.FC = () => {
                     disabled={!isHost}
                     type="text"
                     placeholder="Tên Đội 2 (Đỏ)"
-                    value={config.team2Name || 'Team Đỏ'}
-                    onChange={(e) => handleUpdateConfig('team2Name', e.target.value)}
+                    value={config.team2Name || "Team Đỏ"}
+                    onChange={(e) =>
+                      handleUpdateConfig("team2Name", e.target.value)
+                    }
                     className="w-full px-3 py-2 bg-slate-950 border border-rose-500/40 rounded-xl text-xs text-rose-300 focus:outline-none focus:border-rose-400 disabled:opacity-60 font-semibold"
                   />
                 </div>
@@ -554,29 +616,37 @@ export const LobbyView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('firstPickCaptainIndex', 0)}
+                  onClick={() => handleUpdateConfig("firstPickCaptainIndex", 0)}
                   className={`p-2.5 rounded-xl border text-left transition-all ${
                     (config.firstPickCaptainIndex || 0) === 0
-                      ? 'bg-blue-500/15 border-blue-500 text-white shadow-lg shadow-blue-500/10 ring-1 ring-blue-500/40'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                      ? "bg-blue-500/15 border-blue-500 text-white shadow-lg shadow-blue-500/10 ring-1 ring-blue-500/40"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
                 >
-                  <span className="text-xs font-bold text-blue-400 block">🔵 {config.team1Name || 'Đội 1'}</span>
-                  <span className="text-[10px] text-slate-400">Pick trước lượt đầu</span>
+                  <span className="text-xs font-bold text-blue-400 block">
+                    🔵 {config.team1Name || "Đội 1"}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    Pick trước lượt đầu
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('firstPickCaptainIndex', 1)}
+                  onClick={() => handleUpdateConfig("firstPickCaptainIndex", 1)}
                   className={`p-2.5 rounded-xl border text-left transition-all ${
                     config.firstPickCaptainIndex === 1
-                      ? 'bg-rose-500/15 border-rose-500 text-white shadow-lg shadow-rose-500/10 ring-1 ring-rose-500/40'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
+                      ? "bg-rose-500/15 border-rose-500 text-white shadow-lg shadow-rose-500/10 ring-1 ring-rose-500/40"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
                 >
-                  <span className="text-xs font-bold text-rose-400 block">🔴 {config.team2Name || 'Đội 2'}</span>
-                  <span className="text-[10px] text-slate-400">Pick trước lượt đầu</span>
+                  <span className="text-xs font-bold text-rose-400 block">
+                    🔴 {config.team2Name || "Đội 2"}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    Pick trước lượt đầu
+                  </span>
                 </button>
               </div>
             </div>
@@ -586,18 +656,20 @@ export const LobbyView: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
                 <span>Quy tắc Snake Draft</span>
                 <span className="text-[11px] font-mono text-brand-400 font-bold">
-                  [{config.draftPattern?.join(', ')}]
+                  [{config.draftPattern?.join(", ")}]
                 </span>
               </label>
               <div className="grid grid-cols-3 gap-1.5 mb-2">
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('draftPattern', [1, 2, 1, 1, 1])}
+                  onClick={() =>
+                    handleUpdateConfig("draftPattern", [1, 2, 1, 1, 1])
+                  }
                   className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
-                    config.draftPattern?.join(',') === '1,2,1,1,1'
-                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    config.draftPattern?.join(",") === "1,2,1,1,1"
+                      ? "bg-brand-500/20 border-brand-500 text-brand-300"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
                   }`}
                 >
                   1-2-1-1-1 (Chuẩn)
@@ -605,11 +677,13 @@ export const LobbyView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('draftPattern', [1, 2, 2, 1])}
+                  onClick={() =>
+                    handleUpdateConfig("draftPattern", [1, 2, 2, 1])
+                  }
                   className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
-                    config.draftPattern?.join(',') === '1,2,2,1'
-                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    config.draftPattern?.join(",") === "1,2,2,1"
+                      ? "bg-brand-500/20 border-brand-500 text-brand-300"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
                   }`}
                 >
                   1-2-2-1 (Rút gọn)
@@ -617,11 +691,13 @@ export const LobbyView: React.FC = () => {
                 <button
                   type="button"
                   disabled={!isHost}
-                  onClick={() => handleUpdateConfig('draftPattern', [1, 1, 1, 1, 1, 1])}
+                  onClick={() =>
+                    handleUpdateConfig("draftPattern", [1, 1, 1, 1, 1, 1])
+                  }
                   className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
-                    config.draftPattern?.join(',') === '1,1,1,1,1,1'
-                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    config.draftPattern?.join(",") === "1,1,1,1,1,1"
+                      ? "bg-brand-500/20 border-brand-500 text-brand-300"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
                   }`}
                 >
                   1-1-1-1-1-1 (1v1)
@@ -648,28 +724,28 @@ export const LobbyView: React.FC = () => {
               )}
             </div>
 
-          {/* Action Button: Start Spin */}
-          <div className="pt-2">
-            {isHost ? (
-              <button
-                onClick={handleStartSpin}
-                disabled={!canStartSpin}
-                className="w-full py-3.5 px-6 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold rounded-xl shadow-lg shadow-brand-500/25 transition-all flex items-center justify-center gap-2 group"
-              >
-                <Play className="w-5 h-5 fill-slate-950 group-hover:scale-110 transition-transform" />
-                <span>
-                  Bắt đầu Quay Danh Sách{' '}
-                  <span className="font-mono text-xs opacity-80">
-                    ({effectiveParticipants.length} người)
+            {/* Action Button: Start Spin */}
+            <div className="pt-2">
+              {isHost ? (
+                <button
+                  onClick={handleStartSpin}
+                  disabled={!canStartSpin}
+                  className="w-full py-3.5 px-6 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold rounded-xl shadow-lg shadow-brand-500/25 transition-all flex items-center justify-center gap-2 group"
+                >
+                  <Play className="w-5 h-5 fill-slate-950 group-hover:scale-110 transition-transform" />
+                  <span>
+                    Bắt đầu Quay Danh Sách{" "}
+                    <span className="font-mono text-xs opacity-80">
+                      ({effectiveParticipants.length} người)
+                    </span>
                   </span>
-                </span>
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            ) : (
-              <div className="text-center py-4 px-3 bg-slate-950/50 border border-slate-800 rounded-xl text-sm text-slate-400">
-                ⏳ Đang chờ Host bắt đầu quay danh sách...
-              </div>
-            )}
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              ) : (
+                <div className="text-center py-4 px-3 bg-slate-950/50 border border-slate-800 rounded-xl text-sm text-slate-400">
+                  ⏳ Đang chờ Host bắt đầu quay danh sách...
+                </div>
+              )}
             </div>
           </div>
         </div>
