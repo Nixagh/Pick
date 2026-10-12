@@ -41,6 +41,7 @@ export const App: React.FC = () => {
     socket.connect();
 
     socket.on('connect', () => {
+      console.log('[Socket] Connected to server');
       setIsConnected(true);
       const roomParam = new URLSearchParams(window.location.search).get('room');
       const savedProfile = useRoomStore.getState();
@@ -140,10 +141,14 @@ export const App: React.FC = () => {
         },
         (joinRes) => {
           setIsLoading(false);
+          console.log('JOIN_ROOM response:', joinRes);
           if (joinRes?.success && joinRes.state) {
             if (joinRes.playerId) setMyPlayerId(joinRes.playerId);
             setRoomState(joinRes.state);
             window.history.pushState({}, '', `?room=${code}`);
+          } else if (joinRes?.error) {
+            console.error('JOIN_ROOM error:', joinRes.error);
+            setErrorMsg(joinRes.error);
           }
         }
       );

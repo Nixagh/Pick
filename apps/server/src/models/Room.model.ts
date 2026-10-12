@@ -1,0 +1,88 @@
+import { Schema, model, Document, Types } from 'mongoose';
+import { RoomStatus, CaptainSelectionMethod } from '@banpick/shared';
+import { PlayerSchema, IPlayer } from './schemas/Player.schema';
+import { CaptainSchema, ICaptain } from './schemas/Captain.schema';
+import { TeamSchema, ITeam } from './schemas/Team.schema';
+import { DraftStateSchema, IDraftState } from './schemas/DraftState.schema';
+import { MatchSummarySchema, IMatchSummary } from './schemas/MatchSummary.schema';
+
+export interface IRoom extends Document {
+  code: string;
+  hostId: Types.ObjectId | string;
+  hostDisplayName: string;
+  status: RoomStatus;
+  config: {
+    maxPlayers: number;
+    numCaptains: number;
+    captainSelectionMethod: CaptainSelectionMethod;
+    draftPattern: number[];
+    turnTimeout: number;
+    firstPickCaptainIndex: number;
+    team1Name: string;
+    team2Name: string;
+    teamColors: [string, string];
+  };
+  players: IPlayer[];
+  spinResultPlayerIds: string[];
+  selectedCaptainIds?: string[];
+  availablePlayerIds: string[];
+  captains: ICaptain[];
+  teams: ITeam[];
+  draftState?: IDraftState;
+  matchSummary?: IMatchSummary;
+  serverTimeMs: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Config embedded schema
+const ConfigSchema = new Schema({
+  maxPlayers: { type: Number, required: true, min: 2, max: 20 },
+  numCaptains: { type: Number, required: true, min: 1, max: 10 },
+  captainSelectionMethod: { type: String, enum: ['HOST_SELECT', 'RANDOM'], required: true },
+  draftPattern: { type: [Number], required: true },
+  turnTimeout: { type: Number, required: true, min: 0 },
+  firstPickCaptainIndex: { type: Number, required: true, min: 0, max: 1 },
+  team1Name: { type: String, required: true, trim: true },
+  team2Name: { type: String, required: true, trim: true },
+  teamColors: { type: [String], required: true, length: 2 },
+});
+
+export const RoomSchema = new Schema<IRoom>({
+  code: { type: String, required: true, unique: true, uppercase: true, trim: true },
+  hostId: { type: Schema.Types.Mixed, required: true },
+  hostDisplayName: { type: String, required: true, trim: true },
+  status: { type: String, enum: ['WAITING', 'SPINNING', 'CAPTAIN_PICK', 'DRAFTING', 'FINISHED'], required: true },
+  config: { type: ConfigSchema, required: true },
+  players: { type: [PlayerSchema], required: true },
+  spinResultPlayerIds: { type: [String], required: true },
+  selectedCaptainIds: { type: [String] },
+  availablePlayerIds: { type: [String], required: true },
+  captains: { type: [CaptainSchema], required: true },
+  teams: { type: [TeamSchema], required: true },
+  draftState: { type: DraftStateSchema },
+  matchSummary: { type: MatchSummarySchema },
+  serverTimeMs: { type: Number, default: Date.now },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
+
+// Indexes
+RoomSchema.index({ code: 1 }, { unique: true });
+RoomSchema.index({ status: 1 });
+RoomSchema.index({ 'hostId': 1 });
+RoomSchema.index({ 'players.userId': 1 });
+RoomSchema.index({ 'matchSummary.finishedAt': -1 });
+
+// Hooks
+RoomSchema.pre('save', async function () {
+  this.serverTimeMs = Date.now();
+  this.updatedAt = new Date();
+});
+
+RoomSchema.post('save', function (doc) {
+  // Sync to Redis for fast access (will be implemented in redisService)
+  // await redisService.setRoom(doc.code, doc);
+});
+
+export const RoomModel = model<IRoom>('Room', RoomSchema);

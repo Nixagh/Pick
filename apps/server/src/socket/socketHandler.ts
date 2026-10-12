@@ -37,8 +37,11 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
   };
 
   io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>) => {
+    console.log('[Socket] New client connected:', socket.id);
+    
     // 1. JOIN_ROOM
     socket.on('JOIN_ROOM', ({ roomCode, displayName, score, userId, avatarUrl }, callback) => {
+      console.log('[Socket] JOIN_ROOM received:', { roomCode, displayName, score, userId });
       try {
         const cleanCode = roomCode.toUpperCase().trim();
         const numericScore = typeof score === 'number' ? score : (score ? parseFloat(score as any) : undefined);
@@ -61,12 +64,14 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           role = 'CAPTAIN';
         }
 
+        console.log('[Socket] JOIN_ROOM success, emitting to client:', { code: cleanCode, playerId: player.id });
         socket.emit('ROOM_STATE_UPDATE', { state: room, role, playerId: player.id });
         // Broadcast updated room state to everyone else in the room
         socket.to(cleanCode).emit('ROOM_STATE_UPDATE', { state: room });
 
         if (callback) callback({ success: true, state: room, playerId: player.id });
       } catch (err: any) {
+        console.error('[Socket] JOIN_ROOM error:', err.message);
         if (callback) callback({ success: false, error: err.message });
         socket.emit('ERROR_NOTIFICATION', { message: err.message });
       }
