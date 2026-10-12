@@ -1,29 +1,45 @@
-import express from 'express';
-import http from 'http';
-import cors from 'cors';
-import { config } from './config';
-import { connectMongoDB } from './store/mongoService';
-import { roomRouter } from './routes/roomRoutes';
-import { adminRouter } from './routes/adminRoutes';
-import { Server } from 'socket.io';
-import { setupSocketHandlers } from './socket/socketHandler';
+import express from "express";
+import http from "http";
+import cors from "cors";
+import path from "path";
+import { config } from "./config";
+import { connectMongoDB } from "./store/mongoService";
+import { roomRouter } from "./routes/roomRoutes";
+import { adminRouter } from "./routes/adminRoutes";
+import { Server } from "socket.io";
+import { setupSocketHandlers } from "./socket/socketHandler";
 
 const app = express();
+const webDistPath = path.resolve(__dirname, "../../web/dist");
 const server = http.createServer(app);
 
 // middleware
-app.use(cors({ origin: '*' }));
+app.use(cors({ origin: "*" }));
 app.use(express.json());
+app.use(express.static(webDistPath));
 
 // routes
-app.use('/api/rooms', roomRouter);
-app.use('/api/admin', adminRouter);
+app.use("/api/rooms", roomRouter);
+app.use("/api/admin", adminRouter);
+
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+app.get("*", (req, res, next) => {
+  if (req.path === "/api" || req.path.startsWith("/api/")) {
+    return next();
+  }
+  return res.sendFile(path.join(webDistPath, "index.html"), (error) => {
+    if (error) next(error);
+  });
+});
 
 // socket.io
 const io = new Server(server, {
   cors: {
     origin: config.corsOrigin,
-    methods: ['GET', 'POST'],
+    methods: ["GET", "POST"],
   },
 });
 
@@ -37,24 +53,24 @@ const startServer = async () => {
     await connectMongoDB();
 
     const PORT = config.port;
-    server.listen(PORT, () => {
+    server.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
-      console.log('MongoDB connected');
-      console.log('Socket.IO handlers configured');
+      console.log("MongoDB connected");
+      console.log("Socket.IO handlers configured");
     });
 
     // Handle graceful shutdown
-    process.on('SIGTERM', async () => {
-      console.log('SIGTERM signal received: closing HTTP server');
+    process.on("SIGTERM", async () => {
+      console.log("SIGTERM signal received: closing HTTP server");
       server.close(async () => {
-        console.log('HTTP server closed');
+        console.log("HTTP server closed");
         await io.close();
-        console.log('Socket.IO closed');
+        console.log("Socket.IO closed");
         process.exit(0);
       });
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error("Failed to start server:", error);
     process.exit(1);
   }
 };
