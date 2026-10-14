@@ -18,6 +18,8 @@ export interface ClientToServerEvents {
       playerId: string;
       score?: number;
       avatarUrl?: string;
+      displayName?: string;
+      surePick?: boolean;
     },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
@@ -120,4 +122,6 @@ export interface ServerToClientEvents {
   TEAM_COLORS_SET: (payload: { team1Color: string; team2Color: string }) => void;
   DRAFT_COMPLETE: (payload: { summary: MatchSummary }) => void;
   ERROR_NOTIFICATION: (payload: { message: string; code?: string }) => void;
+  ROOM_REMOVED: (payload: { message?: string }) => void;
+  LEAVE_ROOM_CONFIRM: (payload: { roomCode: string }) => void;
 }

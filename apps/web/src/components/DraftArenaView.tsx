@@ -14,6 +14,7 @@ import {
   ArrowDown,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerTierBadge } from "./PlayerTierBadge";
 
 export const DraftArenaView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -269,11 +270,19 @@ export const DraftArenaView: React.FC = () => {
                         avatarUrl={p.avatarUrl}
                         className="h-8 w-8 border border-slate-700"
                       />
-                      <span
-                        className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? "text-amber-300" : "text-white"}`}
-                      >
-                        {p.displayName}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-sm font-semibold truncate max-w-[90px] ${isCaptain ? "text-amber-300" : "text-white"}`}
+                        >
+                          {p.displayName}
+                        </span>
+                        <PlayerTierBadge
+                          score={p.score}
+                          displayName={p.displayName}
+                          allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                          className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
+                        />
+                      </div>
                       {isCaptain && (
                         <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
                           CPT
@@ -395,19 +404,27 @@ export const DraftArenaView: React.FC = () => {
                         }`}
                       />
                       <div>
-                        <h5
-                          className={`font-bold text-sm truncate max-w-[120px] ${
-                            playerTeamColor === "blue"
-                              ? "text-blue-400"
-                              : playerTeamColor === "red"
-                                ? "text-rose-400"
-                                : playerTeamColor === "gold"
-                                  ? "text-amber-400"
-                                  : "text-white"
-                          }`}
-                        >
-                          {player.displayName}
-                        </h5>
+                        <div className="flex items-center gap-2">
+                          <h5
+                            className={`font-bold text-sm truncate max-w-[100px] ${
+                              playerTeamColor === "blue"
+                                ? "text-blue-400"
+                                : playerTeamColor === "red"
+                                  ? "text-rose-400"
+                                  : playerTeamColor === "gold"
+                                    ? "text-amber-400"
+                                    : "text-white"
+                            }`}
+                          >
+                            {player.displayName}
+                          </h5>
+                          <PlayerTierBadge
+                            score={player.score}
+                            displayName={player.displayName}
+                            allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                            className="bg-slate-700/30 text-slate-400 border-slate-600"
+                          />
+                        </div>
                         <span
                           className={`text-xs font-mono ${
                             playerTeamColor === "blue"
@@ -513,11 +530,19 @@ export const DraftArenaView: React.FC = () => {
                         avatarUrl={p.avatarUrl}
                         className="h-8 w-8 border border-slate-700"
                       />
-                      <span
-                        className={`text-sm font-semibold truncate max-w-[110px] ${isCaptain ? "text-amber-300" : "text-white"}`}
-                      >
-                        {p.displayName}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-sm font-semibold truncate max-w-[90px] ${isCaptain ? "text-amber-300" : "text-white"}`}
+                        >
+                          {p.displayName}
+                        </span>
+                        <PlayerTierBadge
+                          score={p.score}
+                          displayName={p.displayName}
+                          allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                          className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
+                        />
+                      </div>
                       {isCaptain && (
                         <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
                           CPT

@@ -86,7 +86,14 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   setIsConnected: (isConnected) => set({ isConnected }),
   setIsSpinning: (isSpinning) => set({ isSpinning }),
   leaveRoom: () => {
-    safeRemove('banpick_player_id');
+    // Only reset room state, keep user profile (displayName, score, avatar)
+    // User info will be re-fetched from DB on next page load
+    
+    // Clear URL params
+    const url = new URL(window.location.href);
+    url.searchParams.delete('room');
+    window.history.pushState({}, '', url.toString());
+    
     set({ roomState: null, currentRole: 'PLAYER', myPlayerId: null });
   },
   setFullProfile: (profile) => {

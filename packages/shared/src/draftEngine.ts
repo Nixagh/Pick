@@ -3,13 +3,14 @@ import { BalanceTier, MatchSummary, RoomConfig, Team } from './types';
 export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
   numCaptains: 2,
-  captainSelectionMethod: 'HOST_SELECT',
+  captainSelectionMethod: 'RANDOM', // Changed from 'HOST_SELECT' to 'RANDOM' for backward compatibility
   draftPattern: [1, 2, 1, 1, 1],
   turnTimeout: 30, // 30 seconds
   firstPickCaptainIndex: 0, // 0 for Captain 1, 1 for Captain 2
   team1Name: 'Team Xanh',
   team2Name: 'Team Đỏ',
   teamColors: ['blue', 'red'],
+  allowManualCaptain: false, // false: Chỉ chọn từ top spin, true: Cho phép chọn bất kỳ ai
 };
 
 export interface NextTurnResult {

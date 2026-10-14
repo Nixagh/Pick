@@ -15,6 +15,7 @@ import {
   Bot,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerTierBadge } from "./PlayerTierBadge";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -200,7 +201,15 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                     className="h-9 w-9 border border-slate-700"
                   />
                   <span className="font-semibold text-white text-sm">
-                    {p.displayName}
+                    <div className="flex items-center gap-2">
+                      {p.displayName}
+                      <PlayerTierBadge
+                        score={p.score}
+                        displayName={p.displayName}
+                        allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                        className="bg-slate-700/30 text-slate-400 border-slate-600"
+                      />
+                    </div>
                   </span>
                   {p.isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
@@ -260,7 +269,15 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                     className="h-9 w-9 border border-slate-700"
                   />
                   <span className="font-semibold text-white text-sm">
-                    {p.displayName}
+                    <div className="flex items-center gap-2">
+                      {p.displayName}
+                      <PlayerTierBadge
+                        score={p.score}
+                        displayName={p.displayName}
+                        allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                        className="bg-slate-700/30 text-slate-400 border-slate-600"
+                      />
+                    </div>
                   </span>
                   {p.isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">

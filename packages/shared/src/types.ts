@@ -5,7 +5,7 @@ export type RoomStatus =
   | 'DRAFTING'
   | 'FINISHED';
 
-export type CaptainSelectionMethod = 'HOST_SELECT' | 'RANDOM';
+export type CaptainSelectionMethod = 'HOST_SELECT' | 'RANDOM' | 'RANDOM_SAME_TIER';
 
 export type PlayerStatus =
   | 'IN_WAITING'
@@ -27,6 +27,7 @@ export interface Player {
   teamColor?: string; // 'blue', 'red', or custom color
   pickedAt?: Date | number;
   socketId?: string;
+  isSurePick?: boolean; // true: Người này chắc chắn được chọn vào Top
 }
 
 export interface RoomConfig {
@@ -39,6 +40,7 @@ export interface RoomConfig {
   team1Name: string;
   team2Name: string;
   teamColors: [string, string]; // [teamA color, teamB color], e.g., ['blue', 'red']
+  allowManualCaptain: boolean; // true: Cho phép chọn bất kỳ ai làm captain, false: Chỉ chọn từ top spin
 }
 
 export interface CaptainInfo {

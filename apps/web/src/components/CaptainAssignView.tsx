@@ -11,6 +11,7 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerTierBadge } from "./PlayerTierBadge";
 
 export const CaptainAssignView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -203,9 +204,17 @@ export const CaptainAssignView: React.FC = () => {
               />
 
               <div className="text-center">
-                <h4 className="font-bold text-white text-base truncate">
-                  {player.displayName}
-                </h4>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <h4 className="font-bold text-white text-base truncate">
+                    {player.displayName}
+                  </h4>
+                  <PlayerTierBadge
+                    score={player.score}
+                    displayName={player.displayName}
+                    allPlayers={roomState.allPlayers.map(p => ({ score: p.score, displayName: p.displayName }))}
+                    className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                  />
+                </div>
                 <p className="text-xs text-brand-400 font-mono mt-0.5">
                   Điểm: {player.score}
                 </p>

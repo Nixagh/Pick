@@ -8,7 +8,9 @@ import { CaptainAssignView } from './components/CaptainAssignView';
 import { DraftArenaView } from './components/DraftArenaView';
 import { SummaryView } from './components/SummaryView';
 import { AvatarPicker } from './components/PlayerAvatar';
-import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices } from 'lucide-react';
+import { AdminView } from './views/AdminView';
+import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard } from 'lucide-react';
+import { useUserProfile } from './hooks/useUserProfile';
 
 export const App: React.FC = () => {
   const {
@@ -31,7 +33,7 @@ export const App: React.FC = () => {
   // Get fixed user ID per browser
   const userId = getCurrentUserId();
 
-  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE'>(initialUrlRoom ? 'JOIN' : 'CREATE');
+  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN'>(initialUrlRoom ? 'JOIN' : 'CREATE');
   const [displayNameInput, setDisplayNameInput] = useState(myDisplayName || '');
   const [scoreInput, setScoreInput] = useState(myScore || '15.0');
   const [avatarInput, setAvatarInput] = useState(myAvatarUrl || '');
@@ -65,6 +67,22 @@ export const App: React.FC = () => {
     syncUserProfile();
   }, [userId, myDisplayName, myScore, myAvatarUrl]);
 
+  // Fetch latest profile from DB when userId is available
+  const { profile: dbProfile, loading: profileLoading } = useUserProfile(userId);
+
+  // Auto-sync profile when DB profile changes (from Excel sync or admin update)
+  useEffect(() => {
+    if (dbProfile && myDisplayName !== dbProfile.displayName) {
+      setMyDisplayName(dbProfile.displayName);
+    }
+    if (dbProfile && myScore !== String(dbProfile.score)) {
+      setMyScore(String(dbProfile.score));
+    }
+    if (dbProfile && myAvatarUrl !== dbProfile.avatarUrl) {
+      setMyAvatarUrl(dbProfile.avatarUrl || '');
+    }
+  }, [dbProfile, myDisplayName, myScore, myAvatarUrl]);
+
   // Socket Lifecycle setup
   useEffect(() => {
     socket.connect();
@@ -95,6 +113,7 @@ export const App: React.FC = () => {
     });
 
     socket.on('ROOM_STATE_UPDATE', ({ state, role, playerId }) => {
+      console.log('[Socket] ROOM_STATE_UPDATE received:', state.code, state.allPlayers.map(p => p.displayName));
       setRoomState(state);
       if (role) setCurrentRole(role);
       if (playerId) setMyPlayerId(playerId);
@@ -111,11 +130,25 @@ export const App: React.FC = () => {
       alert(`[Thông báo] ${message}`);
     });
 
+    socket.on('ROOM_REMOVED', () => {
+      // Room was removed (host left or reset), clear room and URL
+      useRoomStore.getState().leaveRoom();
+      window.location.reload();
+    });
+
+    socket.on('LEAVE_ROOM_CONFIRM', ({ roomCode }) => {
+      // User was removed from room, clear room and URL
+      useRoomStore.getState().leaveRoom();
+      // Don't reload, just clear room state
+    });
+
     return () => {
       socket.off('connect');
       socket.off('disconnect');
       socket.off('ROOM_STATE_UPDATE');
       socket.off('ERROR_NOTIFICATION');
+      socket.off('ROOM_REMOVED');
+      socket.off('LEAVE_ROOM_CONFIRM');
     };
   }, []);
 
@@ -420,8 +453,26 @@ export const App: React.FC = () => {
         <div className="text-center text-xs text-slate-500">
           Hỗ trợ chuẩn thể thức Snake Draft • Tự động cân bằng ELO/MMR • Đếm ngược Realtime
         </div>
+        
+        {/* Admin Link */}
+        <div className="text-center">
+          <button
+            onClick={() => setActiveTab('ADMIN')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-400 hover:text-brand-400 transition-colors"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            <span>Quản trị viên</span>
+          </button>
+        </div>
       </div>
     </div>
   );
+  
+  // Admin Dashboard Route
+  if (activeTab === 'ADMIN') {
+    return <AdminView />;
+  }
+  
+  return null;
 };
 export default App;

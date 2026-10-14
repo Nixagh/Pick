@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { Sparkles, Dices, Users } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerTierBadge } from "./PlayerTierBadge";
 
 export const SpinView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -49,7 +50,11 @@ export const SpinView: React.FC = () => {
               style={{
                 animationDelay: `${idx * 150}ms`,
               }}
-              className={`px-5 py-4 bg-slate-900/90 border border-purple-500/30 shadow-xl shadow-purple-500/10 rounded-2xl flex items-center gap-3 animate-bounce ${
+              className={`px-5 py-4 bg-slate-900/90 border ${
+                player.isSurePick 
+                  ? 'border-emerald-500/50 shadow-emerald-500/20' 
+                  : 'border-purple-500/30 shadow-purple-500/10'
+              } shadow-xl rounded-2xl flex items-center gap-3 animate-bounce ${
                 player.id === myPlayerId
                   ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/30 bg-purple-950/60"
                   : ""
@@ -59,16 +64,33 @@ export const SpinView: React.FC = () => {
                 <PlayerAvatar
                   displayName={player.displayName}
                   avatarUrl={player.avatarUrl}
-                  className="h-10 w-10 rounded-xl border border-purple-500/40"
+                  className={`h-10 w-10 rounded-xl border ${
+                    player.isSurePick 
+                      ? 'border-emerald-500/40' 
+                      : 'border-purple-500/40'
+                  }`}
                 />
                 <span className="absolute -bottom-1 -right-1 rounded bg-purple-700 px-1 text-[9px] font-bold text-white">
                   {idx + 1}
                 </span>
+                {player.isSurePick && (
+                  <span className="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full border-2 border-slate-900 shadow-sm">
+                    ✅
+                  </span>
+                )}
               </div>
               <div className="text-left">
-                <p className="font-bold text-white text-sm">
-                  {player.displayName}
-                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className={`font-bold text-sm ${player.isSurePick ? 'text-emerald-400' : 'text-white'}`}>
+                    {player.displayName}
+                  </p>
+                  <PlayerTierBadge
+                    score={player.score}
+                    displayName={player.displayName}
+                    allPlayers={roomState.allPlayers.map(p => ({ score: p.score, displayName: p.displayName }))}
+                    className="bg-purple-500/20 text-purple-400 border-purple-500/30"
+                  />
+                </div>
                 <p className="text-xs text-purple-400 font-mono">
                   Điểm: {player.score}
                 </p>

@@ -143,7 +143,7 @@ export class RoomService {
     roomCode: string,
     socketId: string,
     targetPlayerId: string,
-    updates: { score?: number; avatarUrl?: string }
+    updates: { score?: number; avatarUrl?: string; displayName?: string; surePick?: boolean }
   ): RoomState {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) throw new Error('Phòng không tồn tại');
@@ -164,6 +164,17 @@ export class RoomService {
       throw new Error('Bạn chỉ được cập nhật hồ sơ của chính mình hoặc phải là Host');
     }
 
+    // surePick only allowed for HOST
+    if (updates.surePick !== undefined) {
+      if (!isHost) {
+        throw new Error('Chỉ có Host mới được cập nhật Sure Pick');
+      }
+      if (room.status !== 'WAITING') {
+        throw new Error('Chỉ có thể cập nhật Sure Pick khi phòng đang chờ');
+      }
+      target.isSurePick = updates.surePick;
+    }
+
     if (updates.score !== undefined) {
       if (room.status !== 'WAITING') {
         throw new Error('Chỉ có thể sửa điểm khi phòng đang chờ');
@@ -178,7 +189,7 @@ export class RoomService {
       target.avatarUrl = validateAvatarUrl(updates.avatarUrl);
     }
 
-    if (updates.score === undefined && updates.avatarUrl === undefined) {
+    if (updates.score === undefined && updates.avatarUrl === undefined && updates.displayName === undefined && updates.surePick === undefined) {
       throw new Error('Không có thông tin nào để cập nhật');
     }
 
@@ -351,9 +362,36 @@ export class RoomService {
     if (room.config.captainSelectionMethod === 'HOST_SELECT') {
       room.status = 'CAPTAIN_PICK';
     } else {
-      const shuffled = [...room.spinResultPlayerIds].sort(() => 0.5 - Math.random());
-      const captainIds = shuffled.slice(0, room.config.numCaptains);
-      this.applyCaptains(room, captainIds);
+      const topPlayers = room.spinResultPlayerIds.map(id => room.allPlayers.find(p => p.id === id)!);
+      
+      if (room.config.captainSelectionMethod === 'RANDOM_SAME_TIER') {
+        // Calculate tiers based on scores
+        const sortedPlayers = [...topPlayers].sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          return a.displayName.localeCompare(b.displayName);
+        });
+        
+        const tier2Count = Math.ceil(topPlayers.length / 2);
+        const tier2Players = sortedPlayers.slice(0, tier2Count);
+        
+        // Pick first captain randomly from tier 2
+        const firstCaptainIdx = Math.floor(Math.random() * tier2Players.length);
+        const firstCaptainId = tier2Players[firstCaptainIdx].id;
+        
+        // Pick second captain from remaining tier 2 players
+        const remainingTier2 = tier2Players.filter(p => p.id !== firstCaptainId);
+        const secondCaptainIdx = Math.floor(Math.random() * remainingTier2.length);
+        const secondCaptainId = remainingTier2[secondCaptainIdx].id;
+        
+        const captainIds = [firstCaptainId, secondCaptainId];
+        this.applyCaptains(room, captainIds);
+      } else {
+        // Original RANDOM mode
+        const shuffled = [...room.spinResultPlayerIds].sort(() => 0.5 - Math.random());
+        const captainIds = shuffled.slice(0, room.config.numCaptains);
+        this.applyCaptains(room, captainIds);
+      }
+      
       room.status = 'CAPTAIN_PICK';
     }
 
@@ -633,14 +671,14 @@ export class RoomService {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) return { room: null, removed: false };
 
-    if (room.status !== 'WAITING') {
-      return { room, removed: false };
-    }
-
+    // Always remove player from room, regardless of status
+    // This ensures immediate visibility for other players
     const playerIndex = room.allPlayers.findIndex((p) => p.id === playerId);
     if (playerIndex === -1) return { room, removed: false };
 
     const player = room.allPlayers[playerIndex];
+    
+    // Don't remove manual players
     if (player.isManual) return { room, removed: false };
 
     room.allPlayers.splice(playerIndex, 1);

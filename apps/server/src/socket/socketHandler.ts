@@ -72,11 +72,13 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 2. UPDATE_PLAYER_PROFILE
-    socket.on('UPDATE_PLAYER_PROFILE', async ({ roomCode, playerId, score, avatarUrl }, callback) => {
+    socket.on('UPDATE_PLAYER_PROFILE', async ({ roomCode, playerId, score, avatarUrl, displayName, surePick }, callback) => {
       try {
         const updatedRoom = await roomService.updatePlayerProfile(roomCode, socket.id, playerId, {
           ...(score !== undefined ? { score } : {}),
           ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+          ...(displayName !== undefined ? { displayName } : {}),
+          ...(surePick !== undefined ? { surePick } : {}),
         });
         io.to(updatedRoom.code.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
         if (callback) callback({ success: true });
@@ -325,12 +327,30 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('LEAVE_ROOM', ({ roomCode }, callback) => {
       try {
         const cleanCode = roomCode.toUpperCase().trim();
-        const socketEntry = roomStore.unregisterSocket(socket.id);
+        const socketEntry = roomStore.getSocketEntry(socket.id);
         if (socketEntry) {
-          const { room } = roomService.handlePlayerDisconnect(cleanCode, socketEntry.playerId);
-          socket.leave(cleanCode);
-          if (room) {
-            io.to(cleanCode).emit('ROOM_STATE_UPDATE', { state: room });
+          const { playerId } = socketEntry;
+          
+          // Get room state BEFORE removing player
+          const roomBefore = roomService.getRoom(cleanCode);
+          
+          if (roomBefore) {
+            // Get player to remove
+            const playerIndex = roomBefore.allPlayers.findIndex(p => p.id === playerId);
+            
+            if (playerIndex !== -1) {
+              // Create a copy of room state with player removed
+              const roomAfter = { ...roomBefore, allPlayers: [...roomBefore.allPlayers] };
+              roomAfter.allPlayers.splice(playerIndex, 1);
+              
+              // Emit updated state to all clients in room BEFORE leaving
+              // Use socket.to() to exclude the leaving client
+              socket.to(cleanCode).emit('ROOM_STATE_UPDATE', { state: roomAfter });
+              
+              // NOW remove socket from room
+              socket.leave(cleanCode);
+              roomStore.unregisterSocket(socket.id);
+            }
           }
         }
         if (callback) callback({ success: true });
@@ -350,6 +370,10 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         if (!roomStore.isPlayerConnected(playerId)) {
           const { room, removed } = roomService.handlePlayerDisconnect(roomCode, playerId);
           if (removed && room) {
+            // Room is empty, remove it completely
+            io.to(roomCode).emit('ROOM_REMOVED', { message: 'Phòng đã bị xóa vì không còn người chơi' });
+            io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });
+          } else if (room) {
             io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });
           }
         }

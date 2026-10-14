@@ -20,14 +20,18 @@ import {
 } from "lucide-react";
 import { CaptainSelectionMethod } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { EditableName } from "./EditableName";
+import { PlayerTierBadge } from "./PlayerTierBadge";
 
 export const LobbyView: React.FC = () => {
-  const { roomState, currentRole, myPlayerId } = useRoomStore();
+  const { roomState, currentRole, myPlayerId, setRoomState } = useRoomStore();
   const [manualName, setManualName] = useState("");
   const [manualScore, setManualScore] = useState("15.0");
   const [patternCustomInput, setPatternCustomInput] = useState(
     roomState?.config.draftPattern?.join(", ") || "1, 2, 1, 1, 1",
   );
+  const [editingNameId, setEditingNameId] = useState<string | null>(null);
+  const [editedPlayers, setEditedPlayers] = useState<Record<string, string>>({});
   const [bulkInput, setBulkInput] = useState("");
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<
     string[]
@@ -152,6 +156,49 @@ export const LobbyView: React.FC = () => {
     socket.emit("UPDATE_CONFIG", {
       roomCode: roomState.code,
       config: { [key]: value },
+    });
+  };
+
+  const handleToggleSurePick = (playerId: string) => {
+    // Find player and toggle surePick status
+    const player = roomState.allPlayers.find((p) => p.id === playerId);
+    if (player) {
+      const newSurePick = !player.isSurePick;
+      
+      // Update local state first for immediate feedback
+      if (roomState) {
+        const updatedRoom = { ...roomState };
+        const playerIndex = updatedRoom.allPlayers.findIndex((p) => p.id === playerId);
+        if (playerIndex !== -1) {
+          updatedRoom.allPlayers[playerIndex].isSurePick = newSurePick;
+          setRoomState(updatedRoom);
+        }
+      }
+      
+      socket.emit("UPDATE_PLAYER_PROFILE", {
+        roomCode: roomState.code,
+        playerId,
+        surePick: newSurePick,
+      });
+    }
+  };
+
+  const handleNameChange = (playerId: string, newName: string) => {
+    // Update local state first
+    if (roomState) {
+      const updatedRoom = { ...roomState };
+      const playerIndex = updatedRoom.allPlayers.findIndex((p) => p.id === playerId);
+      if (playerIndex !== -1) {
+        updatedRoom.allPlayers[playerIndex].displayName = newName;
+        setRoomState(updatedRoom);
+      }
+    }
+    
+    // Update on server
+    socket.emit("UPDATE_PLAYER_PROFILE", {
+      roomCode: roomState.code,
+      playerId,
+      displayName: newName,
     });
   };
 
@@ -413,19 +460,32 @@ export const LobbyView: React.FC = () => {
                       <span className="absolute -bottom-1 -right-1 rounded bg-slate-700 px-1 text-[9px] font-bold text-white">
                         {idx + 1}
                       </span>
+                      {p.isSurePick && (
+                        <span className="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full border-2 border-slate-900 shadow-sm">
+                          ✅
+                        </span>
+                      )}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white text-sm truncate max-w-[130px]">
-                          {p.displayName}
-                        </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <EditableName
+                          initialName={p.displayName}
+                          playerId={p.id}
+                          isHost={isHost}
+                          onNameChange={(newName) => handleNameChange(p.id, newName)}
+                        />
+                        <PlayerTierBadge 
+                          score={p.score} 
+                          displayName={p.displayName}
+                          allPlayers={displayedPlayers.map(player => ({ score: player.score, displayName: player.displayName }))}
+                        />
                         {isThisHost && (
                           <span title="Chủ phòng">
                             <Crown className="w-4 h-4 text-amber-400" />
                           </span>
                         )}
                         {p.isManual && (
-                          <span className="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-slate-700/30 text-slate-300 border-slate-600">
                             Thủ công
                           </span>
                         )}
@@ -443,16 +503,39 @@ export const LobbyView: React.FC = () => {
                   </div>
 
                   {isHost && !isThisHost && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemovePlayer(p.id);
-                      }}
-                      className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
-                      title="Xóa người chơi"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {/* Sure Pick Toggle */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleSurePick(p.id);
+                        }}
+                        className={`p-1.5 rounded-lg transition-colors ${
+                          p.isSurePick
+                            ? "text-emerald-400 bg-emerald-500/10"
+                            : "text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10"
+                        }`}
+                        title={p.isSurePick ? "Hủy chọn chắc chắn" : "Chọn chắc chắn"}
+                      >
+                        {p.isSurePick ? (
+                          <CheckSquare className="w-4 h-4" />
+                        ) : (
+                          <Square className="w-4 h-4" />
+                        )}
+                      </button>
+
+                      {/* Remove Player Button */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemovePlayer(p.id);
+                        }}
+                        className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                        title="Xóa người chơi"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -547,8 +630,80 @@ export const LobbyView: React.FC = () => {
                     Hệ thống quay ngẫu nhiên 2 Captain
                   </p>
                 </button>
+
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() =>
+                    handleUpdateConfig("captainSelectionMethod", "RANDOM_SAME_TIER")
+                  }
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    config.captainSelectionMethod === "RANDOM_SAME_TIER"
+                      ? "bg-emerald-500/10 border-emerald-500 text-white shadow-lg shadow-emerald-500/10"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-400" /> Ngẫu nhiên (Cùng Tier)
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    2 Captain cùng Tier (cùng mức điểm)
+                  </p>
+                </button>
               </div>
             </div>
+
+            {/* Manual Captain Configuration - Hidden for now */}
+            {/* <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                <span>Cho phép thủ công làm Đội trưởng</span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                  config.allowManualCaptain 
+                    ? 'bg-emerald-500/20 text-emerald-400' 
+                    : 'bg-slate-700 text-slate-400'
+                }`}>
+                  {config.allowManualCaptain ? 'BẬT' : 'TẮT'}
+                </span>
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig("allowManualCaptain", false)}
+                  className={`flex-1 py-2 px-3 rounded-xl border text-left transition-all ${
+                    !config.allowManualCaptain
+                      ? "bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <CheckSquare className="w-3.5 h-3.5 text-slate-500" />
+                    Chỉ chọn từ top spin
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Chỉ những người trong danh sách quay mới có thể làm captain
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig("allowManualCaptain", true)}
+                  className={`flex-1 py-2 px-3 rounded-xl border text-left transition-all ${
+                    config.allowManualCaptain
+                      ? "bg-emerald-500/10 border-emerald-500 text-white shadow-lg shadow-emerald-500/10"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Square className="w-3.5 h-3.5 text-emerald-400" />
+                    Tất cả người chơi
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Bất kỳ ai trong phòng đều có thể làm captain
+                  </p>
+                </button>
+              </div>
+            </div> */}
 
             {/* Turn Timeout */}
             <div>
