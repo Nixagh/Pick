@@ -51,6 +51,93 @@ roomRouter.post('/', (req, res) => {
   }
 });
 
+// Get finished match history list with server-side pagination
+roomRouter.get('/history', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page as string);
+    const limit = parseInt(req.query.limit as string);
+
+    let rooms: any[];
+    let total: number;
+
+    if (page && limit) {
+      const result = await mongoStore.getFinishedRoomsPaginated(page, limit);
+      rooms = result.rooms;
+      total = result.total;
+    } else {
+      rooms = await mongoStore.getAllFinishedRooms();
+      total = rooms.length;
+    }
+
+    const formatted = rooms.map((r) => {
+      const teamList = r.teams ? Object.values(r.teams) as any[] : [];
+      return {
+        id: r._id || r.code,
+        code: r.code,
+        hostDisplayName: r.hostDisplayName,
+        finishedAt: r.matchSummary?.finishedAt || Date.now(),
+        scoreDiff: r.matchSummary?.scoreDiff ?? 0,
+        balanceTier: r.matchSummary?.balanceTier || 'BALANCED',
+        team1Name: teamList.find((t: any) => t.teamIndex === 1)?.name || r.config?.team1Name || 'Team 1',
+        team2Name: teamList.find((t: any) => t.teamIndex === 2)?.name || r.config?.team2Name || 'Team 2',
+        totalPlayers: r.allPlayers?.length || 0,
+        clanResults: r.matchSummary?.clanResults || [],
+        winningTeamId: r.matchSummary?.winningTeamId || null,
+      };
+    });
+
+    return res.json({
+      rooms: formatted,
+      total,
+      page: page || 1,
+      totalPages: limit ? Math.ceil(total / limit) : 1,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Get finished match details by id or code
+roomRouter.get('/history/:roomId', async (req, res) => {
+  try {
+    const room = await mongoStore.getFinishedRoomById(req.params.roomId);
+    if (!room) {
+      return res.status(404).json({ error: 'Không tìm thấy lịch sử trận đấu' });
+    }
+    return res.json({ room });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Delete finished match from history
+roomRouter.delete('/history/:roomId', async (req, res) => {
+  try {
+    const success = await mongoStore.deleteFinishedRoomById(req.params.roomId);
+    if (!success) {
+      return res.status(404).json({ error: 'Không tìm thấy trận đấu để xóa' });
+    }
+    return res.json({ success: true, message: 'Đã xóa trận đấu thành công' });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Update match result (win/loss/draw)
+roomRouter.patch('/history/:roomId/result', async (req, res) => {
+  try {
+    const { winningTeamId } = req.body;
+    // winningTeamId can be 'team_1', 'team_2', 'DRAW', or null
+    const success = await mongoStore.updateMatchResult(req.params.roomId, winningTeamId);
+    if (!success) {
+      return res.status(404).json({ error: 'Không tìm thấy trận đấu' });
+    }
+    return res.json({ success: true, winningTeamId });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // Get room by code
 roomRouter.get('/:code', (req, res) => {
   const { code } = req.params;

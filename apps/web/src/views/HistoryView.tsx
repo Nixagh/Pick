@@ -1,0 +1,181 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import { History as HistoryIcon, Clock, Users, ArrowRight, Loader2, Sparkles, Scale, RefreshCw, Trophy } from 'lucide-react';
+import { RoomDetailModal } from '../components/RoomDetailModal';
+import { Pagination } from '../components/Pagination';
+
+export const HistoryView: React.FC = () => {
+  const [history, setHistory] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedRoom, setSelectedRoom] = useState<any | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 8;
+
+  const fetchHistory = async (page = currentPage) => {
+    setLoading(true);
+    try {
+      const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
+      const res = await fetch(`${serverUrl}/api/rooms/history?page=${page}&limit=${pageSize}`);
+      if (res.ok) {
+        const data = await res.json();
+        setHistory(data.rooms || []);
+        setTotalItems(data.total ?? (data.rooms?.length || 0));
+      }
+    } catch (err) {
+      console.error('Failed to load history:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchHistory(currentPage);
+  }, [currentPage]);
+
+  const handleRoomClick = async (roomId: string) => {
+    setDetailLoading(true);
+    try {
+      const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
+      const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSelectedRoom(data.room);
+      }
+    } catch (err) {
+      console.error('Failed to load room details:', err);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-bold mb-2">
+            <HistoryIcon className="w-3.5 h-3.5" />
+            <span>LỊCH SỬ TRẬN ĐẤU BAN/PICK</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-black text-white">Các Trận Đã Hoàn Tất</h2>
+          <p className="text-xs sm:text-sm text-slate-400">
+            Xem lại kết quả chia đội, thành viên tham gia và lựa chọn Tộc/Hệ (Sắp xếp mới nhất)
+          </p>
+        </div>
+
+        <button
+          onClick={() => fetchHistory(currentPage)}
+          disabled={loading}
+          className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
+        >
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <span className="hidden sm:inline">Làm mới</span>
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
+          <Loader2 className="w-8 h-8 animate-spin text-brand-400" />
+          <span className="text-sm">Đang tải lịch sử trận đấu...</span>
+        </div>
+      ) : history.length === 0 ? (
+        <div className="py-16 text-center border-2 border-dashed border-slate-800 rounded-2xl p-8 space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-full bg-slate-800/80 text-slate-500 flex items-center justify-center">
+            <HistoryIcon className="w-6 h-6" />
+          </div>
+          <h3 className="text-base font-bold text-white">Chưa có trận đấu nào được lưu</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            Khi các phòng hoàn tất giai đoạn Ban/Pick, lịch sử trận đấu sẽ tự động lưu lại tại đây.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {history.map((room) => {
+              const dateStr = room.finishedAt ? new Date(room.finishedAt).toLocaleString('vi-VN') : '';
+              return (
+                <div
+                  key={room.id}
+                  onClick={() => handleRoomClick(room.id)}
+                  className="group cursor-pointer p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-brand-500/50 hover:bg-slate-850 hover:shadow-xl hover:shadow-brand-500/10 transition-all space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-base text-amber-400">
+                        Phòng {room.code}
+                      </span>
+                      <span className="text-[11px] text-slate-400">Host: {room.hostDisplayName}</span>
+                    </div>
+                    <span className="text-[11px] text-slate-500 flex items-center gap-1 font-mono">
+                      <Clock className="w-3 h-3" /> {dateStr}
+                    </span>
+                  </div>
+
+                  {/* Team Matchup */}
+                  <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-1.5 min-w-0 max-w-[45%]">
+                      <span className="font-bold text-blue-400 truncate">{room.team1Name}</span>
+                      {room.winningTeamId === 'team_1' && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-black border border-blue-500/30 flex items-center gap-0.5">
+                          <Trophy className="w-2.5 h-2.5" /> THẮNG
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-slate-500 font-black px-2">
+                      {room.winningTeamId === 'DRAW' ? (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
+                          HÒA
+                        </span>
+                      ) : (
+                        'VS'
+                      )}
+                    </span>
+                    <div className="flex items-center justify-end gap-1.5 min-w-0 max-w-[45%] text-right">
+                      {room.winningTeamId === 'team_2' && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-black border border-rose-500/30 flex items-center gap-0.5">
+                          <Trophy className="w-2.5 h-2.5" /> THẮNG
+                        </span>
+                      )}
+                      <span className="font-bold text-rose-400 truncate">{room.team2Name}</span>
+                    </div>
+                  </div>
+
+                  {/* Stats row */}
+                  <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+                    <div className="flex items-center gap-3">
+                      <span className="flex items-center gap-1 font-mono">
+                        <Scale className="w-3.5 h-3.5 text-slate-400" />
+                        <span>Diff: <strong className="text-white">{room.scoreDiff}</strong></span>
+                      </span>
+                      {room.clanResults?.length > 0 && (
+                        <span className="flex items-center gap-1 text-purple-400">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Có Clan</span>
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-brand-400 group-hover:translate-x-1 transition-transform flex items-center gap-1 font-semibold text-[11px]">
+                      Xem chi tiết <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Pagination */}
+          <Pagination
+            currentPage={currentPage}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            onPageChange={setCurrentPage}
+          />
+        </div>
+      )}
+
+      {selectedRoom && (
+        <RoomDetailModal room={selectedRoom} onClose={() => setSelectedRoom(null)} />
+      )}
+    </div>
+  );
+};

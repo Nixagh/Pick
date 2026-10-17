@@ -4,22 +4,49 @@ import { AdminService } from '../services/adminService';
 export const adminRouter = Router();
 const adminService = new AdminService();
 
-// Get all users
-adminRouter.get('/users', async (_req, res) => {
+// Get all users with server-side pagination
+adminRouter.get('/users', async (req, res) => {
   try {
-    const users = await adminService.getAllUsers();
-    return res.json({ users });
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const search = (req.query.search as string) || '';
+
+    // If no pagination requested (e.g. backward compatibility), return all
+    if (!req.query.page && !req.query.limit && !req.query.search) {
+      const users = await adminService.getAllUsers();
+      return res.json({ users, total: users.length, page: 1, totalPages: 1 });
+    }
+
+    const { users, total } = await adminService.getUsersPaginated(page, limit, search);
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    return res.json({ users, total, page, totalPages });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
 });
 
-// Get user by ID
+// Delete user
+adminRouter.delete('/users/:id', async (req, res) => {
+  try {
+    const success = await adminService.deleteUser(req.params.id);
+    if (!success) {
+      return res.status(404).json({ error: 'Không tìm thấy người dùng để xóa' });
+    }
+    return res.json({ success: true, message: 'Đã xóa người dùng thành công' });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Get user by ID (or auto-create default if not found)
 adminRouter.get('/users/:id', async (req, res) => {
   try {
-    const user = await adminService.getUserById(req.params.id);
+    const userId = req.params.id;
+    let user = await adminService.getUserById(userId);
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      // Auto create new user if not found in DB
+      user = await adminService.upsertUser(userId, 'Người chơi', 15);
     }
     return res.json({ user });
   } catch (err: any) {

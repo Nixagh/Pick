@@ -46,6 +46,13 @@ const ConfigSchema = new Schema({
   team1Name: { type: String, required: true, trim: true },
   team2Name: { type: String, required: true, trim: true },
   teamColors: { type: [String], required: true, length: 2 },
+  chatConfig: {
+    enabled: { type: Boolean, default: false },
+    message: { type: String, default: '' },
+    speed: { type: Number, default: 15 },
+    opacity: { type: Number, default: 0.8 },
+    color: { type: String, default: '#ffffff' },
+  },
 });
 
 export const RoomSchema = new Schema<IRoom>({

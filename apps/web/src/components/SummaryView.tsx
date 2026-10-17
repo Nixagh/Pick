@@ -13,9 +13,12 @@ import {
   History,
   Clock,
   Bot,
+  Sparkles,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { ClanRerollView } from "./ClanRerollView";
+import defaultClans from "../assets/clans.json";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -385,6 +388,9 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
           </div>
         </div>
       )}
+
+      {/* Clan Reroll & Results Section */}
+      <ClanRerollView />
 
       {/* Action Buttons */}
       <div className="flex flex-wrap items-center justify-center gap-4 pt-4">

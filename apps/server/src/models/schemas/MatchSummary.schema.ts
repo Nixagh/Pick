@@ -9,6 +9,8 @@ export interface IMatchSummary extends Document {
   finishedAt: number;
   draftHistory?: any[];
   durationMs?: number;
+  clanResults?: any[];
+  winningTeamId?: string | null;
 }
 
 export const MatchSummarySchema = new Schema<IMatchSummary>({
@@ -19,4 +21,6 @@ export const MatchSummarySchema = new Schema<IMatchSummary>({
   finishedAt: { type: Number, required: true },
   draftHistory: { type: [Object] },
   durationMs: { type: Number },
+  clanResults: { type: [Object] },
+  winningTeamId: { type: String, default: null },
 });

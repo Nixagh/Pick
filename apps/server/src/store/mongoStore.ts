@@ -41,6 +41,22 @@ export class MongoStore {
   public async getAllFinishedRooms(): Promise<any[]> {
     return await this.roomRepository.findFinishedRooms();
   }
+
+  public async getFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
+    return await this.roomRepository.findFinishedRoomsPaginated(page, limit);
+  }
+
+  public async getFinishedRoomById(id: string): Promise<any | null> {
+    return await this.roomRepository.findFinishedRoomById(id);
+  }
+
+  public async deleteFinishedRoomById(id: string): Promise<boolean> {
+    return await this.roomRepository.deleteFinishedRoomById(id);
+  }
+
+  public async updateMatchResult(id: string, winningTeamId: string | null): Promise<boolean> {
+    return await this.roomRepository.updateMatchResult(id, winningTeamId);
+  }
 }
 
 export const mongoStore = MongoStore.getInstance();

@@ -14,6 +14,7 @@ import {
   Info,
   CheckSquare,
   Square,
+  CircleCheck,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -502,7 +503,7 @@ export const LobbyView: React.FC = () => {
                     </div>
                   </div>
 
-                  {isHost && !isThisHost && (
+                  {isHost && (
                     <div className="flex items-center gap-2">
                       {/* Sure Pick Toggle */}
                       <button
@@ -510,31 +511,29 @@ export const LobbyView: React.FC = () => {
                           e.stopPropagation();
                           handleToggleSurePick(p.id);
                         }}
-                        className={`p-1.5 rounded-lg transition-colors ${
+                        className={`p-1.5 rounded-lg transition-all ${
                           p.isSurePick
-                            ? "text-emerald-400 bg-emerald-500/10"
+                            ? "text-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-500/40"
                             : "text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10"
                         }`}
-                        title={p.isSurePick ? "Hủy chọn chắc chắn" : "Chọn chắc chắn"}
+                        title={p.isSurePick ? "Hủy chọn chắc chắn vào Top" : "Chọn chắc chắn vào Top"}
                       >
-                        {p.isSurePick ? (
-                          <CheckSquare className="w-4 h-4" />
-                        ) : (
-                          <Square className="w-4 h-4" />
-                        )}
+                        <CircleCheck className={`w-4 h-4 ${p.isSurePick ? 'fill-emerald-500/20' : ''}`} />
                       </button>
 
-                      {/* Remove Player Button */}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemovePlayer(p.id);
-                        }}
-                        className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
-                        title="Xóa người chơi"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {/* Remove Player Button (Host cannot remove self) */}
+                      {!isThisHost && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemovePlayer(p.id);
+                          }}
+                          className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                          title="Xóa người chơi"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

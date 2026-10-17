@@ -52,7 +52,7 @@ export const SpinView: React.FC = () => {
               }}
               className={`px-5 py-4 bg-slate-900/90 border ${
                 player.isSurePick 
-                  ? 'border-emerald-500/50 shadow-emerald-500/20' 
+                  ? 'border-emerald-500/70 shadow-emerald-500/30 bg-emerald-950/20' 
                   : 'border-purple-500/30 shadow-purple-500/10'
               } shadow-xl rounded-2xl flex items-center gap-3 animate-bounce ${
                 player.id === myPlayerId

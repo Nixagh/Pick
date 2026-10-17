@@ -359,6 +359,23 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    // 14b. FINISH_CLAN_REROLL
+    socket.on('FINISH_CLAN_REROLL', async ({ roomCode, result }, callback) => {
+      try {
+        const socketEntry = roomStore.getSocketEntry(socket.id);
+        const hostPlayerId = socketEntry?.playerId;
+        const room = roomService.getRoom(roomCode);
+        if (!room) throw new Error('Phòng không tồn tại');
+
+        const updatedRoom = await roomService.finishClanReroll(roomCode, hostPlayerId || room.hostId, result);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
     // 15. Disconnect
     socket.on('disconnect', () => {
       const socketEntry = roomStore.unregisterSocket(socket.id);

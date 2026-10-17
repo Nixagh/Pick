@@ -1,5 +1,5 @@
 import { RoomModel, IRoom } from '../models/Room.model';
-import { RoomState, Player, CaptainInfo, Team, DraftState, MatchSummary } from '@banpick/shared';
+import { RoomState, RoomStatus, Player, CaptainInfo, Team, DraftState, MatchSummary } from '@banpick/shared';
 import { Types } from 'mongoose';
 
 export class RoomRepository {
@@ -23,21 +23,88 @@ export class RoomRepository {
   }
 
   async findFinishedRooms(): Promise<any[]> {
-    const roomDocs = await RoomModel.find({ status: 'FINISHED' }).sort({ 'matchSummary.finishedAt': -1 }).limit(50).lean();
+    const query: { status: RoomStatus } = { status: 'FINISHED' };
+    const roomDocs = await RoomModel.find(query).sort({ 'matchSummary.finishedAt': -1, createdAt: -1 }).limit(100).lean();
     return roomDocs.map(doc => this.mapToRoomState(doc));
   }
 
+  async findFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
+    const query: { status: RoomStatus } = { status: 'FINISHED' };
+    const [total, roomDocs] = await Promise.all([
+      RoomModel.countDocuments(query),
+      RoomModel.find(query)
+        .sort({ 'matchSummary.finishedAt': -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+    ]);
+
+    return {
+      rooms: roomDocs.map(doc => this.mapToRoomState(doc)),
+      total,
+    };
+  }
+
+  async findFinishedRoomById(id: string): Promise<any | null> {
+    try {
+      let query: any;
+      if (Types.ObjectId.isValid(id)) {
+        query = { _id: id };
+      } else {
+        query = { code: id.toUpperCase() };
+      }
+      const roomDoc = await RoomModel.findOne(query).lean();
+      if (!roomDoc) return null;
+      return this.mapToRoomState(roomDoc);
+    } catch {
+      return null;
+    }
+  }
+
+  async deleteFinishedRoomById(id: string): Promise<boolean> {
+    try {
+      let query: any;
+      if (Types.ObjectId.isValid(id)) {
+        query = { _id: id };
+      } else {
+        query = { code: id.toUpperCase() };
+      }
+      const res = await RoomModel.deleteOne(query);
+      return res.deletedCount > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  async updateMatchResult(id: string, winningTeamId: string | null): Promise<boolean> {
+    try {
+      let query: any;
+      if (Types.ObjectId.isValid(id)) {
+        query = { _id: id };
+      } else {
+        query = { code: id.toUpperCase() };
+      }
+      const res = await RoomModel.updateOne(query, {
+        $set: { 'matchSummary.winningTeamId': winningTeamId }
+      });
+      return res.matchedCount > 0;
+    } catch {
+      return false;
+    }
+  }
+
   private mapToRoomState(doc: any): any {
-    const teamEntries = doc.teams.map((t: any) => [t.id, {
+    const teamEntries = (doc.teams || []).map((t: any) => [t.id, {
       id: t.id,
       teamIndex: t.teamIndex,
       name: t.name,
-      captainId: t.captainId.toString(),
+      captainId: t.captainId ? t.captainId.toString() : '',
       players: t.players,
       totalScore: t.totalScore,
     }]);
 
     return {
+      _id: doc._id?.toString(),
       code: doc.code,
       hostId: doc.hostId.toString(),
       hostDisplayName: doc.hostDisplayName,

@@ -23,8 +23,34 @@ export class UserRepository {
   }
 
   async findAll(): Promise<any[]> {
-    const userDocs = await UserModel.find().lean<IUser[]>();
+    const userDocs = await UserModel.find().sort({ createdAt: -1 }).lean<IUser[]>();
     return userDocs.map(doc => this.mapToUser(doc));
+  }
+
+  async findPaginated(page: number, limit: number, search?: string): Promise<{ users: any[]; total: number }> {
+    const query: any = {};
+    if (search && search.trim()) {
+      query.displayName = { $regex: search.trim(), $options: 'i' };
+    }
+
+    const [total, docs] = await Promise.all([
+      UserModel.countDocuments(query),
+      UserModel.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean<IUser[]>(),
+    ]);
+
+    return {
+      users: docs.map(doc => this.mapToUser(doc)),
+      total,
+    };
+  }
+
+  async deleteUser(userId: string): Promise<boolean> {
+    const res = await UserModel.deleteOne({ externalId: userId });
+    return res.deletedCount > 0;
   }
 
   async upsertUser(userId: string, displayName: string, score: number, avatarUrl?: string): Promise<any> {

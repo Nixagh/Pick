@@ -9,7 +9,9 @@ import { DraftArenaView } from './components/DraftArenaView';
 import { SummaryView } from './components/SummaryView';
 import { AvatarPicker } from './components/PlayerAvatar';
 import { AdminView } from './views/AdminView';
-import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard } from 'lucide-react';
+import { HistoryView } from './views/HistoryView';
+import { ChatRunner } from './components/ChatRunner';
+import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard, History as HistoryIcon } from 'lucide-react';
 import { useUserProfile } from './hooks/useUserProfile';
 
 export const App: React.FC = () => {
@@ -29,11 +31,38 @@ export const App: React.FC = () => {
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialUrlRoom = urlParams.get('room') || '';
-  
-  // Get fixed user ID per browser
   const userId = getCurrentUserId();
 
-  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN'>(initialUrlRoom ? 'JOIN' : 'CREATE');
+  const getInitialTab = (): 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' => {
+    const pathname = window.location.pathname.toLowerCase();
+    if (pathname === '/admin') return 'ADMIN';
+    if (pathname === '/history') return 'HISTORY';
+    if (initialUrlRoom) return 'JOIN';
+    return 'CREATE';
+  };
+
+  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY'>(getInitialTab);
+
+  // Sync activeTab with URL pathname or popstate
+  const navigateTab = (tab: 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY') => {
+    setActiveTab(tab);
+    if (tab === 'ADMIN') {
+      window.history.pushState({}, '', '/admin');
+    } else if (tab === 'HISTORY') {
+      window.history.pushState({}, '', '/history');
+    } else {
+      const roomParam = new URLSearchParams(window.location.search).get('room');
+      window.history.pushState({}, '', roomParam ? `/?room=${roomParam}` : '/');
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveTab(getInitialTab());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
   const [displayNameInput, setDisplayNameInput] = useState(myDisplayName || '');
   const [scoreInput, setScoreInput] = useState(myScore || '15.0');
   const [avatarInput, setAvatarInput] = useState(myAvatarUrl || '');
@@ -70,18 +99,23 @@ export const App: React.FC = () => {
   // Fetch latest profile from DB when userId is available
   const { profile: dbProfile, loading: profileLoading } = useUserProfile(userId);
 
-  // Auto-sync profile when DB profile changes (from Excel sync or admin update)
+  // Auto-sync profile when DB profile arrives or updates from server
   useEffect(() => {
-    if (dbProfile && myDisplayName !== dbProfile.displayName) {
-      setMyDisplayName(dbProfile.displayName);
+    if (dbProfile) {
+      if (dbProfile.displayName && myDisplayName !== dbProfile.displayName) {
+        setMyDisplayName(dbProfile.displayName);
+        setDisplayNameInput(dbProfile.displayName);
+      }
+      if (dbProfile.score !== undefined && myScore !== String(dbProfile.score)) {
+        setMyScore(String(dbProfile.score));
+        setScoreInput(String(dbProfile.score));
+      }
+      if (dbProfile.avatarUrl !== undefined && myAvatarUrl !== (dbProfile.avatarUrl || '')) {
+        setMyAvatarUrl(dbProfile.avatarUrl || '');
+        setAvatarInput(dbProfile.avatarUrl || '');
+      }
     }
-    if (dbProfile && myScore !== String(dbProfile.score)) {
-      setMyScore(String(dbProfile.score));
-    }
-    if (dbProfile && myAvatarUrl !== dbProfile.avatarUrl) {
-      setMyAvatarUrl(dbProfile.avatarUrl || '');
-    }
-  }, [dbProfile, myDisplayName, myScore, myAvatarUrl]);
+  }, [dbProfile]);
 
   // Socket Lifecycle setup
   useEffect(() => {
@@ -261,7 +295,8 @@ export const App: React.FC = () => {
   // If inside a room, render the phase components
   if (roomState) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col">
+      <div className="min-h-screen bg-slate-950 flex flex-col relative">
+        <ChatRunner />
         <Header />
         <main className="flex-1 pb-16">
           {roomState.status === 'WAITING' && <LobbyView />}
@@ -272,6 +307,39 @@ export const App: React.FC = () => {
         </main>
       </div>
     );
+  }
+
+  // History View Route
+  if (activeTab === 'HISTORY') {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col">
+        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-400 flex items-center justify-center shadow-lg">
+              <HistoryIcon className="w-5 h-5 text-slate-950 font-bold" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-white">Lịch Sử Trận Đấu</h1>
+              <p className="text-xs text-slate-400">Danh sách các phòng thi đấu đã hoàn tất</p>
+            </div>
+          </div>
+          <button
+            onClick={() => navigateTab('CREATE')}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
+          >
+            Về Trang Chủ
+          </button>
+        </header>
+        <main className="flex-1 pb-16">
+          <HistoryView />
+        </main>
+      </div>
+    );
+  }
+
+  // Admin Dashboard Route
+  if (activeTab === 'ADMIN') {
+    return <AdminView onBack={() => navigateTab('CREATE')} />;
   }
 
   // Welcome / Entry Screen
@@ -454,11 +522,19 @@ export const App: React.FC = () => {
           Hỗ trợ chuẩn thể thức Snake Draft • Tự động cân bằng ELO/MMR • Đếm ngược Realtime
         </div>
         
-        {/* Admin Link */}
-        <div className="text-center">
+        {/* Admin and History Links */}
+        <div className="flex items-center justify-center gap-4 text-center">
           <button
-            onClick={() => setActiveTab('ADMIN')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-400 hover:text-brand-400 transition-colors"
+            onClick={() => navigateTab('HISTORY')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
+          >
+            <HistoryIcon className="w-3.5 h-3.5 text-amber-400" />
+            <span>Lịch sử trận đấu</span>
+          </button>
+          <div className="h-3 w-px bg-slate-800" />
+          <button
+            onClick={() => navigateTab('ADMIN')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-brand-400 hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
             <span>Quản trị viên</span>
@@ -467,12 +543,5 @@ export const App: React.FC = () => {
       </div>
     </div>
   );
-  
-  // Admin Dashboard Route
-  if (activeTab === 'ADMIN') {
-    return <AdminView />;
-  }
-  
-  return null;
 };
 export default App;

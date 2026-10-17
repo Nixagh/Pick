@@ -1,0 +1,140 @@
+[
+  {
+    "id": "Warlock",
+    "name": "Warlock",
+    "image": "assets/classes/Warlock.png",
+    "description": "Warlock"
+  },
+  {
+    "id": "Knight",
+    "name": "Knight",
+    "image": "assets/classes/Knight.png",
+    "description": "Ngựa"
+  },
+  {
+    "id": "Wizard",
+    "name": "Wizard",
+    "image": "assets/classes/Wizard.png",
+    "description": "Mũ"
+  },
+  {
+    "id": "Assassin",
+    "name": "Assassin",
+    "image": "assets/classes/Assassin.png",
+    "description": "Assassin"
+  },
+  {
+    "id": "Druid",
+    "name": "Druid",
+    "image": "assets/classes/Druid.png",
+    "description": "Druid"
+  },
+  {
+    "id": "Hunter",
+    "name": "Hunter",
+    "image": "assets/classes/Hunter.png",
+    "description": "Cung"
+  },
+  {
+    "id": "Mage",
+    "name": "Mage",
+    "image": "assets/classes/Mage.png",
+    "description": "Phép"
+  },
+  {
+    "id": "Priest",
+    "name": "Priest",
+    "image": "assets/classes/Priest.png",
+    "description": "Thánh"
+  },
+  {
+    "id": "Shaman",
+    "name": "Shaman",
+    "image": "assets/classes/Shaman.png",
+    "description": "Shaman"
+  },
+  {
+    "id": "Warrior",
+    "name": "Warrior",
+    "image": "assets/classes/Warrior.png",
+    "description": "Rìu"
+  },
+  {
+    "id": "Witcher",
+    "name": "Witcher",
+    "image": "assets/classes/Witcher.png",
+    "description": "Witcher"
+  },
+  {
+    "id": "Marine",
+    "name": "Marine",
+    "image": "assets/races/Marine.png",
+    "description": "Cá"
+  },
+  {
+    "id": "Goblin",
+    "name": "Goblin",
+    "image": "assets/races/Goblin.png",
+    "description": "Goblin"
+  },
+  {
+    "id": "Ancestor",
+    "name": "Ancestor",
+    "image": "assets/races/Ancestor.png",
+    "description": "Ancestor"
+  },
+  {
+    "id": "Dragon",
+    "name": "Dragon",
+    "image": "assets/races/Dragon.png",
+    "description": "Rồng"
+  },
+  {
+    "id": "Cave",
+    "name": "Cave",
+    "image": "assets/races/Cave.png",
+    "description": "Đỏ"
+  },
+  {
+    "id": "Spirits",
+    "name": "Spirits",
+    "image": "assets/races/Spirits.png",
+    "description": "Đá"
+  },
+  {
+    "id": "Divinity",
+    "name": "Divinity",
+    "image": "assets/races/Divinity.png",
+    "description": "God"
+  },
+  {
+    "id": "Feathered",
+    "name": "Feathered",
+    "image": "assets/races/Feathered.png",
+    "description": "Né"
+  },
+  {
+    "id": "Demon",
+    "name": "Demon",
+    "image": "assets/races/Demon.png",
+    "description": "Quỷ"
+  },
+  {
+    "id": "Human",
+    "name": "Human",
+    "image": "assets/races/Human.png",
+    "description": "Người"
+  },
+  {
+    "id": "Glacier",
+    "name": "Glacier",
+    "image": "assets/races/Glacier.png",
+    "description": "Glacier"
+  },
+  {
+    "id": "Beast",
+    "name": "Beast",
+    "image": "assets/races/Beast.png",
+    "description": "Beast"
+  }
+]

@@ -105,6 +105,11 @@ export interface ClientToServerEvents {
     payload: { roomCode: string },
     callback?: (res: { success: boolean }) => void
   ) => void;
+
+  FINISH_CLAN_REROLL: (
+    payload: { roomCode: string; result: import('./types').ClanRollResult | import('./types').ClanRollResult[] },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
 }
 
 export interface ServerToClientEvents {

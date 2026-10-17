@@ -299,21 +299,68 @@ export class RoomService {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) throw new Error('Phòng không tồn tại');
     if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền chỉnh sửa cấu hình');
-    if (room.status !== 'WAITING') throw new Error('Không thể đổi cấu hình khi trận đấu đã diễn ra');
 
-    room.config = {
-      ...room.config,
-      ...partialConfig,
-    };
-
-    if (partialConfig.team1Name && room.teams['team_1']) {
-      room.teams['team_1'].name = partialConfig.team1Name;
+    // If updating chatConfig only, allow in any room status
+    const isOnlyChatConfig = Object.keys(partialConfig).length === 1 && partialConfig.chatConfig !== undefined;
+    if (room.status !== 'WAITING' && !isOnlyChatConfig) {
+      throw new Error('Không thể đổi cấu hình vòng đấu khi trận đấu đã diễn ra');
     }
-    if (partialConfig.team2Name && room.teams['team_2']) {
-      room.teams['team_2'].name = partialConfig.team2Name;
+
+    if (partialConfig.chatConfig) {
+      room.config.chatConfig = {
+        ...room.config.chatConfig,
+        ...partialConfig.chatConfig,
+      };
+    }
+
+    const { chatConfig, ...otherConfig } = partialConfig;
+    if (Object.keys(otherConfig).length > 0) {
+      room.config = {
+        ...room.config,
+        ...otherConfig,
+      };
+
+      if (otherConfig.team1Name && room.teams['team_1']) {
+        room.teams['team_1'].name = otherConfig.team1Name;
+      }
+      if (otherConfig.team2Name && room.teams['team_2']) {
+        room.teams['team_2'].name = otherConfig.team2Name;
+      }
     }
 
     this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  public async finishClanReroll(
+    roomCode: string,
+    hostPlayerId: string,
+    result: import('@banpick/shared').ClanRollResult | import('@banpick/shared').ClanRollResult[]
+  ): Promise<RoomState> {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+    if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền cập nhật Clan');
+
+    if (!room.matchSummary) {
+      throw new Error('Chưa có thông tin kết thúc trận đấu');
+    }
+
+    if (Array.isArray(result)) {
+      room.matchSummary.clanResults = result;
+    } else {
+      if (!room.matchSummary.clanResults) {
+        room.matchSummary.clanResults = [];
+      }
+      room.matchSummary.clanResults.push(result);
+    }
+    this.roomStore.saveRoom(room);
+
+    try {
+      await mongoStore.saveRoomWhenFinished(room);
+    } catch (err) {
+      console.error('Failed to update finished room with clan results in MongoDB:', err);
+    }
+
     return room;
   }
 
@@ -336,8 +383,25 @@ export class RoomService {
     }
 
     const maxP = Math.min(room.config.maxPlayers, candidatePlayers.length);
-    const shuffled = [...candidatePlayers].sort(() => 0.5 - Math.random());
-    const topPlayers = shuffled.slice(0, maxP);
+    const surePickPlayers = candidatePlayers.filter((p) => p.isSurePick);
+    const otherPlayers = candidatePlayers.filter((p) => !p.isSurePick);
+
+    const shuffledSure = [...surePickPlayers].sort(() => 0.5 - Math.random());
+    const shuffledOthers = [...otherPlayers].sort(() => 0.5 - Math.random());
+
+    const topPlayers: Player[] = [];
+    // Take sure picks first up to maxP
+    for (const p of shuffledSure) {
+      if (topPlayers.length < maxP) {
+        topPlayers.push(p);
+      }
+    }
+    // Fill the rest with other players
+    for (const p of shuffledOthers) {
+      if (topPlayers.length < maxP) {
+        topPlayers.push(p);
+      }
+    }
 
     const topPlayerIds = topPlayers.map((p) => p.id);
     room.allPlayers.forEach((p) => {

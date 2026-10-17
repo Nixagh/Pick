@@ -30,6 +30,29 @@ export interface Player {
   isSurePick?: boolean; // true: Người này chắc chắn được chọn vào Top
 }
 
+export interface ChatConfig {
+  enabled: boolean;           // Bật/tắt chat
+  message: string;            // Nội dung tin nhắn
+  speed: number;              // Tốc độ (giây hoặc ms runner)
+  opacity: number;            // Độ mờ (0.1 - 1)
+  color: string;              // Màu chữ (hex)
+}
+
+export interface Clan {
+  id: string;
+  name: string;
+  image: string;      // URL hoặc path
+  description?: string;
+}
+
+export interface ClanRollResult {
+  rollNumber: number;  // 1, 2, hoặc 3...
+  clanIds?: string[];  // 3 tộc/hệ của đợt này áp dụng cho cả 2 đội
+  team1ClanId?: string;
+  team2ClanId?: string;
+  rolledAt: number;
+}
+
 export interface RoomConfig {
   maxPlayers: number;
   numCaptains: number;
@@ -41,6 +64,7 @@ export interface RoomConfig {
   team2Name: string;
   teamColors: [string, string]; // [teamA color, teamB color], e.g., ['blue', 'red']
   allowManualCaptain: boolean; // true: Cho phép chọn bất kỳ ai làm captain, false: Chỉ chọn từ top spin
+  chatConfig?: ChatConfig;
 }
 
 export interface CaptainInfo {
@@ -89,6 +113,8 @@ export interface MatchSummary {
   finishedAt: number;
   draftHistory?: DraftHistoryEntry[];
   durationMs?: number;
+  clanResults?: ClanRollResult[];
+  winningTeamId?: 'team_1' | 'team_2' | 'DRAW' | null;
 }
 
 export interface RoomState {

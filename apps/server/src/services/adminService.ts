@@ -74,11 +74,23 @@ export class AdminService {
     return await this.userRepository.findAll();
   }
 
+  public async getUsersPaginated(page: number, limit: number, search?: string): Promise<{ users: any[]; total: number }> {
+    return await this.userRepository.findPaginated(page, limit, search);
+  }
+
   public async getUserById(userId: string): Promise<any | null> {
     return await this.userRepository.findById(userId);
   }
 
+  public async upsertUser(userId: string, displayName: string, score: number, avatarUrl?: string): Promise<any> {
+    return await this.userRepository.upsertUser(userId, displayName, score, avatarUrl);
+  }
+
   public async updateUserScore(userId: string, score: number): Promise<any | null> {
     return await this.userRepository.updateScore(userId, score);
+  }
+
+  public async deleteUser(userId: string): Promise<boolean> {
+    return await this.userRepository.deleteUser(userId);
   }
 }

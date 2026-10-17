@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
-import { Shield, Copy, Check, Users, Wifi, WifiOff, LogOut, Link2 } from 'lucide-react';
+import { Shield, Copy, Check, Users, Wifi, WifiOff, LogOut, Link2, MessageSquare } from 'lucide-react';
 import { RoomProfileManager } from './RoomProfileManager';
+import { ChatConfigModal } from './ChatConfigModal';
 
 export const Header: React.FC = () => {
   const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [isChatModalOpen, setIsChatModalOpen] = useState(false);
 
   const copyCode = () => {
     if (roomState?.code) {
@@ -110,6 +112,25 @@ export const Header: React.FC = () => {
                 )}
               </button>
             </div>
+
+            {/* Chat Runner Config (Host Only) */}
+            {currentRole === 'HOST' && (
+              <>
+                <button
+                  onClick={() => setIsChatModalOpen(true)}
+                  title="Cấu hình chữ chạy trên màn hình"
+                  className={`p-2 rounded-lg border transition-all flex items-center gap-1.5 text-xs font-semibold ${
+                    roomState?.config?.chatConfig?.enabled
+                      ? 'bg-sky-500/20 text-sky-400 border-sky-500/30'
+                      : 'bg-slate-800 text-slate-400 hover:text-white border-slate-700 hover:bg-slate-700'
+                  }`}
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span className="hidden md:inline">Tin nhắn chạy</span>
+                </button>
+                <ChatConfigModal isOpen={isChatModalOpen} onClose={() => setIsChatModalOpen(false)} />
+              </>
+            )}
 
             {/* Role indicator */}
             <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">
