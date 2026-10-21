@@ -12,9 +12,14 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  MessageSquare,
+  Send,
+  ChevronDown,
 } from "lucide-react";
+import type { ChatMessage } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { BetPanel } from "./BetPanel";
 
 export const DraftArenaView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -23,6 +28,10 @@ export const DraftArenaView: React.FC = () => {
   const [sortMode, setSortMode] = useState<
     "DEFAULT" | "SCORE_DESC" | "SCORE_ASC"
   >("SCORE_DESC");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => roomState?.chatMessages || []);
+  const [chatInput, setChatInput] = useState("");
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const chatEndRef = React.useRef<HTMLDivElement>(null);
 
   const draftState = roomState?.draftState;
 
@@ -43,6 +52,23 @@ export const DraftArenaView: React.FC = () => {
     return () => clearInterval(interval);
   }, [draftState?.turnDeadlineMs]);
 
+  useEffect(() => {
+    if (roomState?.chatMessages) {
+      setChatMessages(roomState.chatMessages);
+    }
+  }, [roomState?.chatMessages?.length]);
+
+  useEffect(() => {
+    const handleChatMessage = (msg: ChatMessage) => {
+      setChatMessages((prev) => [...prev, msg]);
+      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+    };
+    socket.on("CHAT_MESSAGE", handleChatMessage);
+    return () => {
+      socket.off("CHAT_MESSAGE", handleChatMessage);
+    };
+  }, []);
+
   if (!roomState || !draftState) return null;
 
   const currentCaptain = roomState.captains[draftState.currentCaptainIndex];
@@ -60,6 +86,14 @@ export const DraftArenaView: React.FC = () => {
     if (sortMode === "SCORE_ASC") return a.score - b.score;
     return 0;
   });
+
+  const handleSendChat = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = chatInput.trim();
+    if (!text || !roomState) return;
+    socket.emit("SEND_CHAT", { roomCode: roomState.code, text });
+    setChatInput("");
+  };
 
   const handlePickPlayer = (playerId: string) => {
     if (!isMyTurn || pickingId) return;
@@ -564,6 +598,113 @@ export const DraftArenaView: React.FC = () => {
             {team2?.players.length} thành viên
           </div>
         </div>
+      </div>
+
+      {/* Bet on Teams Section */}
+      <BetPanel />
+
+      {/* Draft In-Room Chat Floating Panel */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+        {isChatOpen && (
+          <div
+            className="w-80 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            style={{ maxHeight: "420px" }}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/95">
+              <span className="font-bold text-white text-sm flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-brand-400" /> Chat Phòng Ban/Pick
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsChatOpen(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              className="flex-1 overflow-y-auto px-3 py-2 space-y-2"
+              style={{ minHeight: "220px", maxHeight: "300px" }}
+            >
+              {chatMessages.length === 0 && (
+                <p className="text-xs text-slate-500 text-center py-8">
+                  Chưa có tin nhắn nào. Hãy gửi lời chào!
+                </p>
+              )}
+              {chatMessages.map((msg) => {
+                const isMe = msg.playerId === myPlayerId;
+                return (
+                  <div
+                    key={msg.id}
+                    className={`flex items-start gap-2 ${isMe ? "flex-row-reverse" : ""}`}
+                  >
+                    <PlayerAvatar
+                      displayName={msg.displayName}
+                      avatarUrl={msg.avatarUrl}
+                      className="h-6 w-6 border border-slate-700 shrink-0"
+                    />
+                    <div
+                      className={`max-w-[75%] ${
+                        isMe ? "items-end" : "items-start"
+                      } flex flex-col`}
+                    >
+                      {!isMe && (
+                        <span className="text-[10px] text-slate-400 mb-0.5 truncate max-w-[120px]">
+                          {msg.displayName}
+                        </span>
+                      )}
+                      <div
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium break-words ${
+                          isMe
+                            ? "bg-brand-500 text-slate-950 font-semibold"
+                            : "bg-slate-800 text-slate-200"
+                        }`}
+                      >
+                        {msg.text}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={chatEndRef} />
+            </div>
+
+            <form
+              onSubmit={handleSendChat}
+              className="flex items-center gap-2 px-3 py-2 border-t border-slate-800 bg-slate-950"
+            >
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Nhập tin nhắn..."
+                maxLength={200}
+                className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+              />
+              <button
+                type="submit"
+                disabled={!chatInput.trim()}
+                className="p-2 bg-brand-500 hover:bg-brand-400 text-slate-950 rounded-lg disabled:opacity-40 transition-all font-bold"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setIsChatOpen((o) => !o)}
+          className="relative w-12 h-12 bg-brand-500 hover:bg-brand-400 text-slate-950 rounded-full shadow-xl shadow-brand-500/30 flex items-center justify-center transition-all hover:scale-105"
+        >
+          <MessageSquare className="w-5 h-5 fill-slate-950" />
+          {chatMessages.length > 0 && !isChatOpen && (
+            <span className="absolute -top-1 -right-1 w-5 h-5 bg-rose-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center shadow">
+              {chatMessages.length > 9 ? "9+" : chatMessages.length}
+            </span>
+          )}
+        </button>
       </div>
     </div>
   );

@@ -39,3 +39,16 @@ code, .font-mono {
   display: inline-block;
   will-change: transform;
 }
+
+@keyframes danmaku {
+  0% {
+    transform: translateX(100vw);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-danmaku {
+  will-change: transform;
+}

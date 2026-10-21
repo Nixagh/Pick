@@ -1,8 +1,7 @@
 import React from 'react';
 import { X, Trophy, Users, Shield, Clock } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
-import defaultClans from '../assets/clans.json';
-import { getClanImageUrl } from '../utils/clanImages';
+import { useClans } from '../hooks/useClans';
 
 
 interface RoomDetailModalProps {
@@ -11,6 +10,7 @@ interface RoomDetailModalProps {
 }
 
 export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose }) => {
+  const { clans: defaultClans } = useClans();
   if (!room) return null;
 
   const summary = room.matchSummary;
@@ -18,6 +18,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
   const team1 = teams.find((t: any) => t.teamIndex === 1);
   const team2 = teams.find((t: any) => t.teamIndex === 2);
   const clanResults = summary?.clanResults || [];
+
 
   return (
     <div
@@ -153,7 +154,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {matchedClans.map((clan: any, cIdx: number) => (
                         <div key={cIdx} className="p-2 rounded bg-slate-950/80 border border-slate-800 flex items-center gap-2">
-                          <img src={getClanImageUrl(clan?.image)} alt={clan?.name} className="w-8 h-8 object-contain flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                          <img src={clan?.image} alt={clan?.name} className="w-8 h-8 object-contain flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-white truncate">{clan?.name || clanIds[cIdx]}</p>
                             <p className="text-[10px] text-slate-400 truncate">{clan?.description}</p>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import {
@@ -42,6 +42,12 @@ export const LobbyView: React.FC = () => {
   >("DEFAULT");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (currentRole === "HOST" && roomState?.lobbyParticipantIds && roomState.lobbyParticipantIds.length > 0) {
+      setSelectedParticipantIds(roomState.lobbyParticipantIds);
+    }
+  }, []);
+
   if (!roomState) return null;
 
   const isHost = currentRole === "HOST";
@@ -65,22 +71,24 @@ export const LobbyView: React.FC = () => {
 
   const toggleParticipant = (playerId: string) => {
     setSelectedParticipantIds((prev) => {
-      // If nothing selected yet, start by taking all players except this one if deselecting, or just select
       const currentList = prev.length === 0 ? players.map((p) => p.id) : prev;
-      if (currentList.includes(playerId)) {
-        return currentList.filter((id) => id !== playerId);
-      } else {
-        return [...currentList, playerId];
-      }
+      const newList = currentList.includes(playerId)
+        ? currentList.filter((id) => id !== playerId)
+        : [...currentList, playerId];
+      socket.emit('UPDATE_LOBBY_SELECTION', { roomCode: roomState.code, participantIds: newList });
+      return newList;
     });
   };
 
   const selectAllParticipants = () => {
-    setSelectedParticipantIds(players.map((p) => p.id));
+    const all = players.map((p) => p.id);
+    setSelectedParticipantIds(all);
+    socket.emit('UPDATE_LOBBY_SELECTION', { roomCode: roomState.code, participantIds: all });
   };
 
   const clearAllParticipants = () => {
     setSelectedParticipantIds([]);
+    socket.emit('UPDATE_LOBBY_SELECTION', { roomCode: roomState.code, participantIds: [] });
   };
 
   const handleAddManualPlayer = (e: React.FormEvent) => {
@@ -420,9 +428,9 @@ export const LobbyView: React.FC = () => {
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1">
             {displayedPlayers.map((p, idx) => {
               const isThisHost = p.id === roomState.hostId;
-              const isSelected =
-                selectedParticipantIds.length === 0 ||
-                selectedParticipantIds.includes(p.id);
+              const isSelected = isHost
+                ? (selectedParticipantIds.length === 0 || selectedParticipantIds.includes(p.id))
+                : (!roomState.lobbyParticipantIds || roomState.lobbyParticipantIds.length === 0 || roomState.lobbyParticipantIds.includes(p.id));
 
               return (
                 <div

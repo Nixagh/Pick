@@ -18,6 +18,7 @@ import {
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { ClanRerollView } from "./ClanRerollView";
+import { BetPanel } from "./BetPanel";
 import defaultClans from "../assets/clans.json";
 
 export const SummaryView: React.FC = () => {
@@ -296,6 +297,9 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
           </div>
         </div>
       </div>
+
+      {/* Bet on Teams Section */}
+      <BetPanel />
 
       {/* Draft Timeline / Audit Log */}
       {summary.draftHistory && summary.draftHistory.length > 0 && (

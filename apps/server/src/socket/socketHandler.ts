@@ -2,6 +2,7 @@ import { Server, Socket } from 'socket.io';
 import { ClientToServerEvents, ServerToClientEvents } from '@banpick/shared';
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
+import { v4 as uuidv4 } from 'uuid';
 
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
   const roomService = new RoomService();
@@ -51,9 +52,9 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           avatarUrl
         );
 
+        roomStore.registerSocket(socket.id, cleanCode, player.id);
         socket.join(cleanCode);
 
-        // Determine user role
         let role: 'HOST' | 'CAPTAIN' | 'PLAYER' = 'PLAYER';
         if (room.hostId === player.id) {
           role = 'HOST';
@@ -93,7 +94,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const socketEntry = roomStore.getSocketEntry(socket.id);
         const hostPlayerId = socketEntry?.playerId;
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.updateConfig(roomCode, hostPlayerId || room.hostId, config);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
@@ -108,7 +109,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('ADD_MANUAL_PLAYER', async ({ roomCode, displayName, score }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const { room: updatedRoom } = await roomService.addManualPlayer(roomCode, room.hostId, displayName, score);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
@@ -123,12 +124,12 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('ADD_MANUAL_PLAYERS_BULK', async ({ roomCode, input }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const { room: updatedRoom, addedCount } = await roomService.addManualPlayersBulk(roomCode, room.hostId, input);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
-        io.to(roomCode.toUpperCase()).emit('ERROR_NOTIFICATION', { 
-          message: `Đã thêm ${addedCount} người chơi thành công!` 
+        io.to(roomCode.toUpperCase()).emit('ERROR_NOTIFICATION', {
+          message: `Da them ${addedCount} nguoi choi thanh cong!`
         });
         if (callback) callback({ success: true, addedCount });
       } catch (err: any) {
@@ -141,7 +142,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('REMOVE_PLAYER', async ({ roomCode, playerId }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.removePlayer(roomCode, room.hostId, playerId);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
@@ -156,7 +157,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('START_SPIN', async ({ roomCode, participantIds }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const { room: spinningRoom, topPlayers } = await roomService.startSpin(roomCode, room.hostId, participantIds);
 
@@ -191,7 +192,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('SELECT_CAPTAINS', async ({ roomCode, captainPlayerIds }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.setSelectedCaptains(roomCode, room.hostId, captainPlayerIds);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
@@ -206,7 +207,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('ASSIGN_CAPTAINS', async ({ roomCode, captainPlayerIds }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.assignCaptains(roomCode, room.hostId, captainPlayerIds);
         io.to(roomCode.toUpperCase()).emit('TEAM_COLORS_SET', {
@@ -229,7 +230,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('SWAP_CAPTAIN_TEAMS', async ({ roomCode }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.swapCaptains(roomCode, room.hostId);
         io.to(roomCode.toUpperCase()).emit('CAPTAINS_ASSIGNED', {
@@ -248,7 +249,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('START_DRAFT', async ({ roomCode, firstPickCaptainIndex }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.startDraft(roomCode, room.hostId, handleTimeout, firstPickCaptainIndex);
         if (updatedRoom.draftState) {
@@ -272,7 +273,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('MAKE_PICK', async ({ roomCode, selectedPlayerId }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room || !room.draftState) throw new Error('Phòng không trong giai đoạn Ban/Pick');
+        if (!room || !room.draftState) throw new Error('Phong khong trong giai doan Ban/Pick');
 
         const captainId = room.draftState.currentTurnCaptainId;
         const result = await roomService.makePick(roomCode, captainId, selectedPlayerId, handleTimeout, false);
@@ -312,7 +313,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     socket.on('RESET_ROOM', async ({ roomCode }, callback) => {
       try {
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.resetRoom(roomCode, room.hostId);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
@@ -330,24 +331,13 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const socketEntry = roomStore.getSocketEntry(socket.id);
         if (socketEntry) {
           const { playerId } = socketEntry;
-          
-          // Get room state BEFORE removing player
           const roomBefore = roomService.getRoom(cleanCode);
-          
           if (roomBefore) {
-            // Get player to remove
             const playerIndex = roomBefore.allPlayers.findIndex(p => p.id === playerId);
-            
             if (playerIndex !== -1) {
-              // Create a copy of room state with player removed
               const roomAfter = { ...roomBefore, allPlayers: [...roomBefore.allPlayers] };
               roomAfter.allPlayers.splice(playerIndex, 1);
-              
-              // Emit updated state to all clients in room BEFORE leaving
-              // Use socket.to() to exclude the leaving client
               socket.to(cleanCode).emit('ROOM_STATE_UPDATE', { state: roomAfter });
-              
-              // NOW remove socket from room
               socket.leave(cleanCode);
               roomStore.unregisterSocket(socket.id);
             }
@@ -365,7 +355,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const socketEntry = roomStore.getSocketEntry(socket.id);
         const hostPlayerId = socketEntry?.playerId;
         const room = roomService.getRoom(roomCode);
-        if (!room) throw new Error('Phòng không tồn tại');
+        if (!room) throw new Error('Phong khong ton tai');
 
         const updatedRoom = await roomService.finishClanReroll(roomCode, hostPlayerId || room.hostId, result);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
@@ -373,6 +363,96 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });
         socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    // 16. UPDATE_LOBBY_SELECTION — host broadcasts selected participant ids to all clients
+    socket.on('UPDATE_LOBBY_SELECTION', ({ roomCode, participantIds }, callback) => {
+      try {
+        const clean = roomCode.toUpperCase().trim();
+        const room = roomService.getRoom(clean);
+        if (!room) throw new Error('Phong khong ton tai');
+        room.lobbyParticipantIds = participantIds;
+        room.serverTimeMs = Date.now();
+        io.to(clean).emit('ROOM_STATE_UPDATE', { state: room });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false });
+      }
+    });
+
+    // 17. SEND_CHAT — broadcast a draft chat message
+    socket.on('SEND_CHAT', ({ roomCode, text }, callback) => {
+      try {
+        const clean = roomCode.toUpperCase().trim();
+        const room = roomService.getRoom(clean);
+        if (!room) throw new Error('Phong khong ton tai');
+
+        const entry = roomStore.getSocketEntry(socket.id);
+        const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
+        if (!player) throw new Error('Nguoi choi khong o trong phong');
+
+        const trimmed = String(text).trim().slice(0, 200);
+        if (!trimmed) throw new Error('Tin nhan trong');
+
+        const msg = {
+          id: uuidv4(),
+          playerId: player.id,
+          displayName: player.displayName,
+          avatarUrl: player.avatarUrl,
+          text: trimmed,
+          timestamp: Date.now(),
+        };
+
+        if (!room.chatMessages) room.chatMessages = [];
+        room.chatMessages.push(msg);
+        if (room.chatMessages.length > 100) room.chatMessages = room.chatMessages.slice(-100);
+
+        io.to(clean).emit('CHAT_MESSAGE', msg);
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+      }
+    });
+
+    // 18. PLACE_BET — player bets on a team (replaces previous bet)
+    socket.on('PLACE_BET', ({ roomCode, teamId }, callback) => {
+      try {
+        const clean = roomCode.toUpperCase().trim();
+        const room = roomService.getRoom(clean);
+        if (!room) throw new Error('Phong khong ton tai');
+        if (room.status !== 'DRAFTING' && room.status !== 'FINISHED') {
+          throw new Error('Chi co the dat keo trong giai doan Ban/Pick hoac ket thuc');
+        }
+
+        const entry = roomStore.getSocketEntry(socket.id);
+        const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
+        if (!player) throw new Error('Nguoi choi khong o trong phong');
+        if (teamId !== 'team_1' && teamId !== 'team_2') throw new Error('teamId khong hop le');
+
+        // Disallow betting if player is captain, already drafted, or waiting in the available player pool
+        const isCaptain = room.captains?.some(c => c.playerId === player.id);
+        const isInTeam = player.teamId != null;
+        const isInPool = room.availablePlayerIds?.includes(player.id) ||
+                         (room.spinResultPlayerIds?.includes(player.id) && !isInTeam && !isCaptain);
+        if (isCaptain || isInTeam || isInPool) {
+          throw new Error('Nguoi choi trong doi hoac dang trong be chon khong duoc dat keo');
+        }
+
+        if (!room.bets) room.bets = [];
+        room.bets = room.bets.filter(b => b.playerId !== player.id);
+        room.bets.push({
+          playerId: player.id,
+          displayName: player.displayName,
+          avatarUrl: player.avatarUrl,
+          teamId,
+          timestamp: Date.now(),
+        });
+        room.serverTimeMs = Date.now();
+        io.to(clean).emit('ROOM_STATE_UPDATE', { state: room });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
       }
     });
 
@@ -387,8 +467,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         if (!roomStore.isPlayerConnected(playerId)) {
           const { room, removed } = roomService.handlePlayerDisconnect(roomCode, playerId);
           if (removed && room) {
-            // Room is empty, remove it completely
-            io.to(roomCode).emit('ROOM_REMOVED', { message: 'Phòng đã bị xóa vì không còn người chơi' });
+            io.to(roomCode).emit('ROOM_REMOVED', { message: 'Phong da bi xoa vi khong con nguoi choi' });
             io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });
           } else if (room) {
             io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });

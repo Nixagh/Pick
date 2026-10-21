@@ -16,12 +16,17 @@ import {
   Edit2,
   Save,
   AlertTriangle,
+  Swords,
 } from 'lucide-react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { getCurrentUserId } from '../store/useRoomStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
+import { AdminClansTab } from '../components/AdminClansTab';
+import { useClans, invalidateClansCache } from '../hooks/useClans';
+
+
 
 interface AdminViewProps {
   onBack?: () => void;
@@ -31,7 +36,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   const userId = getCurrentUserId();
   const { profile, loading, error } = useUserProfile(userId);
 
-  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY'>('CONFIG');
+  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS'>('CONFIG');
+  const { clans, loading: clansLoading, reload: reloadClans } = useClans();
+
   const [excelUrl, setExcelUrl] = useState('');
   const [selectedSheet, setSelectedSheet] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -346,7 +353,19 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
             <HistoryIcon className="w-4 h-4" />
             <span>Lịch sử trận ({totalHistory})</span>
           </button>
+          <button
+            onClick={() => setActiveTab('CLANS')}
+            className={`flex-1 min-w-[130px] py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+              activeTab === 'CLANS'
+                ? 'bg-brand-500 text-slate-950 shadow-md'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Swords className="w-4 h-4" />
+            <span>Tộc / Hệ ({clans.length})</span>
+          </button>
         </div>
+
 
         {/* Tab Content */}
         <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-6">
@@ -700,7 +719,17 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
               )}
             </div>
           )}
+
+          {/* TAB: CLANS */}
+          {activeTab === 'CLANS' && (
+            <AdminClansTab
+              clans={clans}
+              loading={clansLoading}
+              onReload={() => { invalidateClansCache(); reloadClans(); }}
+            />
+          )}
         </div>
+
       </main>
 
       {/* Room Detail Modal for viewing finished matches */}

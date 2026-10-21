@@ -106,9 +106,26 @@ export class RoomService {
 
     if (player) {
       player.socketId = socketId;
-      if (typeof score === 'number' && !isNaN(score)) player.score = score;
+      if (typeof score === 'number' && !isNaN(score) && room.status === 'WAITING') player.score = score;
       if (safeAvatarUrl) player.avatarUrl = safeAvatarUrl;
     } else {
+      // If room is FINISHED, spectator can view as temporary spectator without throwing
+      if (room.status === 'FINISHED') {
+        // Return existing room without throwing
+        return {
+          room,
+          player: {
+            id: uuidv4(),
+            userId,
+            displayName,
+            avatarUrl: safeAvatarUrl,
+            score: typeof score === 'number' && !isNaN(score) ? score : 15,
+            isManual: false,
+            status: 'BENCH',
+            socketId,
+          }
+        };
+      }
       if (room.status !== 'WAITING') {
         throw new Error('Phòng đấu đã bắt đầu, không thể tham gia thêm người chơi mới');
       }
@@ -189,18 +206,29 @@ export class RoomService {
       target.avatarUrl = validateAvatarUrl(updates.avatarUrl);
     }
 
+    if (updates.displayName !== undefined) {
+      const trimmedName = updates.displayName.trim().slice(0, 30);
+      if (trimmedName) {
+        target.displayName = trimmedName;
+        if (room.hostId === target.id) {
+          room.hostDisplayName = trimmedName;
+        }
+      }
+    }
+
     if (updates.score === undefined && updates.avatarUrl === undefined && updates.displayName === undefined && updates.surePick === undefined) {
       throw new Error('Không có thông tin nào để cập nhật');
     }
 
     room.captains = room.captains.map((captain) =>
       captain.playerId === target.id
-        ? { ...captain, score: target.score, avatarUrl: target.avatarUrl }
+        ? { ...captain, displayName: target.displayName, score: target.score, avatarUrl: target.avatarUrl }
         : captain
     );
 
     const syncPlayerSnapshot = (player: Player) => {
       if (player.id === target.id) {
+        player.displayName = target.displayName;
         player.score = target.score;
         player.avatarUrl = target.avatarUrl;
       }
@@ -735,8 +763,12 @@ export class RoomService {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) return { room: null, removed: false };
 
-    // Always remove player from room, regardless of status
-    // This ensures immediate visibility for other players
+    // When room is FINISHED, keep room and players intact so users can reload and view summary
+    if (room.status === 'FINISHED') {
+      return { room, removed: false };
+    }
+
+    // Always remove player from room during WAITING/SPINNING/DRAFTING
     const playerIndex = room.allPlayers.findIndex((p) => p.id === playerId);
     if (playerIndex === -1) return { room, removed: false };
 

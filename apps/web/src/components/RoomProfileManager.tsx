@@ -5,12 +5,14 @@ import { socket } from '../socket';
 import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
 
 export const RoomProfileManager: React.FC = () => {
-  const { roomState, currentRole, myPlayerId, setMyScore, setMyAvatarUrl } = useRoomStore();
+  const { roomState, currentRole, myPlayerId, setMyScore, setMyAvatarUrl, setMyDisplayName } = useRoomStore();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState(myPlayerId || '');
   const [scoreInput, setScoreInput] = useState('');
   const [isSavingScore, setIsSavingScore] = useState(false);
   const [message, setMessage] = useState('');
+  const [nameInput, setNameInput] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
 
   const isHost = currentRole === 'HOST';
   const players = roomState?.allPlayers || [];
@@ -28,6 +30,10 @@ export const RoomProfileManager: React.FC = () => {
   useEffect(() => {
     setScoreInput(targetPlayer ? String(targetPlayer.score) : '');
   }, [targetPlayer?.id, targetPlayer?.score]);
+
+  useEffect(() => {
+    setNameInput(targetPlayer ? targetPlayer.displayName : '');
+  }, [targetPlayer?.id, targetPlayer?.displayName]);
 
   if (!roomState || !currentPlayer || !targetPlayer) return null;
 
@@ -52,6 +58,30 @@ export const RoomProfileManager: React.FC = () => {
         }
       );
     });
+
+  const handleSaveName = (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = nameInput.trim();
+    if (!trimmed || trimmed === targetPlayer.displayName || isSavingName) return;
+
+    setIsSavingName(true);
+    setMessage('');
+    socket.emit(
+      'UPDATE_PLAYER_PROFILE',
+      { roomCode: roomState.code, playerId: targetPlayer.id, displayName: trimmed },
+      (response) => {
+        setIsSavingName(false);
+        if (response?.success) {
+          setMessage('Đã cập nhật tên');
+          if (targetPlayer.id === myPlayerId) {
+            setMyDisplayName(trimmed);
+          }
+        } else {
+          setMessage(response?.error || 'Không thể cập nhật tên');
+        }
+      }
+    );
+  };
 
   const handleSaveScore = (event: React.FormEvent) => {
     event.preventDefault();
@@ -135,6 +165,31 @@ export const RoomProfileManager: React.FC = () => {
                 onAvatarChange={(avatarUrl) => sendProfileUpdate({ avatarUrl })}
               />
             </div>
+
+            <form onSubmit={handleSaveName} className="border-t border-slate-800 pt-4">
+              <label className="block text-xs font-semibold text-slate-300">
+                Tên hiển thị
+                <input
+                  type="text"
+                  maxLength={30}
+                  value={nameInput}
+                  onChange={(event) => setNameInput(event.target.value)}
+                  placeholder="Nhập tên..."
+                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={
+                  isSavingName ||
+                  !nameInput.trim() ||
+                  nameInput.trim() === targetPlayer.displayName
+                }
+                className="mt-2 w-full rounded-lg bg-brand-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSavingName ? 'Đang lưu...' : 'Lưu tên'}
+              </button>
+            </form>
 
             <form onSubmit={handleSaveScore} className="border-t border-slate-800 pt-4">
               <label className="block text-xs font-semibold text-slate-300">

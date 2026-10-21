@@ -2,23 +2,26 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { Clan, ClanRollResult } from '@banpick/shared';
-import defaultClans from '../assets/clans.json';
-import { Dices, Check, Sparkles, Eye, RotateCcw, ShieldCheck } from 'lucide-react';
-import { getClanImageUrl } from '../utils/clanImages';
-
+import { Dices, Check, Sparkles, Eye, RotateCcw } from 'lucide-react';
+import { useClans } from '../hooks/useClans';
 
 export const ClanRerollView: React.FC = () => {
   const { roomState, currentRole } = useRoomStore();
   const isHost = currentRole === 'HOST';
+  const { clans: serverClans, loading: clansLoading } = useClans();
 
-  const clanPool: Clan[] = useMemo(() => defaultClans as Clan[], []);
+  const clanPool: Clan[] = useMemo(() => serverClans as Clan[], [serverClans]);
 
-  // Pre-roll 3 rounds (each round has 3 distinct clans)
-  const generateThreeRounds = (): { round: number; clans: Clan[] }[] => {
-    // Pick 3 clans per round without duplicates inside each round
+  const [preRolledRounds, setPreRolledRounds] = useState<{ round: number; clans: Clan[] }[]>([]);
+  const [revealedRound, setRevealedRound] = useState<number>(0);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Helper to generate 3 rounds
+  const generateThreeRounds = (pool: Clan[]): { round: number; clans: Clan[] }[] => {
+    if (!pool || pool.length === 0) return [];
     const rounds: { round: number; clans: Clan[] }[] = [];
     for (let r = 1; r <= 3; r++) {
-      const shuffled = [...clanPool].sort(() => 0.5 - Math.random());
+      const shuffled = [...pool].sort(() => 0.5 - Math.random());
       rounds.push({
         round: r,
         clans: shuffled.slice(0, 3),
@@ -27,17 +30,14 @@ export const ClanRerollView: React.FC = () => {
     return rounds;
   };
 
-  const [preRolledRounds, setPreRolledRounds] = useState<{ round: number; clans: Clan[] }[]>(() => generateThreeRounds());
-  // revealedRound: 0 = hidden, 1 = round 1 revealed, 2 = round 2 revealed, 3 = all 3 revealed
-  const [revealedRound, setRevealedRound] = useState<number>(0);
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Sync with existing clanResults if already saved in roomState
+  // Sync state whenever clanPool or roomState.matchSummary.clanResults changes
   useEffect(() => {
+    if (clanPool.length === 0) return;
+
     const existing = roomState?.matchSummary?.clanResults;
+
     if (existing && existing.length > 0) {
       setRevealedRound(existing.length);
-      // Reconstitute the clans from IDs
       const loadedRounds = existing.map((res) => {
         const ids = res.clanIds || [res.team1ClanId, res.team2ClanId].filter(Boolean) as string[];
         const matchedClans = ids
@@ -48,23 +48,28 @@ export const ClanRerollView: React.FC = () => {
           clans: matchedClans,
         };
       });
-      if (loadedRounds.length === 3) {
+
+      if (loadedRounds.length >= 3) {
         setPreRolledRounds(loadedRounds);
-      } else if (loadedRounds.length > 0) {
-        // Keep loaded rounds and generate remaining
-        const remaining = generateThreeRounds().slice(loadedRounds.length);
-        setPreRolledRounds([...loadedRounds, ...remaining]);
+      } else {
+        // Pre-roll the remaining unrevealed rounds
+        const fresh = generateThreeRounds(clanPool).slice(loadedRounds.length);
+        setPreRolledRounds([...loadedRounds, ...fresh]);
       }
+    } else {
+      // If we don't have preRolledRounds yet, generate initial 3 rounds
+      setPreRolledRounds((prev) => {
+        if (prev.length === 3 && prev.every(r => r.clans.length === 3)) return prev;
+        return generateThreeRounds(clanPool);
+      });
     }
-  }, [roomState?.matchSummary?.clanResults]);
+  }, [clanPool, roomState?.matchSummary?.clanResults]);
 
   const handleRevealNextRound = () => {
-    if (!isHost || isSaving) return;
+    if (!isHost || isSaving || preRolledRounds.length === 0) return;
     const nextRound = Math.min(3, revealedRound + 1);
     setRevealedRound(nextRound);
-
-    // Save state to server
-    saveResultsToServer(nextRound);
+    saveCustomRoundsToServer(preRolledRounds, nextRound);
   };
 
   const handleRerollAll = () => {
@@ -74,19 +79,14 @@ export const ClanRerollView: React.FC = () => {
       return;
     }
     if (!confirm('Bạn có muốn quay lại ngẫu nhiên 3 đợt Tộc/Hệ mới?')) return;
-    const newRounds = generateThreeRounds();
+    const newRounds = generateThreeRounds(clanPool);
     setPreRolledRounds(newRounds);
-  };
-
-  const saveResultsToServer = (revealedCount: number) => {
-    saveCustomRoundsToServer(preRolledRounds, revealedCount);
   };
 
   const saveCustomRoundsToServer = (rounds: { round: number; clans: Clan[] }[], revealedCount: number) => {
     if (!roomState) return;
 
     setIsSaving(true);
-    // Convert revealed rounds into ClanRollResult[]
     const results: ClanRollResult[] = rounds.slice(0, revealedCount).map((r) => ({
       rollNumber: r.round,
       clanIds: r.clans.map((c) => c.id),
@@ -111,6 +111,13 @@ export const ClanRerollView: React.FC = () => {
   };
 
   if (!roomState) return null;
+  if (clansLoading && clanPool.length === 0) {
+    return (
+      <div className="py-8 text-center text-xs text-slate-400 animate-pulse">
+        Đang tải danh sách Tộc/Hệ...
+      </div>
+    );
+  }
 
   const existingResults = roomState.matchSummary?.clanResults || [];
   const currentRevealed = isHost ? revealedRound : existingResults.length;
@@ -135,7 +142,7 @@ export const ClanRerollView: React.FC = () => {
             {currentRevealed < 3 ? (
               <button
                 onClick={handleRevealNextRound}
-                disabled={isSaving}
+                disabled={isSaving || preRolledRounds.length === 0}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 active:scale-95 cursor-pointer disabled:opacity-50"
               >
                 <Eye className="w-4 h-4" />
@@ -230,11 +237,22 @@ export const ClanRerollView: React.FC = () => {
                           key={clan.id}
                           className="p-3 rounded-xl bg-slate-900/90 border border-purple-500/20 hover:border-purple-500/40 text-center transition-all flex flex-col items-center justify-center space-y-1 shadow-sm"
                         >
-                          <img src={getClanImageUrl(clan.image)} alt={clan.name} className="w-10 h-10 object-contain mx-auto" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                          {clan.image && (
+                            <img
+                              src={clan.image}
+                              alt={clan.name}
+                              className="w-10 h-10 object-contain mx-auto"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'none';
+                              }}
+                            />
+                          )}
                           <h4 className="font-extrabold text-xs text-white">{clan.name}</h4>
-                          <p className="text-[10px] text-slate-400 leading-snug line-clamp-2">
-                            {clan.description}
-                          </p>
+                          {clan.description && (
+                            <p className="text-[10px] text-slate-400 leading-snug line-clamp-2">
+                              {clan.description}
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>

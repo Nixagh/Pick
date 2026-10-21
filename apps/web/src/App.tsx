@@ -10,7 +10,7 @@ import { SummaryView } from './components/SummaryView';
 import { AvatarPicker } from './components/PlayerAvatar';
 import { AdminView } from './views/AdminView';
 import { HistoryView } from './views/HistoryView';
-import { ChatRunner } from './components/ChatRunner';
+import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard, History as HistoryIcon } from 'lucide-react';
 import { useUserProfile } from './hooks/useUserProfile';
 
@@ -296,7 +296,7 @@ export const App: React.FC = () => {
   if (roomState) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col relative">
-        <ChatRunner />
+        <LiveDanmakuOverlay />
         <Header />
         <main className="flex-1 pb-16">
           {roomState.status === 'WAITING' && <LobbyView />}

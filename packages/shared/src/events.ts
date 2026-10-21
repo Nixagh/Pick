@@ -1,4 +1,4 @@
-import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState } from './types';
+import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState, ChatMessage, BetEntry } from './types';
 
 export interface ClientToServerEvents {
   JOIN_ROOM: (
@@ -110,6 +110,33 @@ export interface ClientToServerEvents {
     payload: { roomCode: string; result: import('./types').ClanRollResult | import('./types').ClanRollResult[] },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
+
+  // Feature: sync lobby participant / surePick selection to all clients
+  UPDATE_LOBBY_SELECTION: (
+    payload: {
+      roomCode: string;
+      participantIds: string[]; // current host selection (empty = all)
+    },
+    callback?: (res: { success: boolean }) => void
+  ) => void;
+
+  // Feature: in-room draft chat
+  SEND_CHAT: (
+    payload: {
+      roomCode: string;
+      text: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  // Feature: place bet on a team
+  PLACE_BET: (
+    payload: {
+      roomCode: string;
+      teamId: 'team_1' | 'team_2';
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -129,4 +156,6 @@ export interface ServerToClientEvents {
   ERROR_NOTIFICATION: (payload: { message: string; code?: string }) => void;
   ROOM_REMOVED: (payload: { message?: string }) => void;
   LEAVE_ROOM_CONFIRM: (payload: { roomCode: string }) => void;
+  // New: push a single chat message to all clients
+  CHAT_MESSAGE: (payload: ChatMessage) => void;
 }

@@ -117,6 +117,25 @@ export interface MatchSummary {
   winningTeamId?: 'team_1' | 'team_2' | 'DRAW' | null;
 }
 
+// ── New types for new features ──────────────────────────────────────────────
+
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  displayName: string;
+  avatarUrl?: string;
+  text: string;
+  timestamp: number;
+}
+
+export interface BetEntry {
+  playerId: string;
+  displayName: string;
+  avatarUrl?: string;
+  teamId: 'team_1' | 'team_2';
+  timestamp: number;
+}
+
 export interface RoomState {
   code: string;
   hostId: string;
@@ -132,4 +151,10 @@ export interface RoomState {
   draftState: DraftState | null;
   matchSummary: MatchSummary | null;
   serverTimeMs: number;
+  // Lobby: ids host đã chọn để vào spin (undefined = tất cả)
+  lobbyParticipantIds?: string[];
+  // Draft in-room chat
+  chatMessages?: ChatMessage[];
+  // Team bets placed during DRAFTING / FINISHED
+  bets?: BetEntry[];
 }
