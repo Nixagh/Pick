@@ -10,13 +10,17 @@
   "scripts": {
     "predev": "npm run build --workspace=@banpick/shared",
     "dev": "concurrently -n \"SERVER,WEB\" -c \"blue,green\" \"npm run dev --workspace=@banpick/server\" \"npm run dev --workspace=@banpick/web\"",
-    "start": "PORT=${PORT:-5000} node apps/server/dist/index.js",
+    "start": "node --env-file=.env apps/server/dist/index.js",
     "dev:server": "npm run dev --workspace=@banpick/server",
     "dev:web": "npm run dev --workspace=@banpick/web",
     "build": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server && npm run build --workspace=@banpick/web",
-    "clean": "npm run clean --workspaces"
+    "clean": "npm run clean --workspaces",
+    "run": "npx pm2-runtime start ecosystem.config.js --env production"
   },
   "devDependencies": {
     "concurrently": "^9.2.5"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
   }
 }
