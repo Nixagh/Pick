@@ -138,6 +138,14 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  // Feature: host locks all team bets on the summary screen
+  LOCK_BETS: (
+    payload: {
+      roomCode: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
   // New Spin V2 Socket Events
   START_SPIN_V2: (
     payload: {

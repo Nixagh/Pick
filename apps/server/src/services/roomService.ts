@@ -780,6 +780,19 @@ export class RoomService {
     return this.makePick(roomCode, room.draftState.currentTurnCaptainId, chosen.id, onTimeout, true);
   }
 
+  public lockBets(roomCode: string, hostPlayerId: string): RoomState {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+    if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền chốt kèo');
+    if (room.status !== 'FINISHED') throw new Error('Chỉ có thể chốt kèo ở màn hình kết quả');
+    if (room.betsLocked) throw new Error('Kèo đã được chốt trước đó');
+
+    room.betsLocked = true;
+    room.betsLockedAt = Date.now();
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
   public resetRoom(roomCode: string, hostPlayerId: string): RoomState {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) throw new Error('Phòng không tồn tại');

@@ -14,6 +14,8 @@ import {
   Clock,
   Bot,
   Sparkles,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
@@ -84,6 +86,13 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
   const handleResetRoom = () => {
     if (!confirm("Đặt lại phòng để quay và pick lại từ đầu?")) return;
     socket.emit("RESET_ROOM", { roomCode: roomState.code });
+  };
+
+  const handleLockBets = () => {
+    if (!confirm("Chốt kèo? Sau khi chốt, mọi người sẽ không thể đặt hoặc đổi kèo nữa.")) return;
+    socket.emit("LOCK_BETS", { roomCode: roomState.code }, (res) => {
+      if (!res.success) alert(res.error || "Không thể chốt kèo");
+    });
   };
 
   return (
@@ -300,6 +309,54 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
 
       {/* Bet on Teams Section */}
       <BetPanel />
+
+      {/* Bet Lock Control */}
+      <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center gap-3">
+        <div
+          className={`p-2.5 rounded-xl border shrink-0 ${
+            roomState.betsLocked
+              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+              : "bg-amber-500/10 text-amber-400 border-amber-500/20"
+          }`}
+        >
+          {roomState.betsLocked ? (
+            <Lock className="w-5 h-5" />
+          ) : (
+            <LockOpen className="w-5 h-5" />
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="font-bold text-white text-sm">
+            {roomState.betsLocked ? "Kèo đã chốt" : "Chốt kèo"}
+          </p>
+          <p className="text-xs text-slate-400">
+            {roomState.betsLocked
+              ? `Host đã chốt kèo${
+                  roomState.betsLockedAt
+                    ? ` lúc ${new Date(roomState.betsLockedAt).toLocaleTimeString("vi-VN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : ""
+                }. Không thể đặt hoặc đổi kèo nữa.`
+              : "Sau khi Host chốt, tất cả người chơi sẽ không thể đặt hoặc đổi kèo."}
+          </p>
+        </div>
+        {!roomState.betsLocked && isHost && (
+          <button
+            onClick={handleLockBets}
+            className="sm:ml-auto shrink-0 py-2.5 px-5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-amber-500/20"
+          >
+            <Lock className="w-4 h-4" />
+            <span>Chốt kèo</span>
+          </button>
+        )}
+        {!roomState.betsLocked && !isHost && (
+          <span className="sm:ml-auto text-xs text-slate-500 font-semibold shrink-0">
+            Đang chờ Host chốt kèo...
+          </span>
+        )}
+      </div>
 
       {/* Draft Timeline / Audit Log */}
       {summary.draftHistory && summary.draftHistory.length > 0 && (

@@ -508,6 +508,9 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         if (room.status !== 'DRAFTING' && room.status !== 'FINISHED') {
           throw new Error('Chi co the dat keo trong giai doan Ban/Pick hoac ket thuc');
         }
+        if (room.betsLocked) {
+          throw new Error('Keo da duoc Host chot, khong the dat hoac doi keo');
+        }
 
         const entry = roomStore.getSocketEntry(socket.id);
         const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
@@ -534,6 +537,26 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         });
         room.serverTimeMs = Date.now();
         io.to(clean).emit('ROOM_STATE_UPDATE', { state: room });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+      }
+    });
+
+    // 19. LOCK_BETS — host locks all team bets on the summary screen
+    socket.on('LOCK_BETS', ({ roomCode }, callback) => {
+      try {
+        const clean = roomCode.toUpperCase().trim();
+        const room = roomService.getRoom(clean);
+        if (!room) throw new Error('Phong khong ton tai');
+
+        const entry = roomStore.getSocketEntry(socket.id);
+        const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
+        if (!player) throw new Error('Nguoi choi khong o trong phong');
+
+        const updatedRoom = roomService.lockBets(clean, player.id);
+        updatedRoom.serverTimeMs = Date.now();
+        io.to(clean).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
         if (callback) callback({ success: true });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });

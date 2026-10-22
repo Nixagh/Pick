@@ -191,6 +191,9 @@ export interface RoomState {
   chatMessages?: ChatMessage[];
   // Team bets placed during DRAFTING / FINISHED
   bets?: BetEntry[];
+  // Host đã chốt kèo: khóa đặt/đổi kèo
+  betsLocked?: boolean;
+  betsLockedAt?: number;
   
   // New Spin Method V2 - spin state
   spinState?: {

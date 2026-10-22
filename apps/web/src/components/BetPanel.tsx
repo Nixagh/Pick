@@ -2,7 +2,7 @@ import React from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { PlayerAvatar } from "./PlayerAvatar";
-import { TrendingUp, Ban } from "lucide-react";
+import { TrendingUp, Ban, Lock } from "lucide-react";
 
 export const BetPanel: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -12,6 +12,7 @@ export const BetPanel: React.FC = () => {
   const team1 = roomState.teams?.["team_1"] || roomState.matchSummary?.teams?.find((t) => t.teamIndex === 1);
   const team2 = roomState.teams?.["team_2"] || roomState.matchSummary?.teams?.find((t) => t.teamIndex === 2);
   const bets = roomState.bets || [];
+  const isLocked = roomState.betsLocked === true;
 
   const team1Name = team1?.name || roomState.config?.team1Name || "Đội 1";
   const team2Name = team2?.name || roomState.config?.team2Name || "Đội 2";
@@ -39,7 +40,7 @@ export const BetPanel: React.FC = () => {
   ) : false;
 
   const isParticipant = isCaptain || isInTeam || isInPool;
-  const canBet = !isParticipant;
+  const canBet = !isParticipant && !isLocked;
 
   return (
     <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-5 shadow-xl space-y-4">
@@ -51,8 +52,15 @@ export const BetPanel: React.FC = () => {
           <h3 className="font-bold text-white text-base">Đặt Kèo Đội</h3>
           <p className="text-xs text-slate-400">Bạn cược đội nào sẽ thắng?</p>
         </div>
-        <div className="ml-auto text-xs text-slate-500 font-mono">
-          {bets.length} lượt đặt kèo
+        <div className="ml-auto flex items-center gap-2">
+          {isLocked && (
+            <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-full flex items-center gap-1">
+              <Lock className="w-3 h-3" /> Đã chốt
+            </span>
+          )}
+          <span className="text-xs text-slate-500 font-mono">
+            {bets.length} lượt đặt kèo
+          </span>
         </div>
       </div>
 
@@ -150,7 +158,13 @@ export const BetPanel: React.FC = () => {
         </button>
       </div>
 
-      {!canBet && (
+      {isLocked && (
+        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 p-2 rounded-xl text-center">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          <span>Host đã chốt kèo — không thể đặt hoặc đổi kèo nữa.</span>
+        </div>
+      )}
+      {!isLocked && !canBet && (
         <div className="flex items-center justify-center gap-1.5 text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/20 p-2 rounded-xl text-center">
           <Ban className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>
@@ -162,7 +176,8 @@ export const BetPanel: React.FC = () => {
       )}
       {myBet && (
         <p className="text-[11px] text-center text-amber-300">
-          Bạn đã đặt kèo cho <span className="font-bold">{myBet.teamId === "team_1" ? team1Name : team2Name}</span>. Click đội khác để đổi kèo.
+          Bạn đã đặt kèo cho <span className="font-bold">{myBet.teamId === "team_1" ? team1Name : team2Name}</span>.{" "}
+          {isLocked ? "Kèo đã chốt." : "Click đội khác để đổi kèo."}
         </p>
       )}
     </div>
