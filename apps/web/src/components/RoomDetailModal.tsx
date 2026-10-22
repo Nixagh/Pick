@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Trophy, Users, Shield, Clock, Lock, TrendingUp } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { BetDetailList } from './BetDetailList';
 import { useClans } from '../hooks/useClans';
 
 
@@ -19,10 +20,6 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
   const team2 = teams.find((t: any) => t.teamIndex === 2);
   const clanResults = summary?.clanResults || [];
   const bets: any[] = room.bets || [];
-  const betGroups = [
-    { id: 'team_1', name: team1?.name || 'Đội 1', entries: bets.filter((b) => b.teamId === 'team_1') },
-    { id: 'team_2', name: team2?.name || 'Đội 2', entries: bets.filter((b) => b.teamId === 'team_2') },
-  ];
 
 
   return (
@@ -197,47 +194,11 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {betGroups.map((group) => {
-                const isTeam1 = group.id === 'team_1';
-                return (
-                  <div
-                    key={group.id}
-                    className={`rounded-lg border p-3 space-y-2 ${
-                      isTeam1 ? 'bg-blue-950/20 border-blue-500/20' : 'bg-rose-950/20 border-rose-500/20'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-bold ${isTeam1 ? 'text-blue-300' : 'text-rose-300'}`}>
-                        {group.name}
-                      </span>
-                      <span className={`text-[10px] font-mono ${isTeam1 ? 'text-blue-300' : 'text-rose-300'}`}>
-                        {group.entries.length} người
-                      </span>
-                    </div>
-                    {group.entries.length === 0 ? (
-                      <p className="text-[11px] italic text-slate-500">Chưa có ai đặt kèo.</p>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {group.entries.map((bet: any) => (
-                          <span
-                            key={bet.playerId}
-                            className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1 text-[11px] text-slate-200"
-                          >
-                            <PlayerAvatar
-                              displayName={bet.displayName}
-                              avatarUrl={bet.avatarUrl}
-                              className="h-5 w-5 border border-slate-700"
-                            />
-                            <span className="truncate max-w-[120px]">{bet.displayName}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <BetDetailList
+              bets={bets}
+              team1Name={team1?.name || 'Đội 1'}
+              team2Name={team2?.name || 'Đội 2'}
+            />
           </div>
         )}
 

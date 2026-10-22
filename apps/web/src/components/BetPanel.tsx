@@ -1,18 +1,25 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { PlayerAvatar } from "./PlayerAvatar";
-import { TrendingUp, Ban, Lock } from "lucide-react";
+import { BetDetailList } from "./BetDetailList";
+import { TrendingUp, Ban, Lock, ChevronDown } from "lucide-react";
 
 export const BetPanel: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
+  const [showDetails, setShowDetails] = useState(false);
+
+  const isLocked = roomState?.betsLocked === true;
+
+  useEffect(() => {
+    if (isLocked) setShowDetails(true);
+  }, [isLocked]);
 
   if (!roomState) return null;
 
   const team1 = roomState.teams?.["team_1"] || roomState.matchSummary?.teams?.find((t) => t.teamIndex === 1);
   const team2 = roomState.teams?.["team_2"] || roomState.matchSummary?.teams?.find((t) => t.teamIndex === 2);
   const bets = roomState.bets || [];
-  const isLocked = roomState.betsLocked === true;
 
   const team1Name = team1?.name || roomState.config?.team1Name || "Đội 1";
   const team2Name = team2?.name || roomState.config?.team2Name || "Đội 2";
@@ -61,6 +68,16 @@ export const BetPanel: React.FC = () => {
           <span className="text-xs text-slate-500 font-mono">
             {bets.length} lượt đặt kèo
           </span>
+          {bets.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowDetails((v) => !v)}
+              className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              <span>{showDetails ? "Thu gọn" : "Xem chi tiết"}</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showDetails ? "rotate-180" : ""}`} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -157,6 +174,15 @@ export const BetPanel: React.FC = () => {
           </div>
         </button>
       </div>
+
+      {showDetails && bets.length > 0 && (
+        <BetDetailList
+          bets={bets}
+          team1Name={team1Name}
+          team2Name={team2Name}
+          highlightPlayerId={myPlayerId}
+        />
+      )}
 
       {isLocked && (
         <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 p-2 rounded-xl text-center">
