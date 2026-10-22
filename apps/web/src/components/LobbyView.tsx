@@ -18,6 +18,7 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Disc,
 } from "lucide-react";
 import { CaptainSelectionMethod } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
@@ -734,6 +735,74 @@ export const LobbyView: React.FC = () => {
                 <option value={45}>45 giây (Thư thả)</option>
                 <option value={60}>60 giây (Chiến thuật)</option>
               </select>
+            </div>
+
+            {/* Spin Mode V2 Selection */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Chế độ quay người vào Top (Spin Mode)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig("spinMode", "TRADITIONAL")}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    (config.spinMode || "TRADITIONAL") === "TRADITIONAL"
+                      ? "bg-purple-500/15 border-purple-500 text-white shadow-lg shadow-purple-500/10 ring-1 ring-purple-500/40"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" /> Truyền Thống
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Quay ngẫu nhiên nhanh, không có hiệu ứng hoạt hình
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => handleUpdateConfig("spinMode", "NEW_V2")}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    config.spinMode === "NEW_V2"
+                      ? "bg-emerald-500/15 border-emerald-500 text-white shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/40"
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
+                >
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Disc className="w-3.5 h-3.5 text-emerald-400" /> UFO & Events V2
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Công viên 2.5D, UFO, Sấm Sét, Lốc Xoáy, Cảnh Sát, Nhấp nhả
+                  </p>
+                </button>
+              </div>
+
+              {/* Theme selector when SpinMode is NEW_V2 */}
+              {config.spinMode === "NEW_V2" && (
+                <div className="mt-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-300">Giao diện (Theme):</span>
+                  <div className="flex items-center gap-1.5">
+                    {(["DAY", "NIGHT", "GLOOMY"] as const).map((thm) => (
+                      <button
+                        key={thm}
+                        type="button"
+                        disabled={!isHost}
+                        onClick={() => handleUpdateConfig("spinTheme", thm)}
+                        className={`px-2.5 py-1 text-xs rounded-lg font-bold border transition-all ${
+                          (config.spinTheme || "GLOOMY") === thm
+                            ? "bg-brand-500/20 border-brand-500 text-brand-300"
+                            : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {thm === "DAY" ? "☀️ Ngày" : thm === "NIGHT" ? "🌙 Đêm" : "⛈️ Âm U"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Team Names Configuration */}

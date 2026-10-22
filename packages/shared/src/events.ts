@@ -1,4 +1,4 @@
-import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState, ChatMessage, BetEntry } from './types';
+import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState, ChatMessage, BetEntry, PickEvent, Feint, PickEventType, SpinTheme } from './types';
 
 export interface ClientToServerEvents {
   JOIN_ROOM: (
@@ -137,6 +137,22 @@ export interface ClientToServerEvents {
     },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
+
+  // New Spin V2 Socket Events
+  START_SPIN_V2: (
+    payload: {
+      roomCode: string;
+      participantIds?: string[];
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  COMPLETE_SPIN_V2_ANIMATION: (
+    payload: {
+      roomCode: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -158,4 +174,16 @@ export interface ServerToClientEvents {
   LEAVE_ROOM_CONFIRM: (payload: { roomCode: string }) => void;
   // New: push a single chat message to all clients
   CHAT_MESSAGE: (payload: ChatMessage) => void;
+
+  // New Spin V2 Socket Events
+  SPIN_V2_STARTED: (payload: {
+    durationMs: number;
+    event: PickEvent;
+    feints: Feint[];
+    theme: SpinTheme;
+  }) => void;
+  SPIN_V2_RESULT: (payload: {
+    winnerIds: string[];
+    event: PickEventType;
+  }) => void;
 }

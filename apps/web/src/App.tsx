@@ -4,6 +4,7 @@ import { useRoomStore, getCurrentUserId } from './store/useRoomStore';
 import { Header } from './components/Header';
 import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
+import { SpinEventView } from './components/SpinEventView';
 import { CaptainAssignView } from './components/CaptainAssignView';
 import { DraftArenaView } from './components/DraftArenaView';
 import { SummaryView } from './components/SummaryView';
@@ -300,7 +301,9 @@ export const App: React.FC = () => {
         <Header />
         <main className="flex-1 pb-16">
           {roomState.status === 'WAITING' && <LobbyView />}
-          {roomState.status === 'SPINNING' && <SpinView />}
+          {roomState.status === 'SPINNING' && (
+            roomState.config?.spinMode === 'NEW_V2' ? <SpinEventView /> : <SpinView />
+          )}
           {roomState.status === 'CAPTAIN_PICK' && <CaptainAssignView />}
           {roomState.status === 'DRAFTING' && <DraftArenaView />}
           {roomState.status === 'FINISHED' && <SummaryView />}

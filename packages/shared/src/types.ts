@@ -65,6 +65,17 @@ export interface RoomConfig {
   teamColors: [string, string]; // [teamA color, teamB color], e.g., ['blue', 'red']
   allowManualCaptain: boolean; // true: Cho phép chọn bất kỳ ai làm captain, false: Chỉ chọn từ top spin
   chatConfig?: ChatConfig;
+  
+  // New Spin Method V2 config
+  spinMode?: SpinMode; // Default: 'TRADITIONAL'
+  spinTheme?: SpinTheme; // Default: 'GLOOMY'
+  eventProbabilities?: {
+    ufo: number;
+    lightning: number;
+    sunbeam: number;
+    police: number;
+    tornado: number;
+  };
 }
 
 export interface CaptainInfo {
@@ -104,6 +115,29 @@ export interface DraftState {
 }
 
 export type BalanceTier = 'FAIR' | 'BALANCED' | 'SKILL_GAP';
+export type PickEventType = 'ufo' | 'lightning' | 'sunbeam' | 'police' | 'tornado';
+export type SpinTheme = 'DAY' | 'NIGHT' | 'GLOOMY';
+export type SpinMode = 'TRADITIONAL' | 'NEW_V2';
+
+export interface PickEvent {
+  type: PickEventType;
+  prob: number;
+  durationMs: number;
+}
+
+export interface Feint {
+  targetId: string;
+  timestamp: number;
+  isPlotTwist: boolean;
+  winnerIndex: number;
+}
+
+export interface SpinResult {
+  winnerIds: string[];
+  event: PickEventType;
+  feints: Feint[];
+  theme: SpinTheme;
+}
 
 export interface MatchSummary {
   teams: Team[];
@@ -157,4 +191,11 @@ export interface RoomState {
   chatMessages?: ChatMessage[];
   // Team bets placed during DRAFTING / FINISHED
   bets?: BetEntry[];
+  
+  // New Spin Method V2 - spin state
+  spinState?: {
+    status: 'INIT' | 'RUNNING' | 'FINISHED';
+    startTimeMs: number;
+    spinResult?: SpinResult;
+  };
 }

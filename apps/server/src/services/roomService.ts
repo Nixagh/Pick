@@ -7,11 +7,13 @@ import {
   RoomConfig,
   RoomState,
   Team,
+  SpinResult,
 } from '@banpick/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
 import { TimerManager } from './timerManager';
+import { spinEngineService } from './spinEngineService';
 
 const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
 
@@ -442,6 +444,32 @@ export class RoomService {
 
     room.spinResultPlayerIds = topPlayerIds;
     room.status = 'SPINNING';
+
+    // If room is using Spin Mode NEW_V2, prepare spinState with event, feints, theme
+    if (room.config.spinMode === 'NEW_V2') {
+      const event = spinEngineService.rollEvent(room.config.eventProbabilities);
+      const allCandidateIds = candidatePlayers.map(p => p.id);
+      const feints = topPlayerIds.flatMap((winnerId, index) =>
+        spinEngineService.generateFeints(winnerId, allCandidateIds, index),
+      );
+      const theme = room.config.spinTheme || 'GLOOMY';
+
+      const spinResult: SpinResult = {
+        winnerIds: topPlayerIds,
+        event,
+        feints,
+        theme,
+      };
+
+      room.spinState = {
+        status: 'RUNNING',
+        startTimeMs: Date.now(),
+        spinResult,
+      };
+    } else {
+      room.spinState = undefined;
+    }
+
     this.roomStore.saveRoom(room);
 
     return { room, topPlayers };
@@ -450,6 +478,10 @@ export class RoomService {
   public completeSpin(roomCode: string): RoomState {
     const room = this.roomStore.getRoom(roomCode);
     if (!room) throw new Error('Phòng không tồn tại');
+
+    if (room.spinState) {
+      room.spinState.status = 'FINISHED';
+    }
 
     if (room.config.captainSelectionMethod === 'HOST_SELECT') {
       room.status = 'CAPTAIN_PICK';

@@ -17,6 +17,7 @@ import {
   Save,
   AlertTriangle,
   Swords,
+  Disc,
 } from 'lucide-react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { getCurrentUserId } from '../store/useRoomStore';
@@ -36,8 +37,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   const userId = getCurrentUserId();
   const { profile, loading, error } = useUserProfile(userId);
 
-  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS'>('CONFIG');
+  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN'>('CONFIG');
   const { clans, loading: clansLoading, reload: reloadClans } = useClans();
+
+  // Spin V2 Config state
+  const [spinProbs, setSpinProbs] = useState({
+    ufo: 0.72,
+    lightning: 0.07,
+    sunbeam: 0.07,
+    police: 0.07,
+    tornado: 0.07,
+  });
+  const [defaultSpinMode, setDefaultSpinMode] = useState<'TRADITIONAL' | 'NEW_V2'>('TRADITIONAL');
+  const [defaultSpinTheme, setDefaultSpinTheme] = useState<'DAY' | 'NIGHT' | 'GLOOMY'>('GLOOMY');
+  const [spinSaving, setSpinSaving] = useState(false);
 
   const [excelUrl, setExcelUrl] = useState('');
   const [selectedSheet, setSelectedSheet] = useState('');
@@ -110,8 +123,56 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
       fetchUsers(userPage, userSearch);
     } else if (activeTab === 'HISTORY') {
       fetchHistory(historyPage);
+    } else if (activeTab === 'SPIN') {
+      fetchSpinConfig();
     }
   }, [activeTab, userPage, historyPage]);
+
+  const fetchSpinConfig = async () => {
+    try {
+      const res = await fetch(`${serverUrl}/api/admin/spin-config`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.config) {
+          if (data.config.eventProbabilities) setSpinProbs(data.config.eventProbabilities);
+          if (data.config.defaultSpinMode) setDefaultSpinMode(data.config.defaultSpinMode);
+          if (data.config.defaultTheme) setDefaultSpinTheme(data.config.defaultTheme);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load spin config:', err);
+    }
+  };
+
+  const handleSaveSpinConfig = async () => {
+    const sum = Object.values(spinProbs).reduce((a, b) => a + b, 0);
+    if (Math.abs(sum - 1.0) > 0.01) {
+      alert(`Tổng xác suất các sự kiện phải bằng 1.0 (100%). Hiện tại: ${(sum * 100).toFixed(1)}%`);
+      return;
+    }
+
+    setSpinSaving(true);
+    try {
+      const res = await fetch(`${serverUrl}/api/admin/spin-config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventProbabilities: spinProbs,
+          defaultSpinMode,
+          defaultTheme: defaultSpinTheme,
+        }),
+      });
+      if (res.ok) {
+        alert('Đã lưu cấu hình Spin V2 thành công!');
+      } else {
+        alert('Lưu cấu hình thất bại');
+      }
+    } catch (err: any) {
+      alert('Lỗi: ' + err.message);
+    } finally {
+      setSpinSaving(false);
+    }
+  };
 
   const handleSync = async () => {
     if (!excelUrl) {
@@ -363,6 +424,17 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
           >
             <Swords className="w-4 h-4" />
             <span>Tộc / Hệ ({clans.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('SPIN')}
+            className={`flex-1 min-w-[130px] py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+              activeTab === 'SPIN'
+                ? 'bg-brand-500 text-slate-950 shadow-md'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Disc className="w-4 h-4" />
+            <span>Spin Method V2</span>
           </button>
         </div>
 

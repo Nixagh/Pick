@@ -1,5 +1,5 @@
 import { Server, Socket } from 'socket.io';
-import { ClientToServerEvents, ServerToClientEvents } from '@banpick/shared';
+import { ClientToServerEvents, getSpinV2DurationMs, ServerToClientEvents } from '@banpick/shared';
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { v4 as uuidv4 } from 'uuid';
@@ -153,38 +153,122 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
-    // 7. START_SPIN
-    socket.on('START_SPIN', async ({ roomCode, participantIds }, callback) => {
+    // 7. START_SPIN (supports both TRADITIONAL and NEW_V2 modes)
+    const handleStartSpin = async (roomCode: string, participantIds?: string[], callback?: (res: { success: boolean; error?: string }) => void) => {
       try {
         const room = roomService.getRoom(roomCode);
         if (!room) throw new Error('Phong khong ton tai');
 
         const { room: spinningRoom, topPlayers } = await roomService.startSpin(roomCode, room.hostId, participantIds);
+        const isV2 = spinningRoom.config.spinMode === 'NEW_V2';
 
-        io.to(roomCode.toUpperCase()).emit('SPIN_STARTED', { durationMs: 3000 });
-        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: spinningRoom });
+        if (isV2 && spinningRoom.spinState?.spinResult) {
+          const spinResult = spinningRoom.spinState.spinResult;
+          const totalDuration = getSpinV2DurationMs(
+            spinResult.feints?.length || 0,
+            spinResult.winnerIds.length,
+          );
+          console.log(
+            `[SPIN_V2] event=${spinResult.event} winners=${spinResult.winnerIds.length} feints=${spinResult.feints?.length || 0} duration=${totalDuration}ms`,
+          );
 
-        setTimeout(async () => {
+          io.to(roomCode.toUpperCase()).emit('SPIN_V2_STARTED', {
+            durationMs: totalDuration,
+            event: {
+              type: spinResult.event,
+              prob: spinningRoom.config.eventProbabilities?.[spinResult.event] || 0.07,
+              durationMs: totalDuration
+            },
+            feints: spinResult.feints,
+            theme: spinResult.theme
+          });
+          io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: spinningRoom });
+
+          // Auto complete after totalDuration
+          setTimeout(async () => {
+            const currentRoom = roomService.getRoom(roomCode);
+            // If already moved past SPINNING, ignore
+            if (!currentRoom || currentRoom.status !== 'SPINNING') return;
+
+            const finalRoom = await roomService.completeSpin(roomCode);
+            io.to(roomCode.toUpperCase()).emit('SPIN_V2_RESULT', {
+              winnerIds: spinResult.winnerIds,
+              event: spinResult.event
+            });
+            io.to(roomCode.toUpperCase()).emit('SPIN_RESULT', {
+              topPlayers,
+              nextStep: finalRoom.config.captainSelectionMethod === 'HOST_SELECT' ? 'HOST_ASSIGN' : 'RANDOM_CAPTAINS',
+            });
+
+            if (finalRoom.captains.length > 0) {
+              io.to(roomCode.toUpperCase()).emit('CAPTAINS_ASSIGNED', {
+                captains: finalRoom.captains,
+                draftReady: true,
+              });
+            }
+
+            io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: finalRoom });
+          }, totalDuration);
+        } else {
+          // Traditional mode (3 seconds)
+          io.to(roomCode.toUpperCase()).emit('SPIN_STARTED', { durationMs: 3000 });
+          io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: spinningRoom });
+
+          setTimeout(async () => {
+            const finalRoom = await roomService.completeSpin(roomCode);
+            io.to(roomCode.toUpperCase()).emit('SPIN_RESULT', {
+              topPlayers,
+              nextStep: finalRoom.config.captainSelectionMethod === 'HOST_SELECT' ? 'HOST_ASSIGN' : 'RANDOM_CAPTAINS',
+            });
+
+            if (finalRoom.captains.length > 0) {
+              io.to(roomCode.toUpperCase()).emit('CAPTAINS_ASSIGNED', {
+                captains: finalRoom.captains,
+                draftReady: true,
+              });
+            }
+
+            io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: finalRoom });
+          }, 3000);
+        }
+
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    };
+
+    socket.on('START_SPIN', async ({ roomCode, participantIds }, callback) => {
+      await handleStartSpin(roomCode, participantIds, callback);
+    });
+
+    socket.on('START_SPIN_V2', async ({ roomCode, participantIds }, callback) => {
+      await handleStartSpin(roomCode, participantIds, callback);
+    });
+
+    socket.on('COMPLETE_SPIN_V2_ANIMATION', async ({ roomCode }, callback) => {
+      try {
+        const room = roomService.getRoom(roomCode);
+        if (!room) throw new Error('Phong khong ton tai');
+        if (room.status === 'SPINNING') {
           const finalRoom = await roomService.completeSpin(roomCode);
+          const topPlayers = finalRoom.spinResultPlayerIds.map(id => finalRoom.allPlayers.find(p => p.id === id)!);
           io.to(roomCode.toUpperCase()).emit('SPIN_RESULT', {
             topPlayers,
             nextStep: finalRoom.config.captainSelectionMethod === 'HOST_SELECT' ? 'HOST_ASSIGN' : 'RANDOM_CAPTAINS',
           });
-
           if (finalRoom.captains.length > 0) {
             io.to(roomCode.toUpperCase()).emit('CAPTAINS_ASSIGNED', {
               captains: finalRoom.captains,
               draftReady: true,
             });
           }
-
           io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: finalRoom });
-        }, 3000);
-
+        }
         if (callback) callback({ success: true });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });
-        socket.emit('ERROR_NOTIFICATION', { message: err.message });
       }
     });
 
