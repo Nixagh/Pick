@@ -2,6 +2,7 @@ import { Server, Socket } from 'socket.io';
 import { ClientToServerEvents, getSpinV2DurationMs, ServerToClientEvents } from '@banpick/shared';
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
+import { mongoStore } from '../store/mongoStore';
 import { v4 as uuidv4 } from 'uuid';
 
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
@@ -537,6 +538,9 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         });
         room.serverTimeMs = Date.now();
         io.to(clean).emit('ROOM_STATE_UPDATE', { state: room });
+        mongoStore.saveRoomWhenFinished(room).catch((err) => {
+          console.error('Failed to persist bet to MongoDB:', err);
+        });
         if (callback) callback({ success: true });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });

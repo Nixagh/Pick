@@ -790,6 +790,9 @@ export class RoomService {
     room.betsLocked = true;
     room.betsLockedAt = Date.now();
     this.roomStore.saveRoom(room);
+    mongoStore.saveRoomWhenFinished(room).catch((err) => {
+      console.error('Failed to persist locked bets to MongoDB:', err);
+    });
     return room;
   }
 

@@ -118,6 +118,9 @@ export class RoomRepository {
       teams: Object.fromEntries(teamEntries),
       draftState: doc.draftState,
       matchSummary: doc.matchSummary,
+      bets: doc.bets || [],
+      betsLocked: doc.betsLocked || false,
+      betsLockedAt: doc.betsLockedAt,
       serverTimeMs: doc.serverTimeMs || Date.now(),
     };
   }
@@ -137,6 +140,9 @@ export class RoomRepository {
       teams: Object.values(room.teams),
       draftState: room.draftState,
       matchSummary: room.matchSummary,
+      bets: room.bets || [],
+      betsLocked: room.betsLocked === true,
+      betsLockedAt: room.betsLockedAt,
       serverTimeMs: room.serverTimeMs || Date.now(),
     };
   }

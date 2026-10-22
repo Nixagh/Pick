@@ -30,6 +30,15 @@ export interface IRoom extends Document {
   teams: ITeam[];
   draftState?: IDraftState;
   matchSummary?: IMatchSummary;
+  bets?: {
+    playerId: string;
+    displayName: string;
+    avatarUrl?: string;
+    teamId: 'team_1' | 'team_2';
+    timestamp: number;
+  }[];
+  betsLocked?: boolean;
+  betsLockedAt?: number;
   serverTimeMs: number;
   createdAt: Date;
   updatedAt: Date;
@@ -55,6 +64,14 @@ const ConfigSchema = new Schema({
   },
 });
 
+const BetSchema = new Schema({
+  playerId: { type: String, required: true },
+  displayName: { type: String, required: true },
+  avatarUrl: { type: String },
+  teamId: { type: String, enum: ['team_1', 'team_2'], required: true },
+  timestamp: { type: Number, required: true },
+}, { _id: false });
+
 export const RoomSchema = new Schema<IRoom>({
   code: { type: String, required: true, unique: true, uppercase: true, trim: true },
   hostId: { type: Schema.Types.Mixed, required: true },
@@ -69,6 +86,9 @@ export const RoomSchema = new Schema<IRoom>({
   teams: { type: [TeamSchema], required: true },
   draftState: { type: DraftStateSchema },
   matchSummary: { type: MatchSummarySchema },
+  bets: { type: [BetSchema], default: [] },
+  betsLocked: { type: Boolean, default: false },
+  betsLockedAt: { type: Number },
   serverTimeMs: { type: Number, default: Date.now },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

@@ -83,6 +83,8 @@ roomRouter.get('/history', async (req, res) => {
         totalPlayers: r.allPlayers?.length || 0,
         clanResults: r.matchSummary?.clanResults || [],
         winningTeamId: r.matchSummary?.winningTeamId || null,
+        betCount: r.bets?.length || 0,
+        betsLocked: !!r.betsLocked,
       };
     });
 

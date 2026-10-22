@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { History as HistoryIcon, Clock, Users, ArrowRight, Loader2, Sparkles, Scale, RefreshCw, Trophy } from 'lucide-react';
+import { History as HistoryIcon, Clock, Users, ArrowRight, Loader2, Sparkles, Scale, RefreshCw, Trophy, Lock, TrendingUp } from 'lucide-react';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
 
@@ -151,6 +151,14 @@ export const HistoryView: React.FC = () => {
                         <span className="flex items-center gap-1 text-purple-400">
                           <Sparkles className="w-3.5 h-3.5" />
                           <span>Có Clan</span>
+                        </span>
+                      )}
+                      {(room.betCount > 0 || room.betsLocked) && (
+                        <span className={`flex items-center gap-1 ${room.betsLocked ? 'text-emerald-400' : 'text-amber-400'}`}>
+                          {room.betsLocked ? <Lock className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
+                          <span>
+                            {room.betCount} kèo{room.betsLocked ? ' · đã chốt' : ''}
+                          </span>
                         </span>
                       )}
                     </div>
