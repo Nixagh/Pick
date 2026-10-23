@@ -69,20 +69,6 @@ code, .font-mono {
   background: rgba(71, 85, 105, 1);
 }
 
-@keyframes runner {
-  0% {
-    transform: translateX(100vw);
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-}
-
-.animate-runner {
-  display: inline-block;
-  will-change: transform;
-}
-
 @keyframes danmaku {
   0% {
     transform: translateX(100vw);

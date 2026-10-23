@@ -4,8 +4,7 @@ import { Sparkles, Dices, Users } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 
-export const SpinView: React.FC = () => {
-  const { roomState, myPlayerId } = useRoomStore();
+const SpinningDots: React.FC = () => {
   const [dots, setDots] = useState("");
 
   useEffect(() => {
@@ -14,6 +13,12 @@ export const SpinView: React.FC = () => {
     }, 400);
     return () => clearInterval(interval);
   }, []);
+
+  return <>{dots}</>;
+};
+
+export const SpinView: React.FC = () => {
+  const { roomState, myPlayerId } = useRoomStore();
 
   if (!roomState) return null;
 
@@ -29,7 +34,7 @@ export const SpinView: React.FC = () => {
         </div>
         <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
           Đang ngẫu nhiên chọn Top {roomState.config.maxPlayers} người chơi
-          {dots}
+          <SpinningDots />
         </h2>
         <p className="text-slate-400 text-sm max-w-md mx-auto">
           Hệ thống đang xáo trộn danh sách người chơi trong phòng để chọn ra
@@ -85,9 +90,8 @@ export const SpinView: React.FC = () => {
                     {player.displayName}
                   </p>
                   <PlayerTierBadge
-                    score={player.score}
                     displayName={player.displayName}
-                    allPlayers={roomState.allPlayers.map(p => ({ score: p.score, displayName: p.displayName }))}
+                    allPlayers={roomState.allPlayers}
                     className="bg-purple-500/20 text-purple-400 border-purple-500/30"
                   />
                 </div>

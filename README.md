@@ -34,9 +34,9 @@ Dựa trên tài liệu đặc tả [overview.md](overview.md) và thiết kế 
 6. **Tổng kết & Cân bằng Điểm số Trận đấu:**
    - Tính tổng điểm 2 đội và độ chênh lệch: $\text{Diff} = |\sum \text{Score}_A - \sum \text{Score}_B|$.
    - Tự động gắn nhãn cân bằng:
-     - 🟢 **Kèo Cực Cân Bằng (Fair Match)**: $\text{Diff} < 50$
-     - 🟡 **Tương Đối Cân Bằng**: $50 \le \text{Diff} \le 150$
-     - 🔴 **Có Chênh Lệch Trình Độ (Skill Gap)**: $\text{Diff} > 150$
+     - 🟢 **Kèo Cực Cân Bằng (Fair Match)**: $\text{Diff} < 2$
+     - 🟡 **Tương Đối Cân Bằng**: $2 \le \text{Diff} \le 5$
+     - 🔴 **Có Chênh Lệch Trình Độ (Skill Gap)**: $\text{Diff} > 5$
    - 1-Click sao chép kết quả đã format đẹp để gửi vào Discord / Zalo / Telegram.
 
 ---
@@ -83,7 +83,7 @@ npm run build --workspace=@banpick/shared
 ```
 
 ### 3. Chạy môi trường Phát triển (Development)
-Chạy đồng thời cả Server Backend (Port 4000) và Web Frontend (Port 5173):
+Chạy đồng thời cả Server Backend (Port 4000) và Web Frontend (Port 5000):
 ```bash
 npm run dev
 ```
@@ -99,27 +99,27 @@ Hoặc chạy riêng lẻ từng app trong các terminal khác nhau:
   ```bash
   npm run dev:web
   ```
-  *(Truy cập giao diện tại `http://localhost:5173`)*
+  *(Truy cập giao diện tại `http://localhost:5000`)*
 
 ---
 
 ## 🛠️ Quy Trình Thử Nghiệm Nhanh (Testing Flow)
 
-1. Mở trình duyệt truy cập `http://localhost:5173`.
+1. Mở trình duyệt truy cập `http://localhost:5000`.
 2. Bấm **"Tạo phòng mới"**, nhập tên Host (ví dụ: `Hoàng Bách (Host)`).
 3. Tại giao diện phòng chờ:
    - Dùng form **"Thêm người chơi thủ công"** để thêm nhanh các người chơi khác:
-     - `Player 2` (MMR: 1100)
-     - `Player 3` (MMR: 950)
-     - `Player 4` (MMR: 1200)
-     - `Player 5` (MMR: 1050)
-     - `Player 6` (MMR: 980)
-     - `Player 7` (MMR: 1150)
-     - `Player 8` (MMR: 1020)
+     - `Player 2` (Điểm: 24)
+     - `Player 3` (Điểm: 18)
+     - `Player 4` (Điểm: 22)
+     - `Player 5` (Điểm: 19)
+     - `Player 6` (Điểm: 16)
+     - `Player 7` (Điểm: 21)
+     - `Player 8` (Điểm: 17)
    - Hoặc mở thêm tab ẩn danh (Incognito), chọn **"Gia nhập phòng"** và nhập mã phòng để thử nghiệm kết nối realtime từ 2 người dùng khác nhau.
 4. Bấm **"Bắt đầu Quay Danh Sách"** &rarr; Xem hiệu ứng quay chọn Top 8.
 5. Chọn 2 Đội trưởng & Bấm **"Xác nhận & Bắt đầu Ban/Pick"**.
-6. Thực hiện lượt chọn theo Snake Draft &rarr; Xem thanh tiến trình chuyển đổi và tổng MMR nhảy số realtime.
+6. Thực hiện lượt chọn theo Snake Draft &rarr; Xem thanh tiến trình chuyển đổi và tổng điểm nhảy số realtime.
 7. Xem kết quả tổng kết trận đấu, độ chênh lệch điểm và sao chép kết quả!
 
 ---
@@ -132,7 +132,7 @@ Khi cần triển khai trên server production:
    PORT=4000
    CORS_ORIGIN=https://your-domain.com
    REDIS_URL=redis://your-redis-host:6379
-   DATABASE_URL=postgresql://user:password@host:5432/banpick
+   DATABASE_URL=mongodb+srv://user:password@cluster.example.net/banpick
    ```
 2. Build toàn bộ workspace:
    ```bash

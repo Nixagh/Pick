@@ -21,7 +21,6 @@ export interface IRoom extends Document {
     team1Name: string;
     team2Name: string;
     teamColors: [string, string];
-    allowManualCaptain?: boolean;
     spinMode?: 'TRADITIONAL' | 'NEW_V2';
     spinTheme?: 'DAY' | 'NIGHT' | 'GLOOMY';
     eventProbabilities?: {
@@ -65,7 +64,6 @@ const ConfigSchema = new Schema({
   team1Name: { type: String, required: true, trim: true },
   team2Name: { type: String, required: true, trim: true },
   teamColors: { type: [String], required: true, length: 2 },
-  allowManualCaptain: { type: Boolean, default: false },
   spinMode: { type: String, enum: ['TRADITIONAL', 'NEW_V2'], default: 'TRADITIONAL' },
   spinTheme: { type: String, enum: ['DAY', 'NIGHT', 'GLOOMY'], default: 'GLOOMY' },
   eventProbabilities: {
@@ -74,13 +72,6 @@ const ConfigSchema = new Schema({
     sunbeam: { type: Number, default: 0.07 },
     police: { type: Number, default: 0.07 },
     tornado: { type: Number, default: 0.07 },
-  },
-  chatConfig: {
-    enabled: { type: Boolean, default: false },
-    message: { type: String, default: '' },
-    speed: { type: Number, default: 15 },
-    opacity: { type: Number, default: 0.8 },
-    color: { type: String, default: '#ffffff' },
   },
 });
 

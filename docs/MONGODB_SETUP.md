@@ -20,7 +20,7 @@ Tạo file `.env` trong thư mục `apps/server`:
 
 ```env
 PORT=4000
-CORS_ORIGIN=http://localhost:5173
+CORS_ORIGIN=http://localhost:5000
 REDIS_URL=redis://localhost:6379
 DATABASE_URL=mongodb://localhost:27017/banpick
 MONGO_POOL_SIZE=10

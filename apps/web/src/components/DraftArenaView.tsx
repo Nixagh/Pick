@@ -360,9 +360,8 @@ export const DraftArenaView: React.FC = () => {
                           {p.displayName}
                         </span>
                         <PlayerTierBadge
-                          score={p.score}
                           displayName={p.displayName}
-                          allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                          allPlayers={roomState.allPlayers}
                           className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
                         />
                       </div>
@@ -502,9 +501,8 @@ export const DraftArenaView: React.FC = () => {
                             {player.displayName}
                           </h5>
                           <PlayerTierBadge
-                            score={player.score}
                             displayName={player.displayName}
-                            allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                            allPlayers={roomState.allPlayers}
                             className="bg-slate-700/30 text-slate-400 border-slate-600"
                           />
                         </div>
@@ -620,9 +618,8 @@ export const DraftArenaView: React.FC = () => {
                           {p.displayName}
                         </span>
                         <PlayerTierBadge
-                          score={p.score}
                           displayName={p.displayName}
-                          allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                          allPlayers={roomState.allPlayers}
                           className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
                         />
                       </div>

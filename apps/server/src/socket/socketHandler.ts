@@ -185,9 +185,6 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const { player } = requireHost(socket, roomCode);
         const { room: updatedRoom, addedCount } = await roomService.addManualPlayersBulk(roomCode, player.id, input);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
-        io.to(roomCode.toUpperCase()).emit('ERROR_NOTIFICATION', {
-          message: `Da them ${addedCount} nguoi choi thanh cong!`
-        });
         if (callback) callback({ success: true, addedCount });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });
@@ -230,7 +227,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
             durationMs: totalDuration,
             event: {
               type: spinResult.event,
-              prob: spinningRoom.config.eventProbabilities?.[spinResult.event] || 0.07,
+              prob: spinningRoom.config.eventProbabilities?.[spinResult.event] ?? 0.07,
               durationMs: totalDuration
             },
             feints: spinResult.feints,

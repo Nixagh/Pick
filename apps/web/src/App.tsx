@@ -200,10 +200,6 @@ export const App: React.FC = () => {
       });
     });
 
-    socket.on('LEAVE_ROOM_CONFIRM', () => {
-      useRoomStore.getState().leaveRoom();
-    });
-
     return () => {
       socket.off('connect');
       socket.off('disconnect');
@@ -211,7 +207,6 @@ export const App: React.FC = () => {
       socket.off('ERROR_NOTIFICATION');
       socket.off('ROOM_REMOVED');
       socket.off('ROOM_RESET');
-      socket.off('LEAVE_ROOM_CONFIRM');
     };
   }, []);
 

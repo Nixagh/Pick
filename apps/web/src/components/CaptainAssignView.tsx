@@ -210,9 +210,8 @@ export const CaptainAssignView: React.FC = () => {
                     {player.displayName}
                   </h4>
                   <PlayerTierBadge
-                    score={player.score}
                     displayName={player.displayName}
-                    allPlayers={roomState.allPlayers.map(p => ({ score: p.score, displayName: p.displayName }))}
+                    allPlayers={roomState.allPlayers}
                     className="bg-amber-500/20 text-amber-400 border-amber-500/30"
                   />
                 </div>

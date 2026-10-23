@@ -391,7 +391,8 @@ export const LobbyView: React.FC = () => {
               <div className="text-[10px] text-slate-500 mb-1.5">
                 <p>
                   Mỗi dòng:{" "}
-                  <code className="text-purple-300 font-mono">tên điểm</code>
+                  <code className="text-purple-300 font-mono">tên [điểm]</code>
+                  {" "}(điểm không bắt buộc, mặc định 15)
                 </p>
                 <p>
                   Ví dụ:{" "}
@@ -572,9 +573,8 @@ export const LobbyView: React.FC = () => {
                           onNameChange={(newName) => handleNameChange(p.id, newName)}
                         />
                         <PlayerTierBadge 
-                          score={p.score} 
                           displayName={p.displayName}
-                          allPlayers={displayedPlayers.map(player => ({ score: player.score, displayName: player.displayName }))}
+                          allPlayers={displayedPlayers}
                         />
                         {isThisHost && (
                           <span title="Chủ phòng">
@@ -747,58 +747,6 @@ export const LobbyView: React.FC = () => {
                 </button>
               </div>
             </div>
-
-            {/* Manual Captain Configuration - Hidden for now */}
-            {/* <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
-                <span>Cho phép thủ công làm Đội trưởng</span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                  config.allowManualCaptain 
-                    ? 'bg-emerald-500/20 text-emerald-400' 
-                    : 'bg-slate-700 text-slate-400'
-                }`}>
-                  {config.allowManualCaptain ? 'BẬT' : 'TẮT'}
-                </span>
-              </label>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => handleUpdateConfig("allowManualCaptain", false)}
-                  className={`flex-1 py-2 px-3 rounded-xl border text-left transition-all ${
-                    !config.allowManualCaptain
-                      ? "bg-brand-500/10 border-brand-500 text-white shadow-lg shadow-brand-500/10"
-                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
-                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
-                >
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <CheckSquare className="w-3.5 h-3.5 text-slate-500" />
-                    Chỉ chọn từ top spin
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Chỉ những người trong danh sách quay mới có thể làm captain
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => handleUpdateConfig("allowManualCaptain", true)}
-                  className={`flex-1 py-2 px-3 rounded-xl border text-left transition-all ${
-                    config.allowManualCaptain
-                      ? "bg-emerald-500/10 border-emerald-500 text-white shadow-lg shadow-emerald-500/10"
-                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
-                  } ${!isHost && "opacity-70 cursor-not-allowed"}`}
-                >
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Square className="w-3.5 h-3.5 text-emerald-400" />
-                    Tất cả người chơi
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Bất kỳ ai trong phòng đều có thể làm captain
-                  </p>
-                </button>
-              </div>
-            </div> */}
 
             {/* Turn Timeout */}
             <div>

@@ -232,9 +232,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                     <div className="flex items-center gap-2">
                       {p.displayName}
                       <PlayerTierBadge
-                        score={p.score}
                         displayName={p.displayName}
-                        allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                        allPlayers={roomState.allPlayers}
                         className="bg-slate-700/30 text-slate-400 border-slate-600"
                       />
                     </div>
@@ -300,9 +299,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                     <div className="flex items-center gap-2">
                       {p.displayName}
                       <PlayerTierBadge
-                        score={p.score}
                         displayName={p.displayName}
-                        allPlayers={roomState.allPlayers.map(pl => ({ score: pl.score, displayName: pl.displayName }))}
+                        allPlayers={roomState.allPlayers}
                         className="bg-slate-700/30 text-slate-400 border-slate-600"
                       />
                     </div>

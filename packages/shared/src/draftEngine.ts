@@ -10,8 +10,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   team1Name: 'Team Xanh',
   team2Name: 'Team Đỏ',
   teamColors: ['blue', 'red'],
-  allowManualCaptain: false,
-  
+
   // New Spin Method V2 defaults
   spinMode: 'TRADITIONAL', // Default to traditional for backward compatibility
   spinTheme: 'GLOOMY', // Default theme

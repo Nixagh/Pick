@@ -1,32 +1,59 @@
 import React from 'react';
 
-interface PlayerTierBadgeProps {
+interface TierPlayer {
   score: number;
   displayName: string;
-  allPlayers: { score: number; displayName: string }[];
+}
+
+interface PlayerTierBadgeProps {
+  displayName: string;
+  allPlayers: readonly TierPlayer[];
   className?: string;
 }
 
-export const PlayerTierBadge: React.FC<PlayerTierBadgeProps> = ({ score, displayName, allPlayers, className }) => {
+interface TierLookup {
+  tier2Count: number;
+  bestRankByName: Map<string, number>;
+}
+
+const tierCache = new WeakMap<readonly TierPlayer[], TierLookup>();
+
+function getTierLookup(allPlayers: readonly TierPlayer[]): TierLookup {
+  const cached = tierCache.get(allPlayers);
+  if (cached) return cached;
+
+  const sorted = [...allPlayers].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.displayName.localeCompare(b.displayName);
+  });
+
+  const bestRankByName = new Map<string, number>();
+  sorted.forEach((player, index) => {
+    if (!bestRankByName.has(player.displayName)) {
+      bestRankByName.set(player.displayName, index);
+    }
+  });
+
+  const lookup: TierLookup = {
+    tier2Count: Math.ceil(sorted.length / 2),
+    bestRankByName,
+  };
+  tierCache.set(allPlayers, lookup);
+  return lookup;
+}
+
+export const PlayerTierBadge = React.memo(function PlayerTierBadge({
+  displayName,
+  allPlayers,
+  className,
+}: PlayerTierBadgeProps) {
   if (!allPlayers || allPlayers.length === 0) {
     return null;
   }
 
-  // Create array of {score, name} objects and sort by score desc, then name asc
-  const scoredPlayers = allPlayers.map(p => ({ score: p.score, name: p.displayName }));
-  scoredPlayers.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score; // Sort by score descending
-    return a.name.localeCompare(b.name); // Then by name ascending for tie-breaking
-  });
-  
-  const totalPlayers = scoredPlayers.length;
-  
-  // Tier 2: 1/2 people from top (highest scores, then alphabetically for ties)
-  // Tier 1: remaining people (lower scores)
-  const tier2Count = Math.ceil(totalPlayers / 2);
-  
-  const tier2Names = scoredPlayers.slice(0, tier2Count).map(p => p.name);
-  const tier = tier2Names.includes(displayName) ? 'TIER_2' : 'TIER_1';
+  const { tier2Count, bestRankByName } = getTierLookup(allPlayers);
+  const rank = bestRankByName.get(displayName);
+  const tier = rank !== undefined && rank < tier2Count ? 'TIER_2' : 'TIER_1';
 
   if (tier === 'TIER_1') {
     return (
@@ -41,4 +68,4 @@ export const PlayerTierBadge: React.FC<PlayerTierBadgeProps> = ({ score, display
       Tier 2
     </span>
   );
-};
+});

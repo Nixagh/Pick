@@ -16,7 +16,7 @@ const parseTrustProxy = (raw: string | undefined): boolean | number => {
 export const config = {
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   port: parseInt(process.env.PORT || '4000', 10),
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5000',
   redisUrl: process.env.REDIS_URL || '',
   databaseUrl: process.env.DATABASE_URL || '',
   // Token bắt buộc cho các API quản trị/ghi dữ liệu khi chạy production

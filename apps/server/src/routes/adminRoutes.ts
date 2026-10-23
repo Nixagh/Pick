@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AdminService } from '../services/adminService';
 import { authService } from '../services/authService';
 import { RoomService } from '../services/roomService';
+import { spinConfigService } from '../services/spinConfigService';
 import { requireAdmin } from '../middleware/adminAuth';
 import { PlayerProfileRepository } from '../repositories/PlayerProfileRepository';
 import { mongoStore } from '../store/mongoStore';
@@ -137,23 +138,10 @@ adminRouter.post('/sync-excel', async (req, res) => {
   }
 });
 
-// In-memory or default spin config storage for Admin
-let globalSpinConfig = {
-  eventProbabilities: {
-    ufo: 0.72,
-    lightning: 0.07,
-    sunbeam: 0.07,
-    police: 0.07,
-    tornado: 0.07,
-  },
-  defaultSpinMode: 'TRADITIONAL' as 'TRADITIONAL' | 'NEW_V2',
-  defaultTheme: 'GLOOMY' as 'DAY' | 'NIGHT' | 'GLOOMY',
-};
-
 // Get Spin V2 Config
 adminRouter.get('/spin-config', async (_req, res) => {
   try {
-    return res.json({ config: globalSpinConfig });
+    return res.json({ config: spinConfigService.get() });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
@@ -162,19 +150,11 @@ adminRouter.get('/spin-config', async (_req, res) => {
 // Update Spin V2 Config
 adminRouter.post('/spin-config', async (req, res) => {
   try {
-    const { eventProbabilities, defaultSpinMode, defaultTheme } = req.body;
-    if (eventProbabilities) {
-      globalSpinConfig.eventProbabilities = {
-        ...globalSpinConfig.eventProbabilities,
-        ...eventProbabilities,
-      };
-    }
-    if (defaultSpinMode) globalSpinConfig.defaultSpinMode = defaultSpinMode;
-    if (defaultTheme) globalSpinConfig.defaultTheme = defaultTheme;
-
-    return res.json({ success: true, config: globalSpinConfig });
+    const config = spinConfigService.update(req.body);
+    return res.json({ success: true, config });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    const isValidationError = /không hợp lệ|Xác suất|Tổng xác suất/.test(err.message || '');
+    return res.status(isValidationError ? 400 : 500).json({ error: err.message });
   }
 });
 // Admin xếp hạng / khóa trận trên màn hình Summary (dự phòng khi Host không thao tác được)

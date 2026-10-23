@@ -19,6 +19,7 @@ import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
 import { TimerManager } from './timerManager';
 import { spinEngineService } from './spinEngineService';
+import { spinConfigService } from './spinConfigService';
 import { shuffle } from '../utils/random';
 
 const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
@@ -71,8 +72,12 @@ export class RoomService {
       status: 'IN_WAITING',
     };
 
+    const spinDefaults = spinConfigService.get();
     const config: RoomConfig = {
       ...DEFAULT_ROOM_CONFIG,
+      spinMode: spinDefaults.defaultSpinMode,
+      spinTheme: spinDefaults.defaultTheme,
+      eventProbabilities: spinDefaults.eventProbabilities,
       ...configOverrides,
       teamColors: configOverrides?.teamColors || ['blue', 'red'],
     };
@@ -324,7 +329,10 @@ export class RoomService {
     if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền thêm người chơi');
     if (room.status !== 'WAITING') throw new Error('Không thể thêm người chơi khi phòng đã bắt đầu');
 
-    const lines = input.split('\n').filter((line) => line.trim() !== '');
+    const lines = input
+      .split('\n')
+      .map((line, index) => ({ text: line.trim(), lineNumber: index + 1 }))
+      .filter((line) => line.text !== '');
     if (lines.length === 0) {
       throw new Error('Không có dữ liệu để nhập');
     }
@@ -341,29 +349,31 @@ export class RoomService {
       throw new Error(`Chỉ còn ${remainingSlots} chỗ trống trong phòng`);
     }
 
-    const newPlayers: Player[] = [];
+    const parsedPlayers = lines.map(({ text, lineNumber }) => {
+      // Điểm nằm ở token cuối cùng, phần còn lại là tên (có thể nhiều từ)
+      const scoreMatch = text.match(/^(.*\S)\s+(\d+(?:\.\d+)?)$/);
+      const displayName = (scoreMatch ? scoreMatch[1] : text).trim();
+      const score = scoreMatch ? Number(scoreMatch[2]) : 15;
 
-    lines.forEach((line) => {
-      const trimmed = line.trim();
-      const parts = trimmed.split(/\s+/);
-      
-      if (parts.length >= 1) {
-        const displayName = parts[0];
-        const scoreStr = parts[1];
-        const score = scoreStr && !isNaN(Number(scoreStr)) ? Number(scoreStr) : 15;
-
-        const newPlayer: Player = {
-          id: uuidv4(),
-          displayName,
-          score,
-          isManual: true,
-          status: 'IN_WAITING',
-        };
-
-        newPlayers.push(newPlayer);
-        room.allPlayers.push(newPlayer);
+      if (!displayName) {
+        throw new Error(`Dòng ${lineNumber}: tên người chơi không được để trống`);
       }
+      if (displayName.length > 50) {
+        throw new Error(`Dòng ${lineNumber}: tên người chơi tối đa 50 ký tự`);
+      }
+
+      return { displayName, score };
     });
+
+    const newPlayers: Player[] = parsedPlayers.map(({ displayName, score }) => ({
+      id: uuidv4(),
+      displayName,
+      score,
+      isManual: true,
+      status: 'IN_WAITING',
+    }));
+
+    room.allPlayers.push(...newPlayers);
 
     this.roomStore.saveRoom(room);
     return { room, addedCount: newPlayers.length, players: newPlayers };
@@ -374,20 +384,16 @@ export class RoomService {
     if (!room) throw new Error('Phòng không tồn tại');
     if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền chỉnh sửa cấu hình');
 
-    // If updating chatConfig only, allow in any room status
-    const isOnlyChatConfig = Object.keys(partialConfig).length === 1 && partialConfig.chatConfig !== undefined;
-    if (room.status !== 'WAITING' && !isOnlyChatConfig) {
+    if (room.status !== 'WAITING') {
       throw new Error('Không thể đổi cấu hình vòng đấu khi trận đấu đã diễn ra');
     }
 
-    const { chatConfig, ...otherConfig } = partialConfig;
     const nextConfig: RoomConfig = {
       ...room.config,
-      ...otherConfig,
-      ...(otherConfig.eventProbabilities
-        ? { eventProbabilities: { ...room.config.eventProbabilities, ...otherConfig.eventProbabilities } }
+      ...partialConfig,
+      ...(partialConfig.eventProbabilities
+        ? { eventProbabilities: { ...room.config.eventProbabilities, ...partialConfig.eventProbabilities } }
         : {}),
-      ...(chatConfig ? { chatConfig: { ...room.config.chatConfig, ...chatConfig } } : {}),
     };
 
     if (nextConfig.numCaptains > nextConfig.maxPlayers) {
@@ -396,11 +402,11 @@ export class RoomService {
 
     room.config = nextConfig;
 
-    if (otherConfig.team1Name && room.teams['team_1']) {
-      room.teams['team_1'].name = otherConfig.team1Name;
+    if (partialConfig.team1Name && room.teams['team_1']) {
+      room.teams['team_1'].name = partialConfig.team1Name;
     }
-    if (otherConfig.team2Name && room.teams['team_2']) {
-      room.teams['team_2'].name = otherConfig.team2Name;
+    if (partialConfig.team2Name && room.teams['team_2']) {
+      room.teams['team_2'].name = partialConfig.team2Name;
     }
 
     this.roomStore.saveRoom(room);

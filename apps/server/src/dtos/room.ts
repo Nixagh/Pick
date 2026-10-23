@@ -17,14 +17,6 @@ export const CreateRoomSchema = z.object({
     team1Name: z.string().max(50).optional(),
     team2Name: z.string().max(50).optional(),
     teamColors: z.tuple([z.string().min(1).max(20), z.string().min(1).max(20)]).optional(),
-    allowManualCaptain: z.boolean().optional(),
-    chatConfig: z.object({
-      enabled: z.boolean(),
-      message: z.string().max(200),
-      speed: z.number().min(1).max(120),
-      opacity: z.number().min(0.1).max(1),
-      color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    }).optional(),
     spinMode: z.enum(['TRADITIONAL', 'NEW_V2']).optional(),
     spinTheme: z.enum(['DAY', 'NIGHT', 'GLOOMY']).optional(),
     eventProbabilities: z.object({
@@ -48,14 +40,6 @@ export const RoomConfigPatchSchema = z.object({
   team1Name: z.string().max(50).optional(),
   team2Name: z.string().max(50).optional(),
   teamColors: z.tuple([z.string().min(1).max(20), z.string().min(1).max(20)]).optional(),
-  allowManualCaptain: z.boolean().optional(),
-  chatConfig: z.object({
-    enabled: z.boolean(),
-    message: z.string().max(200),
-    speed: z.number().min(1).max(120),
-    opacity: z.number().min(0.1).max(1),
-    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  }).optional(),
   spinMode: z.enum(['TRADITIONAL', 'NEW_V2']).optional(),
   spinTheme: z.enum(['DAY', 'NIGHT', 'GLOOMY']).optional(),
   eventProbabilities: z.object({

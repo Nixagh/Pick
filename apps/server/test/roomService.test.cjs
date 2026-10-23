@@ -158,6 +158,77 @@ describe('giới hạn phòng', () => {
     assert.equal(result.addedCount, 1);
     assert.equal(service.getRoom(code).allPlayers.length, 20);
   });
+
+  it('giữ nguyên tên nhiều từ và đọc điểm ở cuối dòng', () => {
+    const { service, code, hostId } = createRoom();
+
+    const result = service.addManualPlayersBulk(
+      code,
+      hostId,
+      'Nguyễn Văn A 10\nTrần Bích\nLê C 9.5'
+    );
+
+    assert.equal(result.addedCount, 3);
+    assert.deepEqual(
+      result.players.map((p) => [p.displayName, p.score]),
+      [
+        ['Nguyễn Văn A', 10],
+        ['Trần Bích', 15],
+        ['Lê C', 9.5],
+      ]
+    );
+  });
+
+  it('không thêm dòng nào nếu một dòng không hợp lệ', () => {
+    const { service, code, hostId } = createRoom();
+
+    assert.throws(
+      () => service.addManualPlayersBulk(code, hostId, `A 10\n${'X'.repeat(51)} 12`),
+      /Dòng 2: tên người chơi tối đa 50 ký tự/
+    );
+    assert.equal(service.getRoom(code).allPlayers.length, 1);
+  });
+});
+
+describe('cấu hình spin mặc định', () => {
+  it('phòng mới nhận cấu hình admin và override của host được ưu tiên', () => {
+    const { spinConfigService } = require('../dist/services/spinConfigService');
+    const original = spinConfigService.get();
+
+    try {
+      spinConfigService.update({
+        eventProbabilities: { ufo: 0.5, lightning: 0.1, sunbeam: 0.1, police: 0.1, tornado: 0.2 },
+        defaultSpinMode: 'NEW_V2',
+        defaultTheme: 'NIGHT',
+      });
+
+      const { service, code } = createRoom();
+      const config = service.getRoom(code).config;
+      assert.equal(config.spinMode, 'NEW_V2');
+      assert.equal(config.spinTheme, 'NIGHT');
+      assert.equal(config.eventProbabilities.ufo, 0.5);
+
+      const { room: overrideRoom } = service.createRoom(
+        { displayName: 'Host 2', score: 10 },
+        {
+          spinMode: 'TRADITIONAL',
+          eventProbabilities: { ufo: 0.72, lightning: 0.07, sunbeam: 0.07, police: 0.07, tornado: 0.07 },
+        }
+      );
+      assert.equal(overrideRoom.config.spinMode, 'TRADITIONAL');
+      assert.equal(overrideRoom.config.eventProbabilities.ufo, 0.72);
+    } finally {
+      spinConfigService.update(original);
+    }
+  });
+
+  it('từ chối cấu hình có tổng xác suất khác 1', () => {
+    const { spinConfigService } = require('../dist/services/spinConfigService');
+    assert.throws(
+      () => spinConfigService.update({ eventProbabilities: { ufo: 0.9 } }),
+      /Tổng xác suất/
+    );
+  });
 });
 
 describe('cấu hình phòng', () => {
@@ -166,13 +237,10 @@ describe('cấu hình phòng', () => {
     const originalSpinMode = service.getRoom(code).config.spinMode;
 
     const updated = service.updateConfig(code, hostId, {
-      chatConfig: { enabled: true, message: 'Hello', speed: 10, opacity: 0.5, color: '#ffffff' },
       eventProbabilities: { ufo: 0.5, lightning: 0.1, sunbeam: 0.1, police: 0.1, tornado: 0.2 },
     });
 
     assert.equal(updated.config.spinMode, originalSpinMode);
-    assert.equal(updated.config.chatConfig.enabled, true);
-    assert.equal(updated.config.chatConfig.message, 'Hello');
     assert.equal(updated.config.eventProbabilities.ufo, 0.5);
     assert.equal(updated.config.eventProbabilities.tornado, 0.2);
   });

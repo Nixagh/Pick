@@ -30,14 +30,6 @@ export interface Player {
   isSurePick?: boolean; // true: Người này chắc chắn được chọn vào Top
 }
 
-export interface ChatConfig {
-  enabled: boolean;           // Bật/tắt chat
-  message: string;            // Nội dung tin nhắn
-  speed: number;              // Tốc độ (giây hoặc ms runner)
-  opacity: number;            // Độ mờ (0.1 - 1)
-  color: string;              // Màu chữ (hex)
-}
-
 export interface Clan {
   id: string;
   name: string;
@@ -63,9 +55,7 @@ export interface RoomConfig {
   team1Name: string;
   team2Name: string;
   teamColors: [string, string]; // [teamA color, teamB color], e.g., ['blue', 'red']
-  allowManualCaptain: boolean; // true: Cho phép chọn bất kỳ ai làm captain, false: Chỉ chọn từ top spin
-  chatConfig?: ChatConfig;
-  
+
   // New Spin Method V2 config
   spinMode?: SpinMode; // Default: 'TRADITIONAL'
   spinTheme?: SpinTheme; // Default: 'GLOOMY'
