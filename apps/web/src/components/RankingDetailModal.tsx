@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
 import { SeriesRanking } from '@banpick/shared';
 import { Trophy, X } from 'lucide-react';
 import { RankingHistorySection } from './RankingHistorySection';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface RankingDetailModalProps {
   roomCode?: string;
@@ -11,13 +12,7 @@ interface RankingDetailModalProps {
 }
 
 export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({ roomCode, ranking, onClose }) => {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   return createPortal(
     <div
@@ -28,6 +23,10 @@ export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({ roomCode
       }}
     >
       <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Chi tiết xếp hạng"
         className="relative w-full max-w-4xl max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
         onClick={(event) => event.stopPropagation()}
       >

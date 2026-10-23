@@ -40,6 +40,9 @@ Cấu hình biến môi trường trên Server Backend:
 PORT=4000
 CORS_ORIGIN=https://banpick.example.com
 NODE_ENV=production
+# Chỉ bật khi backend nằm sau Nginx/load balancer (1 hop) để lấy đúng IP người dùng.
+# Nếu backend lộ trực tiếp ra Internet, để trống/false để tránh giả mạo X-Forwarded-For.
+TRUST_PROXY=1
 ```
 
 ---
@@ -103,6 +106,16 @@ npm run build --workspace=@banpick/server
 pm2 start apps/server/dist/index.js --name "banpick-backend"
 pm2 save
 pm2 startup
+```
+
+#### Bước 3.1: Bật log rotation cho PM2
+`ecosystem.config.js` ghi log vào `./logs/pm2-*.log`; nếu không rotate, file sẽ phình theo thời gian:
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M
+pm2 set pm2-logrotate:retain 7
+pm2 set pm2-logrotate:compress true
 ```
 
 #### Bước 4: Cấu hình Nginx làm Reverse Proxy & Hỗ trợ WebSocket

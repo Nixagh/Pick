@@ -136,10 +136,11 @@ export const HistoryView: React.FC = () => {
               const effectiveWinner = room.winningTeamId
                 || (room.ranking?.finalized ? room.ranking.winner || 'DRAW' : null);
               return (
-                <div
+                <button
                   key={room.id}
+                  type="button"
                   onClick={() => handleRoomClick(room.id)}
-                  className="group cursor-pointer p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-brand-500/50 hover:bg-slate-850 hover:shadow-xl hover:shadow-brand-500/10 transition-all space-y-4"
+                  className="group w-full text-left cursor-pointer p-5 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-brand-500/50 hover:bg-slate-850 hover:shadow-xl hover:shadow-brand-500/10 focus-visible:outline-none focus-visible:border-brand-500/60 focus-visible:ring-2 focus-visible:ring-brand-500/30 transition-all space-y-4"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -225,7 +226,7 @@ export const HistoryView: React.FC = () => {
                       Xem chi tiết <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

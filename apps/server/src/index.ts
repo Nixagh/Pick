@@ -1,9 +1,11 @@
 import express from "express";
 import http from "http";
 import cors from "cors";
+import helmet from "helmet";
 import path from "path";
 import { config } from "./config";
-import { connectMongoDB } from "./store/mongoService";
+import { connectMongoDB, mongoose } from "./store/mongoService";
+import { createRateLimiter } from "./middleware/rateLimit";
 import { roomRouter } from "./routes/roomRoutes";
 import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
@@ -25,6 +27,33 @@ const allowedOrigins = config.corsOrigin
   .filter(Boolean);
 
 // middleware
+if (config.trustProxy) {
+  app.set("trust proxy", config.trustProxy);
+}
+
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        connectSrc: ["'self'", "ws:", "wss:"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'self'"],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: config.isProduction ? [] : null,
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+    strictTransportSecurity: config.isProduction ? undefined : false,
+  })
+);
+app.disable("x-powered-by");
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
@@ -35,7 +64,25 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: '20mb' })); // allow large base64 images
+
+app.get("/health", (_req, res) => {
+  const mongoConnected = mongoose.connection.readyState === 1;
+  res.status(mongoConnected ? 200 : 503).json({
+    status: mongoConnected ? "ok" : "degraded",
+    mongo: mongoConnected ? "connected" : "disconnected",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.use("/api", createRateLimiter({
+  windowMs: 60_000,
+  limit: 600,
+  message: "Quá nhiều yêu cầu, vui lòng thử lại sau",
+}));
+
+// Ảnh tộc/hệ gửi dạng base64 nên chỉ nới hạn mức body cho route clan; phần còn lại 1 MB.
+app.use("/api/clans", express.json({ limit: "20mb" }));
+app.use(express.json({ limit: "1mb" }));
 app.use(express.static(webDistPath));
 
 // routes
@@ -46,11 +93,6 @@ app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/profiles", profileRouter);
 
-
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
 app.get("*", (req, res, next) => {
   if (req.path === "/api" || req.path.startsWith("/api/")) {
     return next();
@@ -58,6 +100,13 @@ app.get("*", (req, res, next) => {
   return res.sendFile(path.join(webDistPath, "index.html"), (error) => {
     if (error) next(error);
   });
+});
+
+app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Dữ liệu gửi lên quá lớn" });
+  }
+  return next(err);
 });
 
 // socket.io

@@ -10,7 +10,7 @@ import { confirmAction } from '../store/useConfirmStore';
 export const ClanRerollView: React.FC = () => {
   const { roomState, currentRole } = useRoomStore();
   const isHost = currentRole === 'HOST';
-  const { clans: serverClans, loading: clansLoading } = useClans();
+  const { clans: serverClans, loading: clansLoading, error: clansError, reload: reloadClans } = useClans();
 
   const clanPool: Clan[] = useMemo(() => serverClans as Clan[], [serverClans]);
 
@@ -18,59 +18,65 @@ export const ClanRerollView: React.FC = () => {
   const [revealedRound, setRevealedRound] = useState<number>(0);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Fisher-Yates để phân phối đều hơn sort(() => 0.5 - Math.random())
+  const shuffleClans = (pool: Clan[]): Clan[] => {
+    const result = [...pool];
+    for (let index = result.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+    }
+    return result;
+  };
+
   // Helper to generate 3 rounds
   const generateThreeRounds = (pool: Clan[]): { round: number; clans: Clan[] }[] => {
     if (!pool || pool.length === 0) return [];
-    const rounds: { round: number; clans: Clan[] }[] = [];
-    for (let r = 1; r <= 3; r++) {
-      const shuffled = [...pool].sort(() => 0.5 - Math.random());
-      rounds.push({
-        round: r,
-        clans: shuffled.slice(0, 3),
-      });
-    }
-    return rounds;
+    return [1, 2, 3].map((round) => ({
+      round,
+      clans: shuffleClans(pool).slice(0, 3),
+    }));
   };
 
   // Sync state whenever clanPool or roomState.matchSummary.clanResults changes
   useEffect(() => {
+    const existing = roomState?.matchSummary?.clanResults ?? [];
+    setRevealedRound(existing.length > 0 ? Math.min(3, existing.length) : 0);
     if (clanPool.length === 0) return;
 
-    const existing = roomState?.matchSummary?.clanResults;
+    const loadedRounds = existing.map((res) => {
+      const ids = res.clanIds || ([res.team1ClanId, res.team2ClanId].filter(Boolean) as string[]);
+      return {
+        round: res.rollNumber,
+        clans: ids
+          .map((id) => clanPool.find((clan) => clan.id === id))
+          .filter(Boolean) as Clan[],
+      };
+    });
 
-    if (existing && existing.length > 0) {
-      setRevealedRound(existing.length);
-      const loadedRounds = existing.map((res) => {
-        const ids = res.clanIds || [res.team1ClanId, res.team2ClanId].filter(Boolean) as string[];
-        const matchedClans = ids
-          .map((id) => clanPool.find((c) => c.id === id))
-          .filter(Boolean) as Clan[];
-        return {
-          round: res.rollNumber,
-          clans: matchedClans,
-        };
-      });
-
-      if (loadedRounds.length >= 3) {
-        setPreRolledRounds(loadedRounds);
-      } else {
-        // Pre-roll the remaining unrevealed rounds
-        const fresh = generateThreeRounds(clanPool).slice(loadedRounds.length);
-        setPreRolledRounds([...loadedRounds, ...fresh]);
+    setPreRolledRounds((prev) => {
+      // Giữ nguyên các vòng chưa mở đã quay sẵn; chỉ sinh vòng còn thiếu
+      const fresh = generateThreeRounds(clanPool);
+      const merged: { round: number; clans: Clan[] }[] = [];
+      for (let round = 1; round <= 3; round += 1) {
+        const loaded = loadedRounds.find((item) => item.round === round && item.clans.length > 0);
+        const draft = prev.find((item) => item.round === round && item.clans.length === 3);
+        merged.push(loaded || draft || fresh.find((item) => item.round === round)!);
       }
-    } else {
-      // If we don't have preRolledRounds yet, generate initial 3 rounds
-      setPreRolledRounds((prev) => {
-        if (prev.length === 3 && prev.every(r => r.clans.length === 3)) return prev;
-        return generateThreeRounds(clanPool);
-      });
-    }
+      const unchanged =
+        prev.length === merged.length &&
+        merged.every(
+          (item, index) =>
+            item.round === prev[index].round &&
+            item.clans.map((clan) => clan.id).join(',') ===
+              prev[index].clans.map((clan) => clan.id).join(',')
+        );
+      return unchanged ? prev : merged;
+    });
   }, [clanPool, roomState?.matchSummary?.clanResults]);
 
   const handleRevealNextRound = () => {
     if (!isHost || isSaving || preRolledRounds.length === 0) return;
     const nextRound = Math.min(3, revealedRound + 1);
-    setRevealedRound(nextRound);
     saveCustomRoundsToServer(preRolledRounds, nextRound);
   };
 
@@ -103,6 +109,14 @@ export const ClanRerollView: React.FC = () => {
       rolledAt: Date.now(),
     }));
 
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      setIsSaving(false);
+      notify.error('Máy chủ không phản hồi. Vui lòng thử mở lại đợt.');
+    }, 10_000);
+
     socket.emit(
       'FINISH_CLAN_REROLL',
       {
@@ -110,9 +124,14 @@ export const ClanRerollView: React.FC = () => {
         result: results,
       },
       (res) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
         setIsSaving(false);
-        if (!res?.success) {
-          console.error('Failed to sync clan reroll to server:', res?.error);
+        if (res?.success) {
+          setRevealedRound(revealedCount);
+        } else {
+          notify.error(res?.error || 'Không thể lưu Tộc/Hệ. Vui lòng thử lại.');
         }
       }
     );
@@ -123,6 +142,21 @@ export const ClanRerollView: React.FC = () => {
     return (
       <div className="py-8 text-center text-xs text-slate-400 animate-pulse">
         Đang tải danh sách Tộc/Hệ...
+      </div>
+    );
+  }
+  if (clansError && clanPool.length === 0) {
+    return (
+      <div className="py-8 text-center space-y-3 border border-rose-500/30 bg-rose-500/5 rounded-2xl p-6">
+        <p className="text-xs text-rose-300">{clansError}</p>
+        <button
+          type="button"
+          onClick={() => void reloadClans()}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition-colors cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          Thử tải lại
+        </button>
       </div>
     );
   }

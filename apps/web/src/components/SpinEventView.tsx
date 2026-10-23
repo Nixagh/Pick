@@ -398,6 +398,12 @@ export const SpinEventView: React.FC = () => {
           const isTarget = player.id === activeTargetId;
           const isCaptured = capturedIds.includes(player.id);
           const captureClass = (isCapturing && isTarget) || isCaptured ? `capture-${eventType}` : '';
+          // Khớp thời lượng animation CSS với timeline JS (winner đầu và các winner sau khác nhau)
+          const capturedIndex = capturedIds.indexOf(player.id);
+          const isRevealCapture = isCapturing && isTarget ? currentWinnerIndex > 0 : capturedIndex > 0;
+          const captureDuration = isRevealCapture
+            ? TIMELINE.winnerRevealCapture
+            : TIMELINE.winnerCapture;
           return (
             <div
               key={player.id}
@@ -434,6 +440,7 @@ export const SpinEventView: React.FC = () => {
 
                     <div
                       className={`park-capture relative z-10 h-[82px] w-[56px] sm:h-[98px] sm:w-[67px] ${captureClass}`}
+                      style={captureClass ? { animationDuration: `${captureDuration}ms` } : undefined}
                     >
                       <div className="park-facing h-full w-full">
                         <div className="park-bob h-full w-full">

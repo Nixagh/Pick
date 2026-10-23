@@ -3,7 +3,18 @@ dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+// Số hop proxy tin cậy (Nginx/load balancer) để req.ip là IP người dùng thật.
+// Chỉ bật khi server thật sự nằm sau proxy, nếu không client có thể giả mạo X-Forwarded-For.
+const parseTrustProxy = (raw: string | undefined): boolean | number => {
+  const value = raw?.trim().toLowerCase();
+  if (!value || value === 'false' || value === '0') return false;
+  if (value === 'true') return true;
+  const hops = Number(value);
+  return Number.isInteger(hops) && hops > 0 ? hops : false;
+};
+
 export const config = {
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   port: parseInt(process.env.PORT || '4000', 10),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   redisUrl: process.env.REDIS_URL || '',

@@ -139,8 +139,16 @@ export const LeaderboardView: React.FC = () => {
                   return (
                     <tr
                       key={player.playerKey}
+                      tabIndex={player.profileId ? 0 : undefined}
                       onClick={() => player.profileId && setSelectedProfileId(player.profileId)}
-                      className={`border-b border-slate-800/60 last:border-0 transition-colors ${
+                      onKeyDown={(event) => {
+                        if (!player.profileId) return;
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setSelectedProfileId(player.profileId);
+                        }
+                      }}
+                      className={`border-b border-slate-800/60 last:border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
                         player.profileId ? 'cursor-pointer' : ''
                       } ${isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'}`}
                       title={player.profileId ? 'Xem hồ sơ người chơi' : undefined}

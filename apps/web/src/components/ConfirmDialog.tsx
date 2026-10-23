@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, HelpCircle } from 'lucide-react';
 import { ConfirmTone, useConfirmStore } from '../store/useConfirmStore';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 const toneStyles: Record<
   ConfirmTone,
@@ -34,45 +35,28 @@ export const ConfirmDialog: React.FC = () => {
   const close = useConfirmStore((state) => state.close);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const tone = request?.tone ?? 'default';
+  const containerRef = useModalA11y<HTMLDivElement>(() => close(false), {
+    active: !!request,
+    initialFocusRef: tone === 'danger' ? cancelRef : confirmRef,
+  });
 
   useEffect(() => {
     if (!request) return;
 
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const tone = request.tone ?? 'default';
-    (tone === 'danger' ? cancelRef.current : confirmRef.current)?.focus();
-
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        close(false);
-        return;
-      }
-      if (event.key === 'Enter') {
-        if ((event.target as HTMLElement | null)?.tagName === 'BUTTON') return;
-        event.preventDefault();
-        close(true);
-        return;
-      }
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        const next = document.activeElement === cancelRef.current ? confirmRef.current : cancelRef.current;
-        next?.focus();
-      }
+      if (event.key !== 'Enter') return;
+      if ((event.target as HTMLElement | null)?.tagName === 'BUTTON') return;
+      event.preventDefault();
+      close(true);
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [request, close]);
 
   if (!request) return null;
 
-  const tone = request.tone ?? 'default';
   const styles = toneStyles[tone];
 
   return (
@@ -84,6 +68,7 @@ export const ConfirmDialog: React.FC = () => {
       role="presentation"
     >
       <div
+        ref={containerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"

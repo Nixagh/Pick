@@ -31,9 +31,9 @@ adminRouter.use(requireAdmin);
 // Get all users with server-side pagination
 adminRouter.get('/users', async (req, res) => {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const search = (req.query.search as string) || '';
+    const page = Math.max(1, Math.min(Number.parseInt(String(req.query.page ?? '1'), 10) || 1, 10_000));
+    const limit = Math.min(Math.max(Number.parseInt(String(req.query.limit ?? '10'), 10) || 10, 1), 100);
+    const search = String(req.query.search || '').slice(0, 100);
     const rawType = String(req.query.type || 'all').toLowerCase();
     const type = rawType === 'new' || rawType === 'legacy' ? rawType : 'all';
 

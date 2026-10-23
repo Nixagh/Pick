@@ -33,8 +33,17 @@ export const DraftArenaView: React.FC = () => {
   const [chatInput, setChatInput] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(false);
   const chatEndRef = React.useRef<HTMLDivElement>(null);
+  const pickTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Lệch đồng hồ giữa máy client và server; deadline server gửi về là mốc thời gian server
+  const serverOffsetRef = React.useRef(0);
 
   const draftState = roomState?.draftState;
+
+  useEffect(() => {
+    if (typeof roomState?.serverTimeMs === "number") {
+      serverOffsetRef.current = roomState.serverTimeMs - Date.now();
+    }
+  }, [roomState?.serverTimeMs]);
 
   // Realtime Countdown Timer
   useEffect(() => {
@@ -43,7 +52,10 @@ export const DraftArenaView: React.FC = () => {
     const updateTimer = () => {
       const remaining = Math.max(
         0,
-        Math.ceil((draftState.turnDeadlineMs - Date.now()) / 1000),
+        Math.ceil(
+          (draftState.turnDeadlineMs - (Date.now() + serverOffsetRef.current)) /
+            1000,
+        ),
       );
       setTimeLeft(remaining);
     };
@@ -52,6 +64,32 @@ export const DraftArenaView: React.FC = () => {
     const interval = setInterval(updateTimer, 500);
     return () => clearInterval(interval);
   }, [draftState?.turnDeadlineMs]);
+
+  const clearPendingPick = () => {
+    if (pickTimeoutRef.current) {
+      clearTimeout(pickTimeoutRef.current);
+      pickTimeoutRef.current = null;
+    }
+    setPickingId(null);
+  };
+
+  // Lượt đổi hoặc state mới về thì bỏ trạng thái chờ để UI không bị khóa
+  useEffect(() => {
+    clearPendingPick();
+  }, [
+    draftState?.currentTurnCaptainId,
+    draftState?.currentStepIndex,
+    draftState?.turnDeadlineMs,
+  ]);
+
+  useEffect(() => {
+    const handleDisconnect = () => clearPendingPick();
+    socket.on("disconnect", handleDisconnect);
+    return () => {
+      socket.off("disconnect", handleDisconnect);
+      if (pickTimeoutRef.current) clearTimeout(pickTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (roomState?.chatMessages) {
@@ -100,6 +138,12 @@ export const DraftArenaView: React.FC = () => {
     if (!isMyTurn || pickingId) return;
 
     setPickingId(playerId);
+    pickTimeoutRef.current = setTimeout(() => {
+      pickTimeoutRef.current = null;
+      setPickingId(null);
+      notify.error("Máy chủ không phản hồi. Vui lòng chọn lại.");
+    }, 8000);
+
     socket.emit(
       "MAKE_PICK",
       {
@@ -107,6 +151,10 @@ export const DraftArenaView: React.FC = () => {
         selectedPlayerId: playerId,
       },
       (res) => {
+        if (pickTimeoutRef.current) {
+          clearTimeout(pickTimeoutRef.current);
+          pickTimeoutRef.current = null;
+        }
         setPickingId(null);
         if (res?.error) {
           notify.error(res.error);
@@ -483,7 +531,7 @@ export const DraftArenaView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handlePickPlayer(player.id)}
-                    disabled={!isMyTurn || pickingId === player.id || isPicked}
+                    disabled={!isMyTurn || !!pickingId || isPicked}
                     className={`w-full py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
                       isMyTurn && !isPicked
                         ? "bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer animate-bounce"

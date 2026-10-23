@@ -12,7 +12,10 @@ async function fetchClansFromServer(): Promise<Clan[]> {
   if (cachePromise) return cachePromise;
 
   cachePromise = fetch(`${SERVER_URL}/api/clans`)
-    .then((r) => r.json())
+    .then((r) => {
+      if (!r.ok) throw new Error('Không thể tải danh sách Tộc/Hệ');
+      return r.json();
+    })
     .then((data) => {
       const clans: Clan[] = data.clans || [];
       cachedClans = clans;
@@ -20,9 +23,9 @@ async function fetchClansFromServer(): Promise<Clan[]> {
       return clans;
     })
     .catch((err) => {
-      console.warn('[useClans] Failed to fetch from server, falling back to local JSON:', err);
+      console.warn('[useClans] Failed to fetch clans:', err);
       cachePromise = null;
-      return [] as Clan[];
+      throw err;
     });
 
   return cachePromise;

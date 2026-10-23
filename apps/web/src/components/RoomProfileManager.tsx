@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Pencil, UserRound, X } from 'lucide-react';
 import { useRoomStore } from '../store/useRoomStore';
+import { useAuthStore } from '../store/useAuthStore';
 import { socket } from '../socket';
 import { AvatarPicker, PlayerAvatar } from './PlayerAvatar';
 
 export const RoomProfileManager: React.FC = () => {
   const { roomState, currentRole, myPlayerId, setMyScore, setMyAvatarUrl, setMyDisplayName } = useRoomStore();
+  const currentUser = useAuthStore((state) => state.user);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState(myPlayerId || '');
   const [scoreInput, setScoreInput] = useState('');
@@ -16,16 +18,21 @@ export const RoomProfileManager: React.FC = () => {
 
   const isHost = currentRole === 'HOST';
   const players = roomState?.allPlayers || [];
-  const currentPlayer = players.find((player) => player.id === myPlayerId);
+  // myPlayerId có thể mất sau reload; tài khoản đã đăng nhập là fallback an toàn
+  const currentPlayer =
+    players.find((player) => player.id === myPlayerId) ||
+    players.find((player) => player.userId && player.userId === currentUser?.id) ||
+    null;
+  const activePlayerId = currentPlayer?.id || myPlayerId || '';
   const targetPlayer = players.find((player) => player.id === selectedPlayerId) || currentPlayer;
   const canEditScore = roomState?.status === 'WAITING';
 
   useEffect(() => {
-    if (!isHost) setSelectedPlayerId(myPlayerId || '');
+    if (!isHost) setSelectedPlayerId(activePlayerId);
     else if (!players.some((player) => player.id === selectedPlayerId)) {
-      setSelectedPlayerId(myPlayerId || players[0]?.id || '');
+      setSelectedPlayerId(activePlayerId || players[0]?.id || '');
     }
-  }, [isHost, myPlayerId, players, selectedPlayerId]);
+  }, [isHost, activePlayerId, players, selectedPlayerId]);
 
   useEffect(() => {
     setScoreInput(targetPlayer ? String(targetPlayer.score) : '');
@@ -37,50 +44,73 @@ export const RoomProfileManager: React.FC = () => {
 
   if (!roomState || !currentPlayer || !targetPlayer) return null;
 
-  const sendProfileUpdate = (
-    updates: { score?: number; avatarUrl?: string }
-  ): Promise<void> =>
+  const emitProfileUpdate = (
+    payload: {
+      roomCode: string;
+      playerId: string;
+      score?: number;
+      avatarUrl?: string;
+      displayName?: string;
+    }
+  ): Promise<{ success: boolean; error?: string }> =>
     new Promise((resolve, reject) => {
-      socket.emit(
-        'UPDATE_PLAYER_PROFILE',
-        { roomCode: roomState.code, playerId: targetPlayer.id, ...updates },
-        (response) => {
-          if (response?.success) {
-            setMessage('Đã cập nhật hồ sơ');
-            if (targetPlayer.id === myPlayerId) {
-              if (updates.score !== undefined) setMyScore(String(updates.score));
-              if (updates.avatarUrl !== undefined) setMyAvatarUrl(updates.avatarUrl);
-            }
-            resolve();
-          } else {
-            reject(new Error(response?.error || 'Không thể cập nhật hồ sơ'));
-          }
-        }
-      );
+      let settled = false;
+      const timer = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        reject(new Error('Máy chủ không phản hồi. Vui lòng thử lại.'));
+      }, 10_000);
+      socket.emit('UPDATE_PLAYER_PROFILE', payload, (response) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(response || { success: false, error: 'Không có phản hồi từ máy chủ' });
+      });
     });
 
-  const handleSaveName = (event: React.FormEvent) => {
+  const sendProfileUpdate = async (
+    updates: { score?: number; avatarUrl?: string }
+  ): Promise<void> => {
+    const response = await emitProfileUpdate({
+      roomCode: roomState.code,
+      playerId: targetPlayer.id,
+      ...updates,
+    });
+    if (!response.success) {
+      throw new Error(response.error || 'Không thể cập nhật hồ sơ');
+    }
+    setMessage('Đã cập nhật hồ sơ');
+    if (targetPlayer.id === activePlayerId) {
+      if (updates.score !== undefined) setMyScore(String(updates.score));
+      if (updates.avatarUrl !== undefined) setMyAvatarUrl(updates.avatarUrl);
+    }
+  };
+
+  const handleSaveName = async (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = nameInput.trim();
     if (!trimmed || trimmed === targetPlayer.displayName || isSavingName) return;
 
     setIsSavingName(true);
     setMessage('');
-    socket.emit(
-      'UPDATE_PLAYER_PROFILE',
-      { roomCode: roomState.code, playerId: targetPlayer.id, displayName: trimmed },
-      (response) => {
-        setIsSavingName(false);
-        if (response?.success) {
-          setMessage('Đã cập nhật tên');
-          if (targetPlayer.id === myPlayerId) {
-            setMyDisplayName(trimmed);
-          }
-        } else {
-          setMessage(response?.error || 'Không thể cập nhật tên');
-        }
+    try {
+      const response = await emitProfileUpdate({
+        roomCode: roomState.code,
+        playerId: targetPlayer.id,
+        displayName: trimmed,
+      });
+      if (!response.success) {
+        throw new Error(response.error || 'Không thể cập nhật tên');
       }
-    );
+      setMessage('Đã cập nhật tên');
+      if (targetPlayer.id === activePlayerId) {
+        setMyDisplayName(trimmed);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Không thể cập nhật tên');
+    } finally {
+      setIsSavingName(false);
+    }
   };
 
   const handleSaveScore = (event: React.FormEvent) => {
@@ -162,7 +192,11 @@ export const RoomProfileManager: React.FC = () => {
                 compact
                 displayName={targetPlayer.displayName}
                 avatarUrl={targetPlayer.avatarUrl}
-                onAvatarChange={(avatarUrl) => sendProfileUpdate({ avatarUrl })}
+                onAvatarChange={(avatarUrl) => {
+                  void sendProfileUpdate({ avatarUrl }).catch((error) =>
+                    setMessage(error instanceof Error ? error.message : 'Không thể cập nhật ảnh đại diện')
+                  );
+                }}
               />
             </div>
 

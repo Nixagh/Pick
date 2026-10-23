@@ -4,6 +4,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { BetDetailList } from './BetDetailList';
 import { RankingDetailModal } from './RankingDetailModal';
 import { useClans } from '../hooks/useClans';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 
 interface RoomDetailModalProps {
@@ -15,6 +16,7 @@ interface RoomDetailModalProps {
 export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose, onEditRanking }) => {
   const { clans: defaultClans } = useClans();
   const [showRankingDetail, setShowRankingDetail] = useState(false);
+  const containerRef = useModalA11y<HTMLDivElement>(onClose);
   if (!room) return null;
 
   const summary = room.matchSummary;
@@ -48,6 +50,10 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
       onClick={onClose}
     >
       <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Chi tiết phòng ${room.code}`}
         className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
@@ -81,6 +87,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
             )}
             <button
               onClick={onClose}
+              aria-label="Đóng chi tiết phòng"
               className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
             >
               <X className="w-5 h-5" />

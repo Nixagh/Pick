@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { fetchProfileDetail, ProfileDetail } from '../lib/authApi';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface ProfileDetailModalProps {
   profileId: string;
@@ -41,6 +42,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
   const [detail, setDetail] = useState<ProfileDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   const load = async () => {
     setLoading(true);
@@ -58,23 +60,16 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
     load();
   }, [profileId]);
 
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [onClose]);
-
   return createPortal(
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Chi tiết hồ sơ người chơi"
     >
       <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Chi tiết hồ sơ người chơi"
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >

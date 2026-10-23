@@ -15,6 +15,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { adminFetch } from '../lib/adminApi';
 import { notify } from '../store/useToastStore';
 import { confirmAction } from '../store/useConfirmStore';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 const ROUNDS = [1, 2, 3];
 
@@ -66,6 +67,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   const currentMatch = matches.find((match) => match.roundNumber === selectedRound);
   const playerById = useMemo(
@@ -203,6 +205,10 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
       onClick={onClose}
     >
       <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Xếp hạng trận đã lưu · phòng ${room.code}`}
         className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
         onClick={(event) => event.stopPropagation()}
       >

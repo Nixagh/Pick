@@ -52,9 +52,16 @@ export const LiveDanmakuOverlay: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    setBullets([]);
+  }, [settings.enabled, settings.speed]);
+
+  useEffect(() => {
+    if (!settings.enabled) return;
+
     // 5 vertical lanes to prevent text overlap (15%, 25%, 35%, 45%, 55%)
     const lanes = [12, 22, 32, 42, 52];
     let laneIndex = 0;
+    const timers = new Set<number>();
 
     const handleChatMessage = (msg: ChatMessage) => {
       const top = lanes[laneIndex % lanes.length];
@@ -71,16 +78,20 @@ export const LiveDanmakuOverlay: React.FC = () => {
       setBullets((prev) => [...prev, newBullet]);
 
       // Remove after animation completes (settings.speed + 1 second buffer)
-      setTimeout(() => {
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
         setBullets((prev) => prev.filter((b) => b.id !== newBullet.id));
       }, (settings.speed + 1) * 1000);
+      timers.add(timer);
     };
 
     socket.on('CHAT_MESSAGE', handleChatMessage);
     return () => {
       socket.off('CHAT_MESSAGE', handleChatMessage);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
     };
-  }, [settings.speed]);
+  }, [settings.enabled, settings.speed]);
 
   if (!settings.enabled) return null;
 

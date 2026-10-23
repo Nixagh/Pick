@@ -41,7 +41,7 @@ roomRouter.get('/history', async (req, res) => {
     const rawPage = Number.parseInt(req.query.page as string, 10);
     const rawLimit = Number.parseInt(req.query.limit as string, 10);
     const usePagination = Number.isFinite(rawPage) && Number.isFinite(rawLimit);
-    const page = usePagination ? Math.max(1, rawPage) : 1;
+    const page = usePagination ? Math.min(Math.max(1, rawPage), 10_000) : 1;
     const limit = usePagination ? Math.min(100, Math.max(1, rawLimit)) : 0;
 
     let rooms: any[];

@@ -78,7 +78,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
       if (result.isComplete && result.room.matchSummary) {
         io.to(roomCode).emit('DRAFT_COMPLETE', { summary: result.room.matchSummary });
-      } else if (result.room.draftState) {
+      } else if (result.room?.status === 'DRAFTING' && result.room.draftState) {
         const currentCaptain = result.room.captains[result.room.draftState.currentCaptainIndex];
         io.to(roomCode).emit('TURN_STARTED', {
           captainId: result.room.draftState.currentTurnCaptainId,
@@ -413,7 +413,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     safeOn(socket, 'MAKE_PICK', async ({ roomCode, selectedPlayerId }, callback) => {
       try {
         const { room, player } = resolveActingPlayer(socket, roomCode);
-        if (!room.draftState) throw new Error('Phong khong trong giai doan Ban/Pick');
+        if (!room.draftState) throw new Error('Phòng không trong giai đoạn Ban/Pick');
 
         const captainId = room.draftState.currentTurnCaptainId;
         if (captainId !== player.id) {
@@ -602,18 +602,18 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       try {
         const clean = roomCode.toUpperCase().trim();
         const room = roomService.getRoom(clean);
-        if (!room) throw new Error('Phong khong ton tai');
+        if (!room) throw new Error('Phòng không tồn tại');
         if (room.status !== 'DRAFTING' && room.status !== 'FINISHED') {
-          throw new Error('Chi co the dat keo trong giai doan Ban/Pick hoac ket thuc');
+          throw new Error('Chỉ có thể đặt kèo trong giai đoạn Ban/Pick hoặc khi trận đã kết thúc');
         }
         if (room.betsLocked) {
-          throw new Error('Keo da duoc Host chot, khong the dat hoac doi keo');
+          throw new Error('Kèo đã được Host chốt, không thể đặt hoặc đổi kèo');
         }
 
         const entry = roomStore.getSocketEntry(socket.id);
         const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
-        if (!player) throw new Error('Nguoi choi khong o trong phong');
-        if (teamId !== 'team_1' && teamId !== 'team_2') throw new Error('teamId khong hop le');
+        if (!player) throw new Error('Người chơi không ở trong phòng');
+        if (teamId !== 'team_1' && teamId !== 'team_2') throw new Error('Đội đặt kèo không hợp lệ');
 
         // Disallow betting if player is captain, already drafted, or waiting in the available player pool
         const isCaptain = room.captains?.some(c => c.playerId === player.id);
@@ -621,7 +621,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const isInPool = room.availablePlayerIds?.includes(player.id) ||
                          (room.spinResultPlayerIds?.includes(player.id) && !isInTeam && !isCaptain);
         if (isCaptain || isInTeam || isInPool) {
-          throw new Error('Nguoi choi trong doi hoac dang trong be chon khong duoc dat keo');
+          throw new Error('Người chơi trong đội hoặc đang trong bể chọn không được đặt kèo');
         }
 
         if (!room.bets) room.bets = [];
@@ -649,11 +649,11 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       try {
         const clean = roomCode.toUpperCase().trim();
         const room = roomService.getRoom(clean);
-        if (!room) throw new Error('Phong khong ton tai');
+        if (!room) throw new Error('Phòng không tồn tại');
 
         const entry = roomStore.getSocketEntry(socket.id);
         const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
-        if (!player) throw new Error('Nguoi choi khong o trong phong');
+        if (!player) throw new Error('Người chơi không ở trong phòng');
 
         const updatedRoom = roomService.lockBets(clean, player.id);
         updatedRoom.serverTimeMs = Date.now();

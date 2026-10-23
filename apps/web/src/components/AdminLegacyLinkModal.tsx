@@ -14,6 +14,7 @@ import { notify } from '../store/useToastStore';
 import { confirmAction } from '../store/useConfirmStore';
 import { PlayerAvatar } from './PlayerAvatar';
 import { Pagination } from './Pagination';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 const PAGE_SIZE = 8;
 
@@ -45,6 +46,7 @@ export const AdminLegacyLinkModal: React.FC<AdminLegacyLinkModalProps> = ({
   const [selected, setSelected] = useState<LegacyProfileView[]>([]);
   const [linking, setLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   const loadProfiles = async (term: string, targetPage = 1) => {
     setLoading(true);
@@ -133,6 +135,10 @@ export const AdminLegacyLinkModal: React.FC<AdminLegacyLinkModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Liên kết hồ sơ cũ cho ${user.displayName}`}
         className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
         onClick={(event) => event.stopPropagation()}
       >

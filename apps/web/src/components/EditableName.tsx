@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Edit2, Save, X, User } from 'lucide-react';
 
 interface EditableNameProps {
@@ -17,6 +17,11 @@ export const EditableName: React.FC<EditableNameProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(initialName);
   const [isSaving, setIsSaving] = useState(false);
+
+  // Server có thể đổi tên (host sửa/đồng bộ lại); chỉ cập nhật khi không đang sửa
+  useEffect(() => {
+    if (!isEditing) setName(initialName);
+  }, [initialName, isEditing]);
 
   const handleSave = async () => {
     if (!name.trim() || name.trim() === initialName) {
@@ -58,7 +63,7 @@ export const EditableName: React.FC<EditableNameProps> = ({
               if (e.key === 'Escape') handleCancel();
             }}
             className="w-32 px-2 py-1 bg-slate-800 border border-slate-600 rounded text-sm text-white focus:border-brand-500 focus:outline-none"
-            maxLength={50}
+            maxLength={30}
           />
           <button
             onClick={handleSave}

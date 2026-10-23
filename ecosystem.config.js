@@ -9,7 +9,9 @@ module.exports = {
       env_file: './.env',
       env_production: {
         NODE_ENV: 'production',
-        PORT: 10058 // Hoặc để trống để nó nhận từ file .env / biến môi trường hệ thống
+        PORT: 10058, // Hoặc để trống để nó nhận từ file .env / biến môi trường hệ thống
+        // Backend chạy sau Nginx 1 hop; bật để rate limit dùng đúng IP người dùng
+        TRUST_PROXY: '1',
       },
 
       max_memory_restart: '1G',

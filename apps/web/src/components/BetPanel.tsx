@@ -4,10 +4,12 @@ import { socket } from "../socket";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { BetDetailList } from "./BetDetailList";
 import { TrendingUp, Ban, Lock, ChevronDown } from "lucide-react";
+import { notify } from "../store/useToastStore";
 
 export const BetPanel: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
   const [showDetails, setShowDetails] = useState(false);
+  const [pendingTeam, setPendingTeam] = useState<"team_1" | "team_2" | null>(null);
 
   const isLocked = roomState?.betsLocked === true;
 
@@ -30,8 +32,16 @@ export const BetPanel: React.FC = () => {
   const myBet = bets.find((b) => b.playerId === myPlayerId);
 
   const handleBet = (teamId: "team_1" | "team_2") => {
-    if (!roomState) return;
-    socket.emit("PLACE_BET", { roomCode: roomState.code, teamId });
+    if (!roomState || pendingTeam) return;
+    setPendingTeam(teamId);
+    socket.emit("PLACE_BET", { roomCode: roomState.code, teamId }, (res) => {
+      setPendingTeam(null);
+      if (res?.success) {
+        notify.success("Đã cập nhật kèo của bạn");
+      } else {
+        notify.error(res?.error || "Không thể đặt kèo");
+      }
+    });
   };
 
   // Check if current user is:
@@ -47,7 +57,9 @@ export const BetPanel: React.FC = () => {
   ) : false;
 
   const isParticipant = isCaptain || isInTeam || isInPool;
-  const canBet = !isParticipant && !isLocked;
+  // Khán giả vào phòng FINISHED chỉ có player tạm, không nằm trong allPlayers
+  const isSpectator = !!myPlayerId && !playerRecord;
+  const canBet = !isParticipant && !isLocked && !isSpectator;
 
   return (
     <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-5 shadow-xl space-y-4">
@@ -86,7 +98,7 @@ export const BetPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => canBet && handleBet("team_1")}
-          disabled={!canBet}
+          disabled={!canBet || pendingTeam !== null}
           className={`relative p-4 rounded-xl border-2 text-left transition-all ${
             myBet?.teamId === "team_1"
               ? "bg-blue-500/20 border-blue-400 shadow-lg shadow-blue-500/20"
@@ -132,7 +144,7 @@ export const BetPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => canBet && handleBet("team_2")}
-          disabled={!canBet}
+          disabled={!canBet || pendingTeam !== null}
           className={`relative p-4 rounded-xl border-2 text-left transition-all ${
             myBet?.teamId === "team_2"
               ? "bg-rose-500/20 border-rose-400 shadow-lg shadow-rose-500/20"
@@ -194,9 +206,11 @@ export const BetPanel: React.FC = () => {
         <div className="flex items-center justify-center gap-1.5 text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/20 p-2 rounded-xl text-center">
           <Ban className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>
-            {isInTeam || isCaptain
-              ? "Bạn đã là thành viên trong đội thi đấu nên không thể đặt kèo."
-              : "Bạn đang trong danh sách thi đấu (bể chọn) nên không thể đặt kèo."}
+            {isSpectator
+              ? "Bạn đang xem với tư cách khán giả nên không thể đặt kèo."
+              : isInTeam || isCaptain
+                ? "Bạn đã là thành viên trong đội thi đấu nên không thể đặt kèo."
+                : "Bạn đang trong danh sách thi đấu (bể chọn) nên không thể đặt kèo."}
           </span>
         </div>
       )}

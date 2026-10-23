@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
 import { confirmAction } from "../store/useConfirmStore";
@@ -44,12 +44,69 @@ export const LobbyView: React.FC = () => {
     "DEFAULT" | "SCORE_DESC" | "SCORE_ASC"
   >("DEFAULT");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [teamNameDrafts, setTeamNameDrafts] = useState({
+    team1Name: "",
+    team2Name: "",
+  });
+  const lastServerTeamNamesRef = useRef<{
+    team1Name: string;
+    team2Name: string;
+  } | null>(null);
 
+  const lobbyParticipantIds = roomState?.lobbyParticipantIds;
+  const allPlayers = roomState?.allPlayers;
+
+  // Chỉ đồng bộ khi server thay đổi tên đội, tránh ghi đè lúc host đang gõ
   useEffect(() => {
-    if (currentRole === "HOST" && roomState?.lobbyParticipantIds && roomState.lobbyParticipantIds.length > 0) {
-      setSelectedParticipantIds(roomState.lobbyParticipantIds);
+    if (!roomState) return;
+    const serverNames = {
+      team1Name: roomState.config.team1Name ?? "",
+      team2Name: roomState.config.team2Name ?? "",
+    };
+    const last = lastServerTeamNamesRef.current;
+    if (
+      last &&
+      last.team1Name === serverNames.team1Name &&
+      last.team2Name === serverNames.team2Name
+    ) {
+      return;
     }
-  }, []);
+    lastServerTeamNamesRef.current = serverNames;
+    setTeamNameDrafts((prev) => ({
+      team1Name:
+        !last || last.team1Name !== serverNames.team1Name
+          ? serverNames.team1Name
+          : prev.team1Name,
+      team2Name:
+        !last || last.team2Name !== serverNames.team2Name
+          ? serverNames.team2Name
+          : prev.team2Name,
+    }));
+  }, [roomState]);
+
+  // Đồng bộ người tham gia theo server, loại bỏ id của người đã rời phòng
+  useEffect(() => {
+    if (!allPlayers) return;
+    const validIds = (lobbyParticipantIds ?? []).filter((id) =>
+      allPlayers.some((player) => player.id === id),
+    );
+    setSelectedParticipantIds((prev) =>
+      prev.length === validIds.length &&
+      prev.every((id, index) => id === validIds[index])
+        ? prev
+        : validIds,
+    );
+
+    const hasStale = (lobbyParticipantIds ?? []).some(
+      (id) => !allPlayers.some((player) => player.id === id),
+    );
+    if (currentRole === "HOST" && hasStale && roomState) {
+      socket.emit("UPDATE_LOBBY_SELECTION", {
+        roomCode: roomState.code,
+        participantIds: validIds,
+      });
+    }
+  }, [lobbyParticipantIds, allPlayers, currentRole, roomState]);
 
   if (!roomState) return null;
 
@@ -177,6 +234,16 @@ export const LobbyView: React.FC = () => {
     });
   };
 
+  const commitTeamName = (key: "team1Name" | "team2Name", raw: string) => {
+    const value = raw.trim().slice(0, 30);
+    setTeamNameDrafts((prev) =>
+      prev[key] === value ? prev : { ...prev, [key]: value },
+    );
+    if (value !== (config[key] ?? "")) {
+      handleUpdateConfig(key, value);
+    }
+  };
+
   const handleToggleSurePick = (playerId: string) => {
     // Find player and toggle surePick status
     const player = roomState.allPlayers.find((p) => p.id === playerId);
@@ -223,7 +290,9 @@ export const LobbyView: React.FC = () => {
   const handleStartSpin = () => {
     if (!canStartSpin) return;
     const participantIds =
-      selectedParticipantIds.length > 0 ? selectedParticipantIds : undefined;
+      selectedParticipantIds.length > 0
+        ? effectiveParticipants.map((player) => player.id)
+        : undefined;
     socket.emit("START_SPIN", { roomCode: roomState.code, participantIds });
   };
 
@@ -444,9 +513,19 @@ export const LobbyView: React.FC = () => {
               return (
                 <div
                   key={p.id}
+                  role={isHost ? "button" : undefined}
+                  tabIndex={isHost ? 0 : undefined}
+                  aria-pressed={isHost ? isSelected : undefined}
                   onClick={() => isHost && toggleParticipant(p.id)}
+                  onKeyDown={(e) => {
+                    if (!isHost || e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleParticipant(p.id);
+                    }
+                  }}
                   className={`m-1 p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all ${
-                    isHost ? "cursor-pointer" : ""
+                    isHost ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50" : ""
                   } ${
                     isSelected
                       ? "border-slate-800/80 hover:border-brand-500/50"
@@ -824,10 +903,18 @@ export const LobbyView: React.FC = () => {
                     disabled={!isHost}
                     type="text"
                     placeholder="Tên Đội 1 (Xanh)"
-                    value={config.team1Name || "Team Xanh"}
+                    value={teamNameDrafts.team1Name}
+                    maxLength={30}
                     onChange={(e) =>
-                      handleUpdateConfig("team1Name", e.target.value)
+                      setTeamNameDrafts((prev) => ({
+                        ...prev,
+                        team1Name: e.target.value,
+                      }))
                     }
+                    onBlur={(e) => commitTeamName("team1Name", e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
                     className="w-full px-3 py-2 bg-slate-950 border border-blue-500/40 rounded-xl text-xs text-blue-300 focus:outline-none focus:border-blue-400 disabled:opacity-60 font-semibold"
                   />
                 </div>
@@ -836,10 +923,18 @@ export const LobbyView: React.FC = () => {
                     disabled={!isHost}
                     type="text"
                     placeholder="Tên Đội 2 (Đỏ)"
-                    value={config.team2Name || "Team Đỏ"}
+                    value={teamNameDrafts.team2Name}
+                    maxLength={30}
                     onChange={(e) =>
-                      handleUpdateConfig("team2Name", e.target.value)
+                      setTeamNameDrafts((prev) => ({
+                        ...prev,
+                        team2Name: e.target.value,
+                      }))
                     }
+                    onBlur={(e) => commitTeamName("team2Name", e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
                     className="w-full px-3 py-2 bg-slate-950 border border-rose-500/40 rounded-xl text-xs text-rose-300 focus:outline-none focus:border-rose-400 disabled:opacity-60 font-semibold"
                   />
                 </div>

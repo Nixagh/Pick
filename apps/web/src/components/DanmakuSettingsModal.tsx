@@ -5,6 +5,7 @@ import {
   DanmakuSettings,
 } from './LiveDanmakuOverlay';
 import { Sliders, X, Check } from 'lucide-react';
+import { useModalA11y } from '../hooks/useModalA11y';
 
 interface DanmakuSettingsModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const DanmakuSettingsModal: React.FC<DanmakuSettingsModalProps> = ({
   onClose,
 }) => {
   const [settings, setSettings] = useState<DanmakuSettings>(getDanmakuSettings);
+  const containerRef = useModalA11y<HTMLDivElement>(onClose, { active: isOpen });
 
   if (!isOpen) return null;
 
@@ -45,7 +47,13 @@ export const DanmakuSettingsModal: React.FC<DanmakuSettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-sm mx-auto my-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4">
+      <div
+        ref={containerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Cài đặt chữ chạy chat"
+        className="relative w-full max-w-sm mx-auto my-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 space-y-4"
+      >
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2 text-white font-bold text-sm">
             <Sliders className="w-4 h-4 text-brand-400" />
@@ -54,6 +62,7 @@ export const DanmakuSettingsModal: React.FC<DanmakuSettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Đóng cài đặt chữ chạy"
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
             <X className="w-4 h-4" />
