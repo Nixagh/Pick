@@ -125,22 +125,25 @@ export const App: React.FC = () => {
     socket.on('connect', () => {
       console.log('[Socket] Connected to server');
       setIsConnected(true);
-      const roomParam = new URLSearchParams(window.location.search).get('room');
-      const savedProfile = useRoomStore.getState();
-      if (roomParam && savedProfile.myDisplayName) {
-        socket.emit('JOIN_ROOM', {
-          roomCode: roomParam,
-          displayName: savedProfile.myDisplayName,
-          score: Number(savedProfile.myScore) || 15,
-          userId: savedProfile.myPlayerId || userId,
-          avatarUrl: savedProfile.myAvatarUrl || undefined,
-        }, (res) => {
-          if (res?.state) {
-            if (res.playerId) setMyPlayerId(res.playerId);
-            setRoomState(res.state);
-          }
-        });
-      }
+
+      // Mở link mời chỉ điền sẵn mã phòng; chỉ tự join lại khi đang ở trong phòng
+      // và socket vừa kết nối lại (mất mạng tạm thời).
+      const store = useRoomStore.getState();
+      const currentRoom = store.roomState;
+      if (!currentRoom || !store.myDisplayName) return;
+
+      socket.emit('JOIN_ROOM', {
+        roomCode: currentRoom.code,
+        displayName: store.myDisplayName,
+        score: Number(store.myScore) || 15,
+        userId: store.myPlayerId || userId,
+        avatarUrl: store.myAvatarUrl || undefined,
+      }, (res) => {
+        if (res?.state) {
+          if (res.playerId) setMyPlayerId(res.playerId);
+          setRoomState(res.state);
+        }
+      });
     });
 
     socket.on('disconnect', () => {
