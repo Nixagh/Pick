@@ -41,6 +41,13 @@ export class RoomRepository {
     return roomDocs.map(doc => this.mapToRoomState(doc));
   }
 
+  async findAllFinishedRankings(): Promise<any[]> {
+    return RoomModel.find({ status: 'FINISHED' })
+      .select('matchSummary.finishedAt matchSummary.ranking')
+      .sort({ 'matchSummary.finishedAt': -1, createdAt: -1 })
+      .lean();
+  }
+
   async findFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
     const query: { status: RoomStatus } = { status: 'FINISHED' };
     const [total, roomDocs] = await Promise.all([

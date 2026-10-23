@@ -12,8 +12,9 @@ import { SummaryView } from './components/SummaryView';
 import { AvatarPicker } from './components/PlayerAvatar';
 import { AdminView } from './views/AdminView';
 import { HistoryView } from './views/HistoryView';
+import { LeaderboardView } from './views/LeaderboardView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
-import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard, History as HistoryIcon } from 'lucide-react';
+import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard, History as HistoryIcon, Trophy } from 'lucide-react';
 import { useUserProfile } from './hooks/useUserProfile';
 
 export const App: React.FC = () => {
@@ -35,23 +36,26 @@ export const App: React.FC = () => {
   const initialUrlRoom = urlParams.get('room') || '';
   const userId = getCurrentUserId();
 
-  const getInitialTab = (): 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' => {
+  const getInitialTab = (): 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' => {
     const pathname = window.location.pathname.toLowerCase();
     if (pathname === '/admin') return 'ADMIN';
     if (pathname === '/history') return 'HISTORY';
+    if (pathname === '/leaderboard') return 'LEADERBOARD';
     if (initialUrlRoom) return 'JOIN';
     return 'CREATE';
   };
 
-  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY'>(getInitialTab);
+  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD'>(getInitialTab);
 
   // Sync activeTab with URL pathname or popstate
-  const navigateTab = (tab: 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY') => {
+  const navigateTab = (tab: 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD') => {
     setActiveTab(tab);
     if (tab === 'ADMIN') {
       window.history.pushState({}, '', '/admin');
     } else if (tab === 'HISTORY') {
       window.history.pushState({}, '', '/history');
+    } else if (tab === 'LEADERBOARD') {
+      window.history.pushState({}, '', '/leaderboard');
     } else {
       const roomParam = new URLSearchParams(window.location.search).get('room');
       window.history.pushState({}, '', roomParam ? `/?room=${roomParam}` : '/');
@@ -382,6 +386,13 @@ export const App: React.FC = () => {
             </div>
           </div>
           <button
+            onClick={() => navigateTab('LEADERBOARD')}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer flex items-center gap-1.5"
+          >
+            <Trophy className="w-3.5 h-3.5 text-yellow-400" />
+            Bảng Xếp Hạng
+          </button>
+          <button
             onClick={() => navigateTab('CREATE')}
             className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
           >
@@ -390,6 +401,42 @@ export const App: React.FC = () => {
         </header>
         <main className="flex-1 pb-16">
           <HistoryView />
+        </main>
+      </div>
+    );
+  }
+
+  // Leaderboard Route
+  if (activeTab === 'LEADERBOARD') {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col">
+        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center shadow-lg">
+              <Trophy className="w-5 h-5 text-slate-950 font-bold" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-white">Bảng Xếp Hạng</h1>
+              <p className="text-xs text-slate-400">Điểm hạng trung bình 5 trận gần nhất</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigateTab('HISTORY')}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
+            >
+              Lịch Sử
+            </button>
+            <button
+              onClick={() => navigateTab('CREATE')}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
+            >
+              Về Trang Chủ
+            </button>
+          </div>
+        </header>
+        <main className="flex-1 pb-16">
+          <LeaderboardView />
         </main>
       </div>
     );
@@ -588,6 +635,14 @@ export const App: React.FC = () => {
           >
             <HistoryIcon className="w-3.5 h-3.5 text-amber-400" />
             <span>Lịch sử trận đấu</span>
+          </button>
+          <div className="h-3 w-px bg-slate-800" />
+          <button
+            onClick={() => navigateTab('LEADERBOARD')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
+          >
+            <Trophy className="w-3.5 h-3.5 text-yellow-400" />
+            <span>Bảng xếp hạng</span>
           </button>
           <div className="h-3 w-px bg-slate-800" />
           <button

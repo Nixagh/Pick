@@ -42,6 +42,10 @@ export class MongoStore {
     return await this.roomRepository.findFinishedRooms();
   }
 
+  public async getAllFinishedRankings(): Promise<any[]> {
+    return await this.roomRepository.findAllFinishedRankings();
+  }
+
   public async getFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
     return await this.roomRepository.findFinishedRoomsPaginated(page, limit);
   }

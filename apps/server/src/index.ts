@@ -7,6 +7,7 @@ import { connectMongoDB } from "./store/mongoService";
 import { roomRouter } from "./routes/roomRoutes";
 import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
+import { leaderboardRouter } from "./routes/leaderboardRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -38,6 +39,7 @@ app.use(express.static(webDistPath));
 app.use("/api/rooms", roomRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/clans", clanRouter);
+app.use("/api/leaderboard", leaderboardRouter);
 
 
 app.get("/health", (_req, res) => {
