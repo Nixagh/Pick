@@ -3,9 +3,14 @@ import {
   CaptainInfo,
   DEFAULT_ROOM_CONFIG,
   Player,
+  RankedMatch,
+  RankedTeamResult,
   resolveNextTurn,
   RoomConfig,
   RoomState,
+  SeriesPlayerResult,
+  SeriesRanking,
+  SeriesTeamResult,
   Team,
   SpinResult,
 } from '@banpick/shared';
@@ -413,6 +418,286 @@ export class RoomService {
       console.error('Failed to update finished room with clan results in MongoDB:', err);
     }
 
+    return room;
+  }
+
+  private getRankingPlayers(room: RoomState): Player[] {
+    const players = new Map<string, Player>();
+    (room.matchSummary?.teams || []).forEach((team) => {
+      team.players.forEach((player) => players.set(player.id, player));
+    });
+    return Array.from(players.values());
+  }
+
+  private getSeriesRanking(room: RoomState): SeriesRanking {
+    if (!room.matchSummary) {
+      throw new Error('Chưa có thông tin kết thúc trận đấu');
+    }
+    if (!room.matchSummary.ranking) {
+      room.matchSummary.ranking = { matches: [] };
+    }
+    return room.matchSummary.ranking;
+  }
+
+  private buildRankedMatch(
+    room: RoomState,
+    roundNumber: number,
+    playerIds: string[],
+    actor: string,
+    status: 'DRAFT' | 'LOCKED'
+  ): RankedMatch {
+    if (!room.matchSummary) throw new Error('Chưa có thông tin kết thúc trận đấu');
+    if (room.status !== 'FINISHED') throw new Error('Chỉ có thể xếp hạng sau khi trận đấu kết thúc');
+    if (!Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 3) {
+      throw new Error('Đợt xếp hạng không hợp lệ');
+    }
+
+    const revealed = (room.matchSummary.clanResults || []).some((result) => result.rollNumber === roundNumber);
+    if (!revealed) {
+      throw new Error(`Đợt ${roundNumber} chưa được công bố Tộc/Hệ`);
+    }
+
+    if (!Array.isArray(playerIds)) {
+      throw new Error('Danh sách xếp hạng không hợp lệ');
+    }
+
+    const pool = this.getRankingPlayers(room);
+    if (pool.length === 0) throw new Error('Chưa có đội hình để xếp hạng');
+    if (playerIds.length !== pool.length) {
+      throw new Error(`Cần xếp hạng đủ ${pool.length} người chơi`);
+    }
+
+    const poolById = new Map(pool.map((player) => [player.id, player]));
+    const seen = new Set<string>();
+    const entries = playerIds.map((playerId, index) => {
+      if (typeof playerId !== 'string') throw new Error('Danh sách xếp hạng không hợp lệ');
+      const player = poolById.get(playerId);
+      if (!player) throw new Error('Có người chơi không thuộc đội hình');
+      if (seen.has(playerId)) throw new Error('Danh sách xếp hạng bị trùng người chơi');
+      seen.add(playerId);
+      return {
+        playerId,
+        displayName: player.displayName,
+        avatarUrl: player.avatarUrl,
+        teamId: player.teamId,
+        placement: index + 1,
+      };
+    });
+
+    const teamPointMap = new Map<string, number>();
+    entries.forEach((entry) => {
+      if (!entry.teamId) return;
+      teamPointMap.set(entry.teamId, (teamPointMap.get(entry.teamId) || 0) + entry.placement);
+    });
+
+    const teamResults: RankedTeamResult[] = room.matchSummary.teams.map((team) => ({
+      teamId: team.id,
+      teamName: team.name,
+      totalPoints: teamPointMap.get(team.id) || 0,
+      rank: 0,
+      result: 'DRAW',
+    }));
+
+    if (teamResults.length > 0) {
+      const totals = teamResults.map((team) => team.totalPoints);
+      const minPoints = Math.min(...totals);
+      const maxPoints = Math.max(...totals);
+      const allEqual = totals.every((total) => total === totals[0]);
+
+      const sorted = [...teamResults].sort((a, b) => a.totalPoints - b.totalPoints);
+      let previousPoints: number | null = null;
+      let currentRank = 0;
+      sorted.forEach((team, index) => {
+        if (previousPoints === null || team.totalPoints !== previousPoints) {
+          currentRank = index + 1;
+          previousPoints = team.totalPoints;
+        }
+        team.rank = currentRank;
+      });
+
+      teamResults.forEach((team) => {
+        if (allEqual) team.result = 'DRAW';
+        else if (team.totalPoints === minPoints) team.result = 'WIN';
+        else if (team.totalPoints === maxPoints) team.result = 'LOSS';
+        else team.result = 'DRAW';
+      });
+    }
+
+    const winners = teamResults.filter((team) => team.result === 'WIN');
+    return {
+      roundNumber,
+      status,
+      entries,
+      teamResults,
+      winningTeamId: winners.length === 1 ? winners[0].teamId : null,
+      enteredBy: actor,
+      updatedAt: Date.now(),
+      ...(status === 'LOCKED' ? { lockedAt: Date.now() } : {}),
+    };
+  }
+
+  private finalizeRankingIfComplete(room: RoomState): void {
+    if (!room.matchSummary?.ranking) return;
+    const ranking = room.matchSummary.ranking;
+    const matches = [...ranking.matches].sort((a, b) => a.roundNumber - b.roundNumber);
+
+    const allRoundsLocked =
+      matches.length === 3 &&
+      [1, 2, 3].every((round) =>
+        matches.some((match) => match.roundNumber === round && match.status === 'LOCKED')
+      );
+    if (!allRoundsLocked) return;
+
+    const players = this.getRankingPlayers(room);
+    const playerResults: SeriesPlayerResult[] = players.map((player) => ({
+      playerId: player.id,
+      displayName: player.displayName,
+      avatarUrl: player.avatarUrl,
+      teamId: player.teamId,
+      totalPoints: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      matchesPlayed: 0,
+    }));
+    const playerById = new Map(playerResults.map((player) => [player.playerId, player]));
+
+    const teamResults: SeriesTeamResult[] = room.matchSummary.teams.map((team) => ({
+      teamId: team.id,
+      teamName: team.name,
+      totalPoints: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      rank: 0,
+    }));
+    const teamById = new Map(teamResults.map((team) => [team.teamId, team]));
+
+    matches.forEach((match) => {
+      const resultByTeam = new Map(match.teamResults.map((team) => [team.teamId, team.result]));
+
+      match.entries.forEach((entry) => {
+        const player = playerById.get(entry.playerId);
+        if (!player) return;
+        player.totalPoints += entry.placement;
+        player.matchesPlayed += 1;
+        const result = entry.teamId ? resultByTeam.get(entry.teamId) : undefined;
+        if (result === 'WIN') player.wins += 1;
+        else if (result === 'LOSS') player.losses += 1;
+        else if (result === 'DRAW') player.draws += 1;
+      });
+
+      match.teamResults.forEach((teamResult) => {
+        const team = teamById.get(teamResult.teamId);
+        if (!team) return;
+        team.totalPoints += teamResult.totalPoints;
+        if (teamResult.result === 'WIN') team.wins += 1;
+        else if (teamResult.result === 'LOSS') team.losses += 1;
+        else team.draws += 1;
+      });
+    });
+
+    const sortedTeams = [...teamResults].sort(
+      (a, b) => a.totalPoints - b.totalPoints || b.wins - a.wins || a.teamName.localeCompare(b.teamName)
+    );
+    let previousPoints: number | null = null;
+    let currentRank = 0;
+    sortedTeams.forEach((team, index) => {
+      if (previousPoints === null || team.totalPoints !== previousPoints) {
+        currentRank = index + 1;
+        previousPoints = team.totalPoints;
+      }
+      team.rank = currentRank;
+    });
+
+    playerResults.sort(
+      (a, b) => a.totalPoints - b.totalPoints || b.wins - a.wins || a.displayName.localeCompare(b.displayName)
+    );
+
+    const minPoints = Math.min(...teamResults.map((team) => team.totalPoints));
+    const winners = teamResults.filter((team) => team.totalPoints === minPoints);
+
+    ranking.finalizedAt = Date.now();
+    ranking.playerResults = playerResults;
+    ranking.teamResults = teamResults;
+    ranking.winningTeamId = winners.length === 1 ? winners[0].teamId : null;
+  }
+
+  public async saveRankedMatch(
+    roomCode: string,
+    roundNumber: number,
+    playerIds: string[],
+    actor: string
+  ): Promise<RoomState> {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+
+    const ranking = this.getSeriesRanking(room);
+    const existing = ranking.matches.find((match) => match.roundNumber === roundNumber);
+    if (existing?.status === 'LOCKED') {
+      throw new Error('Trận này đã khóa. Hãy mở khóa trước khi chỉnh sửa');
+    }
+
+    const match = this.buildRankedMatch(room, roundNumber, playerIds, actor, 'DRAFT');
+    ranking.matches = [...ranking.matches.filter((item) => item.roundNumber !== roundNumber), match]
+      .sort((a, b) => a.roundNumber - b.roundNumber);
+
+    room.serverTimeMs = Date.now();
+    this.roomStore.saveRoom(room);
+    await mongoStore.saveRoomWhenFinished(room);
+    return room;
+  }
+
+  public async lockRankedMatch(
+    roomCode: string,
+    roundNumber: number,
+    playerIds: string[],
+    actor: string
+  ): Promise<RoomState> {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+
+    const ranking = this.getSeriesRanking(room);
+    const existing = ranking.matches.find((match) => match.roundNumber === roundNumber);
+    if (existing?.status === 'LOCKED') {
+      throw new Error('Trận này đã được khóa trước đó');
+    }
+
+    const match = this.buildRankedMatch(room, roundNumber, playerIds, actor, 'LOCKED');
+    ranking.matches = [...ranking.matches.filter((item) => item.roundNumber !== roundNumber), match]
+      .sort((a, b) => a.roundNumber - b.roundNumber);
+
+    this.finalizeRankingIfComplete(room);
+
+    room.serverTimeMs = Date.now();
+    this.roomStore.saveRoom(room);
+    await mongoStore.saveRoomWhenFinished(room);
+    return room;
+  }
+
+  public async unlockRankedMatch(roomCode: string, roundNumber: number, actor: string): Promise<RoomState> {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room) throw new Error('Phòng không tồn tại');
+
+    const ranking = this.getSeriesRanking(room);
+    const match = ranking.matches.find((item) => item.roundNumber === roundNumber);
+    if (!match || match.status !== 'LOCKED') {
+      throw new Error('Trận này chưa được khóa');
+    }
+
+    match.status = 'DRAFT';
+    match.updatedAt = Date.now();
+    match.enteredBy = actor;
+    delete match.lockedAt;
+
+    ranking.finalizedAt = undefined;
+    ranking.playerResults = undefined;
+    ranking.teamResults = undefined;
+    ranking.winningTeamId = undefined;
+
+    room.serverTimeMs = Date.now();
+    this.roomStore.saveRoom(room);
+    await mongoStore.saveRoomWhenFinished(room);
     return room;
   }
 

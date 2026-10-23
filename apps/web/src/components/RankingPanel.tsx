@@ -1,0 +1,561 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Player, RankedTeamResult } from '@banpick/shared';
+import { useRoomStore } from '../store/useRoomStore';
+import { socket } from '../socket';
+import { PlayerAvatar } from './PlayerAvatar';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Crown,
+  GripVertical,
+  Lock,
+  LockOpen,
+  Save,
+  Trophy,
+} from 'lucide-react';
+
+const ROUNDS = [1, 2, 3];
+
+const teamBadgeClass = (teamId?: string): string => {
+  if (teamId === 'team_1') return 'bg-blue-500/10 text-blue-300 border-blue-500/30';
+  if (teamId === 'team_2') return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
+  return 'bg-slate-800 text-slate-300 border-slate-700';
+};
+
+export const RankingPanel: React.FC = () => {
+  const { roomState, currentRole } = useRoomStore();
+  const isHost = currentRole === 'HOST';
+  const summary = roomState?.matchSummary;
+  const ranking = summary?.ranking;
+  const matches = ranking?.matches || [];
+
+  const revealedRounds = useMemo(() => {
+    const rounds = new Set((summary?.clanResults || []).map((result) => result.rollNumber));
+    return Array.from(rounds).sort((a, b) => a - b);
+  }, [summary?.clanResults]);
+
+  const participants = useMemo(() => {
+    const byId = new Map<string, Player>();
+    (summary?.teams || []).forEach((team) => {
+      team.players.forEach((player) => {
+        if (!byId.has(player.id)) byId.set(player.id, player);
+      });
+    });
+    return Array.from(byId.values());
+  }, [summary?.teams]);
+
+  const teams = summary?.teams || [];
+
+  const [selectedRound, setSelectedRound] = useState<number>(revealedRounds[0] || 1);
+  const [order, setOrder] = useState<string[]>([]);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const currentMatch = matches.find((match) => match.roundNumber === selectedRound);
+  const isLocked = currentMatch?.status === 'LOCKED';
+
+  const playerById = useMemo(
+    () => new Map(participants.map((player) => [player.id, player])),
+    [participants]
+  );
+  const teamById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
+  const participantKey = useMemo(() => participants.map((player) => player.id).join('|'), [participants]);
+  const matchSignature = currentMatch
+    ? `${currentMatch.updatedAt}:${currentMatch.status}`
+    : 'none';
+
+  useEffect(() => {
+    if (revealedRounds.length === 0) return;
+    if (!revealedRounds.includes(selectedRound)) {
+      setSelectedRound(revealedRounds[revealedRounds.length - 1]);
+    }
+  }, [revealedRounds, selectedRound]);
+
+  useEffect(() => {
+    if (currentMatch) {
+      setOrder(
+        [...currentMatch.entries]
+          .sort((a, b) => a.placement - b.placement)
+          .map((entry) => entry.playerId)
+      );
+    } else {
+      setOrder(participants.map((player) => player.id));
+    }
+    setDirty(false);
+    setError(null);
+  }, [selectedRound, matchSignature, participantKey]);
+
+  const previewTeamResults = useMemo<RankedTeamResult[]>(() => {
+    const teamPointTotals = new Map<string, number>();
+    order.forEach((playerId, index) => {
+      const player = playerById.get(playerId);
+      if (!player?.teamId) return;
+      teamPointTotals.set(player.teamId, (teamPointTotals.get(player.teamId) || 0) + index + 1);
+    });
+
+    const results: RankedTeamResult[] = teams.map((team) => ({
+      teamId: team.id,
+      teamName: team.name,
+      totalPoints: teamPointTotals.get(team.id) || 0,
+      rank: 0,
+      result: 'DRAW',
+    }));
+
+    if (results.length === 0) return results;
+
+    const sorted = [...results].sort((a, b) => a.totalPoints - b.totalPoints);
+    let previousPoints: number | null = null;
+    let currentRank = 0;
+    sorted.forEach((team, index) => {
+      if (previousPoints === null || team.totalPoints !== previousPoints) {
+        currentRank = index + 1;
+        previousPoints = team.totalPoints;
+      }
+      team.rank = currentRank;
+    });
+
+    const teamTotals = results.map((team) => team.totalPoints);
+    const minPoints = Math.min(...teamTotals);
+    const maxPoints = Math.max(...teamTotals);
+    const allEqual = teamTotals.every((total) => total === teamTotals[0]);
+    results.forEach((team) => {
+      if (allEqual) team.result = 'DRAW';
+      else if (team.totalPoints === minPoints) team.result = 'WIN';
+      else if (team.totalPoints === maxPoints) team.result = 'LOSS';
+      else team.result = 'DRAW';
+    });
+
+    return results;
+  }, [order, playerById, teams]);
+
+  const displayedTeamResults =
+    !currentMatch || dirty ? previewTeamResults : currentMatch.teamResults;
+
+  const lockedCount = matches.filter((match) => match.status === 'LOCKED').length;
+  const seriesFinalized = !!ranking?.finalizedAt && !!ranking.playerResults && !!ranking.teamResults;
+
+  if (!roomState || !summary || participants.length === 0) return null;
+
+  const canEdit = isHost && !isLocked;
+
+  const movePlayer = (fromIndex: number, toIndex: number) => {
+    if (!canEdit) return;
+    if (fromIndex === toIndex || toIndex < 0 || toIndex >= order.length) return;
+    setOrder((previous) => {
+      const next = [...previous];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+    setDirty(true);
+  };
+
+  const handleDrop = (toIndex: number) => {
+    if (draggedIndex === null) return;
+    movePlayer(draggedIndex, toIndex);
+    setDraggedIndex(null);
+  };
+
+  const handleSave = () => {
+    if (!canEdit || saving) return;
+    setSaving(true);
+    setError(null);
+    socket.emit(
+      'SAVE_RANKING',
+      { roomCode: roomState.code, roundNumber: selectedRound, playerIds: order },
+      (res) => {
+        setSaving(false);
+        if (!res?.success) {
+          setError(res?.error || 'Không thể lưu bảng xếp hạng');
+          return;
+        }
+        setDirty(false);
+      }
+    );
+  };
+
+  const handleLock = () => {
+    if (!canEdit || saving) return;
+    if (!confirm(`Khóa kết quả trận ${selectedRound}? Sau khi khóa, chỉ có thể mở lại để sửa.`)) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    socket.emit(
+      'LOCK_RANKING',
+      { roomCode: roomState.code, roundNumber: selectedRound, playerIds: order },
+      (res) => {
+        setSaving(false);
+        if (!res?.success) {
+          setError(res?.error || 'Không thể khóa trận');
+          return;
+        }
+        setDirty(false);
+      }
+    );
+  };
+
+  const handleUnlock = () => {
+    if (!isHost || saving) return;
+    if (!confirm(`Mở khóa trận ${selectedRound} để chỉnh lại thứ hạng?`)) return;
+    setSaving(true);
+    setError(null);
+    socket.emit(
+      'UNLOCK_RANKING',
+      { roomCode: roomState.code, roundNumber: selectedRound },
+      (res) => {
+        setSaving(false);
+        if (!res?.success) setError(res?.error || 'Không thể mở khóa trận');
+      }
+    );
+  };
+
+  const winningTeam = ranking?.winningTeamId ? teamById.get(ranking.winningTeamId) : null;
+
+  return (
+    <section className="bg-slate-900 border border-indigo-500/20 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-800 pb-5">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-bold mb-2">
+            <Trophy className="w-3.5 h-3.5" />
+            <span>XẾP HẠNG NGƯỜI CHƠI · MỖI ĐỢT QUAY LÀ 1 TRẬN</span>
+          </div>
+          <h2 className="text-2xl font-black text-white">Xếp Hạng 1 → {participants.length}</h2>
+          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
+            Host kéo thả để xếp hạng toàn bộ người chơi sau mỗi đợt quay Tộc/Hệ. Điểm hạng càng thấp càng tốt;
+            đội có tổng điểm cao hơn thua. Đủ 3 trận khóa, hệ thống tự chốt thắng/thua.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-bold text-slate-300">
+            Đã khóa {lockedCount}/3 trận
+          </span>
+          {seriesFinalized && (
+            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5" /> Đã chốt series
+            </span>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {revealedRounds.length === 0 ? (
+        <div className="py-10 text-center text-sm text-slate-500 border border-dashed border-slate-800 rounded-xl">
+          Hãy công bố ít nhất một đợt Tộc/Hệ ở trên để bắt đầu xếp hạng.
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            {ROUNDS.map((round) => {
+              const revealed = revealedRounds.includes(round);
+              const match = matches.find((item) => item.roundNumber === round);
+              const statusLabel = !revealed
+                ? 'Chưa mở'
+                : match?.status === 'LOCKED'
+                  ? 'Đã khóa'
+                  : match
+                    ? 'Nháp'
+                    : 'Chưa xếp';
+              const active = selectedRound === round;
+
+              return (
+                <button
+                  key={round}
+                  type="button"
+                  disabled={!revealed}
+                  onClick={() => setSelectedRound(round)}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    active
+                      ? 'bg-indigo-500/15 border-indigo-500/40 text-white'
+                      : revealed
+                        ? 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
+                        : 'bg-slate-950/30 border-slate-800/60 text-slate-600 cursor-not-allowed'
+                  }`}
+                >
+                  <span className="block text-xs font-black">Đợt {round}</span>
+                  <span className="block text-[10px] mt-1 font-semibold">{statusLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-5">
+            <div className="space-y-2">
+              {order.map((playerId, index) => {
+                const player = playerById.get(playerId);
+                if (!player) return null;
+                const team = player.teamId ? teamById.get(player.teamId) : undefined;
+                const draggable = canEdit;
+
+                return (
+                  <div
+                    key={playerId}
+                    draggable={draggable}
+                    onDragStart={() => setDraggedIndex(index)}
+                    onDragEnd={() => setDraggedIndex(null)}
+                    onDragOver={(event) => {
+                      if (draggable) event.preventDefault();
+                    }}
+                    onDrop={() => handleDrop(index)}
+                    className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${
+                      draggedIndex === index
+                        ? 'opacity-50 border-indigo-500/60 bg-indigo-500/10'
+                        : 'bg-slate-950/70 border-slate-800'
+                    } ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-sm font-black border ${
+                        index === 0
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                          : 'bg-slate-800 text-slate-300 border-slate-700'
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+
+                    {draggable && (
+                      <GripVertical className="w-4 h-4 text-slate-600 shrink-0" />
+                    )}
+
+                    <PlayerAvatar
+                      displayName={player.displayName}
+                      avatarUrl={player.avatarUrl}
+                      className="h-9 w-9 border border-slate-700"
+                    />
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-bold text-white text-sm truncate">
+                          {player.displayName}
+                        </span>
+                        {player.isCaptain && (
+                          <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        )}
+                      </div>
+                      <span className="text-[10px] text-slate-400">
+                        {team?.name || 'Không có đội'} · {player.score} điểm
+                      </span>
+                    </div>
+
+                    {team && (
+                      <span
+                        className={`hidden sm:inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${teamBadgeClass(
+                          player.teamId
+                        )}`}
+                      >
+                        {team.name}
+                      </span>
+                    )}
+
+                    {draggable && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => movePlayer(index, index - 1)}
+                          disabled={index === 0}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition-colors"
+                          title="Đưa lên"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => movePlayer(index, index + 1)}
+                          disabled={index === order.length - 1}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition-colors"
+                          title="Đưa xuống"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <aside className="space-y-4">
+              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                    Điểm hạng theo đội
+                  </h4>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    Tổng điểm thấp hơn thắng · {dirty ? 'đang tạm tính' : 'theo dữ liệu đã lưu'}
+                  </p>
+                </div>
+                {displayedTeamResults.map((teamResult) => {
+                  const team = teamById.get(teamResult.teamId);
+                  return (
+                    <div
+                      key={teamResult.teamId}
+                      className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${teamBadgeClass(
+                        teamResult.teamId
+                      )}`}
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold truncate">
+                          #{teamResult.rank} {team?.name || teamResult.teamName}
+                        </span>
+                        <span className="block text-[10px] opacity-80">
+                          {teamResult.result === 'WIN'
+                            ? 'Thắng trận này'
+                            : teamResult.result === 'LOSS'
+                              ? 'Thua trận này'
+                              : 'Hòa'}
+                        </span>
+                      </div>
+                      <span className="text-lg font-black tabular-nums">{teamResult.totalPoints}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {isHost && (
+                <div className="space-y-2">
+                  {!isLocked ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleSave}
+                        disabled={!dirty || saving}
+                        className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>{saving ? 'Đang lưu...' : 'Lưu nháp'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleLock}
+                        disabled={saving}
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
+                      >
+                        <Lock className="w-4 h-4" />
+                        <span>Khóa trận {selectedRound}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleUnlock}
+                      disabled={saving}
+                      className="w-full py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 disabled:opacity-50 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <LockOpen className="w-4 h-4" />
+                      <span>Mở khóa trận {selectedRound}</span>
+                    </button>
+                  )}
+                  <p className="text-[10px] text-slate-500 leading-relaxed">
+                    Kéo thả hoặc dùng mũi tên để đổi hạng. Sau khi đủ 3 trận khóa, kết quả series và W/L
+                    được chốt tự động.
+                  </p>
+                </div>
+              )}
+
+              {!isHost && (
+                <p className="text-[10px] text-slate-500 leading-relaxed">
+                  Chỉ Host mới có quyền xếp hạng và khóa trận. Kết quả sẽ cập nhật realtime cho mọi người.
+                </p>
+              )}
+            </aside>
+          </div>
+        </>
+      )}
+
+      {seriesFinalized && ranking?.teamResults && ranking.playerResults && (
+        <div className="border border-emerald-500/30 bg-emerald-950/20 rounded-2xl p-5 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-500/20 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-white">Kết Quả Series 3 Trận</h3>
+                <p className="text-xs text-slate-400">
+                  Tổng điểm hạng thấp hơn thắng · đã cập nhật số trận thắng/thua từng người
+                </p>
+              </div>
+            </div>
+            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300">
+              {winningTeam ? `${winningTeam.name} thắng series` : 'Series hòa'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[...ranking.teamResults]
+              .sort((a, b) => a.rank - b.rank)
+              .map((teamResult) => (
+                <div
+                  key={teamResult.teamId}
+                  className={`p-4 rounded-xl border ${teamBadgeClass(teamResult.teamId)}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-sm">
+                      #{teamResult.rank} {teamResult.teamName}
+                    </span>
+                    <span className="text-2xl font-black tabular-nums">{teamResult.totalPoints}</span>
+                  </div>
+                  <p className="text-[10px] opacity-80 mt-1">
+                    {teamResult.wins} thắng · {teamResult.losses} thua · {teamResult.draws} hòa
+                  </p>
+                </div>
+              ))}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800">
+                  <th className="py-2 pr-3 font-bold">#</th>
+                  <th className="py-2 pr-3 font-bold">Người chơi</th>
+                  <th className="py-2 pr-3 font-bold">Đội</th>
+                  <th className="py-2 pr-3 font-bold text-right">Điểm hạng</th>
+                  <th className="py-2 pr-3 font-bold text-right">W-L-D</th>
+                  <th className="py-2 font-bold text-right">Trận</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ranking.playerResults.map((playerResult, index) => {
+                  const team = playerResult.teamId ? teamById.get(playerResult.teamId) : undefined;
+                  return (
+                    <tr key={playerResult.playerId} className="border-b border-slate-800/60 last:border-0">
+                      <td className="py-2 pr-3 text-slate-500 font-mono">{index + 1}</td>
+                      <td className="py-2 pr-3">
+                        <div className="flex items-center gap-2">
+                          <PlayerAvatar
+                            displayName={playerResult.displayName}
+                            avatarUrl={playerResult.avatarUrl}
+                            className="h-7 w-7 border border-slate-700"
+                          />
+                          <span className="font-semibold text-white">{playerResult.displayName}</span>
+                        </div>
+                      </td>
+                      <td className="py-2 pr-3 text-slate-300">{team?.name || '—'}</td>
+                      <td className="py-2 pr-3 text-right font-black text-white tabular-nums">
+                        {playerResult.totalPoints}
+                      </td>
+                      <td className="py-2 pr-3 text-right font-mono text-slate-300">
+                        {playerResult.wins}-{playerResult.losses}-{playerResult.draws}
+                      </td>
+                      <td className="py-2 text-right text-slate-400">{playerResult.matchesPlayed}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};

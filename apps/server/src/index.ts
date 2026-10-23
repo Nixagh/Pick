@@ -63,6 +63,7 @@ const io = new Server(server, {
 
 // Setup socket handlers
 setupSocketHandlers(io);
+app.set('io', io);
 
 // Dọn phòng FINISHED cũ khỏi RAM (lịch sử vẫn còn trong MongoDB)
 const roomStore = RoomStore.getInstance();

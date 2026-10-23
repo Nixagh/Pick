@@ -1,7 +1,8 @@
-import React from 'react';
-import { X, Trophy, Users, Shield, Clock, Lock, TrendingUp } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Trophy, Users, Shield, Clock, Lock, TrendingUp, ChevronRight } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { BetDetailList } from './BetDetailList';
+import { RankingDetailModal } from './RankingDetailModal';
 import { useClans } from '../hooks/useClans';
 
 
@@ -12,6 +13,7 @@ interface RoomDetailModalProps {
 
 export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose }) => {
   const { clans: defaultClans } = useClans();
+  const [showRankingDetail, setShowRankingDetail] = useState(false);
   if (!room) return null;
 
   const summary = room.matchSummary;
@@ -20,9 +22,26 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
   const team2 = teams.find((t: any) => t.teamIndex === 2);
   const clanResults = summary?.clanResults || [];
   const bets: any[] = room.bets || [];
+  const ranking = summary?.ranking;
+  // Kết quả series (sau 3 trận xếp hạng) hiển thị ở lịch sử khi admin chưa đặt kết quả
+  const effectiveWinner = summary?.winningTeamId
+    || (ranking?.finalizedAt ? ranking.winningTeamId || 'DRAW' : null);
 
+  const rankingMatches: any[] = ranking?.matches || [];
+  const rankingLockedCount = rankingMatches.filter((match) => match.status === 'LOCKED').length;
+  const rankingTeamResults: any[] = ranking?.teamResults || [];
+  const rankingFinalized = !!ranking?.finalizedAt && rankingTeamResults.length > 0;
+  const rankingPoints = (teamId: string) =>
+    rankingTeamResults.find((teamResult) => teamResult.teamId === teamId)?.totalPoints ?? 0;
+  const rankingWinnerId = rankingFinalized ? ranking.winningTeamId || 'DRAW' : null;
+  const rankingWinnerName = rankingWinnerId && rankingWinnerId !== 'DRAW'
+    ? rankingTeamResults.find((teamResult) => teamResult.teamId === rankingWinnerId)?.teamName
+      || (rankingWinnerId === 'team_1' ? team1?.name : team2?.name)
+      || 'Đội thắng'
+    : null;
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
@@ -60,14 +79,14 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Team 1 */}
           <div className={`p-4 rounded-xl border space-y-3 transition-all ${
-            summary?.winningTeamId === 'team_1'
+            effectiveWinner === 'team_1'
               ? 'bg-blue-950/50 border-blue-400 ring-2 ring-blue-500/30'
               : 'bg-blue-950/20 border-blue-500/20'
           }`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-blue-400 text-base">{team1?.name || 'Team 1'}</h3>
-                {summary?.winningTeamId === 'team_1' && (
+                {effectiveWinner === 'team_1' && (
                   <span className="px-2 py-0.5 rounded-full bg-blue-500 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-md">
                     <Trophy className="w-3 h-3" /> ĐỘI THẮNG
                   </span>
@@ -100,14 +119,14 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
 
           {/* Team 2 */}
           <div className={`p-4 rounded-xl border space-y-3 transition-all ${
-            summary?.winningTeamId === 'team_2'
+            effectiveWinner === 'team_2'
               ? 'bg-rose-950/50 border-rose-400 ring-2 ring-rose-500/30'
               : 'bg-rose-950/20 border-rose-500/20'
           }`}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-rose-400 text-base">{team2?.name || 'Team 2'}</h3>
-                {summary?.winningTeamId === 'team_2' && (
+                {effectiveWinner === 'team_2' && (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-md">
                     <Trophy className="w-3 h-3" /> ĐỘI THẮNG
                   </span>
@@ -138,6 +157,48 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
             </div>
           </div>
         </div>
+
+        {/* Ranking summary — chi tiết mở trong modal riêng để không kéo dài trang */}
+        {ranking && rankingMatches.length > 0 && (
+          <div className="p-4 rounded-xl bg-slate-950/60 border border-indigo-500/20">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5" /> Kết quả xếp hạng ({rankingLockedCount}/3 trận đã khóa)
+                </h4>
+                {rankingFinalized ? (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <span className="font-black text-blue-300">{team1?.name || 'Team 1'}</span>
+                    <span className="font-mono font-black text-white tabular-nums">{rankingPoints('team_1')}</span>
+                    <span className="text-slate-500">–</span>
+                    <span className="font-mono font-black text-white tabular-nums">{rankingPoints('team_2')}</span>
+                    <span className="font-black text-rose-300">{team2?.name || 'Team 2'}</span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        rankingWinnerId === 'DRAW'
+                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/20'
+                          : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+                      }`}
+                    >
+                      {rankingWinnerId === 'DRAW' ? 'Series hòa' : `${rankingWinnerName} thắng series`}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">
+                    Series chưa chốt — khóa đủ 3 trận để cập nhật kết quả thắng/thua.
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={() => setShowRankingDetail(true)}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-200 text-xs font-bold hover:bg-indigo-500/20 transition-colors"
+              >
+                Xem chi tiết xếp hạng
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Clan Results if any */}
         {clanResults.length > 0 && (
@@ -222,5 +283,14 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
         </div>
       </div>
     </div>
+
+    {showRankingDetail && (
+      <RankingDetailModal
+        roomCode={room.code}
+        ranking={ranking}
+        onClose={() => setShowRankingDetail(false)}
+      />
+    )}
+    </>
   );
 };

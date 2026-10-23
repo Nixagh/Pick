@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
+import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
 import confetti from "canvas-confetti";
 import {
@@ -20,6 +21,7 @@ import {
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { ClanRerollView } from "./ClanRerollView";
+import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
 import defaultClans from "../assets/clans.json";
 
@@ -91,7 +93,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
   const handleLockBets = () => {
     if (!confirm("Chốt kèo? Sau khi chốt, mọi người sẽ không thể đặt hoặc đổi kèo nữa.")) return;
     socket.emit("LOCK_BETS", { roomCode: roomState.code }, (res) => {
-      if (!res.success) alert(res.error || "Không thể chốt kèo");
+      if (!res.success) notify.error(res.error || "Không thể chốt kèo");
     });
   };
 
@@ -452,6 +454,9 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
 
       {/* Clan Reroll & Results Section */}
       <ClanRerollView />
+
+      {/* Ranking Section: mỗi đợt quay là một trận */}
+      <RankingPanel />
 
       {/* Action Buttons */}
       <div className="flex flex-wrap items-center justify-center gap-4 pt-4">

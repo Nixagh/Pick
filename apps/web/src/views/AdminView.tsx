@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useUserProfile } from '../hooks/useUserProfile';
 import { getCurrentUserId } from '../store/useRoomStore';
+import { notify } from '../store/useToastStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
@@ -150,7 +151,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   const handleSaveSpinConfig = async () => {
     const sum = Object.values(spinProbs).reduce((a, b) => a + b, 0);
     if (Math.abs(sum - 1.0) > 0.01) {
-      alert(`Tổng xác suất các sự kiện phải bằng 1.0 (100%). Hiện tại: ${(sum * 100).toFixed(1)}%`);
+      notify.warning(`Tổng xác suất các sự kiện phải bằng 1.0 (100%). Hiện tại: ${(sum * 100).toFixed(1)}%`);
       return;
     }
 
@@ -166,12 +167,12 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
         }),
       });
       if (res.ok) {
-        alert('Đã lưu cấu hình Spin V2 thành công!');
+        notify.success('Đã lưu cấu hình Spin V2 thành công!');
       } else {
-        alert('Lưu cấu hình thất bại');
+        notify.error('Lưu cấu hình thất bại');
       }
     } catch (err: any) {
-      alert('Lỗi: ' + err.message);
+      notify.error('Lỗi: ' + err.message);
     } finally {
       setSpinSaving(false);
     }
@@ -179,7 +180,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
 
   const handleSync = async () => {
     if (!excelUrl) {
-      alert('Vui lòng nhập URL file Excel');
+      notify.warning('Vui lòng nhập URL file Excel');
       return;
     }
 
@@ -196,7 +197,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
       const result = await response.json();
       setSyncResult(result);
     } catch (err: any) {
-      alert('Lỗi khi sync: ' + err.message);
+      notify.error('Lỗi khi sync: ' + err.message);
     } finally {
       setIsLoading(false);
     }
@@ -205,7 +206,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   const handleSaveUserScore = async (targetUserId: string) => {
     const num = parseFloat(editingScore);
     if (isNaN(num) || num < 0 || num > 30) {
-      alert('Điểm số phải từ 0 đến 30');
+      notify.warning('Điểm số phải từ 0 đến 30');
       return;
     }
 
@@ -223,10 +224,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
         setEditingUserId(null);
       } else {
         const data = await res.json();
-        alert(data.error || 'Lỗi khi cập nhật điểm');
+        notify.error(data.error || 'Lỗi khi cập nhật điểm');
       }
     } catch (err: any) {
-      alert('Lỗi cập nhật: ' + err.message);
+      notify.error('Lỗi cập nhật: ' + err.message);
     }
   };
 
@@ -244,10 +245,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
         setTotalUsers((prev) => Math.max(0, prev - 1));
       } else {
         const data = await res.json();
-        alert(data.error || 'Lỗi khi xóa người dùng');
+        notify.error(data.error || 'Lỗi khi xóa người dùng');
       }
     } catch (err: any) {
-      alert('Lỗi khi xóa: ' + err.message);
+      notify.error('Lỗi khi xóa: ' + err.message);
     } finally {
       setDeletingUserId(null);
     }
@@ -267,10 +268,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
         setTotalHistory((prev) => Math.max(0, prev - 1));
       } else {
         const data = await res.json();
-        alert(data.error || 'Lỗi khi xóa trận đấu');
+        notify.error(data.error || 'Lỗi khi xóa trận đấu');
       }
     } catch (err: any) {
-      alert('Lỗi khi xóa: ' + err.message);
+      notify.error('Lỗi khi xóa: ' + err.message);
     } finally {
       setDeletingRoomId(null);
     }
@@ -303,10 +304,10 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
         }
       } else {
         const data = await res.json();
-        alert(data.error || 'Lỗi khi cập nhật kết quả trận đấu');
+        notify.error(data.error || 'Lỗi khi cập nhật kết quả trận đấu');
       }
     } catch (err: any) {
-      alert('Lỗi cập nhật: ' + err.message);
+      notify.error('Lỗi cập nhật: ' + err.message);
     }
   };
 
@@ -390,7 +391,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
             <button
               onClick={() => {
                 setAdminToken(adminTokenInput.trim());
-                alert('Đã lưu admin token');
+                notify.success('Đã lưu admin token');
               }}
               className="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-slate-950 text-xs font-bold rounded-xl transition-colors cursor-pointer"
             >

@@ -93,6 +93,9 @@ export const HistoryView: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {history.map((room) => {
               const dateStr = room.finishedAt ? new Date(room.finishedAt).toLocaleString('vi-VN') : '';
+              // Ưu tiên kết quả admin đặt; nếu chưa có thì lấy kết quả chốt series xếp hạng
+              const effectiveWinner = room.winningTeamId
+                || (room.ranking?.finalized ? room.ranking.winner || 'DRAW' : null);
               return (
                 <div
                   key={room.id}
@@ -115,14 +118,14 @@ export const HistoryView: React.FC = () => {
                   <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between text-sm">
                     <div className="flex items-center gap-1.5 min-w-0 max-w-[45%]">
                       <span className="font-bold text-blue-400 truncate">{room.team1Name}</span>
-                      {room.winningTeamId === 'team_1' && (
+                      {effectiveWinner === 'team_1' && (
                         <span className="shrink-0 px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-black border border-blue-500/30 flex items-center gap-0.5">
                           <Trophy className="w-2.5 h-2.5" /> THẮNG
                         </span>
                       )}
                     </div>
                     <span className="text-xs text-slate-500 font-black px-2">
-                      {room.winningTeamId === 'DRAW' ? (
+                      {effectiveWinner === 'DRAW' ? (
                         <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
                           HÒA
                         </span>
@@ -131,7 +134,7 @@ export const HistoryView: React.FC = () => {
                       )}
                     </span>
                     <div className="flex items-center justify-end gap-1.5 min-w-0 max-w-[45%] text-right">
-                      {room.winningTeamId === 'team_2' && (
+                      {effectiveWinner === 'team_2' && (
                         <span className="shrink-0 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-black border border-rose-500/30 flex items-center gap-0.5">
                           <Trophy className="w-2.5 h-2.5" /> THẮNG
                         </span>
@@ -141,12 +144,29 @@ export const HistoryView: React.FC = () => {
                   </div>
 
                   {/* Stats row */}
-                  <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                    <div className="flex flex-wrap items-center gap-3">
                       <span className="flex items-center gap-1 font-mono">
                         <Scale className="w-3.5 h-3.5 text-slate-400" />
                         <span>Diff: <strong className="text-white">{room.scoreDiff}</strong></span>
                       </span>
+                      {room.ranking?.finalized && room.ranking.team1Points != null && room.ranking.team2Points != null && (
+                        <span className="flex items-center gap-1 text-indigo-300">
+                          <Trophy className="w-3.5 h-3.5" />
+                          <span>
+                            Tổng điểm hạng:{' '}
+                            <strong className="text-white">{room.ranking.team1Points}</strong>
+                            {' – '}
+                            <strong className="text-white">{room.ranking.team2Points}</strong>
+                          </span>
+                        </span>
+                      )}
+                      {!room.ranking?.finalized && room.ranking?.lockedMatches > 0 && (
+                        <span className="flex items-center gap-1 text-indigo-300/80">
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Đã khóa {room.ranking.lockedMatches}/3 trận hạng</span>
+                        </span>
+                      )}
                       {room.clanResults?.length > 0 && (
                         <span className="flex items-center gap-1 text-purple-400">
                           <Sparkles className="w-3.5 h-3.5" />

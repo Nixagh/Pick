@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useRoomStore } from "../store/useRoomStore";
+import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
 import {
   Crown,
@@ -95,7 +96,7 @@ export const CaptainAssignView: React.FC = () => {
     setIsSubmitting(true);
     if (isHostSelect) {
       if (selectedCaptainIds.length !== numCaptains) {
-        alert(`Vui lòng chọn đúng ${numCaptains} Đội trưởng!`);
+        notify.warning(`Vui lòng chọn đúng ${numCaptains} Đội trưởng!`);
         setIsSubmitting(false);
         return;
       }
@@ -120,7 +121,7 @@ export const CaptainAssignView: React.FC = () => {
               },
             );
           } else {
-            alert(res?.error || "Có lỗi xảy ra khi gán Đội trưởng");
+            notify.error(res?.error || "Có lỗi xảy ra khi gán Đội trưởng");
             setIsSubmitting(false);
           }
         },

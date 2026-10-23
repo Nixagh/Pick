@@ -112,6 +112,22 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  // Feature: xếp hạng người chơi sau mỗi đợt quay tộc/hệ (1 đợt = 1 trận)
+  SAVE_RANKING: (
+    payload: { roomCode: string; roundNumber: number; playerIds: string[] },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  LOCK_RANKING: (
+    payload: { roomCode: string; roundNumber: number; playerIds: string[] },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  UNLOCK_RANKING: (
+    payload: { roomCode: string; roundNumber: number },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
   // Feature: sync lobby participant / surePick selection to all clients
   UPDATE_LOBBY_SELECTION: (
     payload: {

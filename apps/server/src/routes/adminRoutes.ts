@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { AdminService } from '../services/adminService';
+import { RoomService } from '../services/roomService';
 import { requireAdmin } from '../middleware/adminAuth';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
+const roomService = new RoomService();
 
 // Public: frontend dùng để đọc hồ sơ của chính mình khi mở app (tự tạo user mặc định nếu chưa có)
 adminRouter.get('/users/:id', async (req, res) => {
@@ -127,5 +129,53 @@ adminRouter.post('/spin-config', async (req, res) => {
     return res.json({ success: true, config: globalSpinConfig });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
+  }
+});
+// Admin xếp hạng / khóa trận trên màn hình Summary (dự phòng khi Host không thao tác được)
+adminRouter.put('/rooms/:code/ranking/:round', async (req, res) => {
+  try {
+    const roomCode = req.params.code.toUpperCase().trim();
+    const roundNumber = Number(req.params.round);
+    const { playerIds, lock } = req.body || {};
+
+    if (!Array.isArray(playerIds)) {
+      return res.status(400).json({ error: 'playerIds phải là mảng' });
+    }
+
+    const room = roomService.getRoom(roomCode);
+    if (!room) {
+      return res.status(404).json({ error: 'Phòng không còn trong bộ nhớ (có thể đã quá 6 giờ)' });
+    }
+
+    const updatedRoom = lock
+      ? await roomService.lockRankedMatch(roomCode, roundNumber, playerIds, 'ADMIN')
+      : await roomService.saveRankedMatch(roomCode, roundNumber, playerIds, 'ADMIN');
+
+    const io = req.app.get('io');
+    if (io) io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+
+    return res.json({ success: true, room: updatedRoom });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+adminRouter.post('/rooms/:code/ranking/:round/unlock', async (req, res) => {
+  try {
+    const roomCode = req.params.code.toUpperCase().trim();
+    const roundNumber = Number(req.params.round);
+
+    const room = roomService.getRoom(roomCode);
+    if (!room) {
+      return res.status(404).json({ error: 'Phòng không còn trong bộ nhớ (có thể đã quá 6 giờ)' });
+    }
+
+    const updatedRoom = await roomService.unlockRankedMatch(roomCode, roundNumber, 'ADMIN');
+    const io = req.app.get('io');
+    if (io) io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+
+    return res.json({ success: true, room: updatedRoom });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
   }
 });

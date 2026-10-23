@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useRoomStore } from "../store/useRoomStore";
+import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
 import {
   Users,
@@ -110,7 +111,7 @@ export const LobbyView: React.FC = () => {
           setManualName("");
           setManualScore("15.0");
         } else if (res?.error) {
-          alert(res.error);
+          notify.error(res.error);
         }
       },
     );
@@ -130,9 +131,9 @@ export const LobbyView: React.FC = () => {
         setIsSubmitting(false);
         if (res?.success) {
           setBulkInput("");
-          alert(`Đã thêm ${res.addedCount || 0} người chơi thành công!`);
+          notify.success(`Đã thêm ${res.addedCount || 0} người chơi thành công!`);
         } else if (res?.error) {
-          alert(res.error);
+          notify.error(res.error);
         }
       },
     );
@@ -145,12 +146,12 @@ export const LobbyView: React.FC = () => {
         .map((s) => parseInt(s.trim(), 10))
         .filter((n) => !isNaN(n) && n > 0);
       if (parts.length === 0) {
-        alert("Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)");
+        notify.warning("Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)");
         return;
       }
       handleUpdateConfig("draftPattern", parts);
     } catch {
-      alert("Định dạng mảng không hợp lệ");
+      notify.warning("Định dạng mảng không hợp lệ");
     }
   };
 

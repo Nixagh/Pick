@@ -72,6 +72,8 @@ roomRouter.get('/history', async (req, res) => {
 
     const formatted = rooms.map((r) => {
       const teamList = r.teams ? Object.values(r.teams) as any[] : [];
+      const ranking = r.matchSummary?.ranking;
+      const rankingTeamResults: any[] = Array.isArray(ranking?.teamResults) ? ranking.teamResults : [];
       return {
         id: r._id || r.code,
         code: r.code,
@@ -86,6 +88,19 @@ roomRouter.get('/history', async (req, res) => {
         winningTeamId: r.matchSummary?.winningTeamId || null,
         betCount: r.bets?.length || 0,
         betsLocked: !!r.betsLocked,
+        ranking: ranking
+          ? {
+              finalized: !!ranking.finalizedAt,
+              winner: ranking.winningTeamId || null,
+              lockedMatches: Array.isArray(ranking.matches)
+                ? ranking.matches.filter((m: any) => m.status === 'LOCKED').length
+                : 0,
+              team1Points:
+                rankingTeamResults.find((t) => t.teamId === 'team_1')?.totalPoints ?? null,
+              team2Points:
+                rankingTeamResults.find((t) => t.teamId === 'team_2')?.totalPoints ?? null,
+            }
+          : null,
       };
     });
 

@@ -496,6 +496,43 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    // 14c. Ranking: mỗi đợt quay tộc/hệ là một trận, host xếp hạng 1..N
+    safeOn(socket, 'SAVE_RANKING', async ({ roomCode, roundNumber, playerIds }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const updatedRoom = await roomService.saveRankedMatch(roomCode, roundNumber, playerIds, player.id);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    safeOn(socket, 'LOCK_RANKING', async ({ roomCode, roundNumber, playerIds }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const updatedRoom = await roomService.lockRankedMatch(roomCode, roundNumber, playerIds, player.id);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    safeOn(socket, 'UNLOCK_RANKING', async ({ roomCode, roundNumber }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const updatedRoom = await roomService.unlockRankedMatch(roomCode, roundNumber, player.id);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
     // 16. UPDATE_LOBBY_SELECTION — host broadcasts selected participant ids to all clients
     safeOn(socket, 'UPDATE_LOBBY_SELECTION', ({ roomCode, participantIds }, callback) => {
       try {

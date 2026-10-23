@@ -3,6 +3,7 @@ import { Plus, Edit2, Trash2, Save, X, RefreshCw, Upload, ImageIcon } from 'luci
 import { Clan } from '@banpick/shared';
 import { invalidateClansCache } from '../hooks/useClans';
 import { adminFetch } from '../lib/adminApi';
+import { notify } from '../store/useToastStore';
 
 const SERVER_URL = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -90,8 +91,8 @@ export const AdminClansTab: React.FC<AdminClansTabProps> = ({ clans, loading, on
 
   // ── API calls ────────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (!form.name.trim()) return alert('Tên là bắt buộc');
-    if (isCreating && !form.id.trim()) return alert('ID là bắt buộc');
+    if (!form.name.trim()) return notify.warning('Tên là bắt buộc');
+    if (isCreating && !form.id.trim()) return notify.warning('ID là bắt buộc');
 
     setSaving(true);
     try {
@@ -121,8 +122,9 @@ export const AdminClansTab: React.FC<AdminClansTabProps> = ({ clans, loading, on
       invalidateClansCache();
       onReload();
       cancelEdit();
+      notify.success(isCreating ? 'Đã thêm tộc/hệ mới' : 'Đã lưu tộc/hệ');
     } catch (err: any) {
-      alert('Lỗi: ' + err.message);
+      notify.error('Lỗi: ' + err.message);
     } finally {
       setSaving(false);
     }
@@ -138,7 +140,7 @@ export const AdminClansTab: React.FC<AdminClansTabProps> = ({ clans, loading, on
       invalidateClansCache();
       onReload();
     } catch (err: any) {
-      alert('Lỗi: ' + err.message);
+      notify.error('Lỗi: ' + err.message);
     } finally {
       setDeletingId(null);
     }

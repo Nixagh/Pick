@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
+import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
 import {
   Clock,
@@ -108,7 +109,7 @@ export const DraftArenaView: React.FC = () => {
       (res) => {
         setPickingId(null);
         if (res?.error) {
-          alert(res.error);
+          notify.error(res.error);
         }
       },
     );

@@ -139,6 +139,63 @@ export interface SpinResult {
   theme: SpinTheme;
 }
 
+export interface RankedMatchEntry {
+  playerId: string;
+  displayName: string;
+  avatarUrl?: string;
+  teamId?: string;
+  placement: number; // 1 = tốt nhất
+}
+
+export interface RankedTeamResult {
+  teamId: string;
+  teamName: string;
+  totalPoints: number;
+  rank: number;
+  result: 'WIN' | 'LOSS' | 'DRAW';
+}
+
+export interface RankedMatch {
+  roundNumber: number; // 1..3, tương ứng ClanRollResult.rollNumber
+  status: 'DRAFT' | 'LOCKED';
+  entries: RankedMatchEntry[];
+  teamResults: RankedTeamResult[];
+  winningTeamId?: string | null;
+  enteredBy?: string;
+  updatedAt: number;
+  lockedAt?: number;
+}
+
+export interface SeriesPlayerResult {
+  playerId: string;
+  displayName: string;
+  avatarUrl?: string;
+  teamId?: string;
+  totalPoints: number; // tổng điểm hạng qua các trận, càng thấp càng tốt
+  wins: number;
+  losses: number;
+  draws: number;
+  matchesPlayed: number;
+}
+
+export interface SeriesTeamResult {
+  teamId: string;
+  teamName: string;
+  totalPoints: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  rank: number;
+}
+
+export interface SeriesRanking {
+  matches: RankedMatch[];
+  finalizedAt?: number;
+  playerResults?: SeriesPlayerResult[];
+  teamResults?: SeriesTeamResult[];
+  winningTeamId?: string | null;
+}
+
 export interface MatchSummary {
   teams: Team[];
   teamScores: { teamIndex: number; name: string; score: number }[];
@@ -149,6 +206,7 @@ export interface MatchSummary {
   durationMs?: number;
   clanResults?: ClanRollResult[];
   winningTeamId?: 'team_1' | 'team_2' | 'DRAW' | null;
+  ranking?: SeriesRanking;
 }
 
 // ── New types for new features ──────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { ImagePlus, UserRound } from 'lucide-react';
+import { notify } from '../store/useToastStore';
 
 interface PlayerAvatarProps {
   displayName: string;
@@ -93,7 +94,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
     try {
       await onAvatarChange(await imageFileToAvatarDataUrl(file));
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Không thể tải ảnh đại diện');
+      notify.error(error instanceof Error ? error.message : 'Không thể tải ảnh đại diện');
     } finally {
       setIsProcessing(false);
       input.value = '';

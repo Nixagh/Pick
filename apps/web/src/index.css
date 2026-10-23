@@ -10,6 +10,21 @@ code, .font-mono {
   font-family: 'JetBrains Mono', monospace;
 }
 
+@keyframes toast-in {
+  0% {
+    opacity: 0;
+    transform: translateX(18px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 0.22s ease-out;
+}
+
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

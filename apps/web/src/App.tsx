@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { socket } from './socket';
 import { useRoomStore, getCurrentUserId, getRoomIdentity, saveRoomIdentity, copyRoomIdentity } from './store/useRoomStore';
+import { notify } from './store/useToastStore';
 import { Header } from './components/Header';
 import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
@@ -172,7 +173,7 @@ export const App: React.FC = () => {
     });
 
     socket.on('ERROR_NOTIFICATION', ({ message }) => {
-      alert(`[Thông báo] ${message}`);
+      notify.error(message);
     });
 
     socket.on('ROOM_REMOVED', () => {
