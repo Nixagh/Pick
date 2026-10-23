@@ -8,8 +8,9 @@ export interface ClientToServerEvents {
       score?: number;
       userId?: string;
       avatarUrl?: string;
+      sessionToken?: string;
     },
-    callback?: (res: { success: boolean; error?: string; state?: RoomState; playerId?: string }) => void
+    callback?: (res: { success: boolean; error?: string; state?: RoomState; playerId?: string; playerToken?: string }) => void
   ) => void;
 
   UPDATE_PLAYER_PROFILE: (
@@ -179,6 +180,7 @@ export interface ServerToClientEvents {
   DRAFT_COMPLETE: (payload: { summary: MatchSummary }) => void;
   ERROR_NOTIFICATION: (payload: { message: string; code?: string }) => void;
   ROOM_REMOVED: (payload: { message?: string }) => void;
+  ROOM_RESET: (payload: { code: string }) => void;
   LEAVE_ROOM_CONFIRM: (payload: { roomCode: string }) => void;
   // New: push a single chat message to all clients
   CHAT_MESSAGE: (payload: ChatMessage) => void;

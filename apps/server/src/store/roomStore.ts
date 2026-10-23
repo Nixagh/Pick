@@ -4,6 +4,8 @@ export class RoomStore {
   private static instance: RoomStore;
   private rooms: Map<string, RoomState> = new Map();
   private socketToPlayerMap: Map<string, { roomCode: string; playerId: string }> = new Map();
+  // Secret phiên của từng player, chỉ lưu trong RAM và không bao giờ gửi cho người khác
+  private playerTokens: Map<string, string> = new Map();
 
   private constructor() {}
 
@@ -54,5 +56,31 @@ export class RoomStore {
 
   public getAllRooms(): RoomState[] {
     return Array.from(this.rooms.values());
+  }
+
+  public setPlayerToken(playerId: string, token: string): void {
+    this.playerTokens.set(playerId, token);
+  }
+
+  public getPlayerToken(playerId: string): string | undefined {
+    return this.playerTokens.get(playerId);
+  }
+
+  public clearPlayerToken(playerId: string): void {
+    this.playerTokens.delete(playerId);
+  }
+
+  public cleanupFinishedRooms(maxAgeMs: number): string[] {
+    const cutoff = Date.now() - maxAgeMs;
+    const removed: string[] = [];
+    for (const [code, room] of this.rooms) {
+      if (room.status !== 'FINISHED') continue;
+      const finishedAt = room.matchSummary?.finishedAt || room.serverTimeMs;
+      if (finishedAt > cutoff) continue;
+      this.rooms.delete(code);
+      room.allPlayers.forEach((player) => this.playerTokens.delete(player.id));
+      removed.push(code);
+    }
+    return removed;
   }
 }

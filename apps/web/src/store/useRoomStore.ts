@@ -22,6 +22,47 @@ const safeRemove = (key: string): void => {
   } catch {}
 };
 
+const IDENTITY_KEY = 'banpick_room_identities';
+
+export interface RoomIdentity {
+  playerId: string;
+  token: string;
+}
+
+const readIdentities = (): Record<string, RoomIdentity> => {
+  try {
+    const raw = localStorage.getItem(IDENTITY_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeIdentities = (identities: Record<string, RoomIdentity>): void => {
+  safeSet(IDENTITY_KEY, JSON.stringify(identities));
+};
+
+export const getRoomIdentity = (roomCode: string): RoomIdentity | null => {
+  const identity = readIdentities()[roomCode.toUpperCase()];
+  return identity && identity.playerId ? identity : null;
+};
+
+export const saveRoomIdentity = (roomCode: string, playerId: string, token?: string): void => {
+  if (!playerId || !token) return;
+  const identities = readIdentities();
+  identities[roomCode.toUpperCase()] = { playerId, token };
+  writeIdentities(identities);
+};
+
+export const copyRoomIdentity = (fromCode: string, toCode: string): void => {
+  const identities = readIdentities();
+  const identity = identities[fromCode.toUpperCase()];
+  if (identity) {
+    identities[toCode.toUpperCase()] = identity;
+    writeIdentities(identities);
+  }
+};
+
 // Generate or get existing user ID
 const getOrCreateUserId = (): string => {
   let userId = safeGet('banpick_user_id');

@@ -101,7 +101,10 @@ async function main() {
   try {
     const res = await fetch(`${SERVER_URL}/api/clans/bulk-upsert`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(process.env.ADMIN_TOKEN ? { 'x-admin-token': process.env.ADMIN_TOKEN } : {}),
+      },
       body: JSON.stringify({ clans: payload }),
     });
 

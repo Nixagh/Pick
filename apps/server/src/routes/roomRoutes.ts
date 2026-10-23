@@ -3,6 +3,7 @@ import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
 import { AdminService } from '../services/adminService';
+import { requireAdmin } from '../middleware/adminAuth';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
@@ -40,12 +41,12 @@ roomRouter.post('/', (req, res) => {
     }
 
     const numericScore = typeof hostScore === 'number' ? hostScore : parseFloat(hostScore);
-    const { room, hostPlayer } = roomService.createRoom(
+    const { room, hostPlayer, hostToken } = roomService.createRoom(
       hostDisplayName.trim(),
       !isNaN(numericScore) ? numericScore : undefined,
       config
     );
-    return res.status(201).json({ code: room.code, room, hostPlayer });
+    return res.status(201).json({ code: room.code, room, hostPlayer, playerToken: hostToken });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
@@ -113,9 +114,9 @@ roomRouter.get('/history/:roomId', async (req, res) => {
 });
 
 // Delete finished match from history
-roomRouter.delete('/history/:roomId', async (req, res) => {
+roomRouter.delete('/history/:roomId', requireAdmin, async (req, res) => {
   try {
-    const success = await mongoStore.deleteFinishedRoomById(req.params.roomId);
+    const success = await mongoStore.deleteFinishedRoomById(String(req.params.roomId));
     if (!success) {
       return res.status(404).json({ error: 'Không tìm thấy trận đấu để xóa' });
     }
@@ -126,11 +127,11 @@ roomRouter.delete('/history/:roomId', async (req, res) => {
 });
 
 // Update match result (win/loss/draw)
-roomRouter.patch('/history/:roomId/result', async (req, res) => {
+roomRouter.patch('/history/:roomId/result', requireAdmin, async (req, res) => {
   try {
     const { winningTeamId } = req.body;
     // winningTeamId can be 'team_1', 'team_2', 'DRAW', or null
-    const success = await mongoStore.updateMatchResult(req.params.roomId, winningTeamId);
+    const success = await mongoStore.updateMatchResult(String(req.params.roomId), winningTeamId);
     if (!success) {
       return res.status(404).json({ error: 'Không tìm thấy trận đấu' });
     }
@@ -163,9 +164,9 @@ roomRouter.get('/', (_req, res) => {
 });
 
 // Sync Excel for specific players in a room (Host only)
-roomRouter.post('/:code/sync-excel', async (req, res) => {
+roomRouter.post('/:code/sync-excel', requireAdmin, async (req, res) => {
   try {
-    const { code } = req.params;
+    const code = String(req.params.code);
     const { excelUrl, playerNames } = req.body;
     
     if (!excelUrl) {

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { ClanRepository } from '../repositories/ClanRepository';
+import { requireAdmin } from '../middleware/adminAuth';
 
 export const clanRouter = Router();
 const clanRepo = new ClanRepository();
@@ -33,7 +34,7 @@ clanRouter.get('/:id', async (req, res) => {
  * POST /api/clans
  * Body: { id, name, description?, imageBase64?, imageMimeType?, imageUrl?, order? }
  */
-clanRouter.post('/', async (req, res) => {
+clanRouter.post('/', requireAdmin, async (req, res) => {
   try {
     const { id, name, description, imageBase64, imageMimeType, imageUrl, order } = req.body;
     if (!id || !name) {
@@ -53,10 +54,10 @@ clanRouter.post('/', async (req, res) => {
  * PATCH /api/clans/:id
  * Body: { name?, description?, imageBase64?, imageMimeType?, imageUrl?, order? }
  */
-clanRouter.patch('/:id', async (req, res) => {
+clanRouter.patch('/:id', requireAdmin, async (req, res) => {
   try {
     const { name, description, imageBase64, imageMimeType, imageUrl, order } = req.body;
-    const clan = await clanRepo.update(req.params.id, { name, description, imageBase64, imageMimeType, imageUrl, order });
+    const clan = await clanRepo.update(String(req.params.id), { name, description, imageBase64, imageMimeType, imageUrl, order });
     if (!clan) return res.status(404).json({ error: 'Không tìm thấy tộc/hệ' });
     return res.json({ clan });
   } catch (err: any) {
@@ -65,9 +66,9 @@ clanRouter.patch('/:id', async (req, res) => {
 });
 
 /** DELETE /api/clans/:id */
-clanRouter.delete('/:id', async (req, res) => {
+clanRouter.delete('/:id', requireAdmin, async (req, res) => {
   try {
-    const success = await clanRepo.delete(req.params.id);
+    const success = await clanRepo.delete(String(req.params.id));
     if (!success) return res.status(404).json({ error: 'Không tìm thấy tộc/hệ' });
     return res.json({ success: true });
   } catch (err: any) {
@@ -80,7 +81,7 @@ clanRouter.delete('/:id', async (req, res) => {
  * Body: { clans: Array<{id, name, description?, imageBase64?, imageMimeType?, imageUrl?, order?}> }
  * Used by the upload script.
  */
-clanRouter.post('/bulk-upsert', async (req, res) => {
+clanRouter.post('/bulk-upsert', requireAdmin, async (req, res) => {
   try {
     const { clans } = req.body;
     if (!Array.isArray(clans) || clans.length === 0) {

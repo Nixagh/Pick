@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { socket } from './socket';
-import { useRoomStore, getCurrentUserId } from './store/useRoomStore';
+import { useRoomStore, getCurrentUserId, getRoomIdentity, saveRoomIdentity, copyRoomIdentity } from './store/useRoomStore';
 import { Header } from './components/Header';
 import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
@@ -128,16 +128,24 @@ export const App: React.FC = () => {
       const roomParam = new URLSearchParams(window.location.search).get('room');
       const savedProfile = useRoomStore.getState();
       if (roomParam && savedProfile.myDisplayName) {
+        const identity = getRoomIdentity(roomParam);
         socket.emit('JOIN_ROOM', {
           roomCode: roomParam,
           displayName: savedProfile.myDisplayName,
           score: Number(savedProfile.myScore) || 15,
-          userId: savedProfile.myPlayerId || userId,
+          userId: identity?.playerId || savedProfile.myPlayerId || userId,
           avatarUrl: savedProfile.myAvatarUrl || undefined,
+          sessionToken: identity?.token,
         }, (res) => {
-          if (res?.state) {
-            if (res.playerId) setMyPlayerId(res.playerId);
+          if (res?.success && res.state) {
+            if (res.playerId) {
+              setMyPlayerId(res.playerId);
+              saveRoomIdentity(roomParam, res.playerId, res.playerToken);
+            }
             setRoomState(res.state);
+          } else if (res?.error) {
+            console.warn('[Socket] Auto rejoin failed:', res.error);
+            useRoomStore.getState().leaveRoom();
           }
         });
       }
@@ -171,6 +179,41 @@ export const App: React.FC = () => {
       window.location.reload();
     });
 
+    socket.on('ROOM_RESET', ({ code }) => {
+      // Phòng được đặt lại với code mới: chuyển identity sang code mới rồi rejoin
+      const store = useRoomStore.getState();
+      const oldCode = store.roomState?.code;
+      if (oldCode) copyRoomIdentity(oldCode, code);
+
+      const identity = getRoomIdentity(code);
+      if (!store.myDisplayName) {
+        window.location.href = `/?room=${code}`;
+        return;
+      }
+
+      socket.emit('JOIN_ROOM', {
+        roomCode: code,
+        displayName: store.myDisplayName,
+        score: Number(store.myScore) || 15,
+        userId: identity?.playerId || getCurrentUserId(),
+        avatarUrl: store.myAvatarUrl || undefined,
+        sessionToken: identity?.token,
+      }, (res) => {
+        if (res?.success && res.state) {
+          if (res.playerId) {
+            store.setMyPlayerId(res.playerId);
+            saveRoomIdentity(code, res.playerId, res.playerToken);
+          }
+          store.setRoomState(res.state);
+          window.history.pushState({}, '', `?room=${code}`);
+        } else {
+          console.error('[Socket] Rejoin after reset failed:', res?.error);
+          store.leaveRoom();
+          window.location.href = '/';
+        }
+      });
+    });
+
     socket.on('LEAVE_ROOM_CONFIRM', ({ roomCode }) => {
       // User was removed from room, clear room and URL
       useRoomStore.getState().leaveRoom();
@@ -183,6 +226,7 @@ export const App: React.FC = () => {
       socket.off('ROOM_STATE_UPDATE');
       socket.off('ERROR_NOTIFICATION');
       socket.off('ROOM_REMOVED');
+      socket.off('ROOM_RESET');
       socket.off('LEAVE_ROOM_CONFIRM');
     };
   }, []);
@@ -219,12 +263,13 @@ export const App: React.FC = () => {
         throw new Error(data.error || 'Lỗi khi tạo phòng');
       }
 
-      const { code, hostPlayer, room } = await res.json();
+      const { code, hostPlayer, room, playerToken } = await res.json();
       setMyDisplayName(displayNameInput.trim());
       setMyScore(scoreInput.trim());
       setMyAvatarUrl(avatarInput);
       setMyPlayerId(hostPlayer.id);
       setCurrentRole('HOST');
+      saveRoomIdentity(code, hostPlayer.id, playerToken);
 
       // Join room via socket
       socket.emit(
@@ -233,14 +278,18 @@ export const App: React.FC = () => {
           roomCode: code,
           displayName: displayNameInput.trim(),
           score: parsedScore,
-          userId: userId, // Use fixed userId from localStorage
+          userId: hostPlayer.id,
           avatarUrl: avatarInput || undefined,
+          sessionToken: playerToken,
         },
         (joinRes) => {
           setIsLoading(false);
           console.log('JOIN_ROOM response:', joinRes);
           if (joinRes?.success && joinRes.state) {
-            if (joinRes.playerId) setMyPlayerId(joinRes.playerId);
+            if (joinRes.playerId) {
+              setMyPlayerId(joinRes.playerId);
+              saveRoomIdentity(code, joinRes.playerId, joinRes.playerToken || playerToken);
+            }
             setRoomState(joinRes.state);
             window.history.pushState({}, '', `?room=${code}`);
           } else if (joinRes?.error) {
@@ -268,6 +317,7 @@ export const App: React.FC = () => {
     setMyAvatarUrl(avatarInput);
     const requestedScore = Number(scoreInput);
     const parsedScore = Number.isFinite(requestedScore) ? requestedScore : 15;
+    const identity = getRoomIdentity(cleanCode);
 
     socket.emit(
       'JOIN_ROOM',
@@ -275,14 +325,16 @@ export const App: React.FC = () => {
         roomCode: cleanCode,
         displayName: displayNameInput.trim(),
         score: parsedScore,
-        userId: userId, // Use fixed userId from localStorage
+        userId: identity?.playerId || userId, // Use fixed userId from localStorage
         avatarUrl: avatarInput || undefined,
+        sessionToken: identity?.token,
       },
       (res) => {
         setIsLoading(false);
         if (res?.success && res.state) {
           if (res.playerId) {
             setMyPlayerId(res.playerId);
+            saveRoomIdentity(cleanCode, res.playerId, res.playerToken);
           }
           setRoomState(res.state);
           window.history.pushState({}, '', `?room=${cleanCode}`);

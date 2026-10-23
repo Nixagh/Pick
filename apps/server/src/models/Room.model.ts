@@ -21,6 +21,16 @@ export interface IRoom extends Document {
     team1Name: string;
     team2Name: string;
     teamColors: [string, string];
+    allowManualCaptain?: boolean;
+    spinMode?: 'TRADITIONAL' | 'NEW_V2';
+    spinTheme?: 'DAY' | 'NIGHT' | 'GLOOMY';
+    eventProbabilities?: {
+      ufo: number;
+      lightning: number;
+      sunbeam: number;
+      police: number;
+      tornado: number;
+    };
   };
   players: IPlayer[];
   spinResultPlayerIds: string[];
@@ -48,13 +58,23 @@ export interface IRoom extends Document {
 const ConfigSchema = new Schema({
   maxPlayers: { type: Number, required: true, min: 2, max: 20 },
   numCaptains: { type: Number, required: true, min: 1, max: 10 },
-  captainSelectionMethod: { type: String, enum: ['HOST_SELECT', 'RANDOM'], required: true },
+  captainSelectionMethod: { type: String, enum: ['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER'], required: true },
   draftPattern: { type: [Number], required: true },
   turnTimeout: { type: Number, required: true, min: 0 },
   firstPickCaptainIndex: { type: Number, required: true, min: 0, max: 1 },
   team1Name: { type: String, required: true, trim: true },
   team2Name: { type: String, required: true, trim: true },
   teamColors: { type: [String], required: true, length: 2 },
+  allowManualCaptain: { type: Boolean, default: false },
+  spinMode: { type: String, enum: ['TRADITIONAL', 'NEW_V2'], default: 'TRADITIONAL' },
+  spinTheme: { type: String, enum: ['DAY', 'NIGHT', 'GLOOMY'], default: 'GLOOMY' },
+  eventProbabilities: {
+    ufo: { type: Number, default: 0.72 },
+    lightning: { type: Number, default: 0.07 },
+    sunbeam: { type: Number, default: 0.07 },
+    police: { type: Number, default: 0.07 },
+    tornado: { type: Number, default: 0.07 },
+  },
   chatConfig: {
     enabled: { type: Boolean, default: false },
     message: { type: String, default: '' },

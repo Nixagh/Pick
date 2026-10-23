@@ -9,13 +9,28 @@ import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
+import { RoomStore } from "./store/roomStore";
+import { TimerManager } from "./services/timerManager";
 
 const app = express();
 const webDistPath = path.resolve(__dirname, "../../web/dist");
 const server = http.createServer(app);
 
+const allowedOrigins = config.corsOrigin
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 // middleware
-app.use(cors({ origin: "*" }));
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    // Không set CORS header cho origin lạ; request same-origin vẫn hoạt động bình thường
+    return callback(null, false);
+  },
+}));
 app.use(express.json({ limit: '20mb' })); // allow large base64 images
 app.use(express.static(webDistPath));
 
@@ -41,13 +56,20 @@ app.get("*", (req, res, next) => {
 // socket.io
 const io = new Server(server, {
   cors: {
-    origin: config.corsOrigin,
+    origin: allowedOrigins.includes('*') ? true : allowedOrigins,
     methods: ["GET", "POST"],
   },
 });
 
 // Setup socket handlers
 setupSocketHandlers(io);
+
+// Dọn phòng FINISHED cũ khỏi RAM (lịch sử vẫn còn trong MongoDB)
+const roomStore = RoomStore.getInstance();
+setInterval(() => {
+  const removed = roomStore.cleanupFinishedRooms(6 * 60 * 60 * 1000);
+  removed.forEach((code) => TimerManager.getInstance().clearTurnTimer(code));
+}, 10 * 60 * 1000).unref();
 
 // Start server
 const startServer = async () => {

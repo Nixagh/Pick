@@ -18,7 +18,11 @@ export class TimerManager {
 
     const timeout = setTimeout(() => {
       this.timers.delete(roomCode.toUpperCase());
-      callback(roomCode.toUpperCase());
+      try {
+        callback(roomCode.toUpperCase());
+      } catch (err) {
+        console.error(`Turn timer callback failed for room ${roomCode}:`, err);
+      }
     }, durationSeconds * 1000);
 
     this.timers.set(roomCode.toUpperCase(), timeout);

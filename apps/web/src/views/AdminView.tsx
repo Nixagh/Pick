@@ -26,6 +26,7 @@ import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
 import { AdminClansTab } from '../components/AdminClansTab';
 import { useClans, invalidateClansCache } from '../hooks/useClans';
+import { adminFetch, getAdminToken, setAdminToken } from '../lib/adminApi';
 
 
 
@@ -77,6 +78,8 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   const [historyPage, setHistoryPage] = useState(1);
   const historyPageSize = 10;
 
+  const [adminTokenInput, setAdminTokenInput] = useState(getAdminToken());
+
   const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
   // Fetch users list from server with pagination & search
@@ -88,7 +91,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
         limit: String(userPageSize),
         search: search.trim(),
       });
-      const res = await fetch(`${serverUrl}/api/admin/users?${query}`);
+      const res = await adminFetch(`${serverUrl}/api/admin/users?${query}`);
       if (res.ok) {
         const data = await res.json();
         setUsersList(data.users || []);
@@ -130,7 +133,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
 
   const fetchSpinConfig = async () => {
     try {
-      const res = await fetch(`${serverUrl}/api/admin/spin-config`);
+      const res = await adminFetch(`${serverUrl}/api/admin/spin-config`);
       if (res.ok) {
         const data = await res.json();
         if (data.config) {
@@ -153,7 +156,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
 
     setSpinSaving(true);
     try {
-      const res = await fetch(`${serverUrl}/api/admin/spin-config`, {
+      const res = await adminFetch(`${serverUrl}/api/admin/spin-config`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -184,7 +187,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
     setSyncResult(null);
 
     try {
-      const response = await fetch(`${serverUrl}/api/admin/sync-excel`, {
+      const response = await adminFetch(`${serverUrl}/api/admin/sync-excel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ excelUrl }),
@@ -207,7 +210,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
     }
 
     try {
-      const res = await fetch(`${serverUrl}/api/admin/users/${targetUserId}`, {
+      const res = await adminFetch(`${serverUrl}/api/admin/users/${targetUserId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ score: num }),
@@ -232,7 +235,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
 
     setDeletingUserId(targetUserId);
     try {
-      const res = await fetch(`${serverUrl}/api/admin/users/${targetUserId}`, {
+      const res = await adminFetch(`${serverUrl}/api/admin/users/${targetUserId}`, {
         method: 'DELETE',
       });
 
@@ -255,7 +258,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
 
     setDeletingRoomId(roomId);
     try {
-      const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}`, {
+      const res = await adminFetch(`${serverUrl}/api/rooms/history/${roomId}`, {
         method: 'DELETE',
       });
 
@@ -275,7 +278,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
 
   const handleUpdateWinningTeam = async (roomId: string, winningTeamId: string | null) => {
     try {
-      const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}/result`, {
+      const res = await adminFetch(`${serverUrl}/api/rooms/history/${roomId}/result`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ winningTeamId }),
@@ -365,6 +368,34 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
             ) : (
               <p className="text-xs text-slate-500">Chưa có thông tin</p>
             )}
+          </div>
+        </div>
+
+        {/* Admin token */}
+        <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Admin token</h2>
+            <p className="text-xs text-slate-500">
+              Chỉ cần nhập khi server bật ADMIN_TOKEN. Token được lưu trong trình duyệt này.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="password"
+              value={adminTokenInput}
+              onChange={(e) => setAdminTokenInput(e.target.value)}
+              placeholder="X-Admin-Token"
+              className="flex-1 px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+            />
+            <button
+              onClick={() => {
+                setAdminToken(adminTokenInput.trim());
+                alert('Đã lưu admin token');
+              }}
+              className="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-slate-950 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+            >
+              Lưu token
+            </button>
           </div>
         </div>
 

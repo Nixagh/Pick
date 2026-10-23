@@ -15,9 +15,22 @@ export class RoomRepository {
   }
 
   async saveFinishedRoom(room: RoomState): Promise<void> {
-    const roomDoc = await RoomModel.findOneAndUpdate(
-      { code: room.code.toUpperCase() },
-      this.mapToMongoDoc(room),
+    const doc = this.mapToMongoDoc(room);
+
+    // Không ghi đè kết quả thắng/thua admin đã cập nhật bằng giá trị null
+    if (doc.matchSummary && doc.matchSummary.winningTeamId == null) {
+      const existing = await RoomModel.findOne({ code: doc.code })
+        .select('matchSummary.winningTeamId')
+        .lean<any>();
+      const existingWinner = existing?.matchSummary?.winningTeamId;
+      if (existingWinner) {
+        doc.matchSummary.winningTeamId = existingWinner;
+      }
+    }
+
+    await RoomModel.findOneAndUpdate(
+      { code: doc.code },
+      { $set: doc },
       { upsert: true }
     );
   }

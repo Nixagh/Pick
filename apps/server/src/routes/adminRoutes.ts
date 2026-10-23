@@ -1,8 +1,25 @@
 import { Router } from 'express';
 import { AdminService } from '../services/adminService';
+import { requireAdmin } from '../middleware/adminAuth';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
+
+// Public: frontend dùng để đọc hồ sơ của chính mình khi mở app (tự tạo user mặc định nếu chưa có)
+adminRouter.get('/users/:id', async (req, res) => {
+  try {
+    const userId = req.params.id;
+    let user = await adminService.getUserById(userId);
+    if (!user) {
+      user = await adminService.upsertUser(userId, 'Người chơi', 15);
+    }
+    return res.json({ user });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+adminRouter.use(requireAdmin);
 
 // Get all users with server-side pagination
 adminRouter.get('/users', async (req, res) => {
@@ -34,21 +51,6 @@ adminRouter.delete('/users/:id', async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy người dùng để xóa' });
     }
     return res.json({ success: true, message: 'Đã xóa người dùng thành công' });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
-// Get user by ID (or auto-create default if not found)
-adminRouter.get('/users/:id', async (req, res) => {
-  try {
-    const userId = req.params.id;
-    let user = await adminService.getUserById(userId);
-    if (!user) {
-      // Auto create new user if not found in DB
-      user = await adminService.upsertUser(userId, 'Người chơi', 15);
-    }
-    return res.json({ user });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }

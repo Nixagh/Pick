@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Plus, Edit2, Trash2, Save, X, RefreshCw, Upload, ImageIcon } from 'lucide-react';
 import { Clan } from '@banpick/shared';
 import { invalidateClansCache } from '../hooks/useClans';
+import { adminFetch } from '../lib/adminApi';
 
 const SERVER_URL = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -108,7 +109,7 @@ export const AdminClansTab: React.FC<AdminClansTabProps> = ({ clans, loading, on
         : `${SERVER_URL}/api/clans/${editingId}`;
       const method = isCreating ? 'POST' : 'PATCH';
 
-      const res = await fetch(url, {
+      const res = await adminFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -131,7 +132,7 @@ export const AdminClansTab: React.FC<AdminClansTabProps> = ({ clans, loading, on
     if (!confirm(`Xóa tộc/hệ "${name}"?`)) return;
     setDeletingId(id);
     try {
-      const res = await fetch(`${SERVER_URL}/api/clans/${id}`, { method: 'DELETE' });
+      const res = await adminFetch(`${SERVER_URL}/api/clans/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Lỗi khi xóa');
       invalidateClansCache();

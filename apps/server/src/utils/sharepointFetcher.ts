@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { readFileSync } from 'fs';
+import { config } from '../config';
 import { parseExcelBuffer } from './excelParser';
 
 /**
@@ -40,6 +41,37 @@ export class SharePointFetcher {
     return response.data.access_token;
   }
 
+  private validateSharepointUrl(rawUrl: string): string {
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new Error('URL SharePoint không hợp lệ');
+    }
+
+    if (url.protocol !== 'https:') {
+      throw new Error('Chỉ hỗ trợ URL https:// cho SharePoint');
+    }
+    if (url.username || url.password) {
+      throw new Error('URL không được chứa thông tin đăng nhập');
+    }
+
+    const hostname = url.hostname.toLowerCase();
+    if (!hostname.endsWith('.sharepoint.com')) {
+      throw new Error('Chỉ hỗ trợ link SharePoint (*.sharepoint.com)');
+    }
+
+    const allowedHosts = (process.env.SHAREPOINT_ALLOWED_HOSTS || '')
+      .split(',')
+      .map((host) => host.trim().toLowerCase())
+      .filter(Boolean);
+    if (allowedHosts.length > 0 && !allowedHosts.includes(hostname)) {
+      throw new Error('Tên miền SharePoint không nằm trong danh sách cho phép');
+    }
+
+    return url.toString();
+  }
+
   /**
    * Fetch Excel file from SharePoint URL
    * 
@@ -54,37 +86,35 @@ export class SharePointFetcher {
       throw new Error('Invalid SharePoint URL format');
     }
 
-    // For now, try direct download approach
-    // This requires the URL to be accessible with proper auth
+    const safeUrl = this.validateSharepointUrl(excelUrl);
     const accessToken = await this.getAccessToken();
 
-    // SharePoint URLs often need conversion to API format
-    // For now, attempt direct fetch with auth
-    try {
-      const response = await axios.get(excelUrl, {
-        responseType: 'arraybuffer',
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Accept': 'application/octet-stream',
-        },
-      });
+    const requestOptions = {
+      responseType: 'arraybuffer' as const,
+      timeout: 15000,
+      maxContentLength: 20 * 1024 * 1024,
+      maxRedirects: 3,
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Accept': 'application/octet-stream',
+      },
+      // Không cho redirect sang host khác để tránh lộ token
+      beforeRedirect: (options: any) => {
+        const redirectHost = String(options.hostname || '').toLowerCase();
+        if (!redirectHost.endsWith('.sharepoint.com')) {
+          throw new Error('SharePoint redirect đến tên miền không hợp lệ');
+        }
+      },
+    };
 
+    try {
+      const response = await axios.get(safeUrl, requestOptions);
       return Buffer.from(response.data);
     } catch (error: any) {
       console.error('Failed to fetch Excel from SharePoint:', error.message);
-      
-      // If direct fetch fails, try alternative approach
-      // SharePoint URLs can be converted to download URLs
-      const downloadUrl = this.convertSharepointUrlToDownload(excelUrl);
-      
-      const response = await axios.get(downloadUrl, {
-        responseType: 'arraybuffer',
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Accept': 'application/octet-stream',
-        },
-      });
 
+      const downloadUrl = this.validateSharepointUrl(this.convertSharepointUrlToDownload(safeUrl));
+      const response = await axios.get(downloadUrl, requestOptions);
       return Buffer.from(response.data);
     }
   }
@@ -127,6 +157,9 @@ export class SharePointFetcher {
   public async fetchAndParseExcel(excelUrl: string): Promise<Array<{ name: string; score?: number }>> {
     // Check if it's a local file path
     if (excelUrl.startsWith('file://') || excelUrl.startsWith('/') || excelUrl.match(/^[a-zA-Z]:\\/)) {
+      if (!config.allowLocalExcelSync) {
+        throw new Error('Đọc file Excel từ đường dẫn local đã bị tắt. Chỉ hỗ trợ link SharePoint.');
+      }
       return this.fetchExcelFromFileSystem(excelUrl.replace('file://', ''));
     }
     
