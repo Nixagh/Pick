@@ -118,6 +118,8 @@ export const RoomSchema = new Schema<IRoom>({
 RoomSchema.index({ status: 1 });
 RoomSchema.index({ 'hostId': 1 });
 RoomSchema.index({ 'matchSummary.finishedAt': -1 });
+// Phục vụ danh sách/tìm kiếm lịch sử: lọc status rồi sắp theo thời điểm kết thúc
+RoomSchema.index({ status: 1, 'matchSummary.finishedAt': -1, createdAt: -1 });
 
 // Hooks
 RoomSchema.pre('save', async function () {

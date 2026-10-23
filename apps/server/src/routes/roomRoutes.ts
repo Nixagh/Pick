@@ -5,6 +5,8 @@ import { mongoStore } from '../store/mongoStore';
 import { AdminService } from '../services/adminService';
 import { requireAdmin } from '../middleware/adminAuth';
 import { AuthedRequest, requireAuth } from '../middleware/auth';
+import { validateDto } from '../dtos/validation';
+import { RoomConfigPatchSchema } from '../dtos/room';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
@@ -16,6 +18,7 @@ roomRouter.post('/', requireAuth, (req, res) => {
   try {
     const user = (req as AuthedRequest).authUser!;
     const { config } = req.body || {};
+    const validatedConfig = config === undefined ? undefined : validateDto(RoomConfigPatchSchema, config);
 
     const { room, hostPlayer, hostToken } = roomService.createRoom(
       {
@@ -24,7 +27,7 @@ roomRouter.post('/', requireAuth, (req, res) => {
         score: user.score,
         avatarUrl: user.avatarUrl,
       },
-      config
+      validatedConfig
     );
     return res.status(201).json({ code: room.code, room, hostPlayer, playerToken: hostToken });
   } catch (err: any) {
@@ -35,13 +38,16 @@ roomRouter.post('/', requireAuth, (req, res) => {
 // Get finished match history list with server-side pagination
 roomRouter.get('/history', async (req, res) => {
   try {
-    const page = parseInt(req.query.page as string);
-    const limit = parseInt(req.query.limit as string);
+    const rawPage = Number.parseInt(req.query.page as string, 10);
+    const rawLimit = Number.parseInt(req.query.limit as string, 10);
+    const usePagination = Number.isFinite(rawPage) && Number.isFinite(rawLimit);
+    const page = usePagination ? Math.max(1, rawPage) : 1;
+    const limit = usePagination ? Math.min(100, Math.max(1, rawLimit)) : 0;
 
     let rooms: any[];
     let total: number;
 
-    if (page && limit) {
+    if (usePagination) {
       const result = await mongoStore.getFinishedRoomsPaginated(page, limit);
       rooms = result.rooms;
       total = result.total;

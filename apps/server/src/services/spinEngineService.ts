@@ -1,5 +1,6 @@
 import { RoomState, SpinMode, PickEventType, SpinResult, Feint } from '@banpick/shared';
 import { RoomStore } from '../store/roomStore';
+import { shuffle } from '../utils/random';
 
 export class SpinEngineService {
   private roomStore = RoomStore.getInstance();
@@ -63,7 +64,7 @@ export class SpinEngineService {
    * Select winners using Fisher-Yates shuffle
    */
   public selectWinners(playerIds: string[], count: number): string[] {
-    const shuffled = [...playerIds].sort(() => Math.random() - 0.5);
+    const shuffled = shuffle(playerIds);
     return shuffled.slice(0, Math.min(count, shuffled.length));
   }
 

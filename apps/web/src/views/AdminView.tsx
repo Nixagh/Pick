@@ -104,13 +104,16 @@ export const AdminView: React.FC = () => {
         type: filter,
       });
       const res = await adminFetch(`${serverUrl}/api/admin/users?${query}`);
-      if (res.ok) {
-        const data = await res.json();
-        setUsersList(data.users || []);
-        setTotalUsers(data.total ?? (data.users?.length || 0));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Không thể tải danh sách người dùng');
       }
+      const data = await res.json();
+      setUsersList(data.users || []);
+      setTotalUsers(data.total ?? (data.users?.length || 0));
     } catch (err) {
       console.error('Failed to fetch users:', err);
+      notify.error(err instanceof Error ? err.message : 'Không thể tải danh sách người dùng');
     } finally {
       setUsersLoading(false);
     }
@@ -121,13 +124,16 @@ export const AdminView: React.FC = () => {
     setHistoryLoading(true);
     try {
       const res = await fetch(`${serverUrl}/api/rooms/history?page=${page}&limit=${historyPageSize}`);
-      if (res.ok) {
-        const data = await res.json();
-        setHistoryList(data.rooms || []);
-        setTotalHistory(data.total ?? (data.rooms?.length || 0));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Không thể tải lịch sử trận đấu');
       }
+      const data = await res.json();
+      setHistoryList(data.rooms || []);
+      setTotalHistory(data.total ?? (data.rooms?.length || 0));
     } catch (err) {
       console.error('Failed to fetch history:', err);
+      notify.error(err instanceof Error ? err.message : 'Không thể tải lịch sử trận đấu');
     } finally {
       setHistoryLoading(false);
     }
@@ -264,8 +270,12 @@ export const AdminView: React.FC = () => {
       });
 
       if (res.ok) {
-        setUsersList((prev) => prev.filter((u) => u.externalId !== targetUserId));
-        setTotalUsers((prev) => Math.max(0, prev - 1));
+        if (usersList.length === 1 && userPage > 1) {
+          setUserPage((page) => page - 1);
+        } else {
+          setUsersList((prev) => prev.filter((u) => u.externalId !== targetUserId));
+          setTotalUsers((prev) => Math.max(0, prev - 1));
+        }
       } else {
         const data = await res.json();
         notify.error(data.error || 'Lỗi khi xóa người dùng');
@@ -350,8 +360,12 @@ export const AdminView: React.FC = () => {
       });
 
       if (res.ok) {
-        setHistoryList((prev) => prev.filter((r) => r.id !== roomId && r.code !== roomId));
-        setTotalHistory((prev) => Math.max(0, prev - 1));
+        if (historyList.length === 1 && historyPage > 1) {
+          setHistoryPage((page) => page - 1);
+        } else {
+          setHistoryList((prev) => prev.filter((r) => r.id !== roomId && r.code !== roomId));
+          setTotalHistory((prev) => Math.max(0, prev - 1));
+        }
       } else {
         const data = await res.json();
         notify.error(data.error || 'Lỗi khi xóa trận đấu');
@@ -400,12 +414,16 @@ export const AdminView: React.FC = () => {
   const handleViewHistoryDetail = async (roomId: string) => {
     try {
       const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSelectedHistoryRoom(data.room);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Không thể tải chi tiết trận đấu');
       }
+      const data = await res.json();
+      if (!data.room) throw new Error('Không tìm thấy dữ liệu trận đấu');
+      setSelectedHistoryRoom(data.room);
     } catch (err) {
       console.error('Failed to view detail:', err);
+      notify.error(err instanceof Error ? err.message : 'Không thể tải chi tiết trận đấu');
     }
   };
 

@@ -1,31 +1,49 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { History as HistoryIcon, Clock, Users, ArrowRight, Loader2, Sparkles, Scale, RefreshCw, Trophy, Lock, TrendingUp } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { History as HistoryIcon, Clock, ArrowRight, Loader2, Sparkles, Scale, RefreshCw, Trophy, Lock, TrendingUp, AlertTriangle } from 'lucide-react';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
+import { notify } from '../store/useToastStore';
 
 export const HistoryView: React.FC = () => {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedRoom, setSelectedRoom] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const pageSize = 8;
+  const historyRequestRef = useRef(0);
+  const detailRequestRef = useRef(0);
 
   const fetchHistory = async (page = currentPage) => {
+    const requestId = ++historyRequestRef.current;
     setLoading(true);
+    setError(null);
     try {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
       const res = await fetch(`${serverUrl}/api/rooms/history?page=${page}&limit=${pageSize}`);
-      if (res.ok) {
-        const data = await res.json();
-        setHistory(data.rooms || []);
-        setTotalItems(data.total ?? (data.rooms?.length || 0));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Không thể tải lịch sử trận đấu');
+      }
+      const data = await res.json();
+      if (requestId !== historyRequestRef.current) return;
+
+      const total = data.total ?? (data.rooms?.length || 0);
+      const totalPages = Math.max(1, data.totalPages ?? Math.ceil(total / pageSize));
+      setHistory(data.rooms || []);
+      setTotalItems(total);
+
+      // Trang hiện tại có thể vượt quá tổng số trang nếu dữ liệu vừa bị xóa
+      if (page > totalPages) {
+        setCurrentPage(totalPages);
       }
     } catch (err) {
-      console.error('Failed to load history:', err);
+      if (requestId !== historyRequestRef.current) return;
+      setError(err instanceof Error ? err.message : 'Không thể tải lịch sử trận đấu');
     } finally {
-      setLoading(false);
+      if (requestId === historyRequestRef.current) setLoading(false);
     }
   };
 
@@ -34,18 +52,24 @@ export const HistoryView: React.FC = () => {
   }, [currentPage]);
 
   const handleRoomClick = async (roomId: string) => {
+    const requestId = ++detailRequestRef.current;
     setDetailLoading(true);
     try {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
       const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSelectedRoom(data.room);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Không thể tải chi tiết trận đấu');
       }
+      const data = await res.json();
+      if (requestId !== detailRequestRef.current) return;
+      if (!data.room) throw new Error('Không tìm thấy dữ liệu trận đấu');
+      setSelectedRoom(data.room);
     } catch (err) {
-      console.error('Failed to load room details:', err);
+      if (requestId !== detailRequestRef.current) return;
+      notify.error(err instanceof Error ? err.message : 'Không thể tải chi tiết trận đấu');
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestRef.current) setDetailLoading(false);
     }
   };
 
@@ -77,6 +101,21 @@ export const HistoryView: React.FC = () => {
         <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
           <Loader2 className="w-8 h-8 animate-spin text-brand-400" />
           <span className="text-sm">Đang tải lịch sử trận đấu...</span>
+        </div>
+      ) : error ? (
+        <div className="py-16 text-center border-2 border-dashed border-rose-500/30 bg-rose-500/5 rounded-2xl p-8 space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <h3 className="text-base font-bold text-white">Không thể tải lịch sử trận đấu</h3>
+          <p className="text-xs text-slate-400 max-w-sm mx-auto">{error}</p>
+          <button
+            onClick={() => fetchHistory(currentPage)}
+            className="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Thử lại
+          </button>
         </div>
       ) : history.length === 0 ? (
         <div className="py-16 text-center border-2 border-dashed border-slate-800 rounded-2xl p-8 space-y-3">
@@ -198,6 +237,15 @@ export const HistoryView: React.FC = () => {
             pageSize={pageSize}
             onPageChange={setCurrentPage}
           />
+        </div>
+      )}
+
+      {detailLoading && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-5 py-4 text-sm font-semibold text-slate-200 shadow-2xl">
+            <Loader2 className="h-5 w-5 animate-spin text-brand-400" />
+            Đang tải chi tiết trận đấu...
+          </div>
         </div>
       )}
 

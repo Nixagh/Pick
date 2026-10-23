@@ -1,0 +1,339 @@
+const { describe, it, mock } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { RoomService } = require('../dist/services/roomService');
+const { RoomStore } = require('../dist/store/roomStore');
+const { TimerManager } = require('../dist/services/timerManager');
+const { UpdateRoomConfigSchema } = require('../dist/dtos/room');
+const { validateDto, ValidationError } = require('../dist/dtos/validation');
+const { mongoStore } = require('../dist/store/mongoStore');
+
+// Test không cần MongoDB: chặn lần lưu phòng FINISHED duy nhất chạm DB.
+mongoStore.saveRoomWhenFinished = async () => {};
+
+const roomStore = RoomStore.getInstance();
+const timerManager = TimerManager.getInstance();
+
+function createRoom(overrides = {}) {
+  const service = new RoomService();
+  const { room, hostPlayer } = service.createRoom(
+    { displayName: 'Host', score: 10 },
+    {
+      numCaptains: 2,
+      maxPlayers: 4,
+      draftPattern: [1, 1, 1, 1],
+      turnTimeout: 0,
+      ...overrides,
+    }
+  );
+  return { service, code: room.code, hostId: hostPlayer.id };
+}
+
+async function joinPlayers(service, code, count) {
+  const players = [];
+  for (let index = 0; index < count; index += 1) {
+    const { player } = await service.joinRoom(code, `Player ${index + 1}`, `socket-${index + 1}`, 10);
+    players.push(player);
+  }
+  return players;
+}
+
+function startTestDraft(service, code, hostId, onTimeout = () => {}) {
+  const room = service.getRoom(code);
+  room.status = 'CAPTAIN_PICK';
+  room.spinResultPlayerIds = room.allPlayers.map((player) => player.id);
+  const captainIds = room.allPlayers
+    .filter((player) => player.id !== hostId)
+    .slice(0, room.config.numCaptains)
+    .map((player) => player.id);
+  service.assignCaptains(code, hostId, captainIds);
+  service.startDraft(code, hostId, onTimeout);
+  return room;
+}
+
+function withMockTimers(t) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  // mock.timers.reset() không tự xóa Map nội bộ của TimerManager
+  timerManager.timers.clear();
+  t.after(() => {
+    mock.timers.reset();
+    timerManager.timers.clear();
+  });
+}
+
+describe('vòng đời phòng', () => {
+  it('chuyển quyền host khi host mất kết nối', async () => {
+    const { service, code, hostId } = createRoom();
+    const [nextHost] = await joinPlayers(service, code, 1);
+
+    const result = service.handlePlayerDisconnect(code, hostId);
+
+    assert.equal(result.removed, true);
+    assert.ok(result.room);
+    assert.equal(result.room.hostId, nextHost.id);
+    assert.equal(result.room.hostDisplayName, nextHost.displayName);
+    assert.equal(result.room.allPlayers.length, 1);
+    assert.equal(roomStore.getPlayerToken(hostId), undefined);
+  });
+
+  it('chuyển quyền host khi host chủ động rời phòng', async () => {
+    const { service, code, hostId } = createRoom();
+    const [nextHost] = await joinPlayers(service, code, 1);
+
+    const result = service.leaveRoom(code, hostId);
+
+    assert.equal(result.removed, true);
+    assert.ok(result.room);
+    assert.equal(result.room.hostId, nextHost.id);
+    assert.equal(service.getRoom(code).hostId, nextHost.id);
+  });
+
+  it('xóa phòng khi người cuối cùng rời đi', () => {
+    const { service, code, hostId } = createRoom();
+
+    const result = service.leaveRoom(code, hostId);
+
+    assert.equal(result.removed, true);
+    assert.equal(result.room, null);
+    assert.equal(service.getRoom(code), undefined);
+  });
+
+  it('giữ người chơi manual khi mất kết nối', async () => {
+    const { service, code, hostId } = createRoom();
+    const { player } = service.addManualPlayer(code, hostId, 'Manual', 10);
+
+    const result = service.handlePlayerDisconnect(code, player.id);
+
+    assert.equal(result.removed, false);
+    assert.equal(result.room.allPlayers.length, 2);
+    assert.ok(result.room.allPlayers.some((entry) => entry.id === player.id));
+  });
+
+  it('không xóa người chơi đang draft khi mất kết nối', async (t) => {
+    const { service, code, hostId } = createRoom();
+    const players = await joinPlayers(service, code, 3);
+    // Draft không giới hạn lượt hẹn auto-pick 15 giây; dọn để test process thoát ngay
+    t.after(() => timerManager.clearTurnTimer(code));
+    startTestDraft(service, code, hostId);
+
+    const result = service.handlePlayerDisconnect(code, players[0].id);
+
+    assert.equal(result.removed, false);
+    assert.equal(result.room.allPlayers.length, 4);
+  });
+});
+
+describe('giới hạn phòng', () => {
+  it('từ chối người thứ 21 khi lobby đã đầy', async () => {
+    const { service, code } = createRoom();
+    await joinPlayers(service, code, 19);
+
+    await assert.rejects(
+      () => service.joinRoom(code, 'Player 20', 'socket-20', 10),
+      /đủ 20 người/
+    );
+  });
+
+  it('chặn thêm người manual khi lobby đã đầy', async () => {
+    const { service, code, hostId } = createRoom();
+    await joinPlayers(service, code, 19);
+
+    assert.throws(
+      () => service.addManualPlayer(code, hostId, 'Manual', 10),
+      /đủ 20 người/
+    );
+  });
+
+  it('nhập hàng loạt chỉ thêm trong số chỗ còn trống', async () => {
+    const { service, code, hostId } = createRoom();
+    await joinPlayers(service, code, 18);
+
+    assert.throws(
+      () => service.addManualPlayersBulk(code, hostId, 'A 10\nB 10'),
+      /còn 1 chỗ trống/
+    );
+    assert.equal(service.getRoom(code).allPlayers.length, 19);
+
+    const result = service.addManualPlayersBulk(code, hostId, 'A 10');
+    assert.equal(result.addedCount, 1);
+    assert.equal(service.getRoom(code).allPlayers.length, 20);
+  });
+});
+
+describe('cấu hình phòng', () => {
+  it('merge đúng cấu hình lồng nhau và giữ field không gửi', () => {
+    const { service, code, hostId } = createRoom();
+    const originalSpinMode = service.getRoom(code).config.spinMode;
+
+    const updated = service.updateConfig(code, hostId, {
+      chatConfig: { enabled: true, message: 'Hello', speed: 10, opacity: 0.5, color: '#ffffff' },
+      eventProbabilities: { ufo: 0.5, lightning: 0.1, sunbeam: 0.1, police: 0.1, tornado: 0.2 },
+    });
+
+    assert.equal(updated.config.spinMode, originalSpinMode);
+    assert.equal(updated.config.chatConfig.enabled, true);
+    assert.equal(updated.config.chatConfig.message, 'Hello');
+    assert.equal(updated.config.eventProbabilities.ufo, 0.5);
+    assert.equal(updated.config.eventProbabilities.tornado, 0.2);
+  });
+
+  it('từ chối số đội trưởng lớn hơn số người vào draft', () => {
+    const { service, code, hostId } = createRoom();
+
+    assert.throws(
+      () => service.updateConfig(code, hostId, { maxPlayers: 4, numCaptains: 5 }),
+      /không được vượt quá/
+    );
+    assert.equal(service.getRoom(code).config.numCaptains, 2);
+  });
+
+  it('zod từ chối cấu hình sai kiểu hoặc ngoài khoảng', () => {
+    assert.throws(() => validateDto(UpdateRoomConfigSchema, { maxPlayers: 1 }), /maxPlayers/);
+    assert.throws(() => validateDto(UpdateRoomConfigSchema, { turnTimeout: -1 }), /turnTimeout/);
+    assert.throws(
+      () => validateDto(UpdateRoomConfigSchema, { teamColors: ['blue'] }),
+      /teamColors/
+    );
+    assert.throws(() => validateDto(UpdateRoomConfigSchema, { maxPlayers: '8' }), /maxPlayers/);
+  });
+
+  it('zod từ chối field lạ và object rỗng', () => {
+    assert.throws(() => validateDto(UpdateRoomConfigSchema, { hack: true }), ValidationError);
+    assert.throws(() => validateDto(UpdateRoomConfigSchema, {}), /Dữ liệu không hợp lệ/);
+  });
+});
+
+describe('quay số', () => {
+  it('giữ đủ người sure pick trong Top và không vượt maxPlayers', async () => {
+    const { service, code, hostId } = createRoom({ maxPlayers: 4 });
+    const players = await joinPlayers(service, code, 5);
+    players[0].isSurePick = true;
+    players[3].isSurePick = true;
+
+    const { topPlayers } = service.startSpin(code, hostId);
+
+    assert.equal(topPlayers.length, 4);
+    assert.ok(topPlayers.some((player) => player.id === players[0].id));
+    assert.ok(topPlayers.some((player) => player.id === players[3].id));
+    assert.equal(service.getRoom(code).spinResultPlayerIds.length, 4);
+  });
+
+  it('RANDOM_SAME_TIER chọn đủ đội trưởng từ Top', async () => {
+    const { service, code, hostId } = createRoom({
+      captainSelectionMethod: 'RANDOM_SAME_TIER',
+    });
+    await joinPlayers(service, code, 5);
+    service.startSpin(code, hostId);
+
+    const room = service.completeSpin(code);
+
+    assert.equal(room.status, 'CAPTAIN_PICK');
+    assert.equal(room.captains.length, 2);
+    room.captains.forEach((captain) => {
+      assert.ok(room.spinResultPlayerIds.includes(captain.playerId));
+    });
+  });
+});
+
+describe('timer draft', () => {
+  it('tự động pick sau 15 giây khi captain offline và không giới hạn lượt', async (t) => {
+    withMockTimers(t);
+    const { service, code, hostId } = createRoom({ turnTimeout: 0 });
+    await joinPlayers(service, code, 3);
+
+    let fired = 0;
+    startTestDraft(service, code, hostId, () => {
+      fired += 1;
+    });
+
+    assert.equal(timerManager.timers.size, 1);
+    mock.timers.tick(14999);
+    assert.equal(fired, 0);
+    mock.timers.tick(1);
+    assert.equal(fired, 1);
+  });
+
+  it('hủy auto-pick nếu captain vào lại trước khi hết 15 giây', async (t) => {
+    withMockTimers(t);
+    const { service, code, hostId } = createRoom({ turnTimeout: 0 });
+    await joinPlayers(service, code, 3);
+
+    let fired = 0;
+    const room = startTestDraft(service, code, hostId, () => {
+      fired += 1;
+    });
+    const currentCaptainId = room.draftState.currentTurnCaptainId;
+    roomStore.registerSocket('late-captain-socket', code, currentCaptainId);
+
+    mock.timers.tick(15000);
+
+    assert.equal(fired, 0);
+    roomStore.unregisterSocket('late-captain-socket');
+  });
+
+  it('không hẹn auto-pick khi captain đang online', async (t) => {
+    withMockTimers(t);
+    const { service, code, hostId } = createRoom({ turnTimeout: 0 });
+    await joinPlayers(service, code, 3);
+
+    const room = service.getRoom(code);
+    room.status = 'CAPTAIN_PICK';
+    room.spinResultPlayerIds = room.allPlayers.map((player) => player.id);
+    const captainIds = room.allPlayers
+      .filter((player) => player.id !== hostId)
+      .slice(0, room.config.numCaptains)
+      .map((player) => player.id);
+    service.assignCaptains(code, hostId, captainIds);
+    room.captains.forEach((captain, index) => {
+      roomStore.registerSocket(`captain-socket-${index}`, code, captain.playerId);
+    });
+
+    let fired = 0;
+    service.startDraft(code, hostId, () => {
+      fired += 1;
+    });
+
+    mock.timers.tick(15000);
+
+    assert.equal(fired, 0);
+    assert.equal(timerManager.timers.size, 0);
+    room.captains.forEach((_captain, index) => {
+      roomStore.unregisterSocket(`captain-socket-${index}`);
+    });
+  });
+
+  it('xóa timer khi draft kết thúc', async (t) => {
+    withMockTimers(t);
+    const { service, code, hostId } = createRoom({ turnTimeout: 30 });
+    await joinPlayers(service, code, 3);
+
+    const room = startTestDraft(service, code, hostId);
+    assert.equal(timerManager.timers.size, 1);
+
+    const firstCaptainId = room.draftState.currentTurnCaptainId;
+    const firstPick = room.availablePlayerIds[0];
+    service.makePick(code, firstCaptainId, firstPick, () => {});
+    assert.equal(service.getRoom(code).status, 'DRAFTING');
+
+    const secondRoom = service.getRoom(code);
+    service.makePick(code, secondRoom.draftState.currentTurnCaptainId, secondRoom.availablePlayerIds[0], () => {});
+
+    assert.equal(service.getRoom(code).status, 'FINISHED');
+    assert.equal(timerManager.timers.size, 0);
+  });
+
+  it('auto-pick kết thúc an toàn khi pool đã rỗng', async (t) => {
+    withMockTimers(t);
+    const { service, code, hostId } = createRoom();
+    await joinPlayers(service, code, 3);
+    const room = startTestDraft(service, code, hostId);
+    room.availablePlayerIds = [];
+
+    const result = service.autoPick(code, () => {});
+
+    assert.equal(result.isComplete, true);
+    assert.equal(result.pickedPlayer, undefined);
+    assert.equal(service.getRoom(code).status, 'FINISHED');
+    assert.equal(timerManager.timers.size, 0);
+  });
+});

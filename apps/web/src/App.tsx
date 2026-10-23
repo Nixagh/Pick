@@ -123,6 +123,7 @@ export const App: React.FC = () => {
           setRoomState(res.state);
         } else if (res?.error) {
           console.warn('[Socket] Rejoin failed:', res.error);
+          notify.error(res.error);
           store.leaveRoom();
         }
       });
@@ -133,12 +134,22 @@ export const App: React.FC = () => {
     });
 
     socket.on('ROOM_STATE_UPDATE', ({ state, role, playerId }) => {
-      console.log('[Socket] ROOM_STATE_UPDATE received:', state.code, state.allPlayers.map(p => p.displayName));
       setRoomState(state);
-      if (role) setCurrentRole(role);
-      if (playerId) setMyPlayerId(playerId);
       const store = useRoomStore.getState();
+      if (playerId) setMyPlayerId(playerId);
       const myId = playerId || store.myPlayerId;
+
+      // Server chỉ gửi role cho socket vừa join; các client còn lại tự suy ra
+      // để cập nhật đúng khi host cũ rời phòng và quyền host được chuyển giao.
+      if (role) {
+        setCurrentRole(role);
+      } else if (myId) {
+        const myPlayer = state.allPlayers.find((player) => player.id === myId);
+        if (state.hostId === myId) setCurrentRole('HOST');
+        else if (myPlayer?.isCaptain || state.captains?.some((c) => c.playerId === myId)) setCurrentRole('CAPTAIN');
+        else setCurrentRole('PLAYER');
+      }
+
       const myPlayer = state.allPlayers.find((player) => player.id === myId);
       if (myPlayer) {
         store.setMyScore(String(myPlayer.score));

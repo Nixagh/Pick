@@ -19,8 +19,12 @@ import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
 import { TimerManager } from './timerManager';
 import { spinEngineService } from './spinEngineService';
+import { shuffle } from '../utils/random';
 
 const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
+const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
+// maxPlayers là "Top N vào draft", không phải sức chứa lobby; đây là chặn cứng để tránh phòng phình vô hạn
+const MAX_ROOM_PLAYERS = 20;
 
 function validateAvatarUrl(avatarUrl: string): string {
   if (avatarUrl === '') return avatarUrl;
@@ -164,6 +168,10 @@ export class RoomService {
       throw new Error('Phòng đấu đã bắt đầu, không thể tham gia thêm người chơi mới');
     }
 
+    if (room.allPlayers.length >= MAX_ROOM_PLAYERS) {
+      throw new Error(`Phòng đã đủ ${MAX_ROOM_PLAYERS} người chơi`);
+    }
+
     const player: Player = {
       id: uuidv4(),
       userId,
@@ -276,6 +284,9 @@ export class RoomService {
     if (!room) throw new Error('Phòng không tồn tại');
     if (room.hostId !== hostPlayerId) throw new Error('Chỉ có Host mới có quyền thêm người chơi');
     if (room.status !== 'WAITING') throw new Error('Không thể thêm người chơi khi phòng đã bắt đầu');
+    if (room.allPlayers.length >= MAX_ROOM_PLAYERS) {
+      throw new Error(`Phòng đã đủ ${MAX_ROOM_PLAYERS} người chơi`);
+    }
 
     const newPlayer: Player = {
       id: uuidv4(),
@@ -322,6 +333,14 @@ export class RoomService {
       throw new Error('Chỉ được nhập tối đa 20 người chơi một lần');
     }
 
+    const remainingSlots = MAX_ROOM_PLAYERS - room.allPlayers.length;
+    if (remainingSlots <= 0) {
+      throw new Error(`Phòng đã đủ ${MAX_ROOM_PLAYERS} người chơi`);
+    }
+    if (lines.length > remainingSlots) {
+      throw new Error(`Chỉ còn ${remainingSlots} chỗ trống trong phòng`);
+    }
+
     const newPlayers: Player[] = [];
 
     lines.forEach((line) => {
@@ -361,26 +380,27 @@ export class RoomService {
       throw new Error('Không thể đổi cấu hình vòng đấu khi trận đấu đã diễn ra');
     }
 
-    if (partialConfig.chatConfig) {
-      room.config.chatConfig = {
-        ...room.config.chatConfig,
-        ...partialConfig.chatConfig,
-      };
+    const { chatConfig, ...otherConfig } = partialConfig;
+    const nextConfig: RoomConfig = {
+      ...room.config,
+      ...otherConfig,
+      ...(otherConfig.eventProbabilities
+        ? { eventProbabilities: { ...room.config.eventProbabilities, ...otherConfig.eventProbabilities } }
+        : {}),
+      ...(chatConfig ? { chatConfig: { ...room.config.chatConfig, ...chatConfig } } : {}),
+    };
+
+    if (nextConfig.numCaptains > nextConfig.maxPlayers) {
+      throw new Error('Số đội trưởng không được vượt quá số người vào vòng Draft');
     }
 
-    const { chatConfig, ...otherConfig } = partialConfig;
-    if (Object.keys(otherConfig).length > 0) {
-      room.config = {
-        ...room.config,
-        ...otherConfig,
-      };
+    room.config = nextConfig;
 
-      if (otherConfig.team1Name && room.teams['team_1']) {
-        room.teams['team_1'].name = otherConfig.team1Name;
-      }
-      if (otherConfig.team2Name && room.teams['team_2']) {
-        room.teams['team_2'].name = otherConfig.team2Name;
-      }
+    if (otherConfig.team1Name && room.teams['team_1']) {
+      room.teams['team_1'].name = otherConfig.team1Name;
+    }
+    if (otherConfig.team2Name && room.teams['team_2']) {
+      room.teams['team_2'].name = otherConfig.team2Name;
     }
 
     this.roomStore.saveRoom(room);
@@ -722,8 +742,8 @@ export class RoomService {
     const surePickPlayers = candidatePlayers.filter((p) => p.isSurePick);
     const otherPlayers = candidatePlayers.filter((p) => !p.isSurePick);
 
-    const shuffledSure = [...surePickPlayers].sort(() => 0.5 - Math.random());
-    const shuffledOthers = [...otherPlayers].sort(() => 0.5 - Math.random());
+    const shuffledSure = shuffle(surePickPlayers);
+    const shuffledOthers = shuffle(otherPlayers);
 
     const topPlayers: Player[] = [];
     // Take sure picks first up to maxP
@@ -824,7 +844,7 @@ export class RoomService {
         this.applyCaptains(room, captainIds);
       } else {
         // Original RANDOM mode
-        const shuffled = [...room.spinResultPlayerIds].sort(() => 0.5 - Math.random());
+        const shuffled = shuffle(room.spinResultPlayerIds);
         const captainIds = shuffled.slice(0, room.config.numCaptains);
         this.applyCaptains(room, captainIds);
       }
@@ -969,9 +989,12 @@ export class RoomService {
     // Set up timeout for first turn
     if (hasTimeout && onTimeout) {
       TimerManager.getInstance().setTurnTimer(roomCode, room.config.turnTimeout, onTimeout);
+    } else {
+      TimerManager.getInstance().clearTurnTimer(roomCode);
     }
 
     this.roomStore.saveRoom(room);
+    this.ensureOfflineCaptainFallback(roomCode, onTimeout);
     return room;
   }
 
@@ -1036,6 +1059,7 @@ export class RoomService {
 
     if (nextTurn.isFinished || isPoolEmpty) {
       room.status = 'FINISHED';
+      TimerManager.getInstance().clearTurnTimer(roomCode);
       const summary = calculateMatchBalance(room.teams);
       summary.draftHistory = [...room.draftState.history];
       room.matchSummary = summary;
@@ -1065,6 +1089,7 @@ export class RoomService {
     }
 
     this.roomStore.saveRoom(room);
+    this.ensureOfflineCaptainFallback(roomCode, onTimeout);
 
     return { room, pickedPlayer, isComplete: false };
   }
@@ -1077,6 +1102,7 @@ export class RoomService {
 
     if (room.availablePlayerIds.length === 0) {
       room.status = 'FINISHED';
+      TimerManager.getInstance().clearTurnTimer(roomCode);
       const summary = calculateMatchBalance(room.teams);
       summary.draftHistory = [...room.draftState.history];
       room.matchSummary = summary;
@@ -1097,6 +1123,25 @@ export class RoomService {
     const chosen = availablePlayers[0];
 
     return this.makePick(roomCode, room.draftState.currentTurnCaptainId, chosen.id, onTimeout, true);
+  }
+
+  // Khi turnTimeout = 0 mà captain đang tới lượt mất kết nối, draft sẽ treo vô hạn.
+  // Hẹn 15s auto-pick; nếu captain vào lại hoặc lượt đã đổi thì bỏ qua.
+  public ensureOfflineCaptainFallback(roomCode: string, onTimeout: (code: string) => void): void {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room || room.status !== 'DRAFTING' || !room.draftState) return;
+    if (room.config.turnTimeout && room.config.turnTimeout > 0) return;
+
+    const offlineCaptainId = room.draftState.currentTurnCaptainId;
+    if (!offlineCaptainId || this.roomStore.isPlayerConnected(offlineCaptainId)) return;
+
+    TimerManager.getInstance().setTurnTimer(roomCode, OFFLINE_CAPTAIN_AUTOPICK_SECONDS, (code) => {
+      const current = this.roomStore.getRoom(code);
+      if (!current || current.status !== 'DRAFTING' || !current.draftState) return;
+      if (current.draftState.currentTurnCaptainId !== offlineCaptainId) return;
+      if (this.roomStore.isPlayerConnected(offlineCaptainId)) return;
+      onTimeout(code);
+    });
   }
 
   public lockBets(roomCode: string, hostPlayerId: string): RoomState {

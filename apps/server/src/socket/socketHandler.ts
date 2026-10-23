@@ -5,6 +5,8 @@ import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
 import { authService } from '../services/authService';
 import { AUTH_COOKIE, parseCookieHeader } from '../utils/authCookie';
+import { validateDto } from '../dtos/validation';
+import { UpdateRoomConfigSchema } from '../dtos/room';
 import { v4 as uuidv4 } from 'uuid';
 
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
@@ -64,10 +66,11 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
   const handleTimeout = async (roomCode: string) => {
     try {
+      const actingCaptainId = roomService.getRoom(roomCode)?.draftState?.currentTurnCaptainId || '';
       const result = await roomService.autoPick(roomCode, handleTimeout);
       if (result.pickedPlayer) {
         io.to(roomCode).emit('PICK_SUCCESS', {
-          captainId: result.room.draftState?.currentTurnCaptainId || '',
+          captainId: actingCaptainId,
           pickedPlayer: result.pickedPlayer,
           isAutoPick: true,
         });
@@ -153,7 +156,8 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     safeOn(socket, 'UPDATE_CONFIG', async ({ roomCode, config }, callback) => {
       try {
         const { player } = requireHost(socket, roomCode);
-        const updatedRoom = await roomService.updateConfig(roomCode, player.id, config);
+        const validatedConfig = validateDto(UpdateRoomConfigSchema, config);
+        const updatedRoom = await roomService.updateConfig(roomCode, player.id, validatedConfig);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
         if (callback) callback({ success: true });
       } catch (err: any) {
@@ -668,15 +672,16 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       const { roomCode, playerId } = socketEntry;
 
       setTimeout(() => {
-        if (!roomStore.isPlayerConnected(playerId)) {
-          const { room, removed } = roomService.handlePlayerDisconnect(roomCode, playerId);
-          if (removed && room) {
+        if (roomStore.isPlayerConnected(playerId)) return;
+        const { room, removed } = roomService.handlePlayerDisconnect(roomCode, playerId);
+        if (!room) {
+          if (removed) {
             io.to(roomCode).emit('ROOM_REMOVED', { message: 'Phong da bi xoa vi khong con nguoi choi' });
-            io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });
-          } else if (room) {
-            io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });
           }
+          return;
         }
+        io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: room });
+        roomService.ensureOfflineCaptainFallback(roomCode, handleTimeout);
       }, 2500);
     });
   });

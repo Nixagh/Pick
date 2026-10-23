@@ -462,13 +462,13 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 4. State transition + clear timer + crash guards.
 5. Test integration cho 4 mục trên.
 
-**Phase 1 — còn lại: ổn định & UX**
+**Phase 1 — ĐÃ XONG: ổn định & UX**
 1. Disconnect/leave/host transfer đúng (ca captain disconnect khi `turnTimeout = 0`).
 2. Reconnect token + bỏ alert storm.
 3. Validation zod + giới hạn phòng (P1-8).
 4. Persistence consistency + index + TTL (P1-5).
 5. History/Admin error handling.
-6. CI + bộ test E2E chính.
+6. CI + bộ test hồi quy server (22 test, không cần MongoDB) + Fisher-Yates bằng `crypto.randomInt` (P1-7).
 
 **Phase 2 — 3 đến 5 tuần: Ranking & Leaderboard (ưu tiên mới)**
 1. Chốt luật tính điểm + format Excel với người vận hành (xem 5.5.9).

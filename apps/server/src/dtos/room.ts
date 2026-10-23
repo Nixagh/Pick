@@ -9,16 +9,68 @@ export const CreateRoomSchema = z.object({
   hostScore: z.number().int().min(0).max(30).optional().default(15),
   configOverrides: z.object({
     maxPlayers: z.number().int().min(2).max(20).optional(),
-    numCaptains: z.number().int().min(1).max(10).optional(),
-    captainSelectionMethod: z.enum(['HOST_SELECT', 'RANDOM']).optional(),
-    draftPattern: z.array(z.number().int().min(1)).optional(),
-    turnTimeout: z.number().int().min(0).optional(),
+    numCaptains: z.number().int().min(2).max(10).optional(),
+    captainSelectionMethod: z.enum(['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER']).optional(),
+    draftPattern: z.array(z.number().int().min(1).max(20)).min(1).max(20).optional(),
+    turnTimeout: z.number().int().min(0).max(600).optional(),
     firstPickCaptainIndex: z.number().int().min(0).max(1).optional(),
     team1Name: z.string().max(50).optional(),
     team2Name: z.string().max(50).optional(),
-    teamColors: z.tuple([z.string(), z.string()]).optional(),
-  }).optional(),
+    teamColors: z.tuple([z.string().min(1).max(20), z.string().min(1).max(20)]).optional(),
+    allowManualCaptain: z.boolean().optional(),
+    chatConfig: z.object({
+      enabled: z.boolean(),
+      message: z.string().max(200),
+      speed: z.number().min(1).max(120),
+      opacity: z.number().min(0.1).max(1),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    }).optional(),
+    spinMode: z.enum(['TRADITIONAL', 'NEW_V2']).optional(),
+    spinTheme: z.enum(['DAY', 'NIGHT', 'GLOOMY']).optional(),
+    eventProbabilities: z.object({
+      ufo: z.number().min(0).max(1),
+      lightning: z.number().min(0).max(1),
+      sunbeam: z.number().min(0).max(1),
+      police: z.number().min(0).max(1),
+      tornado: z.number().min(0).max(1),
+    }).optional(),
+  }).strict().optional(),
 });
+
+// Patch cấu hình phòng: mọi field đều optional nhưng phải đúng kiểu và không có field lạ
+export const RoomConfigPatchSchema = z.object({
+  maxPlayers: z.number().int().min(2).max(20).optional(),
+  numCaptains: z.number().int().min(2).max(10).optional(),
+  captainSelectionMethod: z.enum(['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER']).optional(),
+  draftPattern: z.array(z.number().int().min(1).max(20)).min(1).max(20).optional(),
+  turnTimeout: z.number().int().min(0).max(600).optional(),
+  firstPickCaptainIndex: z.number().int().min(0).max(1).optional(),
+  team1Name: z.string().max(50).optional(),
+  team2Name: z.string().max(50).optional(),
+  teamColors: z.tuple([z.string().min(1).max(20), z.string().min(1).max(20)]).optional(),
+  allowManualCaptain: z.boolean().optional(),
+  chatConfig: z.object({
+    enabled: z.boolean(),
+    message: z.string().max(200),
+    speed: z.number().min(1).max(120),
+    opacity: z.number().min(0.1).max(1),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  }).optional(),
+  spinMode: z.enum(['TRADITIONAL', 'NEW_V2']).optional(),
+  spinTheme: z.enum(['DAY', 'NIGHT', 'GLOOMY']).optional(),
+  eventProbabilities: z.object({
+    ufo: z.number().min(0).max(1),
+    lightning: z.number().min(0).max(1),
+    sunbeam: z.number().min(0).max(1),
+    police: z.number().min(0).max(1),
+    tornado: z.number().min(0).max(1),
+  }).optional(),
+}).strict();
+
+export const UpdateRoomConfigSchema = RoomConfigPatchSchema.refine(
+  (value) => Object.keys(value).length > 0,
+  { message: 'Cấu hình không được để trống' }
+);
 
 export const JoinRoomSchema = z.object({
   roomCode: z.string().toUpperCase().length(6),

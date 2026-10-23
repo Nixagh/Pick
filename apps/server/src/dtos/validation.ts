@@ -13,7 +13,11 @@ export const validateDto = <T>(schema: ZodSchema<T>, data: unknown): T => {
         field: err.path.join('.'),
         message: err.message,
       }));
-      throw new ValidationError('Validation failed', errors);
+      const first = errors[0];
+      throw new ValidationError(
+        first?.field ? `Dữ liệu không hợp lệ: ${first.field}` : 'Dữ liệu không hợp lệ',
+        errors
+      );
     }
     throw error;
   }
