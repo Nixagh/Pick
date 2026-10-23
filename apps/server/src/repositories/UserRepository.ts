@@ -77,7 +77,11 @@ export class UserRepository {
     return res.matchedCount > 0;
   }
 
-  async searchLegacy(search: string, limit = 20): Promise<any[]> {
+  async searchLegacy(
+    search: string,
+    page = 1,
+    limit = 10
+  ): Promise<{ users: any[]; total: number }> {
     const term = search.trim();
     const conditions: Record<string, any>[] = [
       { externalId: { $not: /^auth:/ } },
@@ -88,11 +92,19 @@ export class UserRepository {
       conditions.push({ displayName: { $regex: escapeRegex(term), $options: 'i' } });
     }
 
-    const docs = await UserModel.find({ $and: conditions })
-      .sort({ createdAt: -1 })
-      .limit(Math.min(Math.max(limit, 1), 50))
-      .lean<IUser[]>();
-    return docs.map((doc) => this.mapToUser(doc));
+    const safePage = Math.max(1, Math.trunc(page) || 1);
+    const safeLimit = Math.min(Math.max(Math.trunc(limit) || 10, 1), 50);
+    const query = { $and: conditions };
+
+    const [total, docs] = await Promise.all([
+      UserModel.countDocuments(query),
+      UserModel.find(query)
+        .sort({ createdAt: -1 })
+        .skip((safePage - 1) * safeLimit)
+        .limit(safeLimit)
+        .lean<IUser[]>(),
+    ]);
+    return { users: docs.map((doc) => this.mapToUser(doc)), total };
   }
 
   async findLegacyByExternalId(externalId: string): Promise<any | null> {
@@ -102,6 +114,28 @@ export class UserRepository {
       $or: [{ username: { $exists: false } }, { username: null }],
     }).lean<IUser>();
     return doc ? this.mapToUser(doc) : null;
+  }
+
+  async findLegacyByExternalIds(externalIds: string[]): Promise<any[]> {
+    const ids = [...new Set(externalIds.map((id) => String(id || '').trim()))].filter(
+      (id) => id && !/^auth:/.test(id)
+    );
+    if (ids.length === 0) return [];
+    const docs = await UserModel.find({
+      externalId: { $in: ids },
+      $or: [{ username: { $exists: false } }, { username: null }],
+    }).lean<IUser[]>();
+    return docs.map((doc) => this.mapToUser(doc));
+  }
+
+  async deleteLegacyByExternalIds(externalIds: string[]): Promise<number> {
+    const ids = externalIds.filter((id) => id && !/^auth:/.test(id));
+    if (ids.length === 0) return 0;
+    const res = await UserModel.deleteMany({
+      externalId: { $in: ids },
+      $or: [{ username: { $exists: false } }, { username: null }],
+    });
+    return res.deletedCount || 0;
   }
 
   async updatePasswordHash(userId: string, passwordHash: string): Promise<boolean> {
@@ -145,11 +179,25 @@ export class UserRepository {
     return userDocs.map(doc => this.mapToUser(doc));
   }
 
-  async findPaginated(page: number, limit: number, search?: string): Promise<{ users: any[]; total: number }> {
-    const query: any = {};
-    if (search && search.trim()) {
-      query.displayName = { $regex: search.trim(), $options: 'i' };
+  async findPaginated(
+    page: number,
+    limit: number,
+    search?: string,
+    type: 'new' | 'legacy' | 'all' = 'all'
+  ): Promise<{ users: any[]; total: number }> {
+    const conditions: Record<string, any>[] = [];
+    if (type === 'new') {
+      conditions.push({ username: { $exists: true, $ne: null } });
+    } else if (type === 'legacy') {
+      conditions.push(
+        { externalId: { $not: /^auth:/ } },
+        { $or: [{ username: { $exists: false } }, { username: null }] }
+      );
     }
+    if (search && search.trim()) {
+      conditions.push({ displayName: { $regex: escapeRegex(search.trim()), $options: 'i' } });
+    }
+    const query = conditions.length ? { $and: conditions } : {};
 
     const [total, docs] = await Promise.all([
       UserModel.countDocuments(query),

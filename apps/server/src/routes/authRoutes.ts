@@ -107,9 +107,10 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
 authRouter.get('/legacy-profiles', requireAuth, async (req, res) => {
   try {
     const search = String(req.query.search || '');
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '20'), 10) || 20, 1), 50);
-    const profiles = await authService.searchLegacyProfiles(search, limit);
-    return res.json({ profiles });
+    const page = Math.max(parseInt(String(req.query.page || '1'), 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '10'), 10) || 10, 1), 50);
+    const result = await authService.searchLegacyProfiles(search, page, limit);
+    return res.json(result);
   } catch (err: any) {
     return sendError(res, err);
   }
@@ -121,7 +122,11 @@ authRouter.post('/link-legacy', requireAuth, async (req, res) => {
   }
   try {
     const user = (req as AuthedRequest).authUser!;
-    const updated = await authService.linkLegacyProfile(user.id, String(req.body?.legacyId || ''));
+    const raw = req.body?.legacyIds ?? req.body?.legacyId;
+    const legacyIds = (Array.isArray(raw) ? raw : [raw])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean);
+    const updated = await authService.linkLegacyProfiles(user.id, legacyIds);
     return res.json({ user: updated });
   } catch (err: any) {
     return sendError(res, err);

@@ -17,13 +17,17 @@ import {
   AlertTriangle,
   Swords,
   Disc,
-  UserCog,
   Unlock,
+  Trophy,
+  Link2,
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
+import { confirmAction } from '../store/useConfirmStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoomDetailModal } from '../components/RoomDetailModal';
+import { AdminRankingEditorModal } from '../components/AdminRankingEditorModal';
+import { AdminLegacyLinkModal } from '../components/AdminLegacyLinkModal';
 import { Pagination } from '../components/Pagination';
 import { AdminClansTab } from '../components/AdminClansTab';
 import { AdminProfilesTab } from '../components/AdminProfilesTab';
@@ -35,7 +39,7 @@ import { adminFetch, getAdminToken, setAdminToken } from '../lib/adminApi';
 export const AdminView: React.FC = () => {
   const { user } = useAuthStore();
 
-  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'PROFILES'>('CONFIG');
+  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN'>('CONFIG');
   const { clans, loading: clansLoading, reload: reloadClans } = useClans();
 
   // Spin V2 Config state
@@ -60,10 +64,12 @@ export const AdminView: React.FC = () => {
   const [totalUsers, setTotalUsers] = useState(0);
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
+  const [userFilter, setUserFilter] = useState<'new' | 'legacy' | 'all' | 'profiles'>('new');
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingScore, setEditingScore] = useState<string>('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
+  const [legacyLinkUser, setLegacyLinkUser] = useState<any | null>(null);
   const [userPage, setUserPage] = useState(1);
   const userPageSize = 10;
 
@@ -72,6 +78,8 @@ export const AdminView: React.FC = () => {
   const [totalHistory, setTotalHistory] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [selectedHistoryRoom, setSelectedHistoryRoom] = useState<any | null>(null);
+  const [rankingEditorRoom, setRankingEditorRoom] = useState<any | null>(null);
+  const [loadingRankingRoomId, setLoadingRankingRoomId] = useState<string | null>(null);
   const [deletingRoomId, setDeletingRoomId] = useState<string | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
   const historyPageSize = 10;
@@ -80,14 +88,20 @@ export const AdminView: React.FC = () => {
 
   const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
-  // Fetch users list from server with pagination & search
-  const fetchUsers = async (page = userPage, search = userSearch) => {
+  // Fetch users list from server with pagination, search & type filter
+  const fetchUsers = async (
+    page = userPage,
+    search = userSearch,
+    filter = userFilter
+  ) => {
+    if (filter === 'profiles') return;
     setUsersLoading(true);
     try {
       const query = new URLSearchParams({
         page: String(page),
         limit: String(userPageSize),
         search: search.trim(),
+        type: filter,
       });
       const res = await adminFetch(`${serverUrl}/api/admin/users?${query}`);
       if (res.ok) {
@@ -120,14 +134,20 @@ export const AdminView: React.FC = () => {
   };
 
   useEffect(() => {
-    if (activeTab === 'USERS') {
-      fetchUsers(userPage, userSearch);
-    } else if (activeTab === 'HISTORY') {
+    if (activeTab === 'HISTORY') {
       fetchHistory(historyPage);
     } else if (activeTab === 'SPIN') {
       fetchSpinConfig();
     }
-  }, [activeTab, userPage, historyPage]);
+  }, [activeTab, historyPage]);
+
+  useEffect(() => {
+    if (activeTab !== 'USERS' || userFilter === 'profiles') return;
+    const timer = setTimeout(() => {
+      fetchUsers(userPage, userSearch, userFilter);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, userPage, userSearch, userFilter]);
 
   const fetchSpinConfig = async () => {
     try {
@@ -229,7 +249,13 @@ export const AdminView: React.FC = () => {
   };
 
   const handleDeleteUser = async (targetUserId: string, displayName: string) => {
-    if (!confirm(`Bạn có chắc chắn muốn xóa người dùng "${displayName}" khỏi hệ thống?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Xóa người dùng',
+      message: `Bạn có chắc chắn muốn xóa người dùng "${displayName}" khỏi hệ thống?`,
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     setDeletingUserId(targetUserId);
     try {
@@ -251,15 +277,36 @@ export const AdminView: React.FC = () => {
     }
   };
 
-  const handleResetLegacyLink = async (targetUserId: string, displayName: string) => {
-    if (
-      !confirm(
-        `Mở khóa lượt liên kết hồ sơ cũ cho "${displayName}"?\n\n` +
-          'Hồ sơ đã liên kết trước đó vẫn bị xóa; người chơi chỉ có thể liên kết một hồ sơ khác.'
+  const handleLegacyLinked = (targetUserId: string, linkedUser: any) => {
+    setUsersList((prev) =>
+      prev.map((u) =>
+        u.id === targetUserId
+          ? {
+              ...u,
+              displayName: linkedUser.displayName,
+              score: linkedUser.score,
+              avatarUrl: linkedUser.avatarUrl,
+              legacyLinked: linkedUser.legacyLinked,
+              legacyProfileName: linkedUser.legacyProfileName,
+              legacyLinkedAt: linkedUser.legacyLinkedAt,
+            }
+          : u
       )
-    ) {
-      return;
-    }
+    );
+    // Legacy docs were deleted server-side, so reload to drop stale rows and counts.
+    void fetchUsers(userPage, userSearch);
+  };
+
+  const handleResetLegacyLink = async (targetUserId: string, displayName: string) => {
+    const confirmed = await confirmAction({
+      title: 'Mở khóa liên kết hồ sơ',
+      message:
+        `Mở khóa lượt liên kết hồ sơ cũ cho "${displayName}"?\n\n` +
+        'Hồ sơ đã liên kết trước đó vẫn bị xóa; người chơi chỉ có thể liên kết một hồ sơ khác.',
+      confirmLabel: 'Mở khóa',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
 
     setResettingUserId(targetUserId);
     try {
@@ -288,7 +335,13 @@ export const AdminView: React.FC = () => {
   };
 
   const handleDeleteHistory = async (roomId: string) => {
-    if (!confirm(`Bạn có chắc chắn muốn xóa trận đấu này khỏi lịch sử?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Xóa trận đấu',
+      message: 'Bạn có chắc chắn muốn xóa trận đấu này khỏi lịch sử?',
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     setDeletingRoomId(roomId);
     try {
@@ -354,6 +407,52 @@ export const AdminView: React.FC = () => {
     } catch (err) {
       console.error('Failed to view detail:', err);
     }
+  };
+
+  const handleEditRanking = async (roomId: string) => {
+    setLoadingRankingRoomId(roomId);
+    try {
+      const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.error || 'Không thể tải trận đấu');
+      }
+      const data = await res.json();
+      setRankingEditorRoom(data.room);
+    } catch (err: any) {
+      notify.error(err.message || 'Không thể mở chỉnh xếp hạng');
+    } finally {
+      setLoadingRankingRoomId(null);
+    }
+  };
+
+  const handleRankingSaved = (roomId: string, ranking: any) => {
+    const teamResults: any[] = Array.isArray(ranking?.teamResults) ? ranking.teamResults : [];
+    const rankingSummary = {
+      finalized: !!ranking?.finalizedAt,
+      winner: ranking?.winningTeamId || null,
+      lockedMatches: Array.isArray(ranking?.matches)
+        ? ranking.matches.filter((match: any) => match.status === 'LOCKED').length
+        : 0,
+      team1Points: teamResults.find((team) => team.teamId === 'team_1')?.totalPoints ?? null,
+      team2Points: teamResults.find((team) => team.teamId === 'team_2')?.totalPoints ?? null,
+    };
+
+    setHistoryList((previous) =>
+      previous.map((room) =>
+        room.id === roomId || room.code === roomId ? { ...room, ranking: rankingSummary } : room
+      )
+    );
+    setSelectedHistoryRoom((previous: any) =>
+      previous && (previous._id === roomId || previous.code === roomId)
+        ? { ...previous, matchSummary: { ...previous.matchSummary, ranking } }
+        : previous
+    );
+    setRankingEditorRoom((previous: any) =>
+      previous && (previous._id === roomId || previous.code === roomId)
+        ? { ...previous, matchSummary: { ...previous.matchSummary, ranking } }
+        : previous
+    );
   };
 
   return (
@@ -453,7 +552,7 @@ export const AdminView: React.FC = () => {
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>Người dùng ({totalUsers})</span>
+            <span>Người dùng &amp; Hồ sơ</span>
           </button>
           <button
             onClick={() => setActiveTab('HISTORY')}
@@ -487,17 +586,6 @@ export const AdminView: React.FC = () => {
           >
             <Disc className="w-4 h-4" />
             <span>Spin Method V2</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('PROFILES')}
-            className={`flex-1 min-w-[130px] py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'PROFILES'
-                ? 'bg-brand-500 text-slate-950 shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <UserCog className="w-4 h-4" />
-            <span>Hồ sơ</span>
           </button>
         </div>
 
@@ -584,9 +672,40 @@ export const AdminView: React.FC = () => {
             </div>
           )}
 
-          {/* TAB: USERS LIST */}
+          {/* TAB: USERS & PROFILES */}
           {activeTab === 'USERS' && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-1">
+                {(
+                  [
+                    { value: 'new', label: 'Tài khoản mới' },
+                    { value: 'legacy', label: 'Hồ sơ cũ' },
+                    { value: 'all', label: 'Tất cả' },
+                    { value: 'profiles', label: 'Hồ sơ xếp hạng' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.value}
+                    onClick={() => {
+                      setUserFilter(item.value);
+                      setUserPage(1);
+                      setEditingUserId(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                      userFilter === item.value
+                        ? 'bg-brand-500 text-slate-950'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              {userFilter === 'profiles' ? (
+                <AdminProfilesTab />
+              ) : (
+                <>
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="relative w-full sm:w-72">
                   <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
@@ -597,12 +716,18 @@ export const AdminView: React.FC = () => {
                       setUserSearch(e.target.value);
                       setUserPage(1);
                     }}
-                    placeholder="Tìm tên người dùng..."
+                    placeholder={
+                      userFilter === 'legacy'
+                        ? 'Tìm hồ sơ cũ...'
+                        : userFilter === 'new'
+                          ? 'Tìm tài khoản...'
+                          : 'Tìm người dùng...'
+                    }
                     className="w-full pl-9 pr-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
                   />
                 </div>
                 <button
-                  onClick={() => fetchUsers(userPage, userSearch)}
+                  onClick={() => fetchUsers(userPage, userSearch, userFilter)}
                   disabled={usersLoading}
                   className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
@@ -614,7 +739,13 @@ export const AdminView: React.FC = () => {
               {usersLoading ? (
                 <div className="py-12 text-center text-slate-400 text-xs">Đang tải danh sách người dùng...</div>
               ) : usersList.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 text-xs">Không tìm thấy người dùng nào</div>
+                <div className="py-12 text-center text-slate-500 text-xs">
+                  {userFilter === 'new'
+                    ? 'Không tìm thấy tài khoản nào'
+                    : userFilter === 'legacy'
+                      ? 'Không tìm thấy hồ sơ cũ nào'
+                      : 'Không tìm thấy người dùng nào'}
+                </div>
               ) : (
                 <div className="space-y-4">
                   <div className="overflow-x-auto">
@@ -645,9 +776,20 @@ export const AdminView: React.FC = () => {
                               </td>
                               <td className="py-3 px-4">
                                 <div className="flex flex-col items-start gap-1">
-                                  <span className="font-mono text-[11px] text-slate-400">
-                                    {u.username ? `@${u.username}` : 'Hồ sơ khách cũ'}
-                                  </span>
+                                  {u.username ? (
+                                    <span className="font-mono text-[11px] text-slate-400">
+                                      @{u.username}
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400">
+                                      Hồ sơ cũ
+                                    </span>
+                                  )}
+                                  {userFilter === 'all' && u.username && (
+                                    <span className="inline-flex items-center gap-1 rounded border border-brand-500/30 bg-brand-500/10 px-1.5 py-0.5 text-[10px] font-bold text-brand-300">
+                                      Tài khoản mới
+                                    </span>
+                                  )}
                                   {u.legacyLinked && (
                                     <span
                                       className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"
@@ -714,6 +856,15 @@ export const AdminView: React.FC = () => {
                                       <Edit2 className="w-3 h-3 text-brand-400" />
                                       <span>Sửa điểm</span>
                                     </button>
+                                    {u.username && !u.legacyLinked && (
+                                      <button
+                                        onClick={() => setLegacyLinkUser(u)}
+                                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-brand-500/20 text-slate-400 hover:text-brand-300 transition-colors cursor-pointer"
+                                        title="Liên kết hồ sơ cũ"
+                                      >
+                                        <Link2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
                                     {u.username && u.legacyLinked && (
                                       <button
                                         onClick={() => handleResetLegacyLink(u.externalId, u.displayName)}
@@ -755,6 +906,8 @@ export const AdminView: React.FC = () => {
                   />
                 </div>
               )}
+                </>
+              )}
             </div>
           )}
 
@@ -792,6 +945,7 @@ export const AdminView: React.FC = () => {
                           <th className="py-3 px-4">Kết quả trận</th>
                           <th className="py-3 px-4">Diff MMR</th>
                           <th className="py-3 px-4">Tộc / Hệ</th>
+                          <th className="py-3 px-4">Xếp hạng</th>
                           <th className="py-3 px-4">Thời gian kết thúc (Mới nhất)</th>
                           <th className="py-3 px-4 text-right">Thao tác</th>
                         </tr>
@@ -847,6 +1001,23 @@ export const AdminView: React.FC = () => {
                                   <span className="text-slate-500">—</span>
                                 )}
                               </td>
+                              <td className="py-3 px-4">
+                                {room.ranking ? (
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold border ${
+                                      room.ranking.finalized
+                                        ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20'
+                                        : 'text-indigo-300 bg-indigo-500/10 border-indigo-500/20'
+                                    }`}
+                                  >
+                                    <Trophy className="w-3 h-3" />
+                                    {room.ranking.lockedMatches}/3
+                                    {room.ranking.finalized ? ' · chốt' : ''}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-500">Chưa có</span>
+                                )}
+                              </td>
                               <td className="py-3 px-4 text-slate-400 font-mono">
                                 {room.finishedAt ? new Date(room.finishedAt).toLocaleString('vi-VN') : '—'}
                               </td>
@@ -858,6 +1029,18 @@ export const AdminView: React.FC = () => {
                                     title="Xem chi tiết"
                                   >
                                     <Eye className="w-3.5 h-3.5 text-sky-400" />
+                                  </button>
+                                  <button
+                                    onClick={() => handleEditRanking(room.id)}
+                                    disabled={loadingRankingRoomId === room.id}
+                                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-400 hover:text-amber-300 transition-colors cursor-pointer disabled:opacity-50"
+                                    title="Thêm/sửa xếp hạng"
+                                  >
+                                    {loadingRankingRoomId === room.id ? (
+                                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                                    )}
                                   </button>
                                   <button
                                     onClick={() => handleDeleteHistory(room.id)}
@@ -896,9 +1079,6 @@ export const AdminView: React.FC = () => {
               onReload={() => { invalidateClansCache(); reloadClans(); }}
             />
           )}
-
-          {/* TAB: PROFILES */}
-          {activeTab === 'PROFILES' && <AdminProfilesTab />}
         </div>
 
       </main>
@@ -908,6 +1088,26 @@ export const AdminView: React.FC = () => {
         <RoomDetailModal
           room={selectedHistoryRoom}
           onClose={() => setSelectedHistoryRoom(null)}
+          onEditRanking={() => {
+            setRankingEditorRoom(selectedHistoryRoom);
+            setSelectedHistoryRoom(null);
+          }}
+        />
+      )}
+
+      {rankingEditorRoom && (
+        <AdminRankingEditorModal
+          room={rankingEditorRoom}
+          onClose={() => setRankingEditorRoom(null)}
+          onSaved={handleRankingSaved}
+        />
+      )}
+
+      {legacyLinkUser && (
+        <AdminLegacyLinkModal
+          user={legacyLinkUser}
+          onClose={() => setLegacyLinkUser(null)}
+          onLinked={handleLegacyLinked}
         />
       )}
     </>

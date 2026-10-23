@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BadgeCheck,
+  Check,
   KeyRound,
   Link2,
   Loader2,
@@ -12,9 +13,11 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
+import { confirmAction } from '../store/useConfirmStore';
 import { AvatarPicker, PlayerAvatar } from '../components/PlayerAvatar';
 import { AuthPanel } from '../components/AuthPanel';
 import { ProfileDetailModal } from '../components/ProfileDetailModal';
+import { Pagination } from '../components/Pagination';
 import {
   changePasswordRequest,
   fetchMyProfile,
@@ -29,6 +32,8 @@ const formatDate = (value?: string): string => {
   if (isNaN(date.getTime())) return '—';
   return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
+
+const LEGACY_PAGE_SIZE = 10;
 
 export const AccountView: React.FC = () => {
   const { user, initialized, fetchMe, logout, updateProfile, linkLegacy } = useAuthStore();
@@ -45,7 +50,10 @@ export const AccountView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<LegacyProfileView[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [linkingId, setLinkingId] = useState<string | null>(null);
+  const [legacyPage, setLegacyPage] = useState(1);
+  const [totalLegacy, setTotalLegacy] = useState(0);
+  const [selectedLegacy, setSelectedLegacy] = useState<LegacyProfileView[]>([]);
+  const [linking, setLinking] = useState(false);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -91,10 +99,13 @@ export const AccountView: React.FC = () => {
     };
   }, [user?.id, user?.profile?.id, user?.legacyLinked, user?.displayName, user?.avatarUrl]);
 
-  const loadLegacyProfiles = async (term: string) => {
+  const loadLegacyProfiles = async (term: string, page = 1) => {
     setSearchLoading(true);
     try {
-      setResults(await searchLegacyProfilesRequest(term));
+      const data = await searchLegacyProfilesRequest(term, page, LEGACY_PAGE_SIZE);
+      setResults(data.profiles);
+      setTotalLegacy(data.total);
+      setLegacyPage(data.page);
     } catch (err: any) {
       notify.error(err.message || 'Không thể tìm hồ sơ cũ');
     } finally {
@@ -105,6 +116,8 @@ export const AccountView: React.FC = () => {
   useEffect(() => {
     if (!user || user.legacyLinked) {
       setResults([]);
+      setTotalLegacy(0);
+      setLegacyPage(1);
       return;
     }
     loadLegacyProfiles('');
@@ -130,13 +143,12 @@ export const AccountView: React.FC = () => {
     );
   }
 
-  const scoreEditable = user.legacyLinked;
   const parsedScore = scoreInput.trim() === '' ? NaN : Number(scoreInput);
   const scoreValid = Number.isFinite(parsedScore) && parsedScore >= 0 && parsedScore <= 30;
   const profileDirty =
     displayNameInput.trim() !== user.displayName ||
     avatarInput !== (user.avatarUrl || '') ||
-    (scoreEditable && parsedScore !== user.score);
+    parsedScore !== user.score;
 
   const handleSaveProfile = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -147,7 +159,7 @@ export const AccountView: React.FC = () => {
       notify.error('Tên hiển thị không được để trống');
       return;
     }
-    if (scoreEditable && !scoreValid) {
+    if (!scoreValid) {
       notify.error('Điểm phải nằm trong khoảng từ 0 đến 30');
       return;
     }
@@ -157,7 +169,7 @@ export const AccountView: React.FC = () => {
       await updateProfile({
         displayName,
         avatarUrl: avatarInput,
-        ...(scoreEditable ? { score: parsedScore } : {}),
+        score: parsedScore,
       });
       notify.success('Đã cập nhật hồ sơ');
     } catch (err: any) {
@@ -167,25 +179,48 @@ export const AccountView: React.FC = () => {
     }
   };
 
-  const handleLinkLegacy = async (profile: LegacyProfileView) => {
-    if (user.legacyLinked || linkingId) return;
-    const confirmed = confirm(
-      `Liên kết hồ sơ cũ "${profile.displayName}" (${profile.score} điểm)?\n\n` +
-        'Tên hiển thị, điểm và ảnh đại diện sẽ được đồng bộ vào tài khoản, sau đó hồ sơ cũ bị xóa. ' +
-        'Mỗi tài khoản chỉ được liên kết 1 lần.'
+  const toggleLegacy = (profile: LegacyProfileView) => {
+    setSelectedLegacy((previous) =>
+      previous.some((item) => item.id === profile.id)
+        ? previous.filter((item) => item.id !== profile.id)
+        : [...previous, profile]
     );
+  };
+
+  const handleLinkLegacy = async () => {
+    if (user.legacyLinked || linking || selectedLegacy.length === 0) return;
+
+    const primary = selectedLegacy.reduce((latest, item) =>
+      new Date(item.createdAt || 0).getTime() > new Date(latest.createdAt || 0).getTime()
+        ? item
+        : latest
+    );
+    const names = selectedLegacy.map((profile) => `“${profile.displayName}”`).join(', ');
+    const confirmed = await confirmAction({
+      title: 'Liên kết hồ sơ cũ',
+      message:
+        `Liên kết ${selectedLegacy.length} hồ sơ cũ: ${names}?\n\n` +
+        `Tên và điểm chính sẽ lấy theo hồ sơ mới nhất “${primary.displayName}”. ` +
+        'Các trận xếp hạng cũ sẽ được cập nhật sang tài khoản này (điểm hạng giữ nguyên), ' +
+        'sau đó tất cả hồ sơ cũ bị xóa. Mỗi tài khoản chỉ được liên kết 1 lần.',
+      confirmLabel: 'Liên kết',
+      tone: 'warning',
+    });
     if (!confirmed) return;
 
-    setLinkingId(profile.id);
+    setLinking(true);
     try {
-      await linkLegacy(profile.id);
+      await linkLegacy(selectedLegacy.map((profile) => profile.id));
       setSearch('');
       setResults([]);
-      notify.success(`Đã liên kết hồ sơ "${profile.displayName}"`);
+      setTotalLegacy(0);
+      setLegacyPage(1);
+      setSelectedLegacy([]);
+      notify.success(`Đã liên kết ${selectedLegacy.length} hồ sơ cũ`);
     } catch (err: any) {
       notify.error(err.message || 'Không thể liên kết hồ sơ cũ');
     } finally {
-      setLinkingId(null);
+      setLinking(false);
     }
   };
 
@@ -352,14 +387,11 @@ export const AccountView: React.FC = () => {
                 step="0.1"
                 value={scoreInput}
                 onChange={(event) => setScoreInput(event.target.value)}
-                disabled={!scoreEditable}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-brand-500 focus:outline-none disabled:opacity-50"
-                required={scoreEditable}
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-brand-500 focus:outline-none"
+                required
               />
               <p className="mt-1 text-[11px] text-slate-500">
-                {scoreEditable
-                  ? 'Điểm dùng khi xếp phòng, trong khoảng 0-30.'
-                  : 'Liên kết hồ sơ cũ để có thể chỉnh điểm.'}
+                Điểm dùng khi xếp phòng, trong khoảng 0-30.
               </p>
             </div>
           </div>
@@ -370,7 +402,7 @@ export const AccountView: React.FC = () => {
             </p>
             <button
               type="submit"
-              disabled={savingProfile || !profileDirty || !displayNameInput.trim() || (scoreEditable && !scoreValid)}
+              disabled={savingProfile || !profileDirty || !displayNameInput.trim() || !scoreValid}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-emerald-400 px-4 py-2.5 text-xs font-black text-slate-950 transition-all hover:from-brand-600 hover:to-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               {savingProfile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserRound className="h-3.5 w-3.5" />}
@@ -511,14 +543,16 @@ export const AccountView: React.FC = () => {
         ) : (
           <>
             <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
-              Bạn chỉ được liên kết 1 lần. Sau khi liên kết, tên hiển thị, điểm và ảnh đại diện của hồ sơ cũ sẽ được
-              đồng bộ vào tài khoản, hồ sơ cũ bị xóa và không thể liên kết lại.
+              Bạn có thể chọn nhiều hồ sơ cũ trong cùng 1 lần. Tên và điểm chính lấy theo hồ sơ mới nhất; các trận xếp
+              hạng cũ sẽ được cập nhật sang tài khoản này (điểm hạng giữ nguyên), sau đó các hồ sơ cũ bị xóa. Mỗi tài
+              khoản chỉ được liên kết 1 lần.
             </p>
 
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                loadLegacyProfiles(search);
+                setSelectedLegacy([]);
+                loadLegacyProfiles(search, 1);
               }}
               className="flex gap-2"
             >
@@ -550,39 +584,82 @@ export const AccountView: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-1.5">
-                {results.map((profile) => (
-                  <div
-                    key={profile.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <PlayerAvatar
-                        displayName={profile.displayName}
-                        avatarUrl={profile.avatarUrl}
-                        className="h-9 w-9 border border-slate-700"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">{profile.displayName}</p>
-                        <p className="text-[11px] text-slate-500">
-                          {profile.score} điểm
-                          {profile.createdAt ? ` · tạo ${formatDate(profile.createdAt)}` : ''}
-                        </p>
-                      </div>
-                    </div>
+                {results.map((profile) => {
+                  const selected = selectedLegacy.some((item) => item.id === profile.id);
+                  return (
                     <button
-                      onClick={() => handleLinkLegacy(profile)}
-                      disabled={!!linkingId}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-emerald-400 px-3 py-2 text-xs font-black text-slate-950 transition-all hover:from-brand-600 hover:to-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      type="button"
+                      key={profile.id}
+                      onClick={() => toggleLegacy(profile)}
+                      disabled={linking}
+                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
+                        selected
+                          ? 'border-brand-500/50 bg-brand-500/10'
+                          : 'border-slate-800 bg-slate-950/50 hover:bg-slate-900'
+                      }`}
                     >
-                      {linkingId === profile.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Link2 className="h-3.5 w-3.5" />
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                            selected
+                              ? 'border-brand-400 bg-brand-500 text-slate-950'
+                              : 'border-slate-600 bg-slate-950'
+                          }`}
+                        >
+                          {selected && <Check className="h-3 w-3" />}
+                        </span>
+                        <PlayerAvatar
+                          displayName={profile.displayName}
+                          avatarUrl={profile.avatarUrl}
+                          className="h-9 w-9 border border-slate-700"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-white">{profile.displayName}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {profile.score} điểm
+                            {profile.createdAt ? ` · tạo ${formatDate(profile.createdAt)}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      {selected && (
+                        <span className="shrink-0 text-[10px] font-bold text-brand-300">Đã chọn</span>
                       )}
-                      Liên kết
                     </button>
-                  </div>
-                ))}
+                  );
+                })}
+              </div>
+            )}
+
+            {!searchLoading && results.length > 0 && (
+              <Pagination
+                currentPage={legacyPage}
+                totalItems={totalLegacy}
+                pageSize={LEGACY_PAGE_SIZE}
+                onPageChange={(page) => loadLegacyProfiles(search, page)}
+              />
+            )}
+
+            {selectedLegacy.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="min-w-0 text-[11px] leading-relaxed text-slate-300">
+                  Đã chọn <span className="font-bold text-white">{selectedLegacy.length}</span> hồ sơ:{' '}
+                  <span className="text-slate-400">
+                    {selectedLegacy.map((profile) => profile.displayName).join(', ')}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={handleLinkLegacy}
+                  disabled={linking}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-emerald-400 px-3 py-2 text-xs font-black text-slate-950 transition-all hover:from-brand-600 hover:to-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                >
+                  {linking ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" />
+                  )}
+                  {linking ? 'Đang liên kết...' : `Liên kết ${selectedLegacy.length} hồ sơ`}
+                </button>
               </div>
             )}
           </>

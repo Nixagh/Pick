@@ -3,6 +3,7 @@ import { Player, RankedTeamResult } from '@banpick/shared';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { PlayerAvatar } from './PlayerAvatar';
+import { confirmAction } from '../store/useConfirmStore';
 import {
   AlertCircle,
   ArrowDown,
@@ -178,11 +179,15 @@ export const RankingPanel: React.FC = () => {
     );
   };
 
-  const handleLock = () => {
+  const handleLock = async () => {
     if (!canEdit || saving) return;
-    if (!confirm(`Khóa kết quả trận ${selectedRound}? Sau khi khóa, chỉ có thể mở lại để sửa.`)) {
-      return;
-    }
+    const confirmed = await confirmAction({
+      title: 'Khóa kết quả',
+      message: `Khóa kết quả trận ${selectedRound}? Sau khi khóa, chỉ có thể mở lại để sửa.`,
+      confirmLabel: 'Khóa',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
     setSaving(true);
     setError(null);
     socket.emit(
@@ -199,9 +204,15 @@ export const RankingPanel: React.FC = () => {
     );
   };
 
-  const handleUnlock = () => {
+  const handleUnlock = async () => {
     if (!isHost || saving) return;
-    if (!confirm(`Mở khóa trận ${selectedRound} để chỉnh lại thứ hạng?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Mở khóa kết quả',
+      message: `Mở khóa trận ${selectedRound} để chỉnh lại thứ hạng?`,
+      confirmLabel: 'Mở khóa',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
     setSaving(true);
     setError(null);
     socket.emit(

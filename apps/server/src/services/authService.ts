@@ -2,7 +2,8 @@ import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import { config } from '../config';
 import { UserRepository } from '../repositories/UserRepository';
-import { PlayerProfileRepository } from '../repositories/PlayerProfileRepository';
+import { PlayerProfileRepository, ProfileRecord } from '../repositories/PlayerProfileRepository';
+import { RoomRepository } from '../repositories/RoomRepository';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { normalizePlayerName } from '../utils/playerName';
 import {
@@ -14,6 +15,7 @@ import {
 
 const userRepository = new UserRepository();
 const profileRepository = new PlayerProfileRepository();
+const roomRepository = new RoomRepository();
 
 const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,24}$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -209,9 +211,6 @@ export const authService = {
 
     const displayName = input.displayName !== undefined ? assertDisplayName(input.displayName) : undefined;
     if (input.score !== undefined) {
-      if (!current.legacyLinked) {
-        throw new ProfileError('Hãy liên kết hồ sơ cũ trước khi chỉnh điểm', 400);
-      }
       if (!Number.isFinite(input.score) || input.score < 0 || input.score > 30) {
         throw new ProfileError('Điểm phải nằm trong khoảng từ 0 đến 30', 400);
       }
@@ -253,20 +252,41 @@ export const authService = {
     return buildUserView(updated);
   },
 
-  async searchLegacyProfiles(search: string, limit = 20): Promise<LegacyProfileView[]> {
-    const rows = await userRepository.searchLegacy(search, limit);
-    return rows.map((user) => ({
-      id: user.externalId,
-      displayName: user.displayName,
-      score: user.score,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    }));
+  async searchLegacyProfiles(
+    search: string,
+    page = 1,
+    limit = 10
+  ): Promise<{
+    profiles: LegacyProfileView[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const safePage = Math.max(1, Math.trunc(page) || 1);
+    const safeLimit = Math.min(Math.max(Math.trunc(limit) || 10, 1), 50);
+    const { users, total } = await userRepository.searchLegacy(search, safePage, safeLimit);
+    return {
+      profiles: users.map((user) => ({
+        id: user.externalId,
+        displayName: user.displayName,
+        score: user.score,
+        avatarUrl: user.avatarUrl,
+        createdAt: user.createdAt,
+      })),
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    };
   },
 
-  async linkLegacyProfile(userId: string, legacyId: string): Promise<AuthUserView> {
+  async linkLegacyProfiles(userId: string, legacyIds: string[]): Promise<AuthUserView> {
     const current = await userRepository.findAuthById(userId);
     if (!current) throw new ProfileError('Không tìm thấy tài khoản', 404);
+    if (!current.username) {
+      throw new ProfileError('Chỉ tài khoản người chơi mới có thể liên kết hồ sơ cũ', 400);
+    }
     if (current.legacyLinked) {
       throw new ProfileError(
         'Tài khoản đã dùng lượt liên kết hồ sơ cũ. Liên hệ quản trị viên nếu cần liên kết lại.',
@@ -274,61 +294,114 @@ export const authService = {
       );
     }
 
-    const legacy = await userRepository.findLegacyByExternalId(String(legacyId || '').trim());
-    if (!legacy?.externalId) {
-      throw new ProfileError('Không tìm thấy hồ sơ cũ (có thể đã được liên kết)', 404);
+    const ids = [...new Set((legacyIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
+    if (ids.length === 0) {
+      throw new ProfileError('Hãy chọn ít nhất một hồ sơ cũ để liên kết', 400);
+    }
+    if (ids.length > 20) {
+      throw new ProfileError('Chỉ có thể liên kết tối đa 20 hồ sơ cũ mỗi lần', 400);
     }
 
-    const legacyName = assertDisplayName(legacy.displayName);
-    let legacyAvatar: string | null = null;
-    try {
-      legacyAvatar = normalizeAvatar(legacy.avatarUrl);
-    } catch {
-      legacyAvatar = null;
+    const legacyDocs = await userRepository.findLegacyByExternalIds(ids);
+    if (legacyDocs.length !== ids.length) {
+      throw new ProfileError(
+        'Một số hồ sơ cũ không còn tồn tại hoặc đã được liên kết. Hãy tải lại danh sách.',
+        404
+      );
     }
 
-    const marked = await userRepository.markLegacyLinked(userId, legacyName);
+    const linked = legacyDocs.map((legacy) => {
+      const name = assertDisplayName(legacy.displayName);
+      let avatar: string | null = null;
+      try {
+        avatar = normalizeAvatar(legacy.avatarUrl);
+      } catch {
+        avatar = null;
+      }
+      return {
+        name,
+        normalized: normalizePlayerName(name),
+        avatar,
+        score: typeof legacy.score === 'number' ? legacy.score : 15,
+        createdAt: legacy.createdAt ? new Date(legacy.createdAt).getTime() : 0,
+      };
+    });
+
+    // Hồ sơ mới nhất làm tên/điểm chính; các hồ sơ còn lại trở thành tên phụ.
+    const primary = linked.reduce((latest, item) =>
+      item.createdAt > latest.createdAt ? item : latest
+    );
+
+    const marked = await userRepository.markLegacyLinked(userId, primary.name);
     if (!marked) {
       throw new ProfileError('Tài khoản đã dùng lượt liên kết hồ sơ cũ.', 409);
     }
 
     try {
       const existingProfile = await profileRepository.findByUserId(userId);
-      const normalized = normalizePlayerName(legacyName);
-      const owner = normalized ? await profileRepository.findNameOwner(normalized) : null;
-
-      if (owner?.userId && owner.userId !== userId) {
-        throw new ProfileError(`Tên "${legacyName}" đã thuộc hồ sơ của người chơi khác`, 409);
+      const owners = new Map<string, ProfileRecord>();
+      for (const item of linked) {
+        if (!item.normalized) continue;
+        const owner = await profileRepository.findNameOwner(item.normalized);
+        if (owner?.userId && owner.userId !== userId) {
+          throw new ProfileError(`Tên "${item.name}" đã thuộc hồ sơ của người chơi khác`, 409);
+        }
+        if (owner) owners.set(owner.id, owner);
       }
 
-      let target = existingProfile;
-      if (owner && existingProfile && owner.id !== existingProfile.id) {
-        await mergeProfiles(owner.id, existingProfile.id);
-        target = await profileRepository.findById(existingProfile.id);
-      } else if (!existingProfile && owner) {
-        target = owner;
-      } else if (!existingProfile && !owner && normalized) {
-        target = await profileRepository.upsertByName(normalized, legacyName, legacyAvatar || undefined);
+      let target: ProfileRecord | null = existingProfile;
+      if (!target) target = owners.values().next().value || null;
+      if (!target && primary.normalized) {
+        target = await profileRepository.upsertByName(
+          primary.normalized,
+          primary.name,
+          primary.avatar || undefined
+        );
       }
 
+      let profileNames = linked.map((item) => item.normalized).filter(Boolean);
       if (target) {
+        for (const owner of owners.values()) {
+          if (owner.id !== target.id) await mergeProfiles(owner.id, target.id);
+        }
+
+        let fresh = await profileRepository.findById(target.id);
+        for (const item of linked) {
+          if (!fresh || !item.normalized) continue;
+          if (item.normalized === fresh.canonicalName || fresh.aliases.includes(item.normalized)) continue;
+          const owner = await profileRepository.findNameOwner(item.normalized);
+          if (owner && owner.id !== fresh.id) {
+            throw new ProfileError(`Tên "${item.name}" đã thuộc hồ sơ của người chơi khác`, 409);
+          }
+          fresh = (await profileRepository.addAlias(fresh.id, item.normalized)) || fresh;
+        }
+
         await profileRepository.clearUserProfile(userId);
         await profileRepository.setClaim(target.id, new Types.ObjectId(userId));
-        await profileRepository.updateMeta(target.id, {
-          displayName: legacyName,
-          ...(legacyAvatar ? { avatarUrl: legacyAvatar } : {}),
+        const claimed = await profileRepository.updateMeta(target.id, {
+          displayName: primary.name,
+          ...(primary.avatar ? { avatarUrl: primary.avatar } : {}),
         });
+        if (!claimed) throw new ProfileError('Không thể cập nhật hồ sơ xếp hạng', 500);
         await userRepository.setProfileId(userId, new Types.ObjectId(target.id));
+        profileNames = [claimed.canonicalName, ...claimed.aliases, ...profileNames];
       }
 
+      // Viết lại danh tính trong các trận đã lưu; điểm hạng giữ nguyên.
+      await roomRepository.rewriteRankingIdentities(profileNames, {
+        playerId: userId,
+        displayName: primary.name,
+        avatarUrl: primary.avatar || current.avatarUrl || null,
+      });
+
       const updated = await userRepository.updateAuthProfile(userId, {
-        displayName: legacyName,
-        score: typeof legacy.score === 'number' ? legacy.score : 15,
-        ...(legacyAvatar ? { avatarUrl: legacyAvatar } : {}),
+        displayName: primary.name,
+        score: primary.score,
+        ...(primary.avatar ? { avatarUrl: primary.avatar } : {}),
       });
       if (!updated) throw new ProfileError('Không thể đồng bộ hồ sơ cũ', 500);
 
-      await userRepository.deleteUser(legacy.externalId);
+      await userRepository.deleteLegacyByExternalIds(ids);
       return buildUserView(updated);
     } catch (err) {
       if (current.externalId) {

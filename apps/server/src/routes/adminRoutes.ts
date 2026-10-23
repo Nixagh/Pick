@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { AdminService } from '../services/adminService';
+import { authService } from '../services/authService';
 import { RoomService } from '../services/roomService';
 import { requireAdmin } from '../middleware/adminAuth';
 import { PlayerProfileRepository } from '../repositories/PlayerProfileRepository';
@@ -33,14 +34,16 @@ adminRouter.get('/users', async (req, res) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const search = (req.query.search as string) || '';
+    const rawType = String(req.query.type || 'all').toLowerCase();
+    const type = rawType === 'new' || rawType === 'legacy' ? rawType : 'all';
 
     // If no pagination requested (e.g. backward compatibility), return all
-    if (!req.query.page && !req.query.limit && !req.query.search) {
+    if (!req.query.page && !req.query.limit && !req.query.search && !req.query.type) {
       const users = await adminService.getAllUsers();
       return res.json({ users, total: users.length, page: 1, totalPages: 1 });
     }
 
-    const { users, total } = await adminService.getUsersPaginated(page, limit, search);
+    const { users, total } = await adminService.getUsersPaginated(page, limit, search, type);
     const totalPages = Math.ceil(total / limit) || 1;
 
     return res.json({ users, total, page, totalPages });
@@ -90,6 +93,32 @@ adminRouter.post('/users/:id/reset-legacy-link', async (req, res) => {
     return res.json({ success: true });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
+  }
+});
+
+// Tìm hồ sơ khách cũ (phân trang) để admin gán cho tài khoản
+adminRouter.get('/legacy-profiles', async (req, res) => {
+  try {
+    const search = String(req.query.search || '');
+    const page = Math.max(parseInt(String(req.query.page || '1'), 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '10'), 10) || 10, 1), 50);
+    return res.json(await authService.searchLegacyProfiles(search, page, limit));
+  } catch (err: any) {
+    return sendProfileError(res, err);
+  }
+});
+
+// Admin liên kết hồ sơ cũ thay cho tài khoản (dùng chung quy tắc một lượt)
+adminRouter.post('/users/:id/link-legacy', async (req, res) => {
+  try {
+    const raw = req.body?.legacyIds ?? req.body?.legacyId;
+    const legacyIds = (Array.isArray(raw) ? raw : [raw])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean);
+    const user = await authService.linkLegacyProfiles(String(req.params.id), legacyIds);
+    return res.json({ user });
+  } catch (err: any) {
+    return sendProfileError(res, err);
   }
 });
 
@@ -192,6 +221,27 @@ adminRouter.post('/rooms/:code/ranking/:round/unlock', async (req, res) => {
     if (io) io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
 
     return res.json({ success: true, room: updatedRoom });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// Thêm/sửa xếp hạng cho trận đã lưu trong Mongo (kể cả trận cũ chưa từng có xếp hạng)
+adminRouter.put('/history/:id/ranking/:round', async (req, res) => {
+  try {
+    const roundNumber = Number(req.params.round);
+    const { playerIds } = req.body || {};
+    if (!Array.isArray(playerIds)) {
+      return res.status(400).json({ error: 'playerIds phải là mảng' });
+    }
+
+    const ranking = await adminService.updateHistoricalRanking(
+      String(req.params.id),
+      roundNumber,
+      playerIds,
+      'ADMIN'
+    );
+    return res.json({ success: true, ranking });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }

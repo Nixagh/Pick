@@ -4,6 +4,7 @@ import { socket } from '../socket';
 import { Shield, Copy, Check, Users, Wifi, WifiOff, LogOut, Link2, MessageSquare } from 'lucide-react';
 import { RoomProfileManager } from './RoomProfileManager';
 import { DanmakuSettingsModal } from './DanmakuSettingsModal';
+import { confirmAction } from '../store/useConfirmStore';
 import { Sliders } from 'lucide-react';
 
 export const Header: React.FC = () => {
@@ -156,12 +157,17 @@ export const Header: React.FC = () => {
 
           {roomState && (
             <button
-              onClick={() => {
-                if (confirm('Bạn có chắc chắn muốn rời khỏi phòng này?')) {
-                  socket.emit('LEAVE_ROOM', { roomCode: roomState.code });
-                  leaveRoom();
-                  window.history.pushState({}, '', window.location.pathname);
-                }
+              onClick={async () => {
+                const confirmed = await confirmAction({
+                  title: 'Rời phòng',
+                  message: 'Bạn có chắc chắn muốn rời khỏi phòng này?',
+                  confirmLabel: 'Rời phòng',
+                  tone: 'danger',
+                });
+                if (!confirmed) return;
+                socket.emit('LEAVE_ROOM', { roomCode: roomState.code });
+                leaveRoom();
+                window.history.pushState({}, '', window.location.pathname);
               }}
               title="Rời khỏi phòng"
               className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/30 transition-all flex items-center gap-1"

@@ -4,6 +4,7 @@ import { Clan } from '@banpick/shared';
 import { invalidateClansCache } from '../hooks/useClans';
 import { adminFetch } from '../lib/adminApi';
 import { notify } from '../store/useToastStore';
+import { confirmAction } from '../store/useConfirmStore';
 
 const SERVER_URL = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -131,7 +132,13 @@ export const AdminClansTab: React.FC<AdminClansTabProps> = ({ clans, loading, on
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Xóa tộc/hệ "${name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Xóa tộc/hệ',
+      message: `Xóa tộc/hệ "${name}"?`,
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setDeletingId(id);
     try {
       const res = await adminFetch(`${SERVER_URL}/api/clans/${id}`, { method: 'DELETE' });

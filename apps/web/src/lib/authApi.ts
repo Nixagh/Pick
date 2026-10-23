@@ -146,21 +146,29 @@ export const updateProfileRequest = async (input: {
   return data.user;
 };
 
-export const searchLegacyProfilesRequest = async (search: string): Promise<LegacyProfileView[]> => {
+export interface LegacyProfilePage {
+  profiles: LegacyProfileView[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export const searchLegacyProfilesRequest = async (
+  search: string,
+  page = 1,
+  limit = 10
+): Promise<LegacyProfilePage> => {
   const res = await authFetch(
-    `/api/auth/legacy-profiles?search=${encodeURIComponent(search)}&limit=20`
+    `/api/auth/legacy-profiles?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}`
   );
-  const data = await parseJson<{ profiles: LegacyProfileView[] }>(
-    res,
-    'Không thể tìm hồ sơ cũ'
-  );
-  return data.profiles;
+  return parseJson<LegacyProfilePage>(res, 'Không thể tìm hồ sơ cũ');
 };
 
-export const linkLegacyProfileRequest = async (legacyId: string): Promise<AuthUser> => {
+export const linkLegacyProfileRequest = async (legacyIds: string[]): Promise<AuthUser> => {
   const res = await authFetch('/api/auth/link-legacy', {
     method: 'POST',
-    body: JSON.stringify({ legacyId }),
+    body: JSON.stringify({ legacyIds }),
   });
   const data = await parseJson<{ user: AuthUser }>(res, 'Không thể liên kết hồ sơ cũ');
   return data.user;

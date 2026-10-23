@@ -1,6 +1,7 @@
 import { RoomModel, IRoom } from '../models/Room.model';
 import { RoomState, RoomStatus, Player, CaptainInfo, Team, DraftState, MatchSummary } from '@banpick/shared';
 import { Types } from 'mongoose';
+import { normalizePlayerName } from '../utils/playerName';
 
 export class RoomRepository {
   async findByCode(code: string): Promise<any | null> {
@@ -111,6 +112,88 @@ export class RoomRepository {
     } catch {
       return false;
     }
+  }
+
+  async updateRanking(id: string, ranking: any): Promise<boolean> {
+    try {
+      let query: any;
+      if (Types.ObjectId.isValid(id)) {
+        query = { _id: id };
+      } else {
+        query = { code: id.toUpperCase() };
+      }
+      const res = await RoomModel.updateOne(query, {
+        $set: { 'matchSummary.ranking': ranking },
+      });
+      return res.matchedCount > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Đổi danh tính trong dữ liệu xếp hạng của các trận đã lưu sang tài khoản mới.
+   * Điểm hạng (placement) được giữ nguyên vì là snapshot tại thời điểm chơi.
+   */
+  async rewriteRankingIdentities(
+    nameKeys: string[],
+    identity: { playerId: string; displayName: string; avatarUrl?: string | null }
+  ): Promise<number> {
+    const keySet = new Set(nameKeys.map((name) => normalizePlayerName(name)).filter(Boolean));
+    if (keySet.size === 0) return 0;
+
+    const rooms = await RoomModel.find({
+      status: 'FINISHED',
+      'matchSummary.ranking': { $exists: true },
+    })
+      .select('matchSummary.ranking')
+      .lean<any[]>();
+
+    const rewriteEntry = (entry: any): any => {
+      const key = normalizePlayerName(entry?.displayName || '');
+      if (!keySet.has(key)) return entry;
+      return {
+        ...entry,
+        playerId: identity.playerId,
+        displayName: identity.displayName,
+        ...(identity.avatarUrl ? { avatarUrl: identity.avatarUrl } : {}),
+      };
+    };
+
+    const operations: any[] = [];
+    for (const room of rooms) {
+      const ranking = room?.matchSummary?.ranking;
+      if (!ranking || !Array.isArray(ranking.matches)) continue;
+
+      let changed = false;
+      const matches = ranking.matches.map((match: any) => {
+        if (!Array.isArray(match?.entries)) return match;
+        const entries = match.entries.map(rewriteEntry);
+        if (entries.some((entry: any, index: number) => entry !== match.entries[index])) {
+          changed = true;
+          return { ...match, entries };
+        }
+        return match;
+      });
+      if (!changed) continue;
+
+      const nextRanking = { ...ranking, matches };
+      if (Array.isArray(ranking.playerResults)) {
+        nextRanking.playerResults = ranking.playerResults.map(rewriteEntry);
+      }
+
+      operations.push({
+        updateOne: {
+          filter: { _id: room._id },
+          update: { $set: { 'matchSummary.ranking': nextRanking } },
+        },
+      });
+    }
+
+    if (operations.length > 0) {
+      await RoomModel.bulkWrite(operations);
+    }
+    return operations.length;
   }
 
   private mapToRoomState(doc: any): any {

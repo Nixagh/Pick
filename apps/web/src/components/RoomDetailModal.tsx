@@ -9,9 +9,10 @@ import { useClans } from '../hooks/useClans';
 interface RoomDetailModalProps {
   room: any;
   onClose: () => void;
+  onEditRanking?: () => void;
 }
 
-export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose }) => {
+export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose, onEditRanking }) => {
   const { clans: defaultClans } = useClans();
   const [showRankingDetail, setShowRankingDetail] = useState(false);
   if (!room) return null;
@@ -67,12 +68,24 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose 
               </span>
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onEditRanking && (
+              <button
+                onClick={onEditRanking}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500/20"
+                title="Thêm/sửa xếp hạng"
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                Xếp hạng
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Team Matchup Overview */}

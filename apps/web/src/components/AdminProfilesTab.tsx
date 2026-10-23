@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { adminFetch } from '../lib/adminApi';
 import { notify } from '../store/useToastStore';
+import { confirmAction } from '../store/useConfirmStore';
 import { PlayerAvatar } from './PlayerAvatar';
 
 interface AdminProfile {
@@ -110,7 +111,13 @@ export const AdminProfilesTab: React.FC = () => {
   };
 
   const handleUnclaim = async (profile: AdminProfile) => {
-    if (!confirm(`Gỡ chủ hồ sơ "${profile.displayName}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Gỡ chủ hồ sơ',
+      message: `Gỡ chủ hồ sơ "${profile.displayName}"?`,
+      confirmLabel: 'Gỡ chủ',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setBusyId(profile.id);
     try {
       const res = await adminFetch(`${serverUrl}/api/admin/profiles/${profile.id}/unclaim`, {
@@ -130,7 +137,15 @@ export const AdminProfilesTab: React.FC = () => {
   const handleMerge = async () => {
     if (!mergeSource || !mergeTargetId) return;
     const target = profiles.find((p) => p.id === mergeTargetId);
-    if (!confirm(`Gộp "${mergeSource.displayName}" vào "${target?.displayName || ''}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Gộp hồ sơ',
+      message:
+        `Gộp "${mergeSource.displayName}" vào "${target?.displayName || ''}"?\n\n` +
+        'Toàn bộ tên phụ và lịch sử đấu sẽ được tính chung.',
+      confirmLabel: 'Gộp hồ sơ',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
 
     setMerging(true);
     try {

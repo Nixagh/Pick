@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
+import { confirmAction } from "../store/useConfirmStore";
 import { socket } from "../socket";
 import {
   Users,
@@ -155,8 +156,14 @@ export const LobbyView: React.FC = () => {
     }
   };
 
-  const handleRemovePlayer = (playerId: string) => {
-    if (!confirm("Bạn có chắc muốn xóa người chơi này khỏi phòng?")) return;
+  const handleRemovePlayer = async (playerId: string) => {
+    const confirmed = await confirmAction({
+      title: 'Xóa người chơi',
+      message: 'Bạn có chắc muốn xóa người chơi này khỏi phòng?',
+      confirmLabel: 'Xóa',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     socket.emit("REMOVE_PLAYER", {
       roomCode: roomState.code,
       playerId,

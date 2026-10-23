@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
+import { confirmAction } from "../store/useConfirmStore";
 import { socket } from "../socket";
 import confetti from "canvas-confetti";
 import {
@@ -85,13 +86,25 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleResetRoom = () => {
-    if (!confirm("Đặt lại phòng để quay và pick lại từ đầu?")) return;
+  const handleResetRoom = async () => {
+    const confirmed = await confirmAction({
+      title: 'Đặt lại phòng',
+      message: 'Đặt lại phòng để quay và pick lại từ đầu?',
+      confirmLabel: 'Đặt lại',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     socket.emit("RESET_ROOM", { roomCode: roomState.code });
   };
 
-  const handleLockBets = () => {
-    if (!confirm("Chốt kèo? Sau khi chốt, mọi người sẽ không thể đặt hoặc đổi kèo nữa.")) return;
+  const handleLockBets = async () => {
+    const confirmed = await confirmAction({
+      title: 'Chốt kèo',
+      message: 'Chốt kèo? Sau khi chốt, mọi người sẽ không thể đặt hoặc đổi kèo nữa.',
+      confirmLabel: 'Chốt kèo',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
     socket.emit("LOCK_BETS", { roomCode: roomState.code }, (res) => {
       if (!res.success) notify.error(res.error || "Không thể chốt kèo");
     });

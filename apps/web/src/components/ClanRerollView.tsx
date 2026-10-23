@@ -5,6 +5,7 @@ import { Clan, ClanRollResult } from '@banpick/shared';
 import { Dices, Check, Sparkles, Eye, RotateCcw } from 'lucide-react';
 import { useClans } from '../hooks/useClans';
 import { notify } from '../store/useToastStore';
+import { confirmAction } from '../store/useConfirmStore';
 
 export const ClanRerollView: React.FC = () => {
   const { roomState, currentRole } = useRoomStore();
@@ -73,13 +74,19 @@ export const ClanRerollView: React.FC = () => {
     saveCustomRoundsToServer(preRolledRounds, nextRound);
   };
 
-  const handleRerollAll = () => {
+  const handleRerollAll = async () => {
     if (!isHost || isSaving) return;
     if (revealedRound > 0 || (roomState?.matchSummary?.clanResults?.length || 0) > 0) {
       notify.warning('Tộc/Hệ đã được mở, không thể quay lại!');
       return;
     }
-    if (!confirm('Bạn có muốn quay lại ngẫu nhiên 3 đợt Tộc/Hệ mới?')) return;
+    const confirmed = await confirmAction({
+      title: 'Quay lại Tộc/Hệ',
+      message: 'Bạn có muốn quay lại ngẫu nhiên 3 đợt Tộc/Hệ mới?',
+      confirmLabel: 'Quay lại',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
     const newRounds = generateThreeRounds(clanPool);
     setPreRolledRounds(newRounds);
   };
