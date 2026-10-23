@@ -125,30 +125,32 @@ export const App: React.FC = () => {
     socket.on('connect', () => {
       console.log('[Socket] Connected to server');
       setIsConnected(true);
-      const roomParam = new URLSearchParams(window.location.search).get('room');
-      const savedProfile = useRoomStore.getState();
-      if (roomParam && savedProfile.myDisplayName) {
-        const identity = getRoomIdentity(roomParam);
-        socket.emit('JOIN_ROOM', {
-          roomCode: roomParam,
-          displayName: savedProfile.myDisplayName,
-          score: Number(savedProfile.myScore) || 15,
-          userId: identity?.playerId || savedProfile.myPlayerId || userId,
-          avatarUrl: savedProfile.myAvatarUrl || undefined,
-          sessionToken: identity?.token,
-        }, (res) => {
-          if (res?.success && res.state) {
-            if (res.playerId) {
-              setMyPlayerId(res.playerId);
-              saveRoomIdentity(roomParam, res.playerId, res.playerToken);
-            }
-            setRoomState(res.state);
-          } else if (res?.error) {
-            console.warn('[Socket] Auto rejoin failed:', res.error);
-            useRoomStore.getState().leaveRoom();
+      // Mở link mời chỉ điền sẵn mã phòng; chỉ tự join lại khi đang ở trong phòng
+      // và socket vừa kết nối lại (mất mạng tạm thời).
+      const store = useRoomStore.getState();
+      const currentRoom = store.roomState;
+      if (!currentRoom || !store.myDisplayName) return;
+
+      const identity = getRoomIdentity(currentRoom.code);
+      socket.emit('JOIN_ROOM', {
+        roomCode: currentRoom.code,
+        displayName: store.myDisplayName,
+        score: Number(store.myScore) || 15,
+        userId: identity?.playerId || store.myPlayerId || userId,
+        avatarUrl: store.myAvatarUrl || undefined,
+        sessionToken: identity?.token,
+      }, (res) => {
+        if (res?.success && res.state) {
+          if (res.playerId) {
+            setMyPlayerId(res.playerId);
+            saveRoomIdentity(currentRoom.code, res.playerId, res.playerToken);
           }
-        });
-      }
+          setRoomState(res.state);
+        } else if (res?.error) {
+          console.warn('[Socket] Rejoin failed:', res.error);
+          store.leaveRoom();
+        }
+      });
     });
 
     socket.on('disconnect', () => {
