@@ -1,0 +1,66 @@
+import React from 'react';
+import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home } from 'lucide-react';
+
+export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT';
+
+interface SiteHeaderProps {
+  activeTab: SiteTab;
+  onNavigate: (tab: SiteTab) => void;
+}
+
+const NAV_ITEMS: { tab: SiteTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { tab: 'CREATE', label: 'Trang chủ', icon: Home },
+  { tab: 'HISTORY', label: 'Lịch sử', icon: HistoryIcon },
+  { tab: 'LEADERBOARD', label: 'Xếp hạng', icon: Trophy },
+  { tab: 'ACCOUNT', label: 'Tài khoản', icon: UserRound },
+  { tab: 'ADMIN', label: 'Quản trị', icon: LayoutDashboard },
+];
+
+export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate }) => {
+  const isHome = activeTab === 'CREATE' || activeTab === 'JOIN';
+
+  return (
+    <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 py-3 lg:px-8">
+        <button
+          onClick={() => onNavigate('CREATE')}
+          className="flex shrink-0 items-center gap-3 text-left cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+            <Shield className="w-5 h-5 text-slate-950 font-bold" />
+          </div>
+          <div className="hidden lg:block">
+            <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              AutoChess BanPick
+              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 border border-brand-500/30">
+                PRO
+              </span>
+            </h1>
+            <p className="text-xs text-slate-400">Đấu trường chia đội Realtime</p>
+          </div>
+        </button>
+
+        <nav className="flex items-center gap-1.5 overflow-x-auto">
+          {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
+            const isActive = tab === 'CREATE' ? isHome : activeTab === tab;
+            return (
+              <button
+                key={tab}
+                onClick={() => onNavigate(tab)}
+                title={label}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-brand-500/15 text-brand-300 border-brand-500/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800 border-transparent'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="hidden sm:inline">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+  );
+};

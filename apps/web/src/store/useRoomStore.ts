@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { v4 as uuidv4 } from 'uuid';
 import { RoomState } from '@banpick/shared';
 
 const safeGet = (key: string): string | null => {
@@ -63,16 +62,6 @@ export const copyRoomIdentity = (fromCode: string, toCode: string): void => {
   }
 };
 
-// Generate or get existing user ID
-const getOrCreateUserId = (): string => {
-  let userId = safeGet('banpick_user_id');
-  if (!userId) {
-    userId = uuidv4();
-    safeSet('banpick_user_id', userId);
-  }
-  return userId;
-};
-
 interface RoomStoreState {
   roomState: RoomState | null;
   currentRole: 'HOST' | 'CAPTAIN' | 'PLAYER';
@@ -99,9 +88,9 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   roomState: null,
   currentRole: 'PLAYER',
   myPlayerId: null, // Socket session ID, reset mỗi khi vào room mới
-  myDisplayName: safeGet('banpick_player_name') || '',
-  myScore: safeGet('banpick_player_score') || '15.0',
-  myAvatarUrl: safeGet('banpick_player_avatar') || '',
+  myDisplayName: '',
+  myScore: '15.0',
+  myAvatarUrl: '',
   isConnected: false,
   isSpinning: false,
 
@@ -147,6 +136,3 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     set(profile);
   },
 }));
-
-// Export helper to get current user ID (fixed per browser)
-export const getCurrentUserId = (): string => getOrCreateUserId();

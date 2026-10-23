@@ -8,6 +8,8 @@ import { roomRouter } from "./routes/roomRoutes";
 import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
 import { leaderboardRouter } from "./routes/leaderboardRoutes";
+import { authRouter } from "./routes/authRoutes";
+import { profileRouter } from "./routes/profileRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -31,6 +33,7 @@ app.use(cors({
     // Không set CORS header cho origin lạ; request same-origin vẫn hoạt động bình thường
     return callback(null, false);
   },
+  credentials: true,
 }));
 app.use(express.json({ limit: '20mb' })); // allow large base64 images
 app.use(express.static(webDistPath));
@@ -40,6 +43,8 @@ app.use("/api/rooms", roomRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
+app.use("/api/auth", authRouter);
+app.use("/api/profiles", profileRouter);
 
 
 app.get("/health", (_req, res) => {
@@ -60,6 +65,7 @@ const io = new Server(server, {
   cors: {
     origin: allowedOrigins.includes('*') ? true : allowedOrigins,
     methods: ["GET", "POST"],
+    credentials: true,
   },
 });
 
@@ -77,6 +83,10 @@ setInterval(() => {
 // Start server
 const startServer = async () => {
   try {
+    if (config.isProduction && !config.jwtSecret) {
+      console.warn('WARNING: JWT_SECRET chưa được cấu hình — các API đăng nhập sẽ trả lỗi 503.');
+    }
+
     // Connect to MongoDB
     await connectMongoDB();
 

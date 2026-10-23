@@ -5,6 +5,7 @@ const SERVER_URL = import.meta.env.VITE_BACKEND_URL || undefined;
 
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER_URL, {
   autoConnect: false,
+  withCredentials: true,
   reconnection: true,
   reconnectionAttempts: 10,
   reconnectionDelay: 1000,

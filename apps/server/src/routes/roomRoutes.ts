@@ -4,51 +4,31 @@ import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
 import { AdminService } from '../services/adminService';
 import { requireAdmin } from '../middleware/adminAuth';
+import { AuthedRequest, requireAuth } from '../middleware/auth';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
 const roomStore = RoomStore.getInstance();
 const adminService = new AdminService();
 
-// Update user profile (can be called from anywhere, not just in room)
-roomRouter.post('/profile', async (req, res) => {
+// Create new room (bắt buộc đăng nhập, danh tính lấy từ tài khoản)
+roomRouter.post('/', requireAuth, (req, res) => {
   try {
-    const { userId, displayName, score, avatarUrl } = req.body;
-    
-    if (!userId || !displayName) {
-      return res.status(400).json({ error: 'Thiếu thông tin user' });
-    }
+    const user = (req as AuthedRequest).authUser!;
+    const { config } = req.body || {};
 
-    const updatedUser = await mongoStore.saveUser(
-      userId,
-      displayName,
-      typeof score === 'number' ? score : 15,
-      avatarUrl
-    );
-
-    return res.status(200).json({ success: true, user: updatedUser });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
-// Create new room
-roomRouter.post('/', (req, res) => {
-  try {
-    const { hostDisplayName, hostScore, config } = req.body;
-    if (!hostDisplayName || typeof hostDisplayName !== 'string') {
-      return res.status(400).json({ error: 'Tên host không hợp lệ' });
-    }
-
-    const numericScore = typeof hostScore === 'number' ? hostScore : parseFloat(hostScore);
     const { room, hostPlayer, hostToken } = roomService.createRoom(
-      hostDisplayName.trim(),
-      !isNaN(numericScore) ? numericScore : undefined,
+      {
+        id: user.id,
+        displayName: user.displayName,
+        score: user.score,
+        avatarUrl: user.avatarUrl,
+      },
       config
     );
     return res.status(201).json({ code: room.code, room, hostPlayer, playerToken: hostToken });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    return res.status(400).json({ error: err.message });
   }
 });
 

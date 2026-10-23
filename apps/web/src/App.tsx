@@ -1,21 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { socket } from './socket';
-import { useRoomStore, getCurrentUserId, getRoomIdentity, saveRoomIdentity, copyRoomIdentity } from './store/useRoomStore';
+import { useRoomStore, getRoomIdentity, saveRoomIdentity, copyRoomIdentity } from './store/useRoomStore';
+import { useAuthStore } from './store/useAuthStore';
 import { notify } from './store/useToastStore';
 import { Header } from './components/Header';
+import { SiteHeader } from './components/SiteHeader';
+import { AuthPanel } from './components/AuthPanel';
+import { PlayerAvatar } from './components/PlayerAvatar';
 import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
 import { SpinEventView } from './components/SpinEventView';
 import { CaptainAssignView } from './components/CaptainAssignView';
 import { DraftArenaView } from './components/DraftArenaView';
 import { SummaryView } from './components/SummaryView';
-import { AvatarPicker } from './components/PlayerAvatar';
 import { AdminView } from './views/AdminView';
 import { HistoryView } from './views/HistoryView';
 import { LeaderboardView } from './views/LeaderboardView';
+import { AccountView } from './views/AccountView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
-import { Shield, Sparkles, LogIn, Plus, ArrowRight, Dices, LayoutDashboard, History as HistoryIcon, Trophy } from 'lucide-react';
-import { useUserProfile } from './hooks/useUserProfile';
+import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 
 export const App: React.FC = () => {
   const {
@@ -31,24 +34,25 @@ export const App: React.FC = () => {
     setMyPlayerId,
     setIsConnected,
   } = useRoomStore();
+  const { user, initialized, fetchMe } = useAuthStore();
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialUrlRoom = urlParams.get('room') || '';
-  const userId = getCurrentUserId();
 
-  const getInitialTab = (): 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' => {
+  const getInitialTab = (): 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' => {
     const pathname = window.location.pathname.toLowerCase();
     if (pathname === '/admin') return 'ADMIN';
     if (pathname === '/history') return 'HISTORY';
     if (pathname === '/leaderboard') return 'LEADERBOARD';
+    if (pathname === '/account') return 'ACCOUNT';
     if (initialUrlRoom) return 'JOIN';
     return 'CREATE';
   };
 
-  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD'>(getInitialTab);
+  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT'>(getInitialTab);
 
   // Sync activeTab with URL pathname or popstate
-  const navigateTab = (tab: 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD') => {
+  const navigateTab = (tab: 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT') => {
     setActiveTab(tab);
     if (tab === 'ADMIN') {
       window.history.pushState({}, '', '/admin');
@@ -56,6 +60,8 @@ export const App: React.FC = () => {
       window.history.pushState({}, '', '/history');
     } else if (tab === 'LEADERBOARD') {
       window.history.pushState({}, '', '/leaderboard');
+    } else if (tab === 'ACCOUNT') {
+      window.history.pushState({}, '', '/account');
     } else {
       const roomParam = new URLSearchParams(window.location.search).get('room');
       window.history.pushState({}, '', roomParam ? `/?room=${roomParam}` : '/');
@@ -69,69 +75,33 @@ export const App: React.FC = () => {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
-  const [displayNameInput, setDisplayNameInput] = useState(myDisplayName || '');
-  const [scoreInput, setScoreInput] = useState(myScore || '15.0');
-  const [avatarInput, setAvatarInput] = useState(myAvatarUrl || '');
+
+  useEffect(() => {
+    if (!initialized) fetchMe();
+  }, [initialized, fetchMe]);
+
+  // Danh tính trong phòng luôn lấy từ tài khoản đang đăng nhập
+  useEffect(() => {
+    if (!user) return;
+    setMyDisplayName(user.displayName);
+    setMyScore(String(user.score));
+    setMyAvatarUrl(user.avatarUrl || '');
+  }, [user?.id, user?.displayName, user?.score, user?.avatarUrl, setMyDisplayName, setMyScore, setMyAvatarUrl]);
+
   const [roomCodeInput, setRoomCodeInput] = useState(initialUrlRoom);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [isProfileSynced, setIsProfileSynced] = useState(false);
 
-  // Sync user profile to MongoDB when component mounts (every page load)
   useEffect(() => {
-    const syncUserProfile = async () => {
-      if (userId && myDisplayName) {
-        const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
-        try {
-          await fetch(`${serverUrl}/api/rooms/profile`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              userId,
-              displayName: myDisplayName,
-              score: Number(myScore) || 15,
-              avatarUrl: myAvatarUrl,
-            }),
-          });
-          setIsProfileSynced(true);
-        } catch (err) {
-          console.error('Failed to sync user profile:', err);
-        }
-      }
-    };
-    syncUserProfile();
-  }, [userId, myDisplayName, myScore, myAvatarUrl]);
+    setErrorMsg('');
+  }, [user?.id, activeTab]);
 
-  // Fetch latest profile from DB when userId is available
-  const { profile: dbProfile, loading: profileLoading } = useUserProfile(userId);
-
-  // Auto-sync profile when DB profile arrives or updates from server
+  // Socket event listeners (đăng ký một lần)
   useEffect(() => {
-    if (dbProfile) {
-      if (dbProfile.displayName && myDisplayName !== dbProfile.displayName) {
-        setMyDisplayName(dbProfile.displayName);
-        setDisplayNameInput(dbProfile.displayName);
-      }
-      if (dbProfile.score !== undefined && myScore !== String(dbProfile.score)) {
-        setMyScore(String(dbProfile.score));
-        setScoreInput(String(dbProfile.score));
-      }
-      if (dbProfile.avatarUrl !== undefined && myAvatarUrl !== (dbProfile.avatarUrl || '')) {
-        setMyAvatarUrl(dbProfile.avatarUrl || '');
-        setAvatarInput(dbProfile.avatarUrl || '');
-      }
-    }
-  }, [dbProfile]);
-
-  // Socket Lifecycle setup
-  useEffect(() => {
-    socket.connect();
-
     socket.on('connect', () => {
       console.log('[Socket] Connected to server');
       setIsConnected(true);
-      // Mở link mời chỉ điền sẵn mã phòng; chỉ tự join lại khi đang ở trong phòng
-      // và socket vừa kết nối lại (mất mạng tạm thời).
+      // Chỉ tự join lại khi đang ở trong phòng và socket vừa kết nối lại.
       const store = useRoomStore.getState();
       const currentRoom = store.roomState;
       if (!currentRoom || !store.myDisplayName) return;
@@ -141,7 +111,7 @@ export const App: React.FC = () => {
         roomCode: currentRoom.code,
         displayName: store.myDisplayName,
         score: Number(store.myScore) || 15,
-        userId: identity?.playerId || store.myPlayerId || userId,
+        userId: useAuthStore.getState().user?.id,
         avatarUrl: store.myAvatarUrl || undefined,
         sessionToken: identity?.token,
       }, (res) => {
@@ -181,13 +151,11 @@ export const App: React.FC = () => {
     });
 
     socket.on('ROOM_REMOVED', () => {
-      // Room was removed (host left or reset), clear room and URL
       useRoomStore.getState().leaveRoom();
       window.location.reload();
     });
 
     socket.on('ROOM_RESET', ({ code }) => {
-      // Phòng được đặt lại với code mới: chuyển identity sang code mới rồi rejoin
       const store = useRoomStore.getState();
       const oldCode = store.roomState?.code;
       if (oldCode) copyRoomIdentity(oldCode, code);
@@ -202,7 +170,7 @@ export const App: React.FC = () => {
         roomCode: code,
         displayName: store.myDisplayName,
         score: Number(store.myScore) || 15,
-        userId: identity?.playerId || getCurrentUserId(),
+        userId: useAuthStore.getState().user?.id,
         avatarUrl: store.myAvatarUrl || undefined,
         sessionToken: identity?.token,
       }, (res) => {
@@ -221,10 +189,8 @@ export const App: React.FC = () => {
       });
     });
 
-    socket.on('LEAVE_ROOM_CONFIRM', ({ roomCode }) => {
-      // User was removed from room, clear room and URL
+    socket.on('LEAVE_ROOM_CONFIRM', () => {
       useRoomStore.getState().leaveRoom();
-      // Don't reload, just clear room state
     });
 
     return () => {
@@ -238,60 +204,58 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Kết nối lại sau khi đăng nhập/đăng xuất để handshake mang cookie mới
   useEffect(() => {
-    if (!roomState) {
-      setScoreInput(myScore || '15.0');
-      setAvatarInput(myAvatarUrl || '');
-    }
-  }, [roomState, myScore, myAvatarUrl]);
+    if (!initialized) return;
+    if (socket.connected) socket.disconnect();
+    socket.connect();
+  }, [initialized, user?.id]);
+
+  useEffect(() => () => {
+    socket.disconnect();
+  }, []);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!displayNameInput.trim() || isLoading) return;
+    if (!user || isLoading) return;
 
     setIsLoading(true);
     setErrorMsg('');
 
     try {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
-      const requestedScore = Number(scoreInput);
-      const parsedScore = Number.isFinite(requestedScore) ? requestedScore : 15;
       const res = await fetch(`${serverUrl}/api/rooms`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hostDisplayName: displayNameInput.trim(),
-          hostScore: parsedScore,
-        }),
+        body: JSON.stringify({}),
       });
 
       if (!res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         throw new Error(data.error || 'Lỗi khi tạo phòng');
       }
 
-      const { code, hostPlayer, room, playerToken } = await res.json();
-      setMyDisplayName(displayNameInput.trim());
-      setMyScore(scoreInput.trim());
-      setMyAvatarUrl(avatarInput);
+      const { code, hostPlayer, playerToken } = await res.json();
+      setMyDisplayName(user.displayName);
+      setMyScore(String(user.score));
+      setMyAvatarUrl(user.avatarUrl || '');
       setMyPlayerId(hostPlayer.id);
       setCurrentRole('HOST');
       saveRoomIdentity(code, hostPlayer.id, playerToken);
 
-      // Join room via socket
       socket.emit(
         'JOIN_ROOM',
         {
           roomCode: code,
-          displayName: displayNameInput.trim(),
-          score: parsedScore,
-          userId: hostPlayer.id,
-          avatarUrl: avatarInput || undefined,
+          displayName: user.displayName,
+          score: user.score,
+          userId: user.id,
+          avatarUrl: user.avatarUrl,
           sessionToken: playerToken,
         },
         (joinRes) => {
           setIsLoading(false);
-          console.log('JOIN_ROOM response:', joinRes);
           if (joinRes?.success && joinRes.state) {
             if (joinRes.playerId) {
               setMyPlayerId(joinRes.playerId);
@@ -313,27 +277,22 @@ export const App: React.FC = () => {
 
   const handleJoinRoom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!displayNameInput.trim() || !roomCodeInput.trim() || isLoading) return;
+    if (!user || !roomCodeInput.trim() || isLoading) return;
 
     setIsLoading(true);
     setErrorMsg('');
 
     const cleanCode = roomCodeInput.trim().toUpperCase();
-    setMyDisplayName(displayNameInput.trim());
-    setMyScore(scoreInput.trim());
-    setMyAvatarUrl(avatarInput);
-    const requestedScore = Number(scoreInput);
-    const parsedScore = Number.isFinite(requestedScore) ? requestedScore : 15;
     const identity = getRoomIdentity(cleanCode);
 
     socket.emit(
       'JOIN_ROOM',
       {
         roomCode: cleanCode,
-        displayName: displayNameInput.trim(),
-        score: parsedScore,
-        userId: identity?.playerId || userId, // Use fixed userId from localStorage
-        avatarUrl: avatarInput || undefined,
+        displayName: user.displayName,
+        score: user.score,
+        userId: user.id,
+        avatarUrl: user.avatarUrl,
         sessionToken: identity?.token,
       },
       (res) => {
@@ -371,289 +330,181 @@ export const App: React.FC = () => {
     );
   }
 
-  // History View Route
-  if (activeTab === 'HISTORY') {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col">
-        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-400 flex items-center justify-center shadow-lg">
-              <HistoryIcon className="w-5 h-5 text-slate-950 font-bold" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Lịch Sử Trận Đấu</h1>
-              <p className="text-xs text-slate-400">Danh sách các phòng thi đấu đã hoàn tất</p>
-            </div>
-          </div>
-          <button
-            onClick={() => navigateTab('LEADERBOARD')}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer flex items-center gap-1.5"
-          >
-            <Trophy className="w-3.5 h-3.5 text-yellow-400" />
-            Bảng Xếp Hạng
-          </button>
-          <button
-            onClick={() => navigateTab('CREATE')}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
-          >
-            Về Trang Chủ
-          </button>
-        </header>
+  return (
+    <div className="min-h-screen bg-slate-950 flex flex-col">
+      <SiteHeader activeTab={activeTab} onNavigate={navigateTab} />
+
+      {activeTab === 'HISTORY' && (
         <main className="flex-1 pb-16">
           <HistoryView />
         </main>
-      </div>
-    );
-  }
+      )}
 
-  // Leaderboard Route
-  if (activeTab === 'LEADERBOARD') {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col">
-        <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center shadow-lg">
-              <Trophy className="w-5 h-5 text-slate-950 font-bold" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Bảng Xếp Hạng</h1>
-              <p className="text-xs text-slate-400">Điểm hạng trung bình 5 trận gần nhất</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigateTab('HISTORY')}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
-            >
-              Lịch Sử
-            </button>
-            <button
-              onClick={() => navigateTab('CREATE')}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
-            >
-              Về Trang Chủ
-            </button>
-          </div>
-        </header>
+      {activeTab === 'LEADERBOARD' && (
         <main className="flex-1 pb-16">
           <LeaderboardView />
         </main>
-      </div>
-    );
-  }
+      )}
 
-  // Admin Dashboard Route
-  if (activeTab === 'ADMIN') {
-    return <AdminView onBack={() => navigateTab('CREATE')} />;
-  }
+      {activeTab === 'ACCOUNT' && (
+        <main className="flex-1 pb-16">
+          <AccountView />
+        </main>
+      )}
 
-  // Welcome / Entry Screen
-  return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-      {/* Background radial glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/10 rounded-full blur-[120px] pointer-events-none" />
+      {activeTab === 'ADMIN' && <AdminView />}
 
-      <div className="max-w-md w-full relative z-10 space-y-8">
-        {/* Brand Header */}
-        <div className="text-center space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-xl shadow-brand-500/25">
-            <Shield className="w-8 h-8 text-slate-950 font-black" />
-          </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">
-            AutoChess BanPick Arena
-          </h1>
-          <p className="text-sm text-slate-400">
-            Hệ thống tạo phòng bốc thăm, chọn đội trưởng và Snake Draft realtime dành cho giải đấu & giao lưu
-          </p>
-        </div>
+      {(activeTab === 'CREATE' || activeTab === 'JOIN') && (
+        <main className="flex-1 flex justify-center items-center px-4 py-12 relative overflow-hidden">
+          {/* Background radial glow */}
+          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/10 rounded-full blur-[120px] pointer-events-none" />
 
-        {/* Tab Selector */}
-        <div className="p-1 bg-slate-900 border border-slate-800 rounded-xl grid grid-cols-2 gap-1">
-          <button
-            onClick={() => setActiveTab('CREATE')}
-            className={`py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'CREATE'
-                ? 'bg-brand-500 text-slate-950 shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tạo phòng mới</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('JOIN')}
-            className={`py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-              activeTab === 'JOIN'
-                ? 'bg-brand-500 text-slate-950 shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <LogIn className="w-4 h-4" />
-            <span>Gia nhập phòng</span>
-          </button>
-        </div>
-
-        {/* Card Form */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-2xl backdrop-blur-sm space-y-4">
-          {errorMsg && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 rounded-xl text-xs font-medium">
-              {errorMsg}
+          <div className="max-w-md w-full relative z-10 space-y-8">
+            {/* Brand Header */}
+            <div className="text-center space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-xl shadow-brand-500/25">
+                <Shield className="w-8 h-8 text-slate-950 font-black" />
+              </div>
+              <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                AutoChess BanPick Arena
+              </h1>
+              <p className="text-sm text-slate-400">
+                Hệ thống tạo phòng bốc thăm, chọn đội trưởng và Snake Draft realtime dành cho giải đấu & giao lưu
+              </p>
             </div>
-          )}
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <AvatarPicker
-              displayName={displayNameInput || 'Người chơi'}
-              avatarUrl={avatarInput}
-              onAvatarChange={(avatarUrl) => {
-                setAvatarInput(avatarUrl);
-                setMyAvatarUrl(avatarUrl);
-              }}
-            />
-            <p className="mt-2 text-xs text-slate-500">
-              Ảnh đại diện sẽ được chia sẻ với mọi người trong phòng.
-            </p>
+            {!initialized ? (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-10 flex flex-col items-center gap-3 text-slate-400">
+                <Loader2 className="h-7 w-7 animate-spin text-brand-400" />
+                <span className="text-sm">Đang kiểm tra đăng nhập...</span>
+              </div>
+            ) : !user ? (
+              <div className="space-y-4">
+                {initialUrlRoom && (
+                  <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-xs text-amber-200">
+                    Bạn được mời vào phòng{' '}
+                    <span className="font-mono font-bold text-amber-300">{initialUrlRoom}</span>.
+                    Đăng nhập để tiếp tục.
+                  </p>
+                )}
+                <AuthPanel
+                  subtitle="Đăng nhập hoặc tạo tài khoản để tạo phòng, tham gia phòng và giữ hồ sơ thi đấu của bạn."
+                  onSuccess={() => setActiveTab(initialUrlRoom ? 'JOIN' : 'CREATE')}
+                />
+              </div>
+            ) : (
+              <>
+                {/* Account identity */}
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <PlayerAvatar
+                      displayName={user.displayName}
+                      avatarUrl={user.avatarUrl}
+                      className="h-11 w-11 border border-slate-700"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-white">{user.displayName}</p>
+                      <p className="text-[11px] text-slate-400">
+                        @{user.username} · {user.score} điểm
+                        {user.legacyLinked ? ' · đã liên kết hồ sơ cũ' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateTab('ACCOUNT')}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 cursor-pointer"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Chỉnh sửa
+                  </button>
+                </div>
+
+                {/* Tab Selector */}
+                <div className="p-1 bg-slate-900 border border-slate-800 rounded-xl grid grid-cols-2 gap-1">
+                  <button
+                    onClick={() => setActiveTab('CREATE')}
+                    className={`py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      activeTab === 'CREATE'
+                        ? 'bg-brand-500 text-slate-950 shadow-md'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Tạo phòng mới</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('JOIN')}
+                    className={`py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      activeTab === 'JOIN'
+                        ? 'bg-brand-500 text-slate-950 shadow-md'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <LogIn className="w-4 h-4" />
+                    <span>Gia nhập phòng</span>
+                  </button>
+                </div>
+
+                {/* Card Form */}
+                <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-2xl backdrop-blur-sm space-y-4">
+                  {errorMsg && (
+                    <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 rounded-xl text-xs font-medium">
+                      {errorMsg}
+                    </div>
+                  )}
+
+                  {activeTab === 'CREATE' ? (
+                    <form onSubmit={handleCreateRoom} className="space-y-4">
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        Phòng sẽ dùng tên hiển thị, điểm và ảnh đại diện từ tài khoản của bạn.
+                        Bạn có thể chỉnh các thông tin này trong mục Tài khoản.
+                      </p>
+                      <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="w-full py-3.5 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-50 text-slate-950 font-black rounded-xl shadow-lg shadow-brand-500/20 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+                      >
+                        <span>{isLoading ? 'Đang tạo phòng...' : 'Tạo Phòng & Trở Thành Host'}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleJoinRoom} className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
+                          Mã phòng (Room Code)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ví dụ: AB3K9P"
+                          value={roomCodeInput}
+                          onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+                          maxLength={8}
+                          className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-center tracking-widest text-lg font-bold text-amber-400 uppercase placeholder-slate-600 focus:outline-none focus:border-brand-500 transition-colors"
+                          required
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={isLoading || !roomCodeInput.trim()}
+                        className="w-full py-3.5 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-50 text-slate-950 font-black rounded-xl shadow-lg shadow-brand-500/20 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer"
+                      >
+                        <span>{isLoading ? 'Đang tham gia...' : 'Gia Nhập Phòng Đấu'}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </>
+            )}
+
+            <div className="text-center text-xs text-slate-500">
+              Hỗ trợ chuẩn thể thức Snake Draft • Tự động cân bằng ELO/MMR • Đếm ngược Realtime
+            </div>
           </div>
-
-          {activeTab === 'CREATE' ? (
-            <form onSubmit={handleCreateRoom} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Tên của bạn (Host)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: Hoàng Bách, ProPlayer99..."
-                  value={displayNameInput}
-                  onChange={(e) => setDisplayNameInput(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Điểm / MMR của bạn (0 - 24 điểm)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="30"
-                  placeholder="Ví dụ: 18.5"
-                  value={scoreInput}
-                  onChange={(e) => setScoreInput(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
-                  required
-                />
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  Thang điểm AutoChess: Trung bình cao nhất là 24 điểm
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading || !displayNameInput.trim()}
-                className="w-full py-3.5 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-50 text-slate-950 font-black rounded-xl shadow-lg shadow-brand-500/20 transition-all flex items-center justify-center gap-2 text-sm"
-              >
-                <span>{isLoading ? 'Đang tạo phòng...' : 'Tạo Phòng & Trở Thành Host'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleJoinRoom} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Mã phòng (Room Code)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: AB3K9P"
-                  value={roomCodeInput}
-                  onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                  maxLength={8}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl font-mono text-center tracking-widest text-lg font-bold text-amber-400 uppercase placeholder-slate-600 focus:outline-none focus:border-brand-500 transition-colors"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Tên hiển thị của bạn
-                </label>
-                <input
-                  type="text"
-                  placeholder="Nhập tên thi đấu của bạn..."
-                  value={displayNameInput}
-                  onChange={(e) => setDisplayNameInput(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Điểm / MMR của bạn (0 - 24 điểm)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="0"
-                  max="30"
-                  placeholder="Ví dụ: 18.5"
-                  value={scoreInput}
-                  onChange={(e) => setScoreInput(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 transition-colors"
-                  required
-                />
-                <span className="text-[11px] text-slate-500 mt-1 block">
-                  Thang điểm AutoChess: Trung bình cao nhất là 24 điểm
-                </span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading || !displayNameInput.trim() || !roomCodeInput.trim()}
-                className="w-full py-3.5 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-50 text-slate-950 font-black rounded-xl shadow-lg shadow-brand-500/20 transition-all flex items-center justify-center gap-2 text-sm"
-              >
-                <span>{isLoading ? 'Đang tham gia...' : 'Gia Nhập Phòng Đấu'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          )}
-        </div>
-
-        <div className="text-center text-xs text-slate-500">
-          Hỗ trợ chuẩn thể thức Snake Draft • Tự động cân bằng ELO/MMR • Đếm ngược Realtime
-        </div>
-        
-        {/* Admin and History Links */}
-        <div className="flex items-center justify-center gap-4 text-center">
-          <button
-            onClick={() => navigateTab('HISTORY')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
-          >
-            <HistoryIcon className="w-3.5 h-3.5 text-amber-400" />
-            <span>Lịch sử trận đấu</span>
-          </button>
-          <div className="h-3 w-px bg-slate-800" />
-          <button
-            onClick={() => navigateTab('LEADERBOARD')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
-          >
-            <Trophy className="w-3.5 h-3.5 text-yellow-400" />
-            <span>Bảng xếp hạng</span>
-          </button>
-          <div className="h-3 w-px bg-slate-800" />
-          <button
-            onClick={() => navigateTab('ADMIN')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-brand-400 hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-colors cursor-pointer"
-          >
-            <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>Quản trị viên</span>
-          </button>
-        </div>
-      </div>
+        </main>
+      )}
     </div>
   );
 };

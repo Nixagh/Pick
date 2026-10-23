@@ -49,8 +49,7 @@ export class RoomService {
   }
 
   public createRoom(
-    hostDisplayName: string,
-    hostScore?: number,
+    host: { id?: string; displayName: string; score?: number; avatarUrl?: string },
     configOverrides?: Partial<RoomConfig>
   ): { room: RoomState; hostPlayer: Player; hostToken: string } {
     const code = this.generateRoomCode();
@@ -60,8 +59,10 @@ export class RoomService {
 
     const hostPlayer: Player = {
       id: hostPlayerId,
-      displayName: hostDisplayName,
-      score: typeof hostScore === 'number' && !isNaN(hostScore) ? hostScore : 15,
+      userId: host.id,
+      displayName: host.displayName,
+      score: typeof host.score === 'number' && !isNaN(host.score) ? host.score : 15,
+      avatarUrl: host.avatarUrl ? validateAvatarUrl(host.avatarUrl) : undefined,
       isManual: false,
       status: 'IN_WAITING',
     };
@@ -75,7 +76,7 @@ export class RoomService {
     const room: RoomState = {
       code,
       hostId: hostPlayerId,
-      hostDisplayName,
+      hostDisplayName: host.displayName,
       status: 'WAITING',
       config,
       allPlayers: [hostPlayer],
@@ -119,14 +120,20 @@ export class RoomService {
 
     if (existingPlayer) {
       const expectedToken = this.roomStore.getPlayerToken(existingPlayer.id);
-      const isAuthenticated = !!sessionToken && !!expectedToken && sessionToken === expectedToken;
+      const isSessionMatch = !!sessionToken && !!expectedToken && sessionToken === expectedToken;
+      // Tài khoản đã đăng nhập là danh tính mạnh: cùng userId thì được vào lại,
+      // không phụ thuộc token phiên cũ (ví dụ đổi thiết bị).
+      const isSameAccount = !!userId && (existingPlayer.userId === userId || existingPlayer.id === userId);
 
-      if (isAuthenticated) {
+      if (isSessionMatch || isSameAccount) {
         existingPlayer.socketId = socketId;
+        if (userId) existingPlayer.userId = userId;
+        existingPlayer.displayName = displayName;
         if (typeof score === 'number' && !isNaN(score) && room.status === 'WAITING') existingPlayer.score = score;
         if (safeAvatarUrl) existingPlayer.avatarUrl = safeAvatarUrl;
+        if (room.hostId === existingPlayer.id) room.hostDisplayName = displayName;
         this.roomStore.saveRoom(room);
-        return { room, player: existingPlayer, playerToken: expectedToken! };
+        return { room, player: existingPlayer, playerToken: expectedToken || sessionToken || '' };
       }
 
       // Người lạ không được mạo danh người đã có trong phòng
@@ -170,15 +177,6 @@ export class RoomService {
     const playerToken = uuidv4();
     room.allPlayers.push(player);
     this.roomStore.setPlayerToken(player.id, playerToken);
-
-    // Save user profile to MongoDB if userId exists
-    if (userId) {
-      try {
-        await mongoStore.saveUser(userId, displayName, typeof score === 'number' ? score : 15, safeAvatarUrl);
-      } catch (err) {
-        console.error('Failed to save user profile:', err);
-      }
-    }
 
     this.roomStore.saveRoom(room);
     return { room, player, playerToken };

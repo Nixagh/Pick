@@ -78,12 +78,8 @@ export class AdminService {
     return await this.userRepository.findPaginated(page, limit, search);
   }
 
-  public async getUserById(userId: string): Promise<any | null> {
-    return await this.userRepository.findById(userId);
-  }
-
-  public async upsertUser(userId: string, displayName: string, score: number, avatarUrl?: string): Promise<any> {
-    return await this.userRepository.upsertUser(userId, displayName, score, avatarUrl);
+  public async resetLegacyLink(userId: string): Promise<boolean> {
+    return await this.userRepository.resetLegacyLink(userId);
   }
 
   public async updateUserScore(userId: string, score: number): Promise<any | null> {

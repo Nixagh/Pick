@@ -1,14 +1,11 @@
 import { RoomRepository } from '../repositories/RoomRepository';
-import { UserRepository } from '../repositories/UserRepository';
 
 export class MongoStore {
   private static instance: MongoStore;
   private roomRepository: RoomRepository;
-  private userRepository: UserRepository;
 
   private constructor() {
     this.roomRepository = new RoomRepository();
-    this.userRepository = new UserRepository();
   }
 
   public static getInstance(): MongoStore {
@@ -16,15 +13,6 @@ export class MongoStore {
       MongoStore.instance = new MongoStore();
     }
     return MongoStore.instance;
-  }
-
-  // User methods
-  public async getUser(userId: string): Promise<any | null> {
-    return await this.userRepository.findById(userId);
-  }
-
-  public async saveUser(userId: string, displayName: string, score: number, avatarUrl?: string): Promise<any> {
-    return await this.userRepository.upsertUser(userId, displayName, score, avatarUrl);
   }
 
   // Room methods

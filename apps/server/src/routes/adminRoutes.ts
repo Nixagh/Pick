@@ -2,24 +2,28 @@ import { Router } from 'express';
 import { AdminService } from '../services/adminService';
 import { RoomService } from '../services/roomService';
 import { requireAdmin } from '../middleware/adminAuth';
+import { PlayerProfileRepository } from '../repositories/PlayerProfileRepository';
+import { mongoStore } from '../store/mongoStore';
+import {
+  ProfileError,
+  addAlias,
+  adminUnclaimProfile,
+  ensureProfilesForRankings,
+  mergeProfiles,
+  removeAlias,
+  toProfileView,
+} from '../services/playerProfileService';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
 const roomService = new RoomService();
+const profileRepository = new PlayerProfileRepository();
 
-// Public: frontend dùng để đọc hồ sơ của chính mình khi mở app (tự tạo user mặc định nếu chưa có)
-adminRouter.get('/users/:id', async (req, res) => {
-  try {
-    const userId = req.params.id;
-    let user = await adminService.getUserById(userId);
-    if (!user) {
-      user = await adminService.upsertUser(userId, 'Người chơi', 15);
-    }
-    return res.json({ user });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
+const sendProfileError = (res: any, err: any): void => {
+  const status = err instanceof ProfileError ? err.statusCode : 500;
+  if (status >= 500) console.error('Admin profile error:', err);
+  res.status(status).json({ error: err?.message || 'Đã xảy ra lỗi' });
+};
 
 adminRouter.use(requireAdmin);
 
@@ -71,6 +75,19 @@ adminRouter.patch('/users/:id', async (req, res) => {
       return res.status(404).json({ error: 'User not found' });
     }
     return res.json({ success: true, user });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Cho phép tài khoản liên kết lại hồ sơ khách cũ (hồ sơ đã liên kết trước đó vẫn bị xóa)
+adminRouter.post('/users/:id/reset-legacy-link', async (req, res) => {
+  try {
+    const success = await adminService.resetLegacyLink(String(req.params.id));
+    if (!success) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản người chơi' });
+    }
+    return res.json({ success: true });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
@@ -177,5 +194,67 @@ adminRouter.post('/rooms/:code/ranking/:round/unlock', async (req, res) => {
     return res.json({ success: true, room: updatedRoom });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
+  }
+});
+
+// PlayerProfile registry: alias & claim management
+adminRouter.get('/profiles', async (req, res) => {
+  try {
+    try {
+      await ensureProfilesForRankings(await mongoStore.getAllFinishedRankings());
+    } catch (profileError) {
+      console.error('Failed to sync profiles from rankings:', profileError);
+    }
+
+    const search = String(req.query.search || '').trim();
+    const profiles = search
+      ? await profileRepository.search(search, 500)
+      : await profileRepository.findAll();
+    return res.json({
+      profiles: profiles.filter((p) => p.claimStatus !== 'MERGED').map(toProfileView),
+    });
+  } catch (err: any) {
+    return sendProfileError(res, err);
+  }
+});
+
+adminRouter.post('/profiles/:id/aliases', async (req, res) => {
+  try {
+    const profile = await addAlias(req.params.id, String(req.body?.alias || ''));
+    return res.json({ profile: toProfileView(profile) });
+  } catch (err: any) {
+    return sendProfileError(res, err);
+  }
+});
+
+adminRouter.post('/profiles/:id/aliases/remove', async (req, res) => {
+  try {
+    const profile = await removeAlias(req.params.id, String(req.body?.alias || ''));
+    return res.json({ profile: toProfileView(profile) });
+  } catch (err: any) {
+    return sendProfileError(res, err);
+  }
+});
+
+adminRouter.post('/profiles/merge', async (req, res) => {
+  try {
+    const { sourceId, targetId } = req.body || {};
+    const result = await mergeProfiles(String(sourceId || ''), String(targetId || ''));
+    return res.json({
+      success: true,
+      source: toProfileView(result.source),
+      target: toProfileView(result.target),
+    });
+  } catch (err: any) {
+    return sendProfileError(res, err);
+  }
+});
+
+adminRouter.post('/profiles/:id/unclaim', async (req, res) => {
+  try {
+    const profile = await adminUnclaimProfile(req.params.id);
+    return res.json({ profile: toProfileView(profile) });
+  } catch (err: any) {
+    return sendProfileError(res, err);
   }
 });

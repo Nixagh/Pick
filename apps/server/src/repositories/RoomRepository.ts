@@ -43,7 +43,7 @@ export class RoomRepository {
 
   async findAllFinishedRankings(): Promise<any[]> {
     return RoomModel.find({ status: 'FINISHED' })
-      .select('matchSummary.finishedAt matchSummary.ranking')
+      .select('code matchSummary.finishedAt matchSummary.ranking')
       .sort({ 'matchSummary.finishedAt': -1, createdAt: -1 })
       .lean();
   }

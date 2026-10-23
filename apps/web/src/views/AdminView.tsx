@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
-  Shield,
   Users,
   Settings,
   RefreshCw,
@@ -18,28 +17,25 @@ import {
   AlertTriangle,
   Swords,
   Disc,
+  UserCog,
+  Unlock,
 } from 'lucide-react';
-import { useUserProfile } from '../hooks/useUserProfile';
-import { getCurrentUserId } from '../store/useRoomStore';
+import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
 import { AdminClansTab } from '../components/AdminClansTab';
+import { AdminProfilesTab } from '../components/AdminProfilesTab';
 import { useClans, invalidateClansCache } from '../hooks/useClans';
 import { adminFetch, getAdminToken, setAdminToken } from '../lib/adminApi';
 
 
 
-interface AdminViewProps {
-  onBack?: () => void;
-}
+export const AdminView: React.FC = () => {
+  const { user } = useAuthStore();
 
-export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
-  const userId = getCurrentUserId();
-  const { profile, loading, error } = useUserProfile(userId);
-
-  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN'>('CONFIG');
+  const [activeTab, setActiveTab] = useState<'CONFIG' | 'SYNC' | 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'PROFILES'>('CONFIG');
   const { clans, loading: clansLoading, reload: reloadClans } = useClans();
 
   // Spin V2 Config state
@@ -67,6 +63,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingScore, setEditingScore] = useState<string>('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [userPage, setUserPage] = useState(1);
   const userPageSize = 10;
 
@@ -254,6 +251,42 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
     }
   };
 
+  const handleResetLegacyLink = async (targetUserId: string, displayName: string) => {
+    if (
+      !confirm(
+        `Mở khóa lượt liên kết hồ sơ cũ cho "${displayName}"?\n\n` +
+          'Hồ sơ đã liên kết trước đó vẫn bị xóa; người chơi chỉ có thể liên kết một hồ sơ khác.'
+      )
+    ) {
+      return;
+    }
+
+    setResettingUserId(targetUserId);
+    try {
+      const res = await adminFetch(`${serverUrl}/api/admin/users/${targetUserId}/reset-legacy-link`, {
+        method: 'POST',
+      });
+
+      if (res.ok) {
+        setUsersList((prev) =>
+          prev.map((u) =>
+            u.externalId === targetUserId
+              ? { ...u, legacyLinked: false, legacyProfileName: undefined, legacyLinkedAt: undefined }
+              : u
+          )
+        );
+        notify.success('Đã mở khóa lượt liên kết hồ sơ cũ');
+      } else {
+        const data = await res.json();
+        notify.error(data.error || 'Không thể mở khóa liên kết');
+      }
+    } catch (err: any) {
+      notify.error('Lỗi khi mở khóa: ' + err.message);
+    } finally {
+      setResettingUserId(null);
+    }
+  };
+
   const handleDeleteHistory = async (roomId: string) => {
     if (!confirm(`Bạn có chắc chắn muốn xóa trận đấu này khỏi lịch sử?`)) return;
 
@@ -324,50 +357,37 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950">
-      {/* Header */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-emerald-400 flex items-center justify-center shadow-lg">
-              <Shield className="w-5 h-5 text-slate-950 font-bold" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-white">Admin Dashboard</h1>
-              <p className="text-xs text-slate-400">Quản lý người dùng, lịch sử và đồng bộ dữ liệu</p>
-            </div>
-          </div>
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors border border-slate-700 cursor-pointer"
-            >
-              Về Trang Chủ
-            </button>
-          )}
+    <>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-8 space-y-6">
+        <div>
+          <h1 className="text-xl font-bold text-white">Admin Dashboard</h1>
+          <p className="text-xs text-slate-400">Quản lý người dùng, lịch sử và đồng bộ dữ liệu</p>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-6">
         {/* User Info */}
         <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center">
-            <Users className="w-6 h-6 text-slate-400" />
-          </div>
+          <PlayerAvatar
+            displayName={user?.displayName || 'Admin'}
+            avatarUrl={user?.avatarUrl}
+            className="h-12 w-12 border border-slate-700"
+          />
           <div className="flex-1">
             <h2 className="text-sm font-semibold text-white">Thông tin Admin</h2>
-            {loading ? (
-              <p className="text-xs text-slate-500">Đang tải...</p>
-            ) : error ? (
-              <p className="text-xs text-rose-400">Lỗi: {error}</p>
-            ) : profile ? (
+            {user ? (
               <>
-                <p className="text-sm text-white">{profile.displayName}</p>
-                <p className="text-xs text-slate-400">Điểm: {profile.score}</p>
+                <p className="text-sm text-white">
+                  {user.displayName}
+                  {user.username && <span className="ml-2 text-xs text-slate-400">@{user.username}</span>}
+                  {user.legacyLinked && (
+                    <span className="ml-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      Đã liên kết hồ sơ cũ
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-400">Điểm: {user.score}</p>
               </>
             ) : (
-              <p className="text-xs text-slate-500">Chưa có thông tin</p>
+              <p className="text-xs text-slate-500">Chưa đăng nhập</p>
             )}
           </div>
         </div>
@@ -467,6 +487,17 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
           >
             <Disc className="w-4 h-4" />
             <span>Spin Method V2</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('PROFILES')}
+            className={`flex-1 min-w-[130px] py-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+              activeTab === 'PROFILES'
+                ? 'bg-brand-500 text-slate-950 shadow-md'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <UserCog className="w-4 h-4" />
+            <span>Hồ sơ</span>
           </button>
         </div>
 
@@ -591,7 +622,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
                       <thead className="bg-slate-950/60 border-b border-slate-800 text-slate-400 font-semibold uppercase">
                         <tr>
                           <th className="py-3 px-4">Người chơi</th>
-                          <th className="py-3 px-4">User ID (External)</th>
+                          <th className="py-3 px-4">Tài khoản</th>
                           <th className="py-3 px-4">Điểm / MMR</th>
                           <th className="py-3 px-4">Ngày tạo (Mới nhất)</th>
                           <th className="py-3 px-4 text-right">Thao tác</th>
@@ -601,6 +632,7 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
                         {usersList.map((u) => {
                           const isEditing = editingUserId === u.externalId;
                           const isDeleting = deletingUserId === u.externalId;
+                          const isResetting = resettingUserId === u.externalId;
                           return (
                             <tr key={u.externalId} className="hover:bg-slate-950/40">
                               <td className="py-3 px-4 flex items-center gap-2.5">
@@ -611,8 +643,26 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
                                 />
                                 <span className="font-bold text-white text-sm">{u.displayName}</span>
                               </td>
-                              <td className="py-3 px-4 font-mono text-[11px] text-slate-400">
-                                {u.externalId}
+                              <td className="py-3 px-4">
+                                <div className="flex flex-col items-start gap-1">
+                                  <span className="font-mono text-[11px] text-slate-400">
+                                    {u.username ? `@${u.username}` : 'Hồ sơ khách cũ'}
+                                  </span>
+                                  {u.legacyLinked && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"
+                                      title={
+                                        u.legacyLinkedAt
+                                          ? `Liên kết lúc ${new Date(u.legacyLinkedAt).toLocaleString('vi-VN')}`
+                                          : undefined
+                                      }
+                                    >
+                                      <Check className="h-3 w-3" />
+                                      Đã liên kết
+                                      {u.legacyProfileName ? `: ${u.legacyProfileName}` : ''}
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="py-3 px-4">
                                 {isEditing ? (
@@ -664,6 +714,20 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
                                       <Edit2 className="w-3 h-3 text-brand-400" />
                                       <span>Sửa điểm</span>
                                     </button>
+                                    {u.username && u.legacyLinked && (
+                                      <button
+                                        onClick={() => handleResetLegacyLink(u.externalId, u.displayName)}
+                                        disabled={isResetting}
+                                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-400 hover:text-amber-300 transition-colors cursor-pointer disabled:opacity-50"
+                                        title="Mở khóa lượt liên kết hồ sơ cũ"
+                                      >
+                                        {isResetting ? (
+                                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                          <Unlock className="w-3.5 h-3.5" />
+                                        )}
+                                      </button>
+                                    )}
                                     <button
                                       onClick={() => handleDeleteUser(u.externalId, u.displayName)}
                                       disabled={isDeleting}
@@ -832,6 +896,9 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
               onReload={() => { invalidateClansCache(); reloadClans(); }}
             />
           )}
+
+          {/* TAB: PROFILES */}
+          {activeTab === 'PROFILES' && <AdminProfilesTab />}
         </div>
 
       </main>
@@ -843,6 +910,6 @@ export const AdminView: React.FC<AdminViewProps> = ({ onBack }) => {
           onClose={() => setSelectedHistoryRoom(null)}
         />
       )}
-    </div>
+    </>
   );
 };

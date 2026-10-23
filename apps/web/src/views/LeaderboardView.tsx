@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, RefreshCw, Loader2, Swords, AlertTriangle } from 'lucide-react';
+import { Trophy, RefreshCw, Loader2, Swords, AlertTriangle, ChevronRight } from 'lucide-react';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { ProfileDetailModal } from '../components/ProfileDetailModal';
 import { useRoomStore } from '../store/useRoomStore';
+import { useAuthStore } from '../store/useAuthStore';
 
 interface LeaderboardEntry {
   rank: number;
   playerKey: string;
+  profileId?: string;
   displayName: string;
   avatarUrl?: string;
   avgPoints: number;
@@ -16,6 +19,7 @@ interface LeaderboardEntry {
   draws: number;
   provisional: boolean;
   lastMatchAt: number;
+  claimStatus?: string;
 }
 
 const normalizeName = (name?: string | null): string =>
@@ -30,10 +34,16 @@ const rankBadgeClass = (rank: number): string => {
 
 export const LeaderboardView: React.FC = () => {
   const myDisplayName = useRoomStore((state) => state.myDisplayName);
+  const { user, initialized, fetchMe } = useAuthStore();
   const [players, setPlayers] = useState<LeaderboardEntry[]>([]);
   const [windowSize, setWindowSize] = useState(5);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!initialized) fetchMe();
+  }, [initialized, fetchMe]);
 
   const fetchLeaderboard = async () => {
     setLoading(true);
@@ -122,13 +132,18 @@ export const LeaderboardView: React.FC = () => {
               </thead>
               <tbody>
                 {players.map((player) => {
-                  const isMe = !!myKey && player.playerKey === myKey;
+                  const myProfileId = user?.profile?.id;
+                  const isMe =
+                    (!!myProfileId && player.profileId === myProfileId) ||
+                    (!!myKey && player.playerKey === myKey);
                   return (
                     <tr
                       key={player.playerKey}
+                      onClick={() => player.profileId && setSelectedProfileId(player.profileId)}
                       className={`border-b border-slate-800/60 last:border-0 transition-colors ${
-                        isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'
-                      }`}
+                        player.profileId ? 'cursor-pointer' : ''
+                      } ${isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'}`}
+                      title={player.profileId ? 'Xem hồ sơ người chơi' : undefined}
                     >
                       <td className="py-3 pl-4 pr-2">
                         <span
@@ -177,13 +192,16 @@ export const LeaderboardView: React.FC = () => {
                         </span>
                       </td>
                       <td className="py-3 pr-4 pl-2 text-right">
-                        <span
-                          className={`font-mono text-xs font-bold ${
-                            player.provisional ? 'text-amber-300' : 'text-slate-300'
-                          }`}
-                        >
-                          {player.windowMatches}/{windowSize}
-                        </span>
+                        <div className="flex items-center justify-end gap-2">
+                          <span
+                            className={`font-mono text-xs font-bold ${
+                              player.provisional ? 'text-amber-300' : 'text-slate-300'
+                            }`}
+                          >
+                            {player.windowMatches}/{windowSize}
+                          </span>
+                          {player.profileId && <ChevronRight className="h-3.5 w-3.5 text-slate-600" />}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -197,6 +215,13 @@ export const LeaderboardView: React.FC = () => {
       <p className="text-center text-[11px] text-slate-500">
         Chỉ tính các trận đã khóa trong phòng đã hoàn tất. Người chưa đủ {windowSize} trận được đánh dấu "tạm thời".
       </p>
+
+      {selectedProfileId && (
+        <ProfileDetailModal
+          profileId={selectedProfileId}
+          onClose={() => setSelectedProfileId(null)}
+        />
+      )}
     </div>
   );
 };

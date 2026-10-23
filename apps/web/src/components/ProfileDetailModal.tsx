@@ -1,0 +1,231 @@
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  X,
+  Loader2,
+  AlertTriangle,
+  BadgeCheck,
+  Trophy,
+  Swords,
+} from 'lucide-react';
+import { PlayerAvatar } from './PlayerAvatar';
+import { fetchProfileDetail, ProfileDetail } from '../lib/authApi';
+
+interface ProfileDetailModalProps {
+  profileId: string;
+  onClose: () => void;
+}
+
+const resultLabel: Record<string, string> = {
+  WIN: 'Thắng',
+  LOSS: 'Thua',
+  DRAW: 'Hòa',
+};
+
+const resultClass: Record<string, string> = {
+  WIN: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
+  LOSS: 'text-rose-300 bg-rose-500/10 border-rose-500/30',
+  DRAW: 'text-amber-300 bg-amber-500/10 border-amber-500/30',
+};
+
+const formatDate = (timestamp: number): string => {
+  if (!timestamp) return '—';
+  return new Date(timestamp).toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+};
+
+export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileId, onClose }) => {
+  const [detail, setDetail] = useState<ProfileDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setDetail(await fetchProfileDetail(profileId));
+    } catch (err: any) {
+      setError(err.message || 'Không thể tải hồ sơ');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [profileId]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Chi tiết hồ sơ người chơi"
+    >
+      <div
+        className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-5 py-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {detail ? (
+              <PlayerAvatar
+                displayName={detail.displayName}
+                avatarUrl={detail.avatarUrl}
+                className="h-12 w-12 border-2 border-slate-700"
+              />
+            ) : (
+              <div className="h-12 w-12 rounded-full bg-slate-800 animate-pulse" />
+            )}
+            <div className="min-w-0">
+              <h3 className="text-lg font-bold text-white truncate">
+                {detail?.displayName || 'Hồ sơ người chơi'}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                {detail && detail.aliases.length > 0 && (
+                  <span className="text-[11px] text-slate-400 truncate">
+                    Tên khác: {detail.aliases.join(', ')}
+                  </span>
+                )}
+                {detail && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold ${
+                      detail.claimStatus === 'CLAIMED'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        : 'border-slate-600 bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <BadgeCheck className="h-3 w-3" />
+                    {detail.claimStatus === 'CLAIMED' ? 'Đã có chủ' : 'Chưa có chủ'}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+            aria-label="Đóng"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-5">
+          {loading ? (
+            <div className="py-16 flex flex-col items-center gap-3 text-slate-400">
+              <Loader2 className="h-7 w-7 animate-spin text-amber-400" />
+              <span className="text-sm">Đang tải hồ sơ...</span>
+            </div>
+          ) : error ? (
+            <div className="py-12 text-center space-y-3">
+              <AlertTriangle className="h-8 w-8 mx-auto text-rose-400" />
+              <p className="text-sm text-rose-300">{error}</p>
+              <button
+                onClick={load}
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/20 transition-colors"
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : detail ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Điểm TB</p>
+                  <p className="mt-1 font-mono text-xl font-black text-amber-300">
+                    {detail.stats.avgPoints.toFixed(2)}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Số trận</p>
+                  <p className="mt-1 font-mono text-xl font-black text-white">
+                    {detail.stats.windowMatches}
+                    <span className="text-xs font-semibold text-slate-500">/5</span>
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng đã khóa</p>
+                  <p className="mt-1 font-mono text-xl font-black text-white">{detail.stats.totalMatches}</p>
+                </div>
+                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D</p>
+                  <p className="mt-1 font-mono text-sm font-bold">
+                    <span className="text-emerald-300">{detail.stats.wins}</span>
+                    <span className="text-slate-500"> - </span>
+                    <span className="text-rose-300">{detail.stats.losses}</span>
+                    <span className="text-slate-500"> - </span>
+                    <span className="text-amber-300">{detail.stats.draws}</span>
+                  </p>
+                </div>
+              </div>
+
+              {detail.stats.provisional && (
+                <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-300">
+                  Chưa đủ 5 trận gần nhất — điểm trung bình chỉ mang tính tạm thời.
+                </p>
+              )}
+
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Trophy className="h-4 w-4 text-amber-400" />
+                  <h4 className="text-sm font-bold text-white">Trận gần đây</h4>
+                </div>
+                {detail.stats.recentMatches.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-500">
+                    Chưa có trận đã khóa nào cho hồ sơ này.
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {detail.stats.recentMatches.map((match) => (
+                      <div
+                        key={match.matchKey}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Swords className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                          <span className="font-mono font-semibold text-slate-300 truncate">
+                            {match.roomCode || '—'}
+                          </span>
+                          {match.roundNumber !== undefined && (
+                            <span className="text-slate-500">Đợt {match.roundNumber}</span>
+                          )}
+                          <span className="text-slate-600">{formatDate(match.lockedAt)}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {match.result && (
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${resultClass[match.result]}`}
+                            >
+                              {resultLabel[match.result]}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-500">Hạng</span>
+                          <span className="font-mono font-black text-white">#{match.points}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+            </>
+          ) : null}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};

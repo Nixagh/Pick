@@ -3,6 +3,8 @@ import { ClientToServerEvents, getSpinV2DurationMs, ServerToClientEvents } from 
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
+import { authService } from '../services/authService';
+import { AUTH_COOKIE, parseCookieHeader } from '../utils/authCookie';
 import { v4 as uuidv4 } from 'uuid';
 
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
@@ -90,18 +92,24 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
   };
 
   io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>) => {
-    // 1. JOIN_ROOM
-    safeOn(socket, 'JOIN_ROOM', async ({ roomCode, displayName, score, userId, avatarUrl, sessionToken }, callback) => {
+    // 1. JOIN_ROOM — bắt buộc đăng nhập, danh tính lấy từ tài khoản trong cookie
+    safeOn(socket, 'JOIN_ROOM', async ({ roomCode, sessionToken }, callback) => {
       try {
+        const authUser = await authService.resolveToken(
+          parseCookieHeader(socket.handshake.headers.cookie)[AUTH_COOKIE] || null
+        );
+        if (!authUser) {
+          throw new Error('Bạn cần đăng nhập để vào phòng');
+        }
+
         const cleanCode = roomCode.toUpperCase().trim();
-        const numericScore = typeof score === 'number' ? score : (score ? parseFloat(score as any) : undefined);
         const { room, player, playerToken } = await roomService.joinRoom(
           cleanCode,
-          displayName,
+          authUser.displayName,
           socket.id,
-          Number.isFinite(numericScore) ? numericScore : undefined,
-          userId,
-          avatarUrl,
+          authUser.score,
+          authUser.id,
+          authUser.avatarUrl,
           sessionToken
         );
 
