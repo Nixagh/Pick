@@ -32,13 +32,15 @@
 ```
 User
 ├── _id (ObjectId)
-├── externalId (string) - userId từ auth system
+├── username (string) - tên đăng nhập, unique + sparse, null với bản ghi cũ
+├── passwordHash (string) - không bao giờ trả ra API
+├── role (enum: PLAYER, ADMIN)
 ├── displayName (string)
-├── score (number) - MMR/ELO
+├── score (number) - MMR/ELO 0..30
 ├── avatarUrl (string)
+├── manualRanking (embedded) - W/L/D + điểm nhập tay bởi admin
 ├── createdAt (Date)
-├── updatedAt (Date)
-└── rooms (ref: Room[]) - Danh sách phòng đã tham gia
+└── updatedAt (Date)
 
 Room
 ├── _id (ObjectId)
@@ -119,90 +121,33 @@ DraftHistoryEntry (embedded trong Room.draftState.history)
 
 ## 3. Cấu Trúc Thư Mục Server
 
-### 3.1 Structure Addition
-
 ```
-apps/server/
-├── src/
-│   ├── models/              # NEW: Mongoose models
-│   │   ├── index.ts         # Export all models
-│   │   ├── User.model.ts
-│   │   ├── Room.model.ts
-│   │   └── schemas/         # Reusable schema definitions
-│   │       ├── Player.schema.ts
-│   │       ├── Captain.schema.ts
-│   │       ├── Team.schema.ts
-│   │       ├── DraftState.schema.ts
-│   │       └── MatchSummary.schema.ts
-│   │
-│   ├── dtos/                # NEW: DTO definitions (không hậu tố Dto)
-│   │   ├── index.ts
-│   │   ├── room.ts
-│   │   ├── player.ts
-│   │   └── response.ts
-│   │
-│   ├── services/
-│   │   ├── roomService.ts   # UPDATED: Use Room model
-│   │   └── timerManager.ts
-│   │
-│   ├── routes/
-│   │   ├── roomRoutes.ts    # UPDATED: REST endpoints with DTO validation
-│   │   └── api/
-│   │       └── v1/
-│   │           ├── roomController.ts
-│   │           └── roomValidator.ts
-│   │
-│   ├── store/
-│   │   ├── roomStore.ts     # UPDATED: Use Redis + MongoDB
-│   │   ├── redisService.ts  # NEW: Redis service
-│   │   └── mongoService.ts  # NEW: MongoDB connection
-│   │
-│   └── config.ts            # UPDATED: Add MongoDB/Redis config
-```
-
----
-
-## 3. Cấu Trúc Thư Mục Server
-
-### 3.1 Structure Addition
-
-```
-apps/server/
-├── src/
-│   ├── models/              # NEW: Mongoose models
-│   │   ├── index.ts         # Export all models
-│   │   ├── User.model.ts
-│   │   ├── Room.model.ts
-│   │   └── schemas/         # Reusable schema definitions
-│   │       ├── Player.schema.ts
-│   │       ├── Captain.schema.ts
-│   │       ├── Team.schema.ts
-│   │       ├── DraftState.schema.ts
-│   │       └── MatchSummary.schema.ts
-│   │
-│   ├── dtos/                # NEW: DTO definitions
-│   │   ├── index.ts
-│   │   ├── room.dto.ts
-│   │   ├── player.dto.ts
-│   │   └── response.dto.ts
-│   │
-│   ├── services/
-│   │   ├── roomService.ts   # UPDATED: Use Room model
-│   │   └── timerManager.ts
-│   │
-│   ├── routes/
-│   │   ├── roomRoutes.ts    # UPDATED: REST endpoints with DTO validation
-│   │   └── api/
-│   │       └── v1/
-│   │           ├── roomController.ts
-│   │           └── roomValidator.ts
-│   │
-│   ├── store/
-│   │   ├── roomStore.ts     # UPDATED: Use Redis + MongoDB
-│   │   ├── redisService.ts  # NEW: Redis service
-│   │   └── mongoService.ts  # NEW: MongoDB connection
-│   │
-│   └── config.ts            # UPDATED: Add MongoDB/Redis config
+apps/server/src/
+├── models/                # Mongoose models
+│   ├── User.model.ts
+│   ├── Room.model.ts
+│   ├── Clan.model.ts
+│   └── schemas/           # Sub-schema nhúng trong Room
+│       ├── Player.schema.ts
+│       ├── Captain.schema.ts
+│       ├── Team.schema.ts
+│       ├── DraftState.schema.ts
+│       └── MatchSummary.schema.ts
+├── dtos/                  # DTO + zod schema (không hậu tố Dto)
+│   ├── room.ts
+│   ├── player.ts
+│   ├── response.ts
+│   └── validation.ts
+├── repositories/          # RoomRepository, UserRepository, ClanRepository
+├── services/              # roomService, spinEngineService, leaderboardService, authService, adminService
+├── socket/                # socketHandler.ts
+├── routes/                # roomRoutes, authRoutes, accountRoutes, leaderboardRoutes, adminRoutes, clanRoutes
+├── store/
+│   ├── roomStore.ts       # Phòng in-memory (hot state)
+│   ├── mongoService.ts    # Kết nối MongoDB
+│   └── mongoStore.ts      # Ghi/đọc trận FINISHED
+├── utils/                 # password, authCookie, httpError, random, playerName
+└── config.ts              # PORT, CORS_ORIGIN, DATABASE_URL, JWT_SECRET, ADMIN_TOKEN
 ```
 
 ---
@@ -213,45 +158,40 @@ apps/server/
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                     Client (WebSocket)                   │
+│                     Client (WebSocket)                  │
 └──────────────────────────────┬──────────────────────────┘
                                │ Realtime Updates
                                ▼
 ┌─────────────────────────────────────────────────────────┐
-│                  Redis (Hot Storage)                    │
+│            In-Memory Room Store (hot state)             │
 │  - Current Room State                                   │
-│  - Online Players                                       │
-│  - Draft Timer State                                    │
-│  - Fast Reads/Writes (< 10ms)                          │
+│  - Online players / Socket.IO rooms                     │
+│  - Draft timer state (auto-pick daemon)                 │
+│  - Mất khi restart server                               │
 └──────────────────────────────┬──────────────────────────┘
-                               │ Periodic Sync / On Change
+                               │ Chỉ ghi khi trận FINISHED
                                ▼
 ┌─────────────────────────────────────────────────────────┐
 │              MongoDB (Persistent Storage)               │
-│  - Historical Rooms (Finished)                         │
-│  - User Profiles                                       │
-│  - Match History                                       │
-│  - Analytics / Reporting                               │
+│  - Historical rooms (FINISHED) + matchSummary.ranking   │
+│  - User accounts                                        │
+│  - Clans                                                │
+│  - Leaderboard / analytics                              │
 └─────────────────────────────────────────────────────────┘
 ```
 
 ### 4.2 Implementation Strategy
 
-#### Phase 1: Setup (Current)
-- [ ] Install Mongoose
-- [ ] Create MongoDB connection
-- [ ] Define User & Room schemas
-- [ ] Create base DTO structures
+#### Đã hoàn thành
+- [x] Kết nối Mongoose (`store/mongoService.ts`)
+- [x] Schema cho User, Room, Clan + các sub-schema nhúng
+- [x] DTO và zod validation (`dtos/`)
+- [x] Index phục vụ lịch sử trận (`status`, `matchSummary.finishedAt`)
+- [x] Bảng xếp hạng suy ra từ `matchSummary.ranking` của các trận đã lưu
 
-#### Phase 2: Migration (After testing)
-- [ ] Add Redis service for hot cache
-- [ ] Implement sync between Redis → MongoDB
-- [ ] Add background job for archiving old rooms
-
-#### Phase 3: Optimization (Future)
-- [ ] Add MongoDB indexes for query performance
-- [ ] Implement sharding for large scale
-- [ ] Add read replicas for analytics
+#### Cân nhắc sau
+- [ ] Archive trận cũ (hiện giữ toàn bộ trong một collection)
+- [ ] Read replica cho analytics
 
 ---
 
@@ -259,8 +199,7 @@ apps/server/
 
 ### 5.1 Package Installation
 ```bash
-npm install mongoose
-npm install -D @types/mongoose
+npm install mongoose   # đã có trong apps/server/package.json
 ```
 
 ### 5.2 Database Connection (`src/store/mongoService.ts`)
@@ -276,9 +215,9 @@ export const connectMongoDB = async (): Promise<void> => {
       minPoolSize: 2,
       serverSelectionTimeoutMS: 5000,
     });
-    console.log('✅ MongoDB connected successfully');
+    console.log('MongoDB connected successfully');
   } catch (error) {
-    console.error('❌ MongoDB connection error:', error);
+    console.error('MongoDB connection error:', error);
     process.exit(1);
   }
 };
@@ -291,16 +230,10 @@ export const closeMongoDB = async (): Promise<void> => {
 
 ### 5.3 Mongoose Middlewares
 ```typescript
-// Hook để update timestamp tự động
-roomSchema.pre('save', function (next) {
+// Hook cập nhật timestamp trước khi ghi
+RoomSchema.pre('save', async function () {
   this.serverTimeMs = Date.now();
-  next();
-});
-
-// Hook sau khi save để sync vào Redis
-roomSchema.post('save', async function (doc) {
-  // Sync to Redis for fast access
-  await redisService.setRoom(doc.code, doc);
+  this.updatedAt = new Date();
 });
 ```
 
@@ -310,17 +243,27 @@ roomSchema.post('save', async function (doc) {
 
 ### 6.1 REST Endpoints (for Admin/Analytics)
 ```
-GET  /api/v1/rooms              # List rooms (paginated)
-GET  /api/v1/rooms/:code        # Get room by code
-POST /api/v1/rooms              # Create new room
-PATCH /api/v1/rooms/:code       # Update room config
-DELETE /api/v1/rooms/:code      # Delete room (admin only)
+# Phòng đấu (mounted ở /api/rooms)
+GET    /api/rooms                     # Danh sách phòng đang hoạt động
+POST   /api/rooms                     # Tạo phòng mới
+GET    /api/rooms/:code               # Lấy thông tin phòng
+GET    /api/rooms/history             # Lịch sử trận đã kết thúc
+GET    /api/rooms/history/:roomId     # Chi tiết một trận đã lưu
+PATCH  /api/rooms/history/:roomId/result  # Sửa kết quả trận
+DELETE /api/rooms/history/:roomId     # Xóa trận khỏi lịch sử
 
-GET  /api/v1/users              # List users
-GET  /api/v1/users/:id          # Get user profile
-PATCH /api/v1/users/:id         # Update user profile
+# Tài khoản & xếp hạng
+GET    /api/leaderboard               # Bảng xếp hạng theo tài khoản
+GET    /api/leaderboard/cheatsheet    # Dữ liệu lưới cheat sheet
+GET    /api/accounts/me/stats         # Thống kê của tài khoản đang đăng nhập
+GET    /api/accounts/:id/stats        # Thống kê của một tài khoản
 
-GET  /api/v1/analytics/drafts   # Draft history analytics
+# Quản trị (cần ADMIN_TOKEN)
+GET    /api/admin/users               # Danh sách tài khoản (phân trang)
+PATCH  /api/admin/users/:id           # Sửa điểm / hồ sơ tài khoản
+PUT    /api/admin/users/:id/manual-ranking  # Nhập W/L/D + điểm thủ công
+PUT    /api/admin/rooms/:code/ranking/:round    # Sửa xếp hạng trận đã lưu
+GET    /api/admin/spin-config         # Cấu hình vòng quay
 ```
 
 ### 6.2 WebSocket Events (Realtime - unchanged)
@@ -334,38 +277,16 @@ Server → Client:
 
 ---
 
-## 7. Migration Strategy
+## 7. Mô Hình Persistence Hiện Tại
 
-### 7.1 From In-Memory → MongoDB
+Không có bước "switch sang MongoDB primary": hệ thống giữ hai tầng ngay từ đầu và tầng in-memory là chủ đích.
 
-|Phase|Description|Risk|
-|---|---|---|
-|1|Add MongoDB write-only mode|Low|
-|2|Enable Redis cache (read through)|Medium|
-|3|Switch to MongoDB primary|Medium|
-|4|Remove in-memory store|High (after testing)|
+| Tầng | Nơi chứa | Dữ liệu | Tuổi thọ |
+|------|----------|---------|----------|
+| Hot state | `store/roomStore.ts` (RAM) | Phòng đang chờ/quay/draft, timer, kết nối socket | Mất khi restart |
+| Persistent | MongoDB qua `store/mongoStore.ts` | Snapshot phòng khi trận chuyển sang `FINISHED` | Lâu dài |
 
-### 7.2 Data Migration Script
-```typescript
-// migrate-in-memoryto-mongo.ts
-import { RoomStore } from './store/roomStore';
-import { RoomModel } from './models/Room.model';
-
-const migrate = async () => {
-  const roomStore = RoomStore.getInstance();
-  const rooms = roomStore.getAllRooms();
-  
-  for (const room of rooms) {
-    await RoomModel.findOneAndUpdate(
-      { code: room.code },
-      room,
-      { upsert: true, returnDocument: 'after' }
-    );
-  }
-  
-  console.log(`Migrated ${rooms.length} rooms to MongoDB`);
-};
-```
+Vì vậy thứ cần đảm bảo không phải migration mà là chất lượng bản ghi: xếp hạng nằm trong `matchSummary.ranking` (3 vòng đã khóa, mỗi entry mang `userId`), và lịch sử có thể sửa qua `/api/rooms/history/:roomId/result` 
 
 ---
 
@@ -373,11 +294,15 @@ const migrate = async () => {
 
 ### 8.1 MongoDB Indexes
 ```typescript
-roomSchema.index({ code: 1 }, { unique: true });
-roomSchema.index({ status: 1 });
-roomSchema.index({ 'hostId': 1 });
-roomSchema.index({ 'players.userId': 1 });
-roomSchema.index({ 'matchSummary.finishedAt': -1 });
+// apps/server/src/models/Room.model.ts
+RoomSchema.index({ status: 1 });
+RoomSchema.index({ 'hostId': 1 });
+RoomSchema.index({ 'matchSummary.finishedAt': -1 });
+// Phục vụ danh sách/tìm kiếm lịch sử: lọc status rồi sắp theo thời điểm kết thúc
+RoomSchema.index({ status: 1, 'matchSummary.finishedAt': -1, createdAt: -1 });
+
+// apps/server/src/models/User.model.ts
+// `username` unique + sparse (tài khoản khách không có username không bị xung đột)
 ```
 
 ### 8.2 Query Optimization
@@ -405,25 +330,18 @@ const room = await RoomModel.findById(id)
 ### 9.2 Integration Tests
 - MongoDB connection
 - Room CRUD operations
-- Data sync between Redis → MongoDB
+- Ghi/nọc snapshot trận `FINISHED` và `matchSummary.ranking`
 
 ### 9.3 Test Tools
-- `jest` for unit testing
-- `mongodb-memory-server` for in-memory MongoDB testing
-- `supertest` for API testing
+- `node --test` (test runner mặc định của Node) chạy trên `apps/server/dist` đã biên dịch
+- Test fixtures dựng phòng/xếp hạng in-memory, không chạm DB thật: `apps/server/test/*.test.cjs`
+- CI: `.github/workflows/ci.yml` gọi `npm test` (build shared + server trước khi test)
 
 ---
 
-## 10. Next Steps
+## 10. Việc còn lại
 
-1. Install Mongoose dependencies
-2. Create MongoDB connection service
-3. Define User & Room schemas
-4. Create DTO interfaces
-5. Implement RoomRepository (abstract layer)
-6. Update RoomService to use repository
-7. Add unit/integration tests
-8. Deploy to staging with MongoDB Atlas
+Phần lớn mục tiêu của tài liệu này đã hoàn thành (models, repositories, DTO, chỉ mục, CI). Các hướng đi tiếp theo được theo dõi ở [PLANNING_NEW_FEATURES.md](../PLANNING_NEW_FEATURES.md) và hiện trạng codebase trong [PROJECT_REVIEW.md](../PROJECT_REVIEW.md).
 
 ---
 

@@ -610,18 +610,19 @@ export interface SpinConfigDoc {
 - Spin method mới là **thay thế SpinView**, không phải thay thế Clan Reroll
 - Hai tính năng độc lập, có thể chạy song song
 
-### Trong PLANNING_DUCK_RACE.md
-- Duck Race là **thay thế SpinView** như nhau
-- Chọn giữa Duck Race OR New Spin Method V2
-- Cả hai đều thay thế SpinView truyền thống
+### Về Duck Race (tài liệu kế hoạch đã bỏ)
+
+Hai bản kế hoạch Duck Race đã được xóa khỏi repo vì chưa có code và chưa nằm trong phạm vi. Ý tưởng vẫn còn giá trị tham khảo:
+- Duck Race là **thay thế SpinView** giống New Spin Method V2
+- Chọn giữa Duck Race OR New Spin Method V2, không làm cả hai cùng lúc
 
 ```
 LobbyView
     ↓
 [Chọn chế độ quay]
     ├─→ TRADITIONAL → SpinView (hiện tại)
-    ├─→ DUCK_RACE → DuckRaceView (PLANNING_DUCK_RACE)
-    └─→ NEW_V2 → SpinEventView (PLANNING_SPIN_V2)
+    ├─→ DUCK_RACE → (chưa triển khai)
+    └─→ NEW_V2 → SpinEventView (tài liệu này)
     ↓
 SpinResultPlayerIds được gán
     ↓

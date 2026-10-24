@@ -2,7 +2,7 @@
 
 Hệ thống bốc thăm, chọn đội trưởng và Ban/Pick theo thể thức **Snake Draft** thời gian thực (Realtime), phát triển chuyên biệt cho các giải đấu và buổi giao lưu AutoChess / Esports.
 
-Dựa trên tài liệu đặc tả [overview.md](overview.md) và thiết kế kiến trúc [FULLSTACK_DESIGN.md](FULLSTACK_DESIGN.md).
+Chi tiết kiến trúc, luồng dữ liệu và hiện trạng codebase nằm trong [PROJECT_REVIEW.md](PROJECT_REVIEW.md); tài liệu chuyên đề (MongoDB, DTO, spin method) nằm trong [docs/](docs/).
 
 ---
 
@@ -52,15 +52,13 @@ BanPick/
 │   │   ├── src/
 │   │   │   ├── services/        # RoomService, TimerManager (Auto-pick Daemon)
 │   │   │   ├── socket/          # socketHandler.ts (Realtime event dispatcher)
-│   │   │   ├── store/           # In-Memory Store (sẵn sàng gắn Redis Adapter)
-│   │   │   └── routes/          # REST API endpoints (/api/rooms)
+│   │   │   ├── store/           # In-Memory room store + MongoDB persistence
+│   │   │   └── routes/          # REST API endpoints (/api/rooms, /api/auth, /api/leaderboard)
 │   └── web/                     # @banpick/web: React (Vite) + Tailwind CSS + Zustand
 │       └── src/
 │           ├── components/      # LobbyView, SpinView, CaptainAssignView, DraftArenaView, SummaryView
 │           ├── store/           # Zustand useRoomStore
 │           └── socket.ts        # Socket.io Client
-├── overview.md                  # Bản yêu cầu ban đầu
-└── FULLSTACK_DESIGN.md          # Tài liệu thiết kế kiến trúc toàn diện
 ```
 
 ---
@@ -127,12 +125,13 @@ Hoặc chạy riêng lẻ từng app trong các terminal khác nhau:
 ## 🛡️ Sẵn Sàng Cho Production
 
 Khi cần triển khai trên server production:
-1. Thêm biến môi trường `.env` cho `apps/server`:
+1. Thêm biến môi trường `.env` ở thư mục gốc (PM2 và `npm start` đều đọc file này):
    ```env
    PORT=4000
    CORS_ORIGIN=https://your-domain.com
-   REDIS_URL=redis://your-redis-host:6379
    DATABASE_URL=mongodb+srv://user:password@cluster.example.net/banpick
+   JWT_SECRET=<chuỗi ngẫu nhiên dài, bắt buộc ở production>
+   ADMIN_TOKEN=<token cho các API quản trị>
    ```
 2. Build toàn bộ workspace:
    ```bash

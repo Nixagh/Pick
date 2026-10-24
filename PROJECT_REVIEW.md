@@ -46,7 +46,7 @@ Tạo phòng (6 ký tự)
   → History: lưu Mongo, xem lại đội, clan, kèo, sửa kết quả thắng/thua
 ```
 
-Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý clan, đồng bộ Excel SharePoint, cấu hình Spin V2.
+Ngoài ra có Admin: quản lý tài khoản/điểm, xóa/sửa lịch sử, quản lý clan, cấu hình Spin V2, nhập W/L/D + điểm thủ công cho xếp hạng.
 
 ### 1.2 Kiến trúc hiện tại
 
@@ -56,9 +56,8 @@ Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý
 | Server | Express 4 + Socket.IO 4 + Mongoose 9 | 1 process, room state trong RAM, Mongo chỉ lưu phòng FINISHED |
 | Web | React 18 + Vite 6 + Tailwind + Zustand | Auth bằng JWT trong cookie httpOnly; token phiên phòng trong localStorage; room code trên URL |
 | Realtime | Socket.IO | Broadcast toàn bộ `RoomState` mỗi lần cập nhật (còn kèm `socketId` — xem 3.1) |
-| Lưu trữ | Mongo | `Room` (finished), `User`, `PlayerProfile` (ranking/alias), `Clan` |
-| Redis | `ioredis` có khai báo | **Chưa dùng** — `redisService.ts` không được import, không có adapter Socket.IO |
-| Kiểm thử | `node:test` + GitHub Actions | 48 test server (room lifecycle, cấu hình, quay số, timer, bulk add, spin config, Excel parser, leaderboard/manual ranking, cheat sheet); chưa có lint/test web/E2E |
+| Lưu trữ | Mongo | `Room` (finished, kèm `matchSummary.ranking`), `User` (tài khoản + `manualRanking`), `Clan` |
+| Kiểm thử | `node:test` + GitHub Actions | 48 test server (room lifecycle, cấu hình, quay số, timer, bulk add, spin config, leaderboard/manual ranking, cheat sheet); chưa có lint/test web/E2E |
 
 **Điểm mạnh đáng giữ:**
 
@@ -334,13 +333,17 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 
 **Cách sửa:** schema zod cho mọi payload socket/REST; constrain `maxPlayers 2..20`, `numCaptains 2`, `teamColors.length === 2`, `turnTimeout 0..600`, `draftPattern` toàn số nguyên dương; từ chối join khi đủ; test biên.
 
+**Cập nhật 2026-10-24 (P3):** `dtos/` chỉ còn hai module thật sự dùng (`room.ts` với `RoomConfigPatchSchema`/`UpdateRoomConfigSchema`, `validation.ts`); các schema và response DTO chưa từng được import (`player.ts`, `response.ts`, `CreateRoomSchema`, `JoinRoomSchema`, …) đã xóa — kiểu dữ liệu dùng chung lấy từ `@banpick/shared`.
+
 #### P1-9. Kiến trúc single-instance & mất trạng thái khi restart
 
-**Vị trí:** `roomStore.ts:5`, `timerManager.ts:5`; `redisService.ts` (không dùng); `ecosystem.config.js`; `FULLSTACK_DESIGN.md`.
+**Vị trí:** `roomStore.ts:5`, `timerManager.ts:5`; `ecosystem.config.js`.
 
-**Vấn đề:** toàn bộ phòng/timer nằm trong RAM một process. Restart/deploy/PM2 reload mất mọi phòng đang chạy, draft đang diễn ra; không có Socket.IO Redis adapter; `redisService` không được import; tài liệu thiết kế nói có Redis adapter/PostgreSQL/JWT nhưng code không có. Không thể scale ngang.
+**Vấn đề:** toàn bộ phòng/timer nằm trong RAM một process. Restart/deploy/PM2 reload mất mọi phòng đang chạy, draft đang diễn ra; không có Socket.IO adapter nên không thể scale ngang.
 
-**Cách sửa:** hoặc tuyên bố rõ single-instance và thêm graceful drain/backup; hoặc triển khai Redis adapter + snapshot phòng/timer + rehydrate khi start; health-check Mongo/Redis; PM2 cluster chỉ khi state đã chuyển ra ngoài.
+**Cách sửa:** hoặc tuyên bố rõ single-instance và thêm graceful drain/backup; hoặc triển khai Redis adapter + snapshot phòng/timer + rehydrate khi start; health-check Mongo; PM2 cluster chỉ khi state đã chuyển ra ngoài.
+
+**Cập nhật 2026-10-24 (P3):** `redisService.ts`, biến `REDIS_URL` và `FULLSTACK_DESIGN.md` (tài liệu mô tả Redis/PostgreSQL) đã bị xóa khỏi repo; hệ thống chốt hướng single-instance in-memory + Mongo chỉ lưu trận FINISHED, phần còn lại của issue là graceful drain/rehydrate.
 
 ---
 
@@ -391,18 +394,18 @@ Bốn thay đổi theo yêu cầu sản phẩm, đã triển khai end-to-end ser
 
 | Thay đổi | Cách làm | Vị trí chính |
 |---|---|---|
-| Leaderboard chỉ hiện tài khoản | `GET /api/leaderboard` nạp `User` + `PlayerProfile`, dựng `AccountLookup`; chỉ trả entry ánh xạ được tới tài khoản có `username`; khách/thêm thủ công không có tài khoản bị loại | `services/leaderboardService.ts`, `routes/leaderboardRoutes.ts` |
+| Leaderboard chỉ hiện tài khoản | `GET /api/leaderboard` nạp `User` + các phòng FINISHED, dựng `AccountLookup`; chỉ trả entry ánh xạ được tới tài khoản, khách/thêm thủ công không có tài khoản bị loại | `services/leaderboardService.ts`, `routes/leaderboardRoutes.ts` |
 | 1 phòng = 1 trận | `collectSeriesRecords` gom mỗi phòng FINISHED thành 1 record: ưu tiên `playerResults` đã chốt, nếu thiếu thì yêu cầu đủ 3 đợt LOCKED và cộng placement; điểm trận = tổng 3 đợt, W/L/D lấy từ `winningTeamId` (null = hòa). Phòng thiếu đợt bị bỏ qua | `services/leaderboardService.ts` |
-| Nhập tay W/L/D + 5 trận | `User.manualRanking` (W/L/D + tối đa 5 điểm trận); API admin `PUT/DELETE /api/admin/users/:id/manual-ranking`; UI mở từ tab Người dùng và Hồ sơ của Admin. Điểm thủ công được chèn như record cũ nhất (`lockedAt = 0`) nên tự rời cửa sổ 5 trận khi có trận thật; W/L/D thủ công cộng dồn làm baseline | `models/User.model.ts`, `repositories/UserRepository.ts`, `routes/adminRoutes.ts`, `components/AdminManualRankingModal.tsx` |
+| Nhập tay W/L/D + 5 trận | `User.manualRanking` (W/L/D + tối đa 5 điểm trận); API admin `PUT/DELETE /api/admin/users/:id/manual-ranking`; UI mở từ tab Người dùng của Admin. Điểm thủ công được chèn như record cũ nhất (`lockedAt = 0`) nên tự rời cửa sổ 5 trận khi có trận thật; W/L/D thủ công cộng dồn làm baseline | `models/User.model.ts`, `repositories/UserRepository.ts`, `routes/adminRoutes.ts`, `components/AdminManualRankingModal.tsx` |
 | Cheat Sheet dạng lưới | `GET /api/leaderboard/cheatsheet` trả toàn bộ tài khoản + tối đa N trận gần nhất (mặc định 5), mỗi trận gồm placement 3 game; lọc `from`/`to`/`limit` chỉ áp lên cột trận, điểm TB vẫn tính trên toàn bộ lịch sử. UI sticky tên trái + Điểm TB phải, ô không tham gia bị làm mờ | `services/leaderboardService.ts`, `routes/leaderboardRoutes.ts`, `components/CheatSheetPanel.tsx`, `views/LeaderboardView.tsx` |
 
 Ghi chú kỹ thuật:
 
 - API public không trả `username` (thông tin đăng nhập); `userId` chỉ là khóa kỹ thuật để ghép lưới/hồ sơ. Route admin hồ sơ mới đính kèm `userId` để mở modal nhập tay.
-- `getProfileDetail` cũng hợp nhất `manualRanking` của chủ hồ sơ khi profile đã claim, nên trang Hồ sơ và Leaderboard cho cùng một con số.
+- `buildAccountStats` cũng hợp nhất `manualRanking` của tài khoản, nên trang Tài khoản và Leaderboard cho cùng một con số; chi tiết xem `routes/accountRoutes.ts` (`/api/accounts/:id/stats`) và `components/AccountStatsModal.tsx`.
 - Điểm thủ công không đổi MMR 0–30 trong lobby; chỉ ảnh hưởng thống kê xếp hạng.
 - Cheat Sheet chỉ hiển thị phòng đã khóa đủ 3 đợt, giống cách tính điểm TB; ô trống/mờ là người chơi không tham gia trận đó. Dấu `*` ở Điểm TB nghĩa là có cộng điểm nhập tay.
-- 17 test mới trong `apps/server/test/leaderboard.test.cjs`: gộp 3 đợt thành 1 trận, bỏ phòng thiếu đợt, ưu tiên `playerResults`, lọc tài khoản, alias, tên trùng mơ hồ, manual-only, manual lùi dần và bị thay hẳn sau 5 trận thật, thống kê hồ sơ claim/unclaimed, lưới placement, toàn bộ tài khoản, lọc ngày không đổi điểm TB, lấy N trận gần nhất.
+- 21 test trong `apps/server/test/leaderboard.test.cjs`: gộp 3 đợt thành 1 trận, bỏ phòng thiếu đợt, ưu tiên `playerResults`, lọc tài khoản, tên trùng mơ hồ, khớp theo `userId` (kể cả sau khi đổi tên hiển thị và khi bản ghi thiếu `userId`), manual-only, manual lùi dần và bị thay hẳn sau 5 trận thật, thống kê theo tài khoản, lưới placement, toàn bộ tài khoản, lọc ngày không đổi điểm TB, lấy N trận gần nhất.
 
 ---
 
@@ -435,14 +438,14 @@ Ghi chú kỹ thuật:
 
 ### 4.1 Hiện trạng
 
-- 48 test server trong `apps/server/test` (`roomService.test.cjs`, `random.test.cjs`, `excelParser.test.cjs`, `leaderboard.test.cjs`), chạy bằng `node:test` trên `dist`, không cần MongoDB.
+- 48 test server trong `apps/server/test` (`roomService.test.cjs`, `random.test.cjs`, `leaderboard.test.cjs`), chạy bằng `node:test` trên `dist`, không cần MongoDB.
 - CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `npm ci` → build 3 workspace → test, chạy cho push/PR vào `master`.
 - Chưa có test web, E2E, lint/Prettier; build web có `tsc -b`, server build bằng `tsc`.
 - Các luồng socket end-to-end (auth, reconnect, race) vẫn chủ yếu kiểm thử thủ công.
 
 ### 4.2 Đề xuất test tối thiểu
 
-**Đã có:** room lifecycle/capacity/bulk add, cấu hình phòng + zod, quay số, timer auto-pick, spin config, random, Excel parser (header Việt/Anh, score lỗi, Unicode, tên trùng), leaderboard (3 đợt = 1 trận, chỉ tài khoản, alias/trùng tên, manual ranking lùi dần).
+**Đã có:** 48 test / 13 suite trong `apps/server/test` — room lifecycle/capacity/bulk add, cấu hình phòng + zod, giới hạn phòng, spin config mặc định, timer auto-pick, random/shuffle, leaderboard (3 đợt = 1 trận, chỉ tài khoản, trùng tên mơ hồ, khớp `userId`, manual ranking lùi dần) và cheat sheet.
 **Còn thiếu:** integration socket thật (mục 1–8 dưới), E2E Playwright, test web.
 
 
@@ -475,11 +478,11 @@ Ghi chú kỹ thuật:
 
 | Ý tưởng | Trạng thái | Ghi chú |
 |---|---|---|
-| Duck Race thay Spin | Có 2 bản kế hoạch (`PLANNING_DUCK_RACE.md`, `PLANNING_RANDOM_DRAFT_DUCK_RACE.md`), chưa có code | Có thể tái dùng state spin hiện tại; nên làm sau khi ổn định state machine |
+| Duck Race thay Spin | Chưa có code; hai bản kế hoạch đã xóa khỏi repo (P3) | Có thể tái dùng state spin hiện tại; nên làm sau khi ổn định state machine |
 | Text runner / Chat UI | `ChatRunner`, `ChatConfigModal` đã bị xóa (2026-10-24); chat trong Draft vẫn dùng `SEND_CHAT` | Không cần nối lại |
 | Audio/speech cho Spin V2 | Tài liệu mô tả, chưa có asset/logic | Cần file âm thanh + quyền autoplay |
 | `maxFeints`, admin default spin config | Admin default spin config đã nối (P3); `maxFeints` vẫn chưa có | Chỉ còn `maxFeints` nếu muốn mở cấu hình feint |
-| Excel sync wizard (chọn sheet/vùng/mapping) | Vẫn chỉ nhập URL + tên; import lịch sử Excel đã bỏ theo yêu cầu | Parser đã exact-match (P2-10); wizard chỉ còn là cải thiện UX |
+| Excel sync wizard (chọn sheet/vùng/mapping) | **Đã bỏ toàn bộ luồng Excel/SharePoint (P1)** — parser, route, UI và `xlsx` không còn trong repo | Nếu cần nhập dữ liệu cũ, làm lại từ đầu trên nền admin ranking hiện có |
 | Tier & cân bằng đội | `RANDOM_SAME_TIER` đã xử lý được phòng 2 người (mỗi người 1 tier) sau bản fix P0/P1; vẫn cần chuẩn hóa nhãn tier khi thiếu dữ liệu | Kiểm tra lại khi mở rộng ranking |
 
 ### 5.2 Tính năng mới đề xuất
@@ -568,7 +571,7 @@ Ghi chú kỹ thuật:
 
 ### 5.5 Thiết kế chi tiết: Ranking, Leaderboard, Tài khoản & Import Excel
 
-> Ghi chú 2026-10-24: phần ranking/leaderboard/tài khoản đã được triển khai (xem 5.3), sau đó chỉnh theo yêu cầu sản phẩm (xem 2.6): 3 đợt = 1 trận, leaderboard chỉ tính tài khoản, admin seed W/L/D + điểm 5 trận. Thiết kế import Excel lịch sử (5.5.7) đã bị bỏ theo quyết định sản phẩm; chỉ còn sync Excel hiện có trong Admin/Host, parser đã exact-match và validate điểm (P2-10). Mô tả 5.5.1–5.5.4 dưới đây là thiết kế ban đầu, giữ làm hồ sơ.
+> Ghi chú 2026-10-24: phần ranking/leaderboard/tài khoản đã được triển khai (xem 5.3), sau đó chỉnh theo yêu cầu sản phẩm (xem 2.6): 3 đợt = 1 trận, leaderboard chỉ tính tài khoản, admin seed W/L/D + điểm 5 trận. Hai quyết định tiếp theo đã thay đổi thiết kế dưới đây: **P1 bỏ toàn bộ luồng Excel/SharePoint** (kể cả import lịch sử ở 5.5.7) và **P2 bỏ `PlayerProfile`** — thống kê giờ khóa thẳng theo `User._id` vì mỗi entry xếp hạng đã mang `userId` (P0). Toàn bộ mục 5.5 chỉ còn là thiết kế ban đầu, giữ làm hồ sơ.
 
 #### 5.5.1 Luồng nghiệp vụ
 
@@ -793,7 +796,7 @@ npm run dev:server
 npm run dev:web
 ```
 
-Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `REDIS_URL`, SharePoint credentials, `ADMIN_TOKEN`, `JWT_SECRET`). `npm start` chạy workspace server nên đọc `apps/server/.env`; riêng `ecosystem.config.js` vẫn trỏ `./.env` ở root.
+Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `ADMIN_TOKEN`, `JWT_SECRET`, `JWT_EXPIRES_DAYS`, `TRUST_PROXY`). `src/config.ts` gọi `dotenv.config()` nên file `.env` được nạp theo thư mục làm việc của tiến trình: `npm start`/`npm run dev:server` chạy trong `apps/server` nên đọc `apps/server/.env`, còn PM2 đặt `cwd` ở thư mục gốc nên đọc `.env` ở gốc. `REDIS_URL` và các biến SharePoint đã bỏ cùng tính năng tương ứng.
 
 ### B. Giới hạn của đánh giá
 

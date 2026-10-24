@@ -17,14 +17,17 @@ in `packages/shared`.
 - Production publishing builds with `npm run build` and starts with `npm start`.
   The production server serves the built web app, REST API, and Socket.IO on the
   deployment-provided port (5000 when run locally without `PORT`).
-- Publishing is configured for a VM deployment to support realtime sockets and
-  in-memory room state.
+- Publishing targets Cloud Run in `.replit`; the realtime design (Socket.IO + in-memory
+  room state) needs a single warm instance, so scale to zero is the only safe setting.
 
 ## Services and limitations
 
-No extra secrets, Redis, or database are required for the current implementation.
-Rooms are stored in server memory and are lost on restart; this is inherited
-behavior, not durable storage. The existing room/host authorization should be
-reviewed before using this app for public tournaments.
+- MongoDB is required: `DATABASE_URL` must point at a reachable database. Finished rooms
+  and accounts are the only things written there.
+- Live rooms stay in server memory and are lost on restart; Socket.IO has no adapter, so
+  the service must run as a single instance.
+- In production (`NODE_ENV=production`) `JWT_SECRET` and `ADMIN_TOKEN` are mandatory;
+  players must register an account before creating or joining a room.
+- Redis is not part of the stack any more (`REDIS_URL` and `redisService` were removed).
 
 Keep the existing stack and workspace structure unless the user requests changes.

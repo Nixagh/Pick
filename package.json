@@ -16,7 +16,7 @@
     "build": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server && npm run build --workspace=@banpick/web",
     "test": "node --test \"apps/server/test/*.test.cjs\"",
     "pretest": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server",
-    "clean": "npm run clean --workspaces",
+    "clean": "npm run clean --workspace=@banpick/server --workspace=@banpick/shared",
     "run": "npx pm2-runtime start ecosystem.config.js --env production"
   },
   "devDependencies": {

@@ -118,9 +118,4 @@ RoomSchema.pre('save', async function () {
   this.updatedAt = new Date();
 });
 
-RoomSchema.post('save', function (doc) {
-  // Sync to Redis for fast access (will be implemented in redisService)
-  // await redisService.setRoom(doc.code, doc);
-});
-
 export const RoomModel = model<IRoom>('Room', RoomSchema);
