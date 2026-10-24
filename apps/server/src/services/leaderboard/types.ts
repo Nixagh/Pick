@@ -1,0 +1,121 @@
+export interface ManualRankingData {
+  wins: number;
+  losses: number;
+  draws: number;
+  points: number[];
+  updatedAt?: Date | string | number;
+}
+
+export interface AccountInfo {
+  id: string;
+  username?: string;
+  displayName: string;
+  avatarUrl?: string;
+  manualRanking?: ManualRankingData;
+}
+
+export interface AccountLookup {
+  byId: Map<string, AccountInfo>;
+  byName: Map<string, AccountInfo>;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  playerKey: string;
+  userId: string;
+  displayName: string;
+  avatarUrl?: string;
+  avgPoints: number;
+  windowMatches: number;
+  totalMatches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  manualMatches: number;
+  provisional: boolean;
+  lastMatchAt: number;
+}
+
+export interface RecentMatchRecord {
+  matchKey: string;
+  roomCode?: string;
+  rounds: number;
+  points: number;
+  result: 'WIN' | 'LOSS' | 'DRAW' | null;
+  lockedAt: number;
+  manual?: boolean;
+}
+
+export interface SeriesRecord {
+  roomId: string;
+  roomCode?: string;
+  playerId?: string;
+  userId?: string;
+  displayName: string;
+  avatarUrl?: string;
+  points: number;
+  result: 'WIN' | 'LOSS' | 'DRAW' | null;
+  rounds: number;
+  lockedAt: number;
+}
+
+export interface PlayerHistory {
+  account: AccountInfo;
+  matches: RecentMatchRecord[];
+}
+
+export interface PlayerWindowStats {
+  avgPoints: number;
+  windowMatches: number;
+  totalMatches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  manualMatches: number;
+  provisional: boolean;
+  lastMatchAt: number;
+}
+
+export interface ManualCounts {
+  wins: number;
+  losses: number;
+  draws: number;
+  points: number[];
+}
+
+/** Khóa danh tính của một bản ghi trận: đủ để tra lại tài khoản. */
+export interface IdentityFields {
+  playerId?: string;
+  userId?: string;
+  displayName?: string;
+}
+
+export type SeriesResult = 'WIN' | 'LOSS' | 'DRAW' | null;
+
+export interface CheatSheetRound {
+  roundNumber: number;
+  /** accountId -> placement (1 = tốt nhất) */
+  placements: Record<string, number>;
+}
+
+export interface CheatSheetMatch {
+  matchKey: string;
+  roomCode: string;
+  finishedAt: number;
+  rounds: CheatSheetRound[];
+}
+
+export type CheatSheetPlayer = Omit<LeaderboardEntry, 'rank'>;
+
+export interface CheatSheetOptions {
+  windowSize?: number;
+  limit?: number;
+  from?: number;
+  to?: number;
+}
+
+export interface CheatSheetResult {
+  window: number;
+  players: CheatSheetPlayer[];
+  matches: CheatSheetMatch[];
+}

@@ -1,4 +1,4 @@
-import { RoomState, SpinMode, PickEventType, SpinResult, Feint } from '@banpick/shared';
+import { RoomState, PickEventType, SpinResult, Feint } from '@banpick/shared';
 import { RoomStore } from '../store/roomStore';
 import { shuffle } from '../utils/random';
 

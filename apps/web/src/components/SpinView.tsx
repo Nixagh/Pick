@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
-import { Sparkles, Dices, Users } from "lucide-react";
+import { Sparkles, Dices } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 

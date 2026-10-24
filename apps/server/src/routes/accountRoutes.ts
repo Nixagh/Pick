@@ -7,7 +7,7 @@ import {
   buildAccountLookup,
   buildAccountStats,
   clampLeaderboardWindow,
-} from '../services/leaderboardService';
+} from '../services/leaderboard';
 
 export const accountRouter = Router();
 

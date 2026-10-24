@@ -1,5 +1,4 @@
 import { Schema, Document } from 'mongoose';
-import { DraftHistoryEntrySchema } from './DraftState.schema';
 
 export interface IMatchSummary extends Document {
   teams: any[];

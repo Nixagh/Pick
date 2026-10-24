@@ -3,14 +3,12 @@ import { Edit2, Save, X, User } from 'lucide-react';
 
 interface EditableNameProps {
   initialName: string;
-  playerId: string;
   isHost: boolean;
   onNameChange: (newName: string) => void;
 }
 
 export const EditableName: React.FC<EditableNameProps> = ({ 
   initialName, 
-  playerId,
   isHost,
   onNameChange 
 }) => {

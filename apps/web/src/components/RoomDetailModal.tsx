@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Trophy, Users, Shield, Clock, Lock, TrendingUp, ChevronRight } from 'lucide-react';
+import { X, Trophy, Clock, Lock, TrendingUp, ChevronRight } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { BetDetailList } from './BetDetailList';
 import { RankingDetailModal } from './RankingDetailModal';

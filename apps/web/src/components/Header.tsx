@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
-import { Shield, Copy, Check, Users, Wifi, WifiOff, LogOut, Link2, MessageSquare } from 'lucide-react';
+import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2 } from 'lucide-react';
 import { RoomProfileManager } from './RoomProfileManager';
 import { DanmakuSettingsModal } from './DanmakuSettingsModal';
 import { confirmAction } from '../store/useConfirmStore';

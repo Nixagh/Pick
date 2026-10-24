@@ -105,7 +105,7 @@ export function calculateMatchBalance(teamsRecord: Record<string, Team>): MatchS
   const minScore = scores.length > 0 ? Math.min(...scores) : 0;
   const diff = Math.round(Math.abs(maxScore - minScore) * 10) / 10;
 
-  let balanceTier: BalanceTier = 'FAIR';
+  let balanceTier: BalanceTier;
   // Dưới 2.0 điểm: Kèo cực cân bằng (FAIR)
   // 2.0 - 5.0 điểm: Tương đối cân bằng (BALANCED)
   // Trên 5.0 điểm: Có chênh lệch trình độ (SKILL_GAP)

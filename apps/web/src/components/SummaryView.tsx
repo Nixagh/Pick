@@ -8,14 +8,11 @@ import {
   Trophy,
   Copy,
   Check,
-  RotateCcw,
   Swords,
   Scale,
   Crown,
   History,
-  Clock,
   Bot,
-  Sparkles,
   Lock,
   LockOpen,
 } from "lucide-react";
@@ -24,7 +21,6 @@ import { PlayerTierBadge } from "./PlayerTierBadge";
 import { ClanRerollView } from "./ClanRerollView";
 import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
-import defaultClans from "../assets/clans.json";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -84,17 +80,6 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleResetRoom = async () => {
-    const confirmed = await confirmAction({
-      title: 'Đặt lại phòng',
-      message: 'Đặt lại phòng để quay và pick lại từ đầu?',
-      confirmLabel: 'Đặt lại',
-      tone: 'danger',
-    });
-    if (!confirmed) return;
-    socket.emit("RESET_ROOM", { roomCode: roomState.code });
   };
 
   const handleLockBets = async () => {
@@ -486,16 +471,6 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
               : "Sao chép kết quả đội hình"}
           </span>
         </button>
-
-        {/*{isHost && (
-          <button
-            onClick={handleResetRoom}
-            className="py-3 px-6 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 text-slate-950 font-black rounded-xl transition-all flex items-center gap-2 text-sm shadow-xl shadow-brand-500/20"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Đặt lại phòng & Bốc thăm lại</span>
-          </button>
-        )}*/}
       </div>
     </div>
   );

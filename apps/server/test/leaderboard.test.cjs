@@ -7,7 +7,7 @@ const {
   buildCheatSheet,
   buildLeaderboard,
   collectSeriesRecords,
-} = require('../dist/services/leaderboardService');
+} = require('../dist/services/leaderboard');
 
 const user = (id, displayName, extra = {}) => ({
   id,

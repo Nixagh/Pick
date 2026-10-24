@@ -23,9 +23,6 @@ import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 export const App: React.FC = () => {
   const {
     roomState,
-    myDisplayName,
-    myScore,
-    myAvatarUrl,
     setRoomState,
     setCurrentRole,
     setMyDisplayName,

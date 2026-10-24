@@ -5,7 +5,7 @@ import {
   buildCheatSheet,
   buildLeaderboard,
   clampLeaderboardWindow,
-} from '../services/leaderboardService';
+} from '../services/leaderboard';
 import { UserRepository } from '../repositories/UserRepository';
 
 export const leaderboardRouter = Router();

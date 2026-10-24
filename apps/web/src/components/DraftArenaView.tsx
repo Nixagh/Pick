@@ -4,13 +4,8 @@ import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
 import {
   Clock,
-  Shield,
-  Award,
-  UserCheck,
   ArrowRight,
   Zap,
-  Check,
-  ArrowUpDown,
   ArrowUp,
   ArrowDown,
   MessageSquare,

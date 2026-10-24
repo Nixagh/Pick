@@ -1,5 +1,5 @@
 import { RoomModel, IRoom } from '../models/Room.model';
-import { RoomState, RoomStatus, Player, CaptainInfo, Team, DraftState, MatchSummary } from '@banpick/shared';
+import { RoomState, RoomStatus } from '@banpick/shared';
 import { Types } from 'mongoose';
 
 export class RoomRepository {

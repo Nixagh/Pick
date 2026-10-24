@@ -4,11 +4,8 @@ import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
 import {
   Crown,
-  Sparkles,
   Play,
-  CheckCircle2,
   Shield,
-  UserCheck,
   ArrowLeftRight,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";

@@ -1,14 +1,6 @@
 import { create } from 'zustand';
 import { RoomState } from '@banpick/shared';
 
-const safeGet = (key: string): string | null => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-
 const safeSet = (key: string, value: string): void => {
   try {
     localStorage.setItem(key, value);
@@ -84,7 +76,7 @@ interface RoomStoreState {
   setFullProfile: (profile: Partial<RoomStoreState>) => void;
 }
 
-export const useRoomStore = create<RoomStoreState>((set, get) => ({
+export const useRoomStore = create<RoomStoreState>((set) => ({
   roomState: null,
   currentRole: 'PLAYER',
   myPlayerId: null, // Socket session ID, reset mỗi khi vào room mới
