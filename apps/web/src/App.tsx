@@ -412,7 +412,6 @@ export const App: React.FC = () => {
                       <p className="truncate font-bold text-white">{user.displayName}</p>
                       <p className="text-[11px] text-slate-400">
                         @{user.username} · {user.score} điểm
-                        {user.legacyLinked ? ' · đã liên kết hồ sơ cũ' : ''}
                       </p>
                     </div>
                   </div>

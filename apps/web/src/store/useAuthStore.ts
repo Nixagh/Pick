@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import {
   AuthUser,
   fetchAuthMe,
-  linkLegacyProfileRequest,
   loginRequest,
   logoutRequest,
   registerRequest,
@@ -18,7 +17,6 @@ interface AuthState {
   register: (username: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (input: { displayName: string; score?: number; avatarUrl?: string }) => Promise<AuthUser>;
-  linkLegacy: (legacyIds: string[]) => Promise<AuthUser>;
   setUser: (user: AuthUser | null) => void;
 }
 
@@ -51,11 +49,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   updateProfile: async (input) => {
     const user = await updateProfileRequest(input);
-    set({ user });
-    return user;
-  },
-  linkLegacy: async (legacyIds) => {
-    const user = await linkLegacyProfileRequest(legacyIds);
     set({ user });
     return user;
   },

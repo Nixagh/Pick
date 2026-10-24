@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { AdminService } from '../services/adminService';
-import { authService } from '../services/authService';
 import { RoomService } from '../services/roomService';
 import { spinConfigService } from '../services/spinConfigService';
 import { requireAdmin } from '../middleware/adminAuth';
@@ -66,7 +65,7 @@ adminRouter.get('/users', async (req, res) => {
     const limit = Math.min(Math.max(Number.parseInt(String(req.query.limit ?? '10'), 10) || 10, 1), 100);
     const search = String(req.query.search || '').slice(0, 100);
     const rawType = String(req.query.type || 'all').toLowerCase();
-    const type = rawType === 'new' || rawType === 'legacy' ? rawType : 'all';
+    const type = rawType === 'new' ? rawType : 'all';
 
     // If no pagination requested (e.g. backward compatibility), return all
     if (!req.query.page && !req.query.limit && !req.query.search && !req.query.type) {
@@ -137,60 +136,6 @@ adminRouter.delete('/users/:id/manual-ranking', async (req, res) => {
     return res.json({ success: true, user });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
-  }
-});
-
-// Cho phép tài khoản liên kết lại hồ sơ khách cũ (hồ sơ đã liên kết trước đó vẫn bị xóa)
-adminRouter.post('/users/:id/reset-legacy-link', async (req, res) => {
-  try {
-    const success = await adminService.resetLegacyLink(String(req.params.id));
-    if (!success) {
-      return res.status(404).json({ error: 'Không tìm thấy tài khoản người chơi' });
-    }
-    return res.json({ success: true });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
-// Tìm hồ sơ khách cũ (phân trang) để admin gán cho tài khoản
-adminRouter.get('/legacy-profiles', async (req, res) => {
-  try {
-    const search = String(req.query.search || '');
-    const page = Math.max(parseInt(String(req.query.page || '1'), 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '10'), 10) || 10, 1), 50);
-    return res.json(await authService.searchLegacyProfiles(search, page, limit));
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});
-
-// Admin liên kết hồ sơ cũ thay cho tài khoản (dùng chung quy tắc một lượt)
-adminRouter.post('/users/:id/link-legacy', async (req, res) => {
-  try {
-    const raw = req.body?.legacyIds ?? req.body?.legacyId;
-    const legacyIds = (Array.isArray(raw) ? raw : [raw])
-      .map((id) => String(id || '').trim())
-      .filter(Boolean);
-    const user = await authService.linkLegacyProfiles(String(req.params.id), legacyIds);
-    return res.json({ user });
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});
-
-// Sync Excel from SharePoint
-adminRouter.post('/sync-excel', async (req, res) => {
-  try {
-    const { excelUrl, namesToSync } = req.body;
-    if (!excelUrl) {
-      return res.status(400).json({ error: 'Missing excelUrl' });
-    }
-
-    const result = await adminService.syncPointsFromExcel(excelUrl, namesToSync);
-    return res.json(result);
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
   }
 });
 

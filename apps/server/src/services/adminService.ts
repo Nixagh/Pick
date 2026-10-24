@@ -1,75 +1,10 @@
 import { RankedMatch, RankedTeamResult, SeriesPlayerResult, SeriesRanking, SeriesTeamResult } from '@banpick/shared';
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
-import { SharePointFetcher } from '../utils/sharepointFetcher';
-import { findBestNameMatch } from '../utils/excelParser';
-import { normalizePlayerName } from '../utils/playerName';
 
 export class AdminService {
   private userRepository = new UserRepository();
   private roomRepository = new RoomRepository();
-  private sharePointFetcher = new SharePointFetcher();
-
-  /**
-   * Get the SharePoint fetcher (for use in other services)
-   */
-  public getSharePointFetcher(): SharePointFetcher {
-    return this.sharePointFetcher;
-  }
-
-  /**
-   * Sync points from Excel file
-   * 
-   * @param excelUrl URL to SharePoint Excel file
-   * @param namesToSync Optional array of specific names to sync. If not provided, syncs all names from Excel
-   * @returns Sync result with processed/updated/notFound counts
-   */
-  public async syncPointsFromExcel(excelUrl: string, namesToSync?: string[]): Promise<any> {
-    // Step 1: Fetch and parse Excel
-    const excelData = await this.sharePointFetcher.fetchAndParseExcel(excelUrl);
-    
-    // Step 2: Filter if namesToSync is provided
-    const normalizedNamesToSync = namesToSync?.map(normalizePlayerName).filter(Boolean) ?? [];
-    const playersToSync = normalizedNamesToSync.length > 0
-      ? excelData.filter(item => normalizedNamesToSync.includes(normalizePlayerName(item.name)))
-      : excelData;
-    
-    // Step 3: Get all users from DB for matching
-    const allUsers = await this.userRepository.findAll();
-    const dbUsers = allUsers.map(u => ({ displayName: u.displayName, id: u.externalId }));
-    
-    // Step 4: Process each player from Excel
-    const processed: string[] = [];
-    const updated: string[] = [];
-    const notFoundNames: string[] = [];
-    
-    for (const excelItem of playersToSync) {
-      processed.push(excelItem.name);
-      
-      // Try to find matching user
-      const match = findBestNameMatch(excelItem.name, dbUsers);
-      
-      if (match) {
-        // Update user score - use Excel score if available, otherwise use existing score from DB
-        const existingUser = allUsers.find(u => u.externalId === match.player.id);
-        const existingScore = existingUser ? existingUser.score : 15;
-        await this.userRepository.updateScore(match.player.id, excelItem.score ?? existingScore);
-        updated.push(excelItem.name);
-      } else {
-        notFoundNames.push(excelItem.name);
-      }
-    }
-    
-    return {
-      success: true,
-      processed: processed.length,
-      updated: updated.length,
-      notFound: notFoundNames.length,
-      notFoundNames,
-      processedNames: processed,
-      updatedNames: updated,
-    };
-  }
 
   public async getAllUsers(): Promise<any[]> {
     return await this.userRepository.findAll();
@@ -79,13 +14,9 @@ export class AdminService {
     page: number,
     limit: number,
     search?: string,
-    type: 'new' | 'legacy' | 'all' = 'all'
+    type: 'new' | 'all' = 'all'
   ): Promise<{ users: any[]; total: number }> {
     return await this.userRepository.findPaginated(page, limit, search, type);
-  }
-
-  public async resetLegacyLink(userId: string): Promise<boolean> {
-    return await this.userRepository.resetLegacyLink(userId);
   }
 
   public async updateUserScore(userId: string, score: number): Promise<any | null> {

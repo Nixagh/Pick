@@ -446,13 +446,13 @@ describe('danh tính trận theo userId tài khoản', () => {
   });
 
   it('dữ liệu thiếu userId và tên đã đổi thì không gộp được (chống khớp nhầm)', () => {
-    const legacy = renamedRoom();
-    legacy.matchSummary.ranking.matches.forEach((match) =>
+    const noUserId = renamedRoom();
+    noUserId.matchSummary.ranking.matches.forEach((match) =>
       match.entries.forEach((item) => delete item.userId)
     );
 
     const leaderboard = buildLeaderboard(
-      [legacy],
+      [noUserId],
       buildAccountLookup([user('u1', 'Tên Mới')]),
       5,
       50

@@ -2,17 +2,14 @@ import { Router } from 'express';
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
-import { AdminService } from '../services/adminService';
 import { requireAdmin } from '../middleware/adminAuth';
 import { AuthedRequest, requireAuth } from '../middleware/auth';
 import { validateDto } from '../dtos/validation';
 import { RoomConfigPatchSchema } from '../dtos/room';
-import { normalizePlayerName } from '../utils/playerName';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
 const roomStore = RoomStore.getInstance();
-const adminService = new AdminService();
 
 // Create new room (bắt buộc đăng nhập, danh tính lấy từ tài khoản)
 roomRouter.post('/', requireAuth, (req, res) => {
@@ -165,70 +162,3 @@ roomRouter.get('/', (_req, res) => {
   return res.json({ rooms });
 });
 
-// Sync Excel for specific players in a room (Host only)
-roomRouter.post('/:code/sync-excel', requireAdmin, async (req, res) => {
-  try {
-    const code = String(req.params.code);
-    const { excelUrl, playerNames } = req.body;
-    
-    if (!excelUrl) {
-      return res.status(400).json({ error: 'Missing excelUrl' });
-    }
-    
-    if (
-      !playerNames ||
-      !Array.isArray(playerNames) ||
-      playerNames.length === 0 ||
-      !playerNames.every((name) => typeof name === 'string' && name.trim())
-    ) {
-      return res.status(400).json({ error: 'Missing or invalid playerNames array' });
-    }
-    
-    // Verify room exists
-    const room = roomService.getRoom(code);
-    if (!room) {
-      return res.status(404).json({ error: 'Phòng không tồn tại' });
-    }
-    
-    // Process each name from playerNames
-    const processed: string[] = [];
-    const updated: string[] = [];
-    const notFoundNames: string[] = [];
-    
-    // Fetch and parse Excel once
-    const excelData = await adminService.getSharePointFetcher().fetchAndParseExcel(excelUrl);
-    
-    for (const excelName of playerNames) {
-      processed.push(excelName);
-      const targetName = normalizePlayerName(excelName);
-
-      // Find exact match in room
-      const roomPlayer = room.allPlayers.find(p => normalizePlayerName(p.displayName) === targetName);
-      
-      if (roomPlayer && roomPlayer.userId) {
-        // Find score in Excel
-        const excelItem = excelData.find(e => normalizePlayerName(e.name) === targetName);
-        
-        if (excelItem && typeof excelItem.score === 'number') {
-          // Update user score
-          await adminService.updateUserScore(roomPlayer.userId!, excelItem.score);
-          updated.push(excelName);
-        } else {
-          notFoundNames.push(excelName);
-        }
-      } else {
-        notFoundNames.push(excelName);
-      }
-    }
-    
-    return res.json({
-      success: true,
-      processed: processed.length,
-      updated: updated.length,
-      notFound: notFoundNames.length,
-      notFoundNames,
-    });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});

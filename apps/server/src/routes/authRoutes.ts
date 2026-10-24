@@ -104,35 +104,6 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
   }
 });
 
-authRouter.get('/legacy-profiles', requireAuth, async (req, res) => {
-  try {
-    const search = String(req.query.search || '');
-    const page = Math.max(parseInt(String(req.query.page || '1'), 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '10'), 10) || 10, 1), 50);
-    const result = await authService.searchLegacyProfiles(search, page, limit);
-    return res.json(result);
-  } catch (err: any) {
-    return sendError(res, err);
-  }
-});
-
-authRouter.post('/link-legacy', requireAuth, async (req, res) => {
-  if (!allowRequest(`link-legacy:${clientKey(req)}`, 10)) {
-    return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút' });
-  }
-  try {
-    const user = (req as AuthedRequest).authUser!;
-    const raw = req.body?.legacyIds ?? req.body?.legacyId;
-    const legacyIds = (Array.isArray(raw) ? raw : [raw])
-      .map((id) => String(id || '').trim())
-      .filter(Boolean);
-    const updated = await authService.linkLegacyProfiles(user.id, legacyIds);
-    return res.json({ user: updated });
-  } catch (err: any) {
-    return sendError(res, err);
-  }
-});
-
 authRouter.post('/change-password', requireAuth, async (req, res) => {
   if (!allowRequest(`password:${clientKey(req)}`, 10)) {
     return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút' });

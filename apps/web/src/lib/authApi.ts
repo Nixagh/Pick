@@ -18,17 +18,6 @@ export interface AuthUser {
   score: number;
   avatarUrl?: string;
   profile: AuthProfileView | null;
-  legacyLinked: boolean;
-  legacyProfileName?: string;
-  legacyLinkedAt?: string;
-}
-
-export interface LegacyProfileView {
-  id: string;
-  displayName: string;
-  score: number;
-  avatarUrl?: string;
-  createdAt?: string;
 }
 
 export interface RecentMatchRecord {
@@ -145,33 +134,5 @@ export const updateProfileRequest = async (input: {
     body: JSON.stringify(input),
   });
   const data = await parseJson<{ user: AuthUser }>(res, 'Không thể cập nhật hồ sơ');
-  return data.user;
-};
-
-export interface LegacyProfilePage {
-  profiles: LegacyProfileView[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
-export const searchLegacyProfilesRequest = async (
-  search: string,
-  page = 1,
-  limit = 10
-): Promise<LegacyProfilePage> => {
-  const res = await authFetch(
-    `/api/auth/legacy-profiles?search=${encodeURIComponent(search)}&page=${page}&limit=${limit}`
-  );
-  return parseJson<LegacyProfilePage>(res, 'Không thể tìm hồ sơ cũ');
-};
-
-export const linkLegacyProfileRequest = async (legacyIds: string[]): Promise<AuthUser> => {
-  const res = await authFetch('/api/auth/link-legacy', {
-    method: 'POST',
-    body: JSON.stringify({ legacyIds }),
-  });
-  const data = await parseJson<{ user: AuthUser }>(res, 'Không thể liên kết hồ sơ cũ');
   return data.user;
 };
