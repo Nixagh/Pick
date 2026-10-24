@@ -61,20 +61,6 @@ export class UserRepository {
     return userDoc?.passwordHash || null;
   }
 
-  async setProfileId(userId: string, profileId: Types.ObjectId | null): Promise<boolean> {
-    if (!Types.ObjectId.isValid(userId)) return false;
-    const update = profileId
-      ? { profileId, updatedAt: new Date() }
-      : { $unset: { profileId: 1 }, updatedAt: new Date() };
-    const res = await UserModel.updateOne({ _id: userId }, update);
-    return res.matchedCount > 0;
-  }
-
-  async findAll(): Promise<any[]> {
-    const userDocs = await UserModel.find().sort({ createdAt: -1 }).lean<IUser[]>();
-    return userDocs.map(doc => this.mapToUser(doc));
-  }
-
   async findAccounts(): Promise<any[]> {
     const userDocs = await UserModel.find({ username: { $exists: true, $ne: null } })
       .sort({ createdAt: -1 })
@@ -113,13 +99,9 @@ export class UserRepository {
   async findPaginated(
     page: number,
     limit: number,
-    search?: string,
-    type: 'new' | 'all' = 'all'
+    search?: string
   ): Promise<{ users: any[]; total: number }> {
     const conditions: Record<string, any>[] = [];
-    if (type === 'new') {
-      conditions.push({ username: { $exists: true, $ne: null } });
-    }
     if (search && search.trim()) {
       conditions.push({ displayName: { $regex: escapeRegex(search.trim()), $options: 'i' } });
     }
@@ -161,7 +143,6 @@ export class UserRepository {
       id: doc._id?.toString(),
       username: doc.username,
       role: doc.role || 'PLAYER',
-      profileId: doc.profileId?.toString(),
       displayName: doc.displayName,
       score: doc.score,
       avatarUrl: doc.avatarUrl,

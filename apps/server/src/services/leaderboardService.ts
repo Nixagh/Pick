@@ -1,14 +1,6 @@
 import { RankedMatch, SeriesRanking, SeriesTeamResult } from '@banpick/shared';
 import { normalizePlayerName } from '../utils/playerName';
 
-export interface ProfileLookup {
-  profileId: string;
-  canonicalName: string;
-  displayName: string;
-  avatarUrl?: string;
-  claimStatus?: string;
-}
-
 export interface ManualRankingData {
   wins: number;
   losses: number;
@@ -22,7 +14,6 @@ export interface AccountInfo {
   username?: string;
   displayName: string;
   avatarUrl?: string;
-  profileId?: string;
   manualRanking?: ManualRankingData;
 }
 
@@ -35,7 +26,6 @@ export interface LeaderboardEntry {
   rank: number;
   playerKey: string;
   userId: string;
-  profileId?: string;
   displayName: string;
   avatarUrl?: string;
   avgPoints: number;
@@ -116,24 +106,16 @@ const hasManualRanking = (manual?: ManualRankingData): boolean => {
   return counts.wins + counts.losses + counts.draws > 0 || counts.points.length > 0;
 };
 
-export const buildAccountLookup = (users: any[], profiles: any[] = []): AccountLookup => {
-  const profileByUserId = new Map<string, any>();
-  for (const profile of profiles) {
-    if (!profile?.userId || profile.claimStatus === 'MERGED') continue;
-    profileByUserId.set(String(profile.userId), profile);
-  }
-
+export const buildAccountLookup = (users: any[]): AccountLookup => {
   const byId = new Map<string, AccountInfo>();
   for (const user of users) {
     if (!user?.id || !user.username) continue;
     const userId = String(user.id);
-    const profile = profileByUserId.get(userId);
     byId.set(userId, {
       id: userId,
       username: user.username,
       displayName: user.displayName || user.username,
-      avatarUrl: profile?.avatarUrl || user.avatarUrl,
-      profileId: profile?.id,
+      avatarUrl: user.avatarUrl,
       manualRanking: user.manualRanking,
     });
   }
@@ -155,11 +137,6 @@ export const buildAccountLookup = (users: any[], profiles: any[] = []): AccountL
   for (const account of byId.values()) {
     addName(account.displayName, account);
     addName(account.username, account);
-    const profile = profileByUserId.get(account.id);
-    if (!profile) continue;
-    addName(profile.displayName, account);
-    addName(profile.canonicalName, account);
-    for (const alias of profile.aliases || []) addName(alias, account);
   }
 
   return { byId, byName };
@@ -420,7 +397,6 @@ export const buildLeaderboard = (
     rank: 0,
     playerKey: `account:${history.account.id}`,
     userId: history.account.id,
-    profileId: history.account.profileId,
     displayName: history.account.displayName,
     avatarUrl: history.account.avatarUrl,
     ...aggregatePlayerWindow(history.matches, window, history.account.manualRanking),
@@ -436,42 +412,26 @@ export const buildLeaderboard = (
   return entries.slice(0, limit).map((entry, index) => ({ ...entry, rank: index + 1 }));
 };
 
-export interface ProfileStatsOptions {
-  account?: AccountInfo;
-  accounts?: AccountLookup;
-}
-
-export const buildProfileStats = (
+export const buildAccountStats = (
   rooms: any[],
-  names: string[],
-  windowSize = 5,
-  options: ProfileStatsOptions = {}
+  account: AccountInfo,
+  accounts: AccountLookup,
+  windowSize = 5
 ): PlayerWindowStats & { recentMatches: RecentMatchRecord[] } => {
-  const nameKeys = new Set(names.map((name) => normalizePlayerName(name)).filter(Boolean));
   const matches: RecentMatchRecord[] = [];
 
   for (const record of collectSeriesRecords(rooms)) {
-    let include = false;
-    if (options.account) {
-      const resolved = options.accounts ? resolveAccount(record, options.accounts) : undefined;
-      include =
-        (!!resolved && resolved.id === options.account.id) ||
-        String(record.userId || '') === options.account.id ||
-        String(record.playerId || '') === options.account.id ||
-        (!options.accounts && nameKeys.has(normalizePlayerName(record.displayName)));
-    } else {
-      include = nameKeys.has(normalizePlayerName(record.displayName));
-    }
-    if (include) matches.push(toRecentMatch(record));
+    const resolved = resolveAccount(record, accounts);
+    if (resolved && resolved.id === account.id) matches.push(toRecentMatch(record));
   }
 
-  const stats = aggregatePlayerWindow(matches, windowSize, options.account?.manualRanking);
+  const stats = aggregatePlayerWindow(matches, windowSize, account.manualRanking);
   const uniqueMatches = new Map<string, RecentMatchRecord>();
   for (const match of matches) uniqueMatches.set(match.matchKey, match);
 
   return {
     ...stats,
-    recentMatches: [...uniqueMatches.values(), ...manualRecords(options.account?.manualRanking)]
+    recentMatches: [...uniqueMatches.values(), ...manualRecords(account.manualRanking)]
       .sort((a, b) => b.lockedAt - a.lockedAt || a.matchKey.localeCompare(b.matchKey))
       .slice(0, 20),
   };
@@ -584,7 +544,6 @@ export const buildCheatSheet = (
     return {
       playerKey: `account:${account.id}`,
       userId: account.id,
-      profileId: account.profileId,
       displayName: account.displayName,
       avatarUrl: account.avatarUrl,
       ...aggregatePlayerWindow(history?.matches || [], window, account.manualRanking),

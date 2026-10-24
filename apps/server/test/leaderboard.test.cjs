@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 
 const {
   buildAccountLookup,
+  buildAccountStats,
   buildCheatSheet,
   buildLeaderboard,
-  buildProfileStats,
   collectSeriesRecords,
 } = require('../dist/services/leaderboardService');
 
@@ -176,22 +176,21 @@ describe('leaderboard: chỉ tài khoản', () => {
     assert.equal(leaderboard[0].displayName, 'An');
   });
 
-  it('ánh xạ tên phụ về tài khoản sở hữu hồ sơ', () => {
-    const profile = {
-      id: 'profile-1',
-      userId: 'u1',
-      claimStatus: 'CLAIMED',
-      displayName: 'An Mới',
-      canonicalName: 'anmoi',
-      aliases: ['an'],
-    };
-    const accounts = buildAccountLookup([user('u1', 'An Mới')], [profile]);
-    const leaderboard = buildLeaderboard([buildThreeRoundRoom()], accounts, 5, 50);
+  it('giữ trận đúng tài khoản sau khi đổi tên hiển thị', () => {
+    const renamed = buildThreeRoundRoom();
+    for (const match of renamed.matchSummary.ranking.matches) {
+      for (const matchEntry of match.entries) {
+        if (matchEntry.playerId === 'p1') matchEntry.userId = 'u1';
+      }
+    }
+
+    const accounts = buildAccountLookup([user('u1', 'An Mới')]);
+    const leaderboard = buildLeaderboard([renamed], accounts, 5, 50);
 
     assert.equal(leaderboard.length, 1);
     assert.equal(leaderboard[0].userId, 'u1');
     assert.equal(leaderboard[0].displayName, 'An Mới');
-    assert.equal(leaderboard[0].profileId, 'profile-1');
+    assert.equal(leaderboard[0].totalMatches, 1);
   });
 
   it('không đoán tài khoản khi hai tài khoản trùng tên hiển thị', () => {
@@ -268,10 +267,10 @@ describe('leaderboard: điểm nhập tay', () => {
     assert.equal(an.wins, 11);
   });
 
-  it('hồ sơ của tài khoản cũng nhận điểm thủ công', () => {
+  it('tài khoản cũng nhận điểm thủ công', () => {
     const accounts = manualAccount();
     const account = accounts.byId.get('u1');
-    const stats = buildProfileStats([], ['an'], 5, { account, accounts });
+    const stats = buildAccountStats([], account, accounts, 5);
 
     assert.equal(stats.avgPoints, 9);
     assert.equal(stats.totalMatches, 9);
@@ -280,8 +279,9 @@ describe('leaderboard: điểm nhập tay', () => {
     assert.equal(stats.recentMatches.every((match) => match.manual), true);
   });
 
-  it('hồ sơ chưa có chủ vẫn xem được thống kê theo tên', () => {
-    const stats = buildProfileStats([buildThreeRoundRoom()], ['An'], 5);
+  it('vẫn khớp trận theo tên khi bản ghi thiếu userId', () => {
+    const accounts = buildAccountLookup([user('u1', 'An')]);
+    const stats = buildAccountStats([buildThreeRoundRoom()], accounts.byId.get('u1'), accounts, 5);
 
     assert.equal(stats.totalMatches, 1);
     assert.equal(stats.avgPoints, 4);

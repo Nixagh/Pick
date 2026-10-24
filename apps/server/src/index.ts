@@ -11,7 +11,7 @@ import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
 import { leaderboardRouter } from "./routes/leaderboardRoutes";
 import { authRouter } from "./routes/authRoutes";
-import { profileRouter } from "./routes/profileRoutes";
+import { accountRouter } from "./routes/accountRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -91,7 +91,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);
-app.use("/api/profiles", profileRouter);
+app.use("/api/accounts", accountRouter);
 
 app.get("*", (req, res, next) => {
   if (req.path === "/api" || req.path.startsWith("/api/")) {

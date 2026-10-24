@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authService } from '../services/authService';
 import { requireAuth, AuthedRequest, optionalAuth } from '../middleware/auth';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie';
-import { ProfileError } from '../services/playerProfileService';
+import { HttpError } from '../utils/httpError';
 
 export const authRouter = Router();
 
@@ -32,7 +32,7 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 const sendError = (res: any, err: any): void => {
-  const status = err instanceof ProfileError ? err.statusCode : 500;
+  const status = err instanceof HttpError ? err.statusCode : 500;
   if (status >= 500) console.error('Auth error:', err);
   res.status(status).json({ error: err?.message || 'Đã xảy ra lỗi' });
 };

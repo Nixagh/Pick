@@ -11,15 +11,13 @@ import {
 } from 'lucide-react';
 import { CheatSheetPanel } from '../components/CheatSheetPanel';
 import { PlayerAvatar } from '../components/PlayerAvatar';
-import { ProfileDetailModal } from '../components/ProfileDetailModal';
-import { useRoomStore } from '../store/useRoomStore';
+import { AccountStatsModal } from '../components/AccountStatsModal';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface LeaderboardEntry {
   rank: number;
   playerKey: string;
   userId: string;
-  profileId?: string;
   displayName: string;
   avatarUrl?: string;
   avgPoints: number;
@@ -33,9 +31,6 @@ interface LeaderboardEntry {
   lastMatchAt: number;
 }
 
-const normalizeName = (name?: string | null): string =>
-  (name || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-
 const rankBadgeClass = (rank: number): string => {
   if (rank === 1) return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
   if (rank === 2) return 'bg-slate-400/15 text-slate-200 border-slate-400/40';
@@ -44,13 +39,12 @@ const rankBadgeClass = (rank: number): string => {
 };
 
 export const LeaderboardView: React.FC = () => {
-  const myDisplayName = useRoomStore((state) => state.myDisplayName);
   const { user, initialized, fetchMe } = useAuthStore();
   const [players, setPlayers] = useState<LeaderboardEntry[]>([]);
   const [windowSize, setWindowSize] = useState(5);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'average' | 'cheatsheet'>('average');
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -79,7 +73,6 @@ export const LeaderboardView: React.FC = () => {
     fetchLeaderboard();
   }, [refreshKey]);
 
-  const myKey = normalizeName(myDisplayName);
   const isAverageTab = activeTab === 'average';
 
   return (
@@ -191,27 +184,22 @@ export const LeaderboardView: React.FC = () => {
               </thead>
               <tbody>
                 {players.map((player) => {
-                  const myProfileId = user?.profile?.id;
-                  const isMe =
-                    (!!user?.id && player.userId === user.id) ||
-                    (!!myProfileId && player.profileId === myProfileId) ||
-                    (!!myKey && normalizeName(player.displayName) === myKey);
+                  const isMe = !!user?.id && player.userId === user.id;
                   return (
                     <tr
                       key={player.playerKey}
-                      tabIndex={player.profileId ? 0 : undefined}
-                      onClick={() => player.profileId && setSelectedProfileId(player.profileId)}
+                      tabIndex={0}
+                      onClick={() => setSelectedUserId(player.userId)}
                       onKeyDown={(event) => {
-                        if (!player.profileId) return;
                         if (event.key === 'Enter' || event.key === ' ') {
                           event.preventDefault();
-                          setSelectedProfileId(player.profileId);
+                          setSelectedUserId(player.userId);
                         }
                       }}
-                      className={`border-b border-slate-800/60 last:border-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
-                        player.profileId ? 'cursor-pointer' : ''
-                      } ${isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'}`}
-                      title={player.profileId ? 'Xem hồ sơ người chơi' : undefined}
+                      className={`border-b border-slate-800/60 last:border-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
+                        isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'
+                      }`}
+                      title="Xem thống kê người chơi"
                     >
                       <td className="py-3 pl-4 pr-2">
                         <span
@@ -273,7 +261,7 @@ export const LeaderboardView: React.FC = () => {
                           >
                             {player.windowMatches}/{windowSize}
                           </span>
-                          {player.profileId && <ChevronRight className="h-3.5 w-3.5 text-slate-600" />}
+                          <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
                         </div>
                       </td>
                     </tr>
@@ -290,10 +278,10 @@ export const LeaderboardView: React.FC = () => {
         {windowSize} trận được đánh dấu "tạm thời".
       </p>
 
-      {selectedProfileId && (
-        <ProfileDetailModal
-          profileId={selectedProfileId}
-          onClose={() => setSelectedProfileId(null)}
+      {selectedUserId && (
+        <AccountStatsModal
+          userId={selectedUserId}
+          onClose={() => setSelectedUserId(null)}
         />
       )}
         </>

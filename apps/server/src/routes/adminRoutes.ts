@@ -3,24 +3,10 @@ import { AdminService } from '../services/adminService';
 import { RoomService } from '../services/roomService';
 import { spinConfigService } from '../services/spinConfigService';
 import { requireAdmin } from '../middleware/adminAuth';
-import { PlayerProfileRepository } from '../repositories/PlayerProfileRepository';
-import { UserRepository } from '../repositories/UserRepository';
-import { mongoStore } from '../store/mongoStore';
-import {
-  ProfileError,
-  addAlias,
-  adminUnclaimProfile,
-  ensureProfilesForRankings,
-  mergeProfiles,
-  removeAlias,
-  toProfileView,
-} from '../services/playerProfileService';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
 const roomService = new RoomService();
-const profileRepository = new PlayerProfileRepository();
-const userRepository = new UserRepository();
 
 const parseManualRanking = (body: any): { wins: number; losses: number; draws: number; points: number[] } => {
   const readCount = (raw: unknown, label: string): number => {
@@ -50,30 +36,16 @@ const parseManualRanking = (body: any): { wins: number; losses: number; draws: n
   return { wins, losses, draws, points };
 };
 
-const sendProfileError = (res: any, err: any): void => {
-  const status = err instanceof ProfileError ? err.statusCode : 500;
-  if (status >= 500) console.error('Admin profile error:', err);
-  res.status(status).json({ error: err?.message || 'Đã xảy ra lỗi' });
-};
-
 adminRouter.use(requireAdmin);
 
-// Get all users with server-side pagination
+// List accounts with server-side pagination
 adminRouter.get('/users', async (req, res) => {
   try {
     const page = Math.max(1, Math.min(Number.parseInt(String(req.query.page ?? '1'), 10) || 1, 10_000));
     const limit = Math.min(Math.max(Number.parseInt(String(req.query.limit ?? '10'), 10) || 10, 1), 100);
     const search = String(req.query.search || '').slice(0, 100);
-    const rawType = String(req.query.type || 'all').toLowerCase();
-    const type = rawType === 'new' ? rawType : 'all';
 
-    // If no pagination requested (e.g. backward compatibility), return all
-    if (!req.query.page && !req.query.limit && !req.query.search && !req.query.type) {
-      const users = await adminService.getAllUsers();
-      return res.json({ users, total: users.length, page: 1, totalPages: 1 });
-    }
-
-    const { users, total } = await adminService.getUsersPaginated(page, limit, search, type);
+    const { users, total } = await adminService.getUsersPaginated(page, limit, search);
     const totalPages = Math.ceil(total / limit) || 1;
 
     return res.json({ users, total, page, totalPages });
@@ -228,74 +200,3 @@ adminRouter.put('/history/:id/ranking/:round', async (req, res) => {
   }
 });
 
-// PlayerProfile registry: alias & claim management
-adminRouter.get('/profiles', async (req, res) => {
-  try {
-    try {
-      await ensureProfilesForRankings(await mongoStore.getAllFinishedRankings());
-    } catch (profileError) {
-      console.error('Failed to sync profiles from rankings:', profileError);
-    }
-
-    const search = String(req.query.search || '').trim();
-    const [profiles, users] = await Promise.all([
-      search ? profileRepository.search(search, 500) : profileRepository.findAll(),
-      userRepository.findAll(),
-    ]);
-    const manualByUserId = new Map(
-      users.filter((user) => user.id).map((user) => [String(user.id), user.manualRanking || null])
-    );
-    return res.json({
-      profiles: profiles
-        .filter((p) => p.claimStatus !== 'MERGED')
-        .map((p) => ({
-          ...toProfileView(p),
-          userId: p.userId,
-          manualRanking: p.userId ? manualByUserId.get(String(p.userId)) || null : null,
-        })),
-    });
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});
-
-adminRouter.post('/profiles/:id/aliases', async (req, res) => {
-  try {
-    const profile = await addAlias(req.params.id, String(req.body?.alias || ''));
-    return res.json({ profile: toProfileView(profile) });
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});
-
-adminRouter.post('/profiles/:id/aliases/remove', async (req, res) => {
-  try {
-    const profile = await removeAlias(req.params.id, String(req.body?.alias || ''));
-    return res.json({ profile: toProfileView(profile) });
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});
-
-adminRouter.post('/profiles/merge', async (req, res) => {
-  try {
-    const { sourceId, targetId } = req.body || {};
-    const result = await mergeProfiles(String(sourceId || ''), String(targetId || ''));
-    return res.json({
-      success: true,
-      source: toProfileView(result.source),
-      target: toProfileView(result.target),
-    });
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});
-
-adminRouter.post('/profiles/:id/unclaim', async (req, res) => {
-  try {
-    const profile = await adminUnclaimProfile(req.params.id);
-    return res.json({ profile: toProfileView(profile) });
-  } catch (err: any) {
-    return sendProfileError(res, err);
-  }
-});

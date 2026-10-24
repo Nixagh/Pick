@@ -1,19 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  X,
-  Loader2,
-  AlertTriangle,
-  BadgeCheck,
-  Trophy,
-  Swords,
-} from 'lucide-react';
+import { X, Loader2, AlertTriangle, Trophy, Swords } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
-import { fetchProfileDetail, ProfileDetail } from '../lib/authApi';
+import { fetchAccountStats, AccountStatsView } from '../lib/authApi';
 import { useModalA11y } from '../hooks/useModalA11y';
 
-interface ProfileDetailModalProps {
-  profileId: string;
+interface AccountStatsModalProps {
+  userId: string;
   onClose: () => void;
 }
 
@@ -38,8 +31,8 @@ const formatDate = (timestamp: number): string => {
   });
 };
 
-export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileId, onClose }) => {
-  const [detail, setDetail] = useState<ProfileDetail | null>(null);
+export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, onClose }) => {
+  const [detail, setDetail] = useState<AccountStatsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
@@ -48,9 +41,9 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
     setLoading(true);
     setError('');
     try {
-      setDetail(await fetchProfileDetail(profileId));
+      setDetail(await fetchAccountStats(userId));
     } catch (err: any) {
-      setError(err.message || 'Không thể tải hồ sơ');
+      setError(err.message || 'Không thể tải thống kê');
     } finally {
       setLoading(false);
     }
@@ -58,7 +51,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
 
   useEffect(() => {
     load();
-  }, [profileId]);
+  }, [userId]);
 
   return createPortal(
     <div
@@ -69,7 +62,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
         ref={containerRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Chi tiết hồ sơ người chơi"
+        aria-label="Chi tiết người chơi"
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
@@ -86,27 +79,11 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
             )}
             <div className="min-w-0">
               <h3 className="text-lg font-bold text-white truncate">
-                {detail?.displayName || 'Hồ sơ người chơi'}
+                {detail?.displayName || 'Người chơi'}
               </h3>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                {detail && detail.aliases.length > 0 && (
-                  <span className="text-[11px] text-slate-400 truncate">
-                    Tên khác: {detail.aliases.join(', ')}
-                  </span>
-                )}
-                {detail && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold ${
-                      detail.claimStatus === 'CLAIMED'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                        : 'border-slate-600 bg-slate-800 text-slate-400'
-                    }`}
-                  >
-                    <BadgeCheck className="h-3 w-3" />
-                    {detail.claimStatus === 'CLAIMED' ? 'Đã có chủ' : 'Chưa có chủ'}
-                  </span>
-                )}
-              </div>
+              {detail?.username && (
+                <p className="text-[11px] text-slate-400">@{detail.username}</p>
+              )}
             </div>
           </div>
           <button
@@ -122,7 +99,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
           {loading ? (
             <div className="py-16 flex flex-col items-center gap-3 text-slate-400">
               <Loader2 className="h-7 w-7 animate-spin text-amber-400" />
-              <span className="text-sm">Đang tải hồ sơ...</span>
+              <span className="text-sm">Đang tải thống kê...</span>
             </div>
           ) : error ? (
             <div className="py-12 text-center space-y-3">
@@ -180,7 +157,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
                 </div>
                 {detail.stats.recentMatches.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-500">
-                    Chưa có trận nào cho hồ sơ này.
+                    Người chơi này chưa có trận nào.
                   </div>
                 ) : (
                   <div className="space-y-1.5">

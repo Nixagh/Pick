@@ -24,7 +24,6 @@ import { AdminRankingEditorModal } from '../components/AdminRankingEditorModal';
 import { AdminManualRankingModal } from '../components/AdminManualRankingModal';
 import { Pagination } from '../components/Pagination';
 import { AdminClansTab } from '../components/AdminClansTab';
-import { AdminProfilesTab } from '../components/AdminProfilesTab';
 import { useClans, invalidateClansCache } from '../hooks/useClans';
 import { adminFetch, getAdminToken, setAdminToken, ManualRankingView } from '../lib/adminApi';
 
@@ -53,7 +52,6 @@ export const AdminView: React.FC = () => {
   const [totalUsers, setTotalUsers] = useState(0);
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
-  const [userFilter, setUserFilter] = useState<'new' | 'profiles'>('new');
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingScore, setEditingScore] = useState<string>('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
@@ -76,20 +74,14 @@ export const AdminView: React.FC = () => {
 
   const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
-  // Fetch users list from server with pagination, search & type filter
-  const fetchUsers = async (
-    page = userPage,
-    search = userSearch,
-    filter = userFilter
-  ) => {
-    if (filter === 'profiles') return;
+  // Fetch users list from server with pagination and search
+  const fetchUsers = async (page = userPage, search = userSearch) => {
     setUsersLoading(true);
     try {
       const query = new URLSearchParams({
         page: String(page),
         limit: String(userPageSize),
         search: search.trim(),
-        type: filter,
       });
       const res = await adminFetch(`${serverUrl}/api/admin/users?${query}`);
       if (!res.ok) {
@@ -136,12 +128,12 @@ export const AdminView: React.FC = () => {
   }, [activeTab, historyPage]);
 
   useEffect(() => {
-    if (activeTab !== 'USERS' || userFilter === 'profiles') return;
+    if (activeTab !== 'USERS') return;
     const timer = setTimeout(() => {
-      fetchUsers(userPage, userSearch, userFilter);
+      fetchUsers(userPage, userSearch);
     }, 300);
     return () => clearTimeout(timer);
-  }, [activeTab, userPage, userSearch, userFilter]);
+  }, [activeTab, userPage, userSearch]);
 
   const fetchSpinConfig = async () => {
     try {
@@ -586,38 +578,9 @@ export const AdminView: React.FC = () => {
             );
           })()}
 
-          {/* TAB: USERS & PROFILES */}
+          {/* TAB: USERS */}
           {activeTab === 'USERS' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-1">
-                {(
-                  [
-                    { value: 'new', label: 'Tài khoản' },
-                    { value: 'profiles', label: 'Hồ sơ xếp hạng' },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.value}
-                    onClick={() => {
-                      setUserFilter(item.value);
-                      setUserPage(1);
-                      setEditingUserId(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
-                      userFilter === item.value
-                        ? 'bg-brand-500 text-slate-950'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              {userFilter === 'profiles' ? (
-                <AdminProfilesTab />
-              ) : (
-                <>
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="relative w-full sm:w-72">
                   <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
@@ -633,7 +596,7 @@ export const AdminView: React.FC = () => {
                   />
                 </div>
                 <button
-                  onClick={() => fetchUsers(userPage, userSearch, userFilter)}
+                  onClick={() => fetchUsers(userPage, userSearch)}
                   disabled={usersLoading}
                   className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
@@ -781,8 +744,6 @@ export const AdminView: React.FC = () => {
                     onPageChange={setUserPage}
                   />
                 </div>
-              )}
-                </>
               )}
             </div>
           )}

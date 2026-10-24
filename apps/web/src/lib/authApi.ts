@@ -1,15 +1,5 @@
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
-export interface AuthProfileView {
-  id: string;
-  canonicalName: string;
-  displayName: string;
-  aliases: string[];
-  avatarUrl?: string;
-  claimStatus: string;
-  claimed: boolean;
-}
-
 export interface AuthUser {
   id: string;
   username?: string;
@@ -17,7 +7,6 @@ export interface AuthUser {
   role: string;
   score: number;
   avatarUrl?: string;
-  profile: AuthProfileView | null;
 }
 
 export interface RecentMatchRecord {
@@ -30,7 +19,7 @@ export interface RecentMatchRecord {
   manual?: boolean;
 }
 
-export interface ProfileStats {
+export interface AccountStats {
   avgPoints: number;
   windowMatches: number;
   totalMatches: number;
@@ -43,8 +32,12 @@ export interface ProfileStats {
   recentMatches: RecentMatchRecord[];
 }
 
-export interface ProfileDetail extends AuthProfileView {
-  stats: ProfileStats;
+export interface AccountStatsView {
+  userId: string;
+  username?: string;
+  displayName: string;
+  avatarUrl?: string;
+  stats: AccountStats;
 }
 
 export const authFetch = (path: string, init: RequestInit = {}): Promise<Response> => {
@@ -112,16 +105,18 @@ export const changePasswordRequest = async (
   if (!res.ok) throw new Error(await readApiError(res, 'Không thể đổi mật khẩu'));
 };
 
-export const fetchProfileDetail = async (profileId: string, windowSize = 5): Promise<ProfileDetail> => {
-  const res = await authFetch(`/api/profiles/${encodeURIComponent(profileId)}?window=${windowSize}`);
-  const data = await parseJson<{ profile: ProfileDetail }>(res, 'Không thể tải hồ sơ');
-  return data.profile;
+export const fetchAccountStats = async (userId: string, windowSize = 5): Promise<AccountStatsView> => {
+  const res = await authFetch(
+    `/api/accounts/${encodeURIComponent(userId)}/stats?window=${windowSize}`
+  );
+  const data = await parseJson<{ account: AccountStatsView }>(res, 'Không thể tải thống kê người chơi');
+  return data.account;
 };
 
-export const fetchMyProfile = async (windowSize = 5): Promise<ProfileDetail | null> => {
-  const res = await authFetch(`/api/profiles/me?window=${windowSize}`);
-  const data = await parseJson<{ profile: ProfileDetail | null }>(res, 'Không thể tải hồ sơ của bạn');
-  return data.profile;
+export const fetchMyStats = async (windowSize = 5): Promise<AccountStatsView> => {
+  const res = await authFetch(`/api/accounts/me/stats?window=${windowSize}`);
+  const data = await parseJson<{ account: AccountStatsView }>(res, 'Không thể tải thống kê của bạn');
+  return data.account;
 };
 
 export const updateProfileRequest = async (input: {

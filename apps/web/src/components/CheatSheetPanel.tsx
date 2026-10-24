@@ -8,13 +8,12 @@ import {
   Table2,
 } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
-import { ProfileDetailModal } from './ProfileDetailModal';
+import { AccountStatsModal } from './AccountStatsModal';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface CheatSheetPlayer {
   playerKey: string;
   userId: string;
-  profileId?: string;
   displayName: string;
   avatarUrl?: string;
   avgPoints: number;
@@ -86,7 +85,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -144,9 +143,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
   const hasDateFilter = Boolean(fromDate || toDate);
   const hasManualData = (data?.players || []).some((player) => player.manualMatches > 0);
 
-  const isMe = (player: CheatSheetPlayer): boolean =>
-    (!!user?.id && player.userId === user.id) ||
-    (!!user?.profile?.id && player.profileId === user.profile.id);
+  const isMe = (player: CheatSheetPlayer): boolean => !!user?.id && player.userId === user.id;
 
   return (
     <div className="space-y-3">
@@ -332,55 +329,37 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                             me ? 'bg-slate-800' : 'bg-slate-900'
                           }`}
                         >
-                          {player.profileId ? (
-                            <button
-                              type="button"
-                              onClick={() => setSelectedProfileId(player.profileId || null)}
-                              className="flex w-full items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
-                              title="Xem hồ sơ người chơi"
-                            >
-                              <PlayerAvatar
-                                displayName={player.displayName}
-                                avatarUrl={player.avatarUrl}
-                                className="h-7 w-7 border border-slate-700"
-                              />
-                              <span className="min-w-0">
-                                <span className="flex items-center gap-1.5">
-                                  <span
-                                    className={`truncate font-semibold ${
-                                      player.windowMatches > 0 ? 'text-white' : 'text-slate-400'
-                                    }`}
-                                  >
-                                    {player.displayName}
-                                  </span>
-                                  {me && (
-                                    <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1 py-0.5 text-[9px] font-bold text-emerald-300">
-                                      Bạn
-                                    </span>
-                                  )}
-                                </span>
-                                <span className="block text-[10px] text-slate-500">
-                                  Tổng {player.totalMatches} trận
-                                </span>
-                              </span>
-                            </button>
-                          ) : (
-                            <span className="flex items-center gap-2.5">
-                              <PlayerAvatar
-                                displayName={player.displayName}
-                                avatarUrl={player.avatarUrl}
-                                className="h-7 w-7 border border-slate-700"
-                              />
-                              <span className="min-w-0">
-                                <span className="block truncate font-semibold text-slate-300">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedUserId(player.userId)}
+                            className="flex w-full items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+                            title="Xem thống kê người chơi"
+                          >
+                            <PlayerAvatar
+                              displayName={player.displayName}
+                              avatarUrl={player.avatarUrl}
+                              className="h-7 w-7 border border-slate-700"
+                            />
+                            <span className="min-w-0">
+                              <span className="flex items-center gap-1.5">
+                                <span
+                                  className={`truncate font-semibold ${
+                                    player.windowMatches > 0 ? 'text-white' : 'text-slate-400'
+                                  }`}
+                                >
                                   {player.displayName}
                                 </span>
-                                <span className="block text-[10px] text-slate-500">
-                                  Tổng {player.totalMatches} trận
-                                </span>
+                                {me && (
+                                  <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1 py-0.5 text-[9px] font-bold text-emerald-300">
+                                    Bạn
+                                  </span>
+                                )}
+                              </span>
+                              <span className="block text-[10px] text-slate-500">
+                                Tổng {player.totalMatches} trận
                               </span>
                             </span>
-                          )}
+                          </button>
                         </th>
 
                         {(data?.matches || []).map((match) => {
@@ -461,10 +440,10 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
         </>
       )}
 
-      {selectedProfileId && (
-        <ProfileDetailModal
-          profileId={selectedProfileId}
-          onClose={() => setSelectedProfileId(null)}
+      {selectedUserId && (
+        <AccountStatsModal
+          userId={selectedUserId}
+          onClose={() => setSelectedUserId(null)}
         />
       )}
     </div>

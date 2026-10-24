@@ -6,17 +6,12 @@ export class AdminService {
   private userRepository = new UserRepository();
   private roomRepository = new RoomRepository();
 
-  public async getAllUsers(): Promise<any[]> {
-    return await this.userRepository.findAll();
-  }
-
   public async getUsersPaginated(
     page: number,
     limit: number,
-    search?: string,
-    type: 'new' | 'all' = 'all'
+    search?: string
   ): Promise<{ users: any[]; total: number }> {
-    return await this.userRepository.findPaginated(page, limit, search, type);
+    return await this.userRepository.findPaginated(page, limit, search);
   }
 
   public async updateUserScore(userId: string, score: number): Promise<any | null> {

@@ -4,15 +4,15 @@ import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { AvatarPicker, PlayerAvatar } from '../components/PlayerAvatar';
 import { AuthPanel } from '../components/AuthPanel';
-import { ProfileDetailModal } from '../components/ProfileDetailModal';
-import { changePasswordRequest, fetchMyProfile, ProfileDetail } from '../lib/authApi';
+import { AccountStatsModal } from '../components/AccountStatsModal';
+import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
 
 export const AccountView: React.FC = () => {
   const { user, initialized, fetchMe, logout, updateProfile } = useAuthStore();
 
-  const [myProfile, setMyProfile] = useState<ProfileDetail | null>(null);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [myStats, setMyStats] = useState<AccountStatsView | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [selectedStatsUserId, setSelectedStatsUserId] = useState<string | null>(null);
 
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [scoreInput, setScoreInput] = useState('');
@@ -43,25 +43,25 @@ export const AccountView: React.FC = () => {
 
   useEffect(() => {
     if (!user) {
-      setMyProfile(null);
+      setMyStats(null);
       return;
     }
     let cancelled = false;
-    setProfileLoading(true);
-    fetchMyProfile()
-      .then((profile) => {
-        if (!cancelled) setMyProfile(profile);
+    setStatsLoading(true);
+    fetchMyStats()
+      .then((account) => {
+        if (!cancelled) setMyStats(account);
       })
       .catch((err: any) => {
-        if (!cancelled) notify.error(err.message || 'Không thể tải hồ sơ của bạn');
+        if (!cancelled) notify.error(err.message || 'Không thể tải thống kê của bạn');
       })
       .finally(() => {
-        if (!cancelled) setProfileLoading(false);
+        if (!cancelled) setStatsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [user?.id, user?.profile?.id, user?.displayName, user?.avatarUrl]);
+  }, [user?.id, user?.displayName, user?.avatarUrl]);
 
   if (!initialized) {
     return (
@@ -155,8 +155,8 @@ export const AccountView: React.FC = () => {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <PlayerAvatar
-              displayName={myProfile?.displayName || user.displayName}
-              avatarUrl={myProfile?.avatarUrl || user.avatarUrl}
+              displayName={user.displayName}
+              avatarUrl={user.avatarUrl}
               className="h-14 w-14 border-2 border-slate-700"
             />
             <div className="min-w-0">
@@ -250,7 +250,7 @@ export const AccountView: React.FC = () => {
                 required
               />
               <p className="mt-1 text-[11px] text-slate-500">
-                Tên mới sẽ được thêm làm tên phụ trong hồ sơ xếp hạng để giữ lịch sử thi đấu.
+                Đổi tên không làm mất lịch sử: các trận đã khóa gắn với tài khoản của bạn.
               </p>
             </div>
             <div>
@@ -294,89 +294,70 @@ export const AccountView: React.FC = () => {
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-white">
               <Trophy className="h-4 w-4 text-amber-400" />
-              Hồ sơ xếp hạng
+              Thống kê xếp hạng
             </h3>
             <p className="mt-1 text-xs text-slate-400">
-              Hồ sơ gộp tên chính và các tên phụ để tính bảng xếp hạng chung.
+              Điểm trung bình 5 trận gần nhất, tính từ các trận đã khóa của tài khoản này.
             </p>
           </div>
-          {myProfile && (
-            <button
-              onClick={() => setSelectedProfileId(myProfile.id)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 cursor-pointer"
-            >
-              <Trophy className="h-3.5 w-3.5 text-amber-400" />
-              Xem chi tiết
-            </button>
-          )}
+          <button
+            onClick={() => setSelectedStatsUserId(user.id)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 cursor-pointer"
+          >
+            <Trophy className="h-3.5 w-3.5 text-amber-400" />
+            Xem chi tiết
+          </button>
         </div>
 
-        {profileLoading ? (
+        {statsLoading ? (
           <div className="flex items-center gap-2 py-6 justify-center text-xs text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Đang tải hồ sơ...
+            Đang tải thống kê...
           </div>
-        ) : myProfile ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-              <PlayerAvatar
-                displayName={myProfile.displayName}
-                avatarUrl={myProfile.avatarUrl}
-                className="h-11 w-11 border border-slate-700"
-              />
-              <div className="min-w-0">
-                <p className="font-semibold text-white">{myProfile.displayName}</p>
-                <p className="text-[11px] text-slate-500">
-                  {myProfile.aliases.length
-                    ? `Tên khác: ${myProfile.aliases.join(', ')}`
-                    : 'Chưa có tên phụ'}
-                </p>
-              </div>
+        ) : myStats ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Điểm TB</p>
+              <p className="mt-1 font-mono text-lg font-black text-amber-300">
+                {myStats.stats.avgPoints.toFixed(2)}
+              </p>
             </div>
-
-            {myProfile.stats && (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Điểm TB</p>
-                  <p className="mt-1 font-mono text-lg font-black text-amber-300">
-                    {myProfile.stats.avgPoints.toFixed(2)}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Số trận</p>
-                  <p className="mt-1 font-mono text-lg font-black text-white">
-                    {myProfile.stats.windowMatches}
-                    <span className="text-xs font-semibold text-slate-500">/5</span>
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng trận</p>
-                  <p className="mt-1 font-mono text-lg font-black text-white">
-                    {myProfile.stats.totalMatches}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D tổng</p>
-                  <p className="mt-1 font-mono text-xs font-bold">
-                    <span className="text-emerald-300">{myProfile.stats.wins}</span>
-                    <span className="text-slate-500"> - </span>
-                    <span className="text-rose-300">{myProfile.stats.losses}</span>
-                    <span className="text-slate-500"> - </span>
-                    <span className="text-amber-300">{myProfile.stats.draws}</span>
-                  </p>
-                </div>
-              </div>
-            )}
+            <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Số trận</p>
+              <p className="mt-1 font-mono text-lg font-black text-white">
+                {myStats.stats.windowMatches}
+                <span className="text-xs font-semibold text-slate-500">/5</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng trận</p>
+              <p className="mt-1 font-mono text-lg font-black text-white">
+                {myStats.stats.totalMatches}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D tổng</p>
+              <p className="mt-1 font-mono text-xs font-bold">
+                <span className="text-emerald-300">{myStats.stats.wins}</span>
+                <span className="text-slate-500"> - </span>
+                <span className="text-rose-300">{myStats.stats.losses}</span>
+                <span className="text-slate-500"> - </span>
+                <span className="text-amber-300">{myStats.stats.draws}</span>
+              </p>
+            </div>
           </div>
         ) : (
           <p className="rounded-xl border border-dashed border-slate-700 p-4 text-xs text-slate-500">
-            Chưa có hồ sơ xếp hạng. Hồ sơ được tạo khi tên của bạn xuất hiện trong các trận đã khóa.
+            Chưa tải được thống kê. Thống kê xuất hiện khi tên tài khoản của bạn tham gia các trận đã khóa.
           </p>
         )}
       </div>
 
-      {selectedProfileId && (
-        <ProfileDetailModal profileId={selectedProfileId} onClose={() => setSelectedProfileId(null)} />
+      {selectedStatsUserId && (
+        <AccountStatsModal
+          userId={selectedStatsUserId}
+          onClose={() => setSelectedStatsUserId(null)}
+        />
       )}
     </div>
   );

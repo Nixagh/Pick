@@ -1,4 +1,4 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { Schema, model, Document } from 'mongoose';
 
 export interface IManualRanking {
   wins: number;
@@ -12,7 +12,6 @@ export interface IUser extends Document {
   username?: string;
   passwordHash?: string;
   role: 'PLAYER' | 'ADMIN';
-  profileId?: Types.ObjectId;
   displayName: string;
   score: number;
   avatarUrl?: string;
@@ -36,7 +35,6 @@ export const UserSchema = new Schema<IUser>({
   username: { type: String, unique: true, sparse: true, trim: true, lowercase: true },
   passwordHash: { type: String },
   role: { type: String, enum: ['PLAYER', 'ADMIN'], default: 'PLAYER' },
-  profileId: { type: Schema.Types.ObjectId, ref: 'PlayerProfile' },
   displayName: { type: String, required: true, trim: true },
   score: { type: Number, min: 0, max: 30, default: 15 },
   avatarUrl: { type: String },
@@ -45,8 +43,6 @@ export const UserSchema = new Schema<IUser>({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
-
-UserSchema.index({ profileId: 1 }, { sparse: true });
 
 // Update timestamp hook
 UserSchema.pre('save', async function () {
