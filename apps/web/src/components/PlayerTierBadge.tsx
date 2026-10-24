@@ -1,4 +1,5 @@
 import React from 'react';
+import { PlayerTier } from '../lib/leaderboardUi';
 
 interface TierPlayer {
   score: number;
@@ -42,19 +43,10 @@ function getTierLookup(allPlayers: readonly TierPlayer[]): TierLookup {
   return lookup;
 }
 
-export const PlayerTierBadge = React.memo(function PlayerTierBadge({
-  displayName,
-  allPlayers,
-  className,
-}: PlayerTierBadgeProps) {
-  if (!allPlayers || allPlayers.length === 0) {
-    return null;
-  }
-
-  const { tier2Count, bestRankByName } = getTierLookup(allPlayers);
-  const rank = bestRankByName.get(displayName);
-  const tier = rank !== undefined && rank < tier2Count ? 'TIER_2' : 'TIER_1';
-
+export const TierBadge: React.FC<{ tier: PlayerTier; className?: string }> = ({
+  tier,
+  className = '',
+}) => {
   if (tier === 'TIER_1') {
     return (
       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border bg-slate-700/30 text-slate-300 border-slate-600 ${className}`}>
@@ -68,4 +60,20 @@ export const PlayerTierBadge = React.memo(function PlayerTierBadge({
       Tier 2
     </span>
   );
+};
+
+export const PlayerTierBadge = React.memo(function PlayerTierBadge({
+  displayName,
+  allPlayers,
+  className,
+}: PlayerTierBadgeProps) {
+  if (!allPlayers || allPlayers.length === 0) {
+    return null;
+  }
+
+  const { tier2Count, bestRankByName } = getTierLookup(allPlayers);
+  const rank = bestRankByName.get(displayName);
+  const tier = rank !== undefined && rank < tier2Count ? 'TIER_2' : 'TIER_1';
+
+  return <TierBadge tier={tier} className={className} />;
 });

@@ -25,6 +25,7 @@ import {
   selectTopPlayers,
 } from './room/spin';
 import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/ranking';
+import { syncMmrForPlayers } from './leaderboard';
 
 const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
 
@@ -398,7 +399,20 @@ export class RoomService {
     room.serverTimeMs = Date.now();
     this.roomStore.saveRoom(room);
     await mongoStore.saveRoomWhenFinished(room);
+    await this.syncRankingMmr(room);
     return room;
+  }
+
+  /** MMR của người chơi bám theo điểm trung bình; lỗi đồng bộ không được làm hỏng thao tác xếp hạng. */
+  private async syncRankingMmr(room: RoomState): Promise<void> {
+    const userIds = (room.matchSummary?.teams || []).flatMap((team) =>
+      team.players.map((player) => player.userId)
+    );
+    try {
+      await syncMmrForPlayers(userIds);
+    } catch (err) {
+      console.error('Không đồng bộ được MMR sau khi xếp hạng:', err);
+    }
   }
 
   public startSpin(

@@ -73,6 +73,17 @@ export const HistoryView: React.FC = () => {
     }
   };
 
+  // /history?room=CODE mở thẳng chi tiết một trận (link từ bảng xếp hạng, cheat sheet, tài khoản)
+  useEffect(() => {
+    const openFromUrl = () => {
+      const code = new URLSearchParams(window.location.search).get('room');
+      if (code) void handleRoomClick(code.trim().toUpperCase());
+    };
+    openFromUrl();
+    window.addEventListener('popstate', openFromUrl);
+    return () => window.removeEventListener('popstate', openFromUrl);
+  }, []);
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">

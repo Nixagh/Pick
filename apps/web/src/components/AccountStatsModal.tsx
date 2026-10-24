@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Loader2, AlertTriangle, Trophy, Swords } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { RoomCodeLink } from './RoomCodeLink';
 import { fetchAccountStats, AccountStatsView } from '../lib/authApi';
 import { useModalA11y } from '../hooks/useModalA11y';
 
@@ -177,9 +178,10 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                             </>
                           ) : (
                             <>
-                              <span className="font-mono font-semibold text-slate-300 truncate">
-                                {match.roomCode || '—'}
-                              </span>
+                              <RoomCodeLink
+                                code={match.roomCode}
+                                className="text-xs font-semibold truncate"
+                              />
                               <span className="text-slate-500">{match.rounds} đợt</span>
                               <span className="text-slate-600">{formatDate(match.lockedAt)}</span>
                             </>

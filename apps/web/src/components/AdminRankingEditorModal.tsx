@@ -209,10 +209,10 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
         role="dialog"
         aria-modal="true"
         aria-label={`Xếp hạng trận đã lưu · phòng ${room.code}`}
-        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
+        className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-800 bg-slate-900/95 px-5 py-4 backdrop-blur sm:px-6">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 font-black text-white">
               <Trophy className="w-5 h-5 shrink-0 text-amber-400" />
@@ -233,6 +233,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
           </button>
         </div>
 
+        <div className="space-y-4 p-5 sm:p-6">
         {participants.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-500">
             Trận đấu này không có dữ liệu đội hình để xếp hạng.
@@ -394,6 +395,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
             </div>
           </>
         )}
+        </div>
       </div>
     </div>,
     document.body

@@ -3,13 +3,23 @@ import {
   AlertTriangle,
   CalendarDays,
   FilterX,
+  Flame,
   Loader2,
   Search,
   Table2,
+  Crown,
 } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { AccountStatsModal } from './AccountStatsModal';
+import { RoomCodeLink } from './RoomCodeLink';
+import { TierBadge } from './PlayerTierBadge';
 import { useAuthStore } from '../store/useAuthStore';
+import {
+  AVERAGE_COLUMN_WIDTH,
+  PLAYER_COLUMN_WIDTH,
+  computeTiers,
+  scoreTone,
+} from '../lib/leaderboardUi';
 
 interface CheatSheetPlayer {
   playerKey: string;
@@ -70,10 +80,17 @@ const formatMatchTime = (timestamp: number): string => {
 };
 
 const placementClass = (placement: number): string => {
-  if (placement === 1) return 'font-black text-amber-300';
+  if (placement === 1) return 'font-black text-amber-300 score-gold';
   if (placement === 2) return 'font-bold text-slate-100';
   if (placement === 3) return 'font-bold text-orange-300';
   return 'font-semibold text-slate-400';
+};
+
+const sumClass = (sum: number): string => {
+  const tone = scoreTone(sum);
+  if (tone === 'ELITE') return 'font-black text-amber-300 score-gold';
+  if (tone === 'STRONG') return 'font-black text-emerald-300';
+  return 'font-black text-white';
 };
 
 export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0 }) => {
@@ -140,6 +157,17 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
   }, [data, search]);
 
   const windowSize = data?.window || 5;
+  const tiers = useMemo(
+    () =>
+      computeTiers(
+        filteredPlayers.map((player) => ({
+          key: player.userId,
+          displayName: player.displayName,
+          score: player.avgPoints,
+        }))
+      ),
+    [filteredPlayers]
+  );
   const hasDateFilter = Boolean(fromDate || toDate);
   const hasManualData = (data?.players || []).some((player) => player.manualMatches > 0);
 
@@ -267,7 +295,8 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                   <tr>
                     <th
                       rowSpan={2}
-                      className="sticky left-0 z-30 min-w-[210px] border-b border-r border-slate-700 bg-slate-950 px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400"
+                      style={{ width: PLAYER_COLUMN_WIDTH, minWidth: PLAYER_COLUMN_WIDTH }}
+                      className="sticky left-0 z-30 border-b border-r border-slate-700 bg-slate-950 px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400"
                     >
                       Người chơi
                     </th>
@@ -280,15 +309,18 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                         <div className="text-[11px] font-bold text-slate-200">
                           {formatMatchDate(match.finishedAt)}
                         </div>
-                        <div className="text-[9px] font-medium text-slate-500">
-                          {formatMatchTime(match.finishedAt)}
-                          {match.roomCode ? ` · ${match.roomCode}` : ''}
+                        <div className="flex items-center justify-center gap-1 text-[9px] font-medium text-slate-500">
+                          <span>{formatMatchTime(match.finishedAt)}</span>
+                          {match.roomCode && (
+                            <RoomCodeLink code={match.roomCode} className="text-[9px] font-bold" />
+                          )}
                         </div>
                       </th>
                     ))}
                     <th
                       rowSpan={2}
-                      className="sticky right-0 z-30 min-w-[104px] border-b border-l border-emerald-900 bg-emerald-950 px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-emerald-300"
+                      style={{ width: AVERAGE_COLUMN_WIDTH, minWidth: AVERAGE_COLUMN_WIDTH }}
+                      className="sticky right-0 z-30 border-b border-l border-emerald-900 bg-emerald-950 px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-emerald-300"
                     >
                       Điểm TB
                       <span className="block text-[9px] font-medium normal-case tracking-normal text-emerald-500">
@@ -318,6 +350,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                 <tbody>
                   {filteredPlayers.map((player) => {
                     const me = isMe(player);
+                    const tier = tiers.get(player.userId);
                     return (
                       <tr
                         key={player.playerKey}
@@ -325,6 +358,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                       >
                         <th
                           scope="row"
+                          style={{ width: PLAYER_COLUMN_WIDTH, minWidth: PLAYER_COLUMN_WIDTH }}
                           className={`sticky left-0 z-20 border-b border-r border-slate-800 px-3 py-2.5 text-left ${
                             me ? 'bg-slate-800' : 'bg-slate-900'
                           }`}
@@ -354,6 +388,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                                     Bạn
                                   </span>
                                 )}
+                                {tier && <TierBadge tier={tier} className="shrink-0" />}
                               </span>
                               <span className="block text-[10px] text-slate-500">
                                 Tổng {player.totalMatches} trận
@@ -392,21 +427,38 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                               ))}
                               <td
                                 className={`border-b border-slate-800/60 px-2 py-2 text-center font-mono text-xs tabular-nums ${
-                                  played
-                                    ? 'font-black text-white'
-                                    : 'bg-slate-950/40 text-slate-700'
+                                  played ? sumClass(sum) : 'bg-slate-950/40 text-slate-700'
                                 }`}
                               >
-                                {played ? sum : '–'}
+                                {played ? (
+                                  <span className="inline-flex items-center justify-center gap-0.5">
+                                    {sum <= 3 && <Crown className="h-3 w-3" />}
+                                    {sum}
+                                  </span>
+                                ) : (
+                                  '–'
+                                )}
                               </td>
                             </React.Fragment>
                           );
                         })}
 
-                        <td className="sticky right-0 z-20 border-b border-l border-emerald-900 bg-emerald-950 px-3 py-2.5 text-center">
+                        <td
+                          style={{ width: AVERAGE_COLUMN_WIDTH, minWidth: AVERAGE_COLUMN_WIDTH }}
+                          className="sticky right-0 z-20 border-b border-l border-emerald-900 bg-emerald-950 px-3 py-2.5 text-center"
+                        >
                           {player.windowMatches > 0 ? (
-                            <span className="whitespace-nowrap">
-                              <span className="font-mono text-base font-black tabular-nums text-emerald-300">
+                            <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                              {scoreTone(player.avgPoints) === 'ELITE' && (
+                                <Flame className="h-3.5 w-3.5 text-amber-400" />
+                              )}
+                              <span
+                                className={`font-mono text-base font-black tabular-nums ${
+                                  scoreTone(player.avgPoints) === 'ELITE'
+                                    ? 'text-amber-300 score-gold'
+                                    : 'text-emerald-300'
+                                }`}
+                              >
                                 {player.avgPoints.toFixed(2)}
                               </span>
                               {player.manualMatches > 0 && (

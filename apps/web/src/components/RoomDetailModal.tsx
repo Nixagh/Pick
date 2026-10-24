@@ -54,11 +54,11 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
         role="dialog"
         aria-modal="true"
         aria-label={`Chi tiết phòng ${room.code}`}
-        className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6"
+        className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-6 sm:px-8 py-5">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-xl font-black text-amber-400">Phòng {room.code}</span>
@@ -96,6 +96,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
         </div>
 
         {/* Team Matchup Overview */}
+        <div className="p-6 sm:p-8 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Team 1 */}
           <div className={`p-4 rounded-xl border space-y-3 transition-all ${
@@ -300,6 +301,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
               </div>
             ))}
           </div>
+        </div>
         </div>
       </div>
     </div>

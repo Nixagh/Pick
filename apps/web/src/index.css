@@ -53,6 +53,27 @@ code, .font-mono {
   animation: confirm-in 0.18s ease-out;
 }
 
+/* Điểm xếp hạng càng thấp càng mạnh: ô điểm xuất sắc nhấp nháy nhẹ. */
+@keyframes score-gold {
+  0%,
+  100% {
+    text-shadow: 0 0 0 rgba(251, 191, 36, 0);
+  }
+  50% {
+    text-shadow: 0 0 12px rgba(251, 191, 36, 0.6);
+  }
+}
+
+.score-gold {
+  animation: score-gold 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-gold {
+    animation: none;
+  }
+}
+
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

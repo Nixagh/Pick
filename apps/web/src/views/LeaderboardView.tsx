@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Trophy,
   RefreshCw,
@@ -8,11 +8,21 @@ import {
   ChevronRight,
   ListOrdered,
   Table2,
+  Crown,
+  Medal,
+  Flame,
 } from 'lucide-react';
 import { CheatSheetPanel } from '../components/CheatSheetPanel';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { AccountStatsModal } from '../components/AccountStatsModal';
+import { TierBadge } from '../components/PlayerTierBadge';
 import { useAuthStore } from '../store/useAuthStore';
+import {
+  AVERAGE_COLUMN_WIDTH,
+  PLAYER_COLUMN_WIDTH,
+  computeTiers,
+  scoreTone,
+} from '../lib/leaderboardUi';
 
 interface LeaderboardEntry {
   rank: number;
@@ -36,6 +46,28 @@ const rankBadgeClass = (rank: number): string => {
   if (rank === 2) return 'bg-slate-400/15 text-slate-200 border-slate-400/40';
   if (rank === 3) return 'bg-orange-600/15 text-orange-300 border-orange-500/40';
   return 'bg-slate-800 text-slate-300 border-slate-700';
+};
+
+/** Ba vị trí đầu được đóng khung để nổi bật ngay khi nhìn vào bảng. */
+const rankRowClass = (rank: number): string => {
+  if (rank === 1) return 'bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent shadow-[inset_3px_0_0_0_rgba(251,191,36,0.8)]';
+  if (rank === 2) return 'bg-gradient-to-r from-slate-400/15 via-slate-400/5 to-transparent shadow-[inset_3px_0_0_0_rgba(148,163,184,0.8)]';
+  if (rank === 3) return 'bg-gradient-to-r from-orange-600/15 via-orange-600/5 to-transparent shadow-[inset_3px_0_0_0_rgba(234,88,12,0.8)]';
+  return '';
+};
+
+const RankIcon = ({ rank }: { rank: number }) => {
+  if (rank === 1) return <Crown className="h-3.5 w-3.5" />;
+  if (rank === 2 || rank === 3) return <Medal className="h-3.5 w-3.5" />;
+  return <>{rank}</>;
+};
+
+const averageClass = (avgPoints: number, hasMatches: boolean): string => {
+  if (!hasMatches) return 'text-slate-500';
+  const tone = scoreTone(avgPoints);
+  if (tone === 'ELITE') return 'text-amber-300 score-gold';
+  if (tone === 'STRONG') return 'text-emerald-300';
+  return 'text-white';
 };
 
 export const LeaderboardView: React.FC = () => {
@@ -74,6 +106,18 @@ export const LeaderboardView: React.FC = () => {
   }, [refreshKey]);
 
   const isAverageTab = activeTab === 'average';
+
+  const tiers = useMemo(
+    () =>
+      computeTiers(
+        players.map((player) => ({
+          key: player.userId,
+          displayName: player.displayName,
+          score: player.avgPoints,
+        }))
+      ),
+    [players]
+  );
 
   return (
     <div
@@ -172,7 +216,14 @@ export const LeaderboardView: React.FC = () => {
       ) : (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full table-fixed text-left text-sm">
+              <colgroup>
+                <col style={{ width: 64 }} />
+                <col style={{ width: PLAYER_COLUMN_WIDTH }} />
+                <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
+                <col style={{ width: 140 }} />
+                <col />
+              </colgroup>
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-slate-950/60">
                   <th className="py-3 pl-4 pr-2 font-bold w-14">Hạng</th>
@@ -185,6 +236,7 @@ export const LeaderboardView: React.FC = () => {
               <tbody>
                 {players.map((player) => {
                   const isMe = !!user?.id && player.userId === user.id;
+                  const tier = tiers.get(player.userId);
                   return (
                     <tr
                       key={player.playerKey}
@@ -198,14 +250,14 @@ export const LeaderboardView: React.FC = () => {
                       }}
                       className={`border-b border-slate-800/60 last:border-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
                         isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'
-                      }`}
+                      } ${rankRowClass(player.rank)}`}
                       title="Xem thống kê người chơi"
                     >
                       <td className="py-3 pl-4 pr-2">
                         <span
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-black tabular-nums ${rankBadgeClass(player.rank)}`}
+                          className={`inline-flex h-8 w-8 items-center justify-center gap-0.5 rounded-lg border text-xs font-black tabular-nums ${rankBadgeClass(player.rank)}`}
                         >
-                          {player.rank}
+                          <RankIcon rank={player.rank} />
                         </span>
                       </td>
                       <td className="py-3 px-2">
@@ -228,6 +280,7 @@ export const LeaderboardView: React.FC = () => {
                                   Tạm thời
                                 </span>
                               )}
+                              {tier && <TierBadge tier={tier} className="shrink-0 hidden sm:inline" />}
                             </div>
                             <p className="text-[10px] text-slate-500">
                               Tổng {player.totalMatches} trận
@@ -239,8 +292,18 @@ export const LeaderboardView: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-3 px-2 text-right">
-                        <span className="font-mono font-black text-white tabular-nums text-base">
-                          {player.avgPoints.toFixed(2)}
+                        <span className="inline-flex items-center justify-end gap-1">
+                          {scoreTone(player.avgPoints) === 'ELITE' && player.windowMatches > 0 && (
+                            <Flame className="h-3.5 w-3.5 text-amber-400" />
+                          )}
+                          <span
+                            className={`font-mono font-black tabular-nums text-base ${averageClass(
+                              player.avgPoints,
+                              player.windowMatches > 0
+                            )}`}
+                          >
+                            {player.avgPoints.toFixed(2)}
+                          </span>
                         </span>
                       </td>
                       <td className="py-3 px-2 text-right hidden sm:table-cell">

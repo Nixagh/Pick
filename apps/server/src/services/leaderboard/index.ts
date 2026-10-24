@@ -12,3 +12,4 @@ export {
 export { collectAccountHistories } from './histories';
 export { buildAccountStats, buildLeaderboard } from './leaderboard';
 export { buildCheatSheet } from './cheatSheet';
+export { MMR_WINDOW, syncMmrForPlayers } from './mmr';

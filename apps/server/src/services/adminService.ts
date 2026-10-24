@@ -1,6 +1,7 @@
 import { RankedMatch, RankedTeamResult, SeriesPlayerResult, SeriesRanking, SeriesTeamResult } from '@banpick/shared';
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
+import { syncMmrForPlayers } from './leaderboard';
 
 export class AdminService {
   private userRepository = new UserRepository();
@@ -22,11 +23,24 @@ export class AdminService {
     userId: string,
     input: { wins: number; losses: number; draws: number; points: number[] }
   ): Promise<any | null> {
-    return await this.userRepository.setManualRanking(userId, input);
+    const user = await this.userRepository.setManualRanking(userId, input);
+    await this.resyncMmr(userId);
+    return user;
   }
 
   public async clearManualRanking(userId: string): Promise<any | null> {
-    return await this.userRepository.clearManualRanking(userId);
+    const user = await this.userRepository.clearManualRanking(userId);
+    await this.resyncMmr(userId);
+    return user;
+  }
+
+  /** Điểm nhập tay cũng nằm trong cửa sổ 5 trận nên MMR phải tính lại theo. */
+  private async resyncMmr(userId: string): Promise<void> {
+    try {
+      await syncMmrForPlayers([userId]);
+    } catch (err) {
+      console.error('Không đồng bộ được MMR sau khi chỉnh điểm thủ công:', err);
+    }
   }
 
   public async updateHistoricalRanking(
@@ -240,6 +254,13 @@ export class AdminService {
 
     const saved = await this.roomRepository.updateRanking(roomId, ranking);
     if (!saved) throw new Error('Không thể lưu kết quả xếp hạng');
+
+    try {
+      await syncMmrForPlayers(pool.map((player) => player.userId));
+    } catch (err) {
+      console.error('Không đồng bộ được MMR sau khi chỉnh xếp hạng:', err);
+    }
+
     return ranking;
   }
 

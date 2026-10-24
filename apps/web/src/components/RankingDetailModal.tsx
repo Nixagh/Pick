@@ -27,10 +27,10 @@ export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({ roomCode
         role="dialog"
         aria-modal="true"
         aria-label="Chi tiết xếp hạng"
-        className="relative w-full max-w-4xl max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4"
+        className="relative w-full max-w-4xl max-h-[88vh] overflow-y-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-5 sm:px-6 py-4">
           <div className="flex items-center gap-2 min-w-0">
             <Trophy className="w-5 h-5 shrink-0 text-indigo-300" />
             <h3 className="font-black text-white truncate">
@@ -47,7 +47,9 @@ export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({ roomCode
           </button>
         </div>
 
-        <RankingHistorySection ranking={ranking} />
+        <div className="p-5 sm:p-6 space-y-4">
+          <RankingHistorySection ranking={ranking} />
+        </div>
       </div>
     </div>,
     document.body

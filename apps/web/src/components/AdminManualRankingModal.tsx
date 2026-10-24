@@ -148,10 +148,10 @@ export const AdminManualRankingModal: React.FC<AdminManualRankingModalProps> = (
         role="dialog"
         aria-modal="true"
         aria-label={`Nhập điểm xếp hạng thủ công cho ${displayName}`}
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl sm:p-6"
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-800 bg-slate-900/95 px-5 py-4 backdrop-blur sm:px-6">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 font-black text-white">
               <ListOrdered className="h-5 w-5 shrink-0 text-brand-400" />
@@ -171,7 +171,7 @@ export const AdminManualRankingModal: React.FC<AdminManualRankingModalProps> = (
           </button>
         </div>
 
-        <div className="mt-4 space-y-4">
+        <div className="space-y-4 p-5 pb-0 sm:p-6 sm:pb-0">
           <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
             Mỗi trận = tổng điểm của 3 đợt trong một phòng. Điểm nhập tay được xem là trận cũ nhất, nên khi người chơi
             có thêm trận thật, các điểm này sẽ dần rời khỏi cửa sổ 5 trận. Mục này chỉ dùng tạo dữ liệu xếp hạng ban
@@ -253,7 +253,7 @@ export const AdminManualRankingModal: React.FC<AdminManualRankingModalProps> = (
             </div>
           )}
 
-          <div className="flex flex-col gap-2 border-t border-slate-800 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="sticky bottom-0 z-10 -mx-5 flex flex-col gap-2 rounded-b-2xl border-t border-slate-800 bg-slate-900/95 px-5 py-4 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             {hasExisting ? (
               <button
                 type="button"
