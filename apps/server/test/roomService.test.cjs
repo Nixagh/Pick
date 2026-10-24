@@ -405,3 +405,65 @@ describe('timer draft', () => {
     assert.equal(timerManager.timers.size, 0);
   });
 });
+
+describe('xếp hạng: danh tính theo tài khoản', () => {
+  function prepareFinishedRoom(service, code) {
+    const room = service.getRoom(code);
+    const half = Math.ceil(room.allPlayers.length / 2);
+    room.status = 'FINISHED';
+    room.matchSummary = {
+      teams: [
+        { id: 'team_1', name: 'Đội 1', color: 'blue', players: room.allPlayers.slice(0, half) },
+        { id: 'team_2', name: 'Đội 2', color: 'red', players: room.allPlayers.slice(half) },
+      ],
+      teamScores: [
+        { teamIndex: 0, name: 'Đội 1', score: 10 },
+        { teamIndex: 1, name: 'Đội 2', score: 8 },
+      ],
+      scoreDiff: 2,
+      balanceTier: 'BALANCED',
+      finishedAt: Date.now(),
+      clanResults: [1, 2, 3].map((rollNumber) => ({ rollNumber, clanIds: [] })),
+      ranking: { matches: [] },
+    };
+    return room;
+  }
+
+  it('khóa đợt xếp hạng lưu userId vào entry và playerResults', async () => {
+    const { service, code, hostId } = createRoom();
+    const joined = [];
+    for (let index = 0; index < 3; index += 1) {
+      const { player } = await service.joinRoom(
+        code,
+        `Player ${index + 1}`,
+        `rank-socket-${index + 1}`,
+        10,
+        `u${index + 1}`
+      );
+      joined.push(player);
+    }
+    prepareFinishedRoom(service, code);
+
+    const order = service
+      .getRoom(code)
+      .allPlayers.map((player) => player.id);
+    for (let roundNumber = 1; roundNumber <= 3; roundNumber += 1) {
+      await service.lockRankedMatch(code, roundNumber, order, hostId);
+    }
+
+    const ranking = service.getRoom(code).matchSummary.ranking;
+    const userIdByPlayerId = new Map(joined.map((player) => [player.id, player.userId]));
+
+    ranking.matches[0].entries.forEach((entry) => {
+      assert.equal(entry.userId, userIdByPlayerId.get(entry.playerId));
+    });
+    assert.deepEqual(
+      ranking.playerResults.map((result) => result.userId).filter(Boolean).sort(),
+      ['u1', 'u2', 'u3']
+    );
+    assert.equal(
+      ranking.matches.every((match) => match.status === 'LOCKED'),
+      true
+    );
+  });
+});

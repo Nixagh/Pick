@@ -63,6 +63,7 @@ interface SeriesRecord {
   roomId: string;
   roomCode?: string;
   playerId?: string;
+  userId?: string;
   displayName: string;
   avatarUrl?: string;
   points: number;
@@ -220,6 +221,7 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
           roomId,
           roomCode,
           playerId: player.playerId,
+          userId: player.userId,
           displayName: player.displayName,
           avatarUrl: player.avatarUrl,
           points: Number(player.totalPoints) || 0,
@@ -238,6 +240,7 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
       string,
       {
         playerId?: string;
+        userId?: string;
         displayName: string;
         avatarUrl?: string;
         teamId?: string;
@@ -254,6 +257,7 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
 
         const current = players.get(playerKey) || {
           playerId: entry.playerId,
+          userId: entry.userId,
           displayName: entry.displayName || 'Người chơi',
           avatarUrl: entry.avatarUrl,
           teamId: entry.teamId,
@@ -263,6 +267,7 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
         current.points += Number(entry.placement) || 0;
         current.rounds += 1;
         current.teamId = current.teamId || entry.teamId;
+        current.userId = current.userId || entry.userId;
         current.avatarUrl = current.avatarUrl || entry.avatarUrl;
         players.set(playerKey, current);
 
@@ -287,6 +292,7 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
         roomId,
         roomCode,
         playerId: player.playerId,
+        userId: player.userId,
         displayName: player.displayName,
         avatarUrl: player.avatarUrl,
         points: player.points,
@@ -301,9 +307,14 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
 };
 
 const resolveAccount = (
-  record: { playerId?: string; displayName?: string },
+  record: { playerId?: string; userId?: string; displayName?: string },
   accounts: AccountLookup
 ): AccountInfo | undefined => {
+  // userId là khóa danh tính đã ghi khi khóa đợt xếp hạng: chính xác và không đổi theo tên.
+  if (record.userId) {
+    const byUser = accounts.byId.get(String(record.userId));
+    if (byUser) return byUser;
+  }
   if (record.playerId) {
     const direct = accounts.byId.get(String(record.playerId));
     if (direct) return direct;
@@ -445,6 +456,7 @@ export const buildProfileStats = (
       const resolved = options.accounts ? resolveAccount(record, options.accounts) : undefined;
       include =
         (!!resolved && resolved.id === options.account.id) ||
+        String(record.userId || '') === options.account.id ||
         String(record.playerId || '') === options.account.id ||
         (!options.accounts && nameKeys.has(normalizePlayerName(record.displayName)));
     } else {

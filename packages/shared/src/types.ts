@@ -131,6 +131,7 @@ export interface SpinResult {
 
 export interface RankedMatchEntry {
   playerId: string;
+  userId?: string; // tài khoản đã đăng nhập, dùng làm khóa danh tính ổn định
   displayName: string;
   avatarUrl?: string;
   teamId?: string;
@@ -158,6 +159,7 @@ export interface RankedMatch {
 
 export interface SeriesPlayerResult {
   playerId: string;
+  userId?: string;
   displayName: string;
   avatarUrl?: string;
   teamId?: string;

@@ -17,8 +17,9 @@ const user = (id, displayName, extra = {}) => ({
   manualRanking: extra.manualRanking,
 });
 
-const entry = (playerId, displayName, teamId, placement) => ({
+const entry = (playerId, displayName, teamId, placement, userId) => ({
   playerId,
+  userId,
   displayName,
   teamId,
   placement,
@@ -50,7 +51,7 @@ const room = ({ id = 'room-1', code = 'ABC123', rounds, finishedAt = 5000, ranki
   },
 });
 
-const seriesRoom = ({ id, code, displayName, points, result, lockedAt }) => ({
+const seriesRoom = ({ id, code, displayName, userId, points, result, lockedAt }) => ({
   _id: id,
   code,
   matchSummary: {
@@ -68,6 +69,7 @@ const seriesRoom = ({ id, code, displayName, points, result, lockedAt }) => ({
       playerResults: [
         {
           playerId: displayName,
+          userId,
           displayName,
           teamId: 'team_1',
           totalPoints: points,
@@ -407,5 +409,91 @@ describe('cheat sheet: lưới trận theo tài khoản', () => {
       sheet.matches.map((match) => match.finishedAt),
       [5000, 6000]
     );
+  });
+});
+
+describe('danh tính trận theo userId tài khoản', () => {
+  const renamedRoom = () =>
+    room({
+      id: 'room-renamed',
+      code: 'OLDNAM',
+      rounds: [1, 2, 3].map((roundNumber) =>
+        lockedRound(
+          roundNumber,
+          [entry('p-old', 'Tên Cũ', 'team_1', roundNumber, 'u1')],
+          roundNumber * 100
+        )
+      ),
+    });
+
+  it('gom trận theo userId dù tên trong lịch sử đã khác', () => {
+    const records = collectSeriesRecords([renamedRoom()]);
+    assert.equal(records[0].userId, 'u1');
+    assert.equal(records[0].points, 6);
+    assert.equal(records[0].result, 'WIN');
+
+    const leaderboard = buildLeaderboard(
+      [renamedRoom()],
+      buildAccountLookup([user('u1', 'Tên Mới')]),
+      5,
+      50
+    );
+
+    assert.equal(leaderboard.length, 1);
+    assert.equal(leaderboard[0].displayName, 'Tên Mới');
+    assert.equal(leaderboard[0].avgPoints, 6);
+    assert.equal(leaderboard[0].wins, 1);
+  });
+
+  it('dữ liệu thiếu userId và tên đã đổi thì không gộp được (chống khớp nhầm)', () => {
+    const legacy = renamedRoom();
+    legacy.matchSummary.ranking.matches.forEach((match) =>
+      match.entries.forEach((item) => delete item.userId)
+    );
+
+    const leaderboard = buildLeaderboard(
+      [legacy],
+      buildAccountLookup([user('u1', 'Tên Mới')]),
+      5,
+      50
+    );
+
+    assert.equal(leaderboard.length, 0);
+  });
+
+  it('cheat sheet xếp ô theo userId thay vì tên', () => {
+    const sheet = buildCheatSheet(
+      [renamedRoom()],
+      buildAccountLookup([user('u1', 'Tên Mới')]),
+      { limit: 5 }
+    );
+
+    assert.equal(sheet.matches.length, 1);
+    assert.deepEqual(sheet.matches[0].rounds[0].placements, { u1: 1 });
+    assert.equal(sheet.players.length, 1);
+    assert.equal(sheet.players[0].avgPoints, 6);
+  });
+
+  it('playerResults đã chốt vẫn mang userId khi gom trận', () => {
+    const finalRoom = seriesRoom({
+      id: 'room-final',
+      code: 'FINALL',
+      displayName: 'An',
+      userId: 'u1',
+      points: 7,
+      result: 'DRAW',
+      lockedAt: 900,
+    });
+
+    const records = collectSeriesRecords([finalRoom]);
+    assert.equal(records[0].userId, 'u1');
+
+    const leaderboard = buildLeaderboard(
+      [finalRoom],
+      buildAccountLookup([user('u1', 'Anh')]),
+      5,
+      50
+    );
+    assert.equal(leaderboard[0].avgPoints, 7);
   });
 });

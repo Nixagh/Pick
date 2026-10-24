@@ -501,6 +501,7 @@ export class RoomService {
       seen.add(playerId);
       return {
         playerId,
+        userId: player.userId,
         displayName: player.displayName,
         avatarUrl: player.avatarUrl,
         teamId: player.teamId,
@@ -575,6 +576,7 @@ export class RoomService {
     const players = this.getRankingPlayers(room);
     const playerResults: SeriesPlayerResult[] = players.map((player) => ({
       playerId: player.id,
+      userId: player.userId,
       displayName: player.displayName,
       avatarUrl: player.avatarUrl,
       teamId: player.teamId,

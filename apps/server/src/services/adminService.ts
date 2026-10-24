@@ -126,13 +126,14 @@ export class AdminService {
     const teams: any[] = Array.isArray(summary.teams) ? summary.teams : [];
     const poolById = new Map<
       string,
-      { id: string; displayName: string; avatarUrl?: string; teamId?: string }
+      { id: string; userId?: string; displayName: string; avatarUrl?: string; teamId?: string }
     >();
     teams.forEach((team: any) => {
       (team?.players || []).forEach((player: any) => {
         if (!player?.id || poolById.has(player.id)) return;
         poolById.set(player.id, {
           id: player.id,
+          userId: player.userId,
           displayName: player.displayName || 'Người chơi',
           avatarUrl: player.avatarUrl,
           teamId: player.teamId || team?.id,
@@ -156,6 +157,7 @@ export class AdminService {
       const player = poolById.get(playerId)!;
       return {
         playerId,
+        userId: player.userId,
         displayName: player.displayName,
         avatarUrl: player.avatarUrl,
         teamId: player.teamId,
@@ -231,6 +233,7 @@ export class AdminService {
     if (allRoundsLocked) {
       const playerResults: SeriesPlayerResult[] = pool.map((player) => ({
         playerId: player.id,
+        userId: player.userId,
         displayName: player.displayName,
         avatarUrl: player.avatarUrl,
         teamId: player.teamId,
