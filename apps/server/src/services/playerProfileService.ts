@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import { PlayerProfileRepository, ProfileRecord } from '../repositories/PlayerProfileRepository';
 import { UserRepository } from '../repositories/UserRepository';
 import { normalizePlayerName } from '../utils/playerName';
-import { ProfileLookup, buildProfileStats } from './leaderboardService';
+import { AccountInfo, ProfileLookup, buildAccountLookup, buildProfileStats } from './leaderboardService';
 
 const profileRepository = new PlayerProfileRepository();
 const userRepository = new UserRepository();
@@ -131,9 +131,27 @@ export const getProfileDetail = async (
   }
 
   const names = [profile.canonicalName, ...profile.aliases];
+  let account: AccountInfo | undefined;
+  let accounts: ReturnType<typeof buildAccountLookup> | undefined;
+
+  if (profile.userId) {
+    const owner = await userRepository.findAuthById(profile.userId);
+    if (owner?.username) {
+      account = {
+        id: owner.id,
+        username: owner.username,
+        displayName: owner.displayName,
+        avatarUrl: owner.avatarUrl,
+        profileId: profile.id,
+        manualRanking: owner.manualRanking,
+      };
+      accounts = buildAccountLookup([owner], [profile]);
+    }
+  }
+
   return {
     ...toProfileView(profile),
-    stats: buildProfileStats(rooms, names, windowSize),
+    stats: buildProfileStats(rooms, names, windowSize, { account, accounts }),
   };
 };
 

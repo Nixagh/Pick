@@ -34,10 +34,11 @@ export interface LegacyProfileView {
 export interface RecentMatchRecord {
   matchKey: string;
   roomCode?: string;
-  roundNumber?: number;
+  rounds: number;
   points: number;
   result: 'WIN' | 'LOSS' | 'DRAW' | null;
   lockedAt: number;
+  manual?: boolean;
 }
 
 export interface ProfileStats {
@@ -47,6 +48,7 @@ export interface ProfileStats {
   wins: number;
   losses: number;
   draws: number;
+  manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
   recentMatches: RecentMatchRecord[];

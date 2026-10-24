@@ -4,8 +4,8 @@
 > **Cập nhật gần nhất:** 2026-10-24
 > **Phạm vi:** toàn bộ mã nguồn `apps/server`, `apps/web`, `packages/shared`, cấu hình build/deploy và tài liệu sản phẩm.
 > **Phương pháp:** đọc mã read-only, đối chiếu chéo client ↔ server ↔ shared, kiểm tra build. Không chạy khai thác thực tế (pentest) trên môi trường chia sẻ; các lỗi bảo mật dưới đây được xác minh bằng luồng code, không phải bằng tấn công thử.
-> **Quy mô:** ~13.200 dòng TS/TSX; 3 workspace; 31 test server (`node:test`) + GitHub Actions CI; chưa có lint, test web hay E2E.
-> **Trạng thái 2026-10-24:** toàn bộ P0, P1, P2, P3 đã được sửa trên nhánh `fix/p0-security-and-stability` (HEAD `413271d` + thay đổi chưa commit, chưa push/merge); chỉ còn phần log rotation tự động của P2-15 và các hạng mục hardening/vận hành ở mục 3.1. Chi tiết ở mục 2.4. Phần mô tả lỗi bên dưới giữ nguyên hiện trạng lúc rà soát để làm hồ sơ.
+> **Quy mô:** ~13.700 dòng TS/TSX; 3 workspace; 48 test server (`node:test`) + GitHub Actions CI; chưa có lint, test web hay E2E.
+> **Trạng thái 2026-10-24:** toàn bộ P0, P1, P2, P3 đã được sửa trên nhánh `fix/p0-security-and-stability` (HEAD `413271d` + thay đổi chưa commit, chưa push/merge); chỉ còn phần log rotation tự động của P2-15 và các hạng mục hardening/vận hành ở mục 3.1. Leaderboard đã chuyển sang chỉ hiển thị tài khoản, 1 phòng = 1 trận, kèm nhập tay W/L/D + điểm 5 trận cho admin (mục 2.6). Chi tiết ở mục 2.4. Phần mô tả lỗi bên dưới giữ nguyên hiện trạng lúc rà soát để làm hồ sơ.
 
 ---
 
@@ -18,6 +18,7 @@
 - P2: countdown theo server time, ack/timeout khi pick, config/participant/profile/clan/history/admin UI, bet ack, auto-pick, pagination + escape regex, danmaku, modal a11y, helmet/rate limit/body limit, health check Mongo, Excel parser exact-match + validate điểm, đồng bộ timeline Spin V2 và bỏ event V2 không dùng.
 - P3: mã phòng chống trùng, bulk-add giữ tên nhiều từ + atomic, xác suất 0, bỏ config chết, dọn chat runner, nối admin spin config, tối ưu tier badge/spin tick, đồng bộ dependency + docs.
 - Phase 1, Phase 2 (ranking kéo thả, tự chốt W/L, leaderboard 5 trận) và Phase 2B (tài khoản nội bộ, claim/link profile) đã xong.
+- Phase 2D (2026-10-24): leaderboard chỉ tính tài khoản đã đăng ký; **1 phòng = 1 trận** (tổng 3 đợt khóa); admin nhập tay W/L/D + điểm 5 trận để seed dữ liệu, điểm thủ công tự lùi dần khi có trận thật; thêm tab **Cheat Sheet** dạng lưới với cột tên/Điểm TB cố định và bộ lọc ngày.
 
 **Còn mở / ưu tiên tiếp theo**
 
@@ -57,7 +58,7 @@ Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý
 | Realtime | Socket.IO | Broadcast toàn bộ `RoomState` mỗi lần cập nhật (còn kèm `socketId` — xem 3.1) |
 | Lưu trữ | Mongo | `Room` (finished), `User`, `PlayerProfile` (ranking/alias), `Clan` |
 | Redis | `ioredis` có khai báo | **Chưa dùng** — `redisService.ts` không được import, không có adapter Socket.IO |
-| Kiểm thử | `node:test` + GitHub Actions | 31 test server (room lifecycle, cấu hình, quay số, timer, bulk add, spin config, Excel parser); chưa có lint/test web/E2E |
+| Kiểm thử | `node:test` + GitHub Actions | 48 test server (room lifecycle, cấu hình, quay số, timer, bulk add, spin config, Excel parser, leaderboard/manual ranking, cheat sheet); chưa có lint/test web/E2E |
 
 **Điểm mạnh đáng giữ:**
 
@@ -78,7 +79,7 @@ Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý
 | UI / trải nghiệm | 7/10 | Đẹp, nhiều animation; vài luồng reconnect/leave còn lỗi |
 | Bảo mật | 8/10 | Đã có admin token, socket identity, CORS allowlist, SSRF guard; còn lộ `socketId`, chưa audit log/rate limit hành vi |
 | Ổn định realtime | 8/10 | State machine + timer/disconnect đã chắc; vẫn single-instance, restart mất phòng |
-| Kiểm thử | 7/10 | 31 test server + CI; chưa có lint, test web/E2E |
+| Kiểm thử | 7/10 | 48 test server + CI; chưa có lint, test web/E2E |
 | Vận hành / deploy | 6/10 | Health check Mongo, helmet, env contract rõ; chưa log rotation/Redis/multi-instance |
 
 **Tổng quan: 8/10** — sản phẩm đã đủ ổn định để dùng nội bộ và cho cộng đồng có kiểm soát; các rủi ro còn lại chủ yếu ở vận hành đa instance, audit và minh bạch kết quả quay.
@@ -384,6 +385,25 @@ Toàn bộ P3 đã được xử lý trong commit `413271d`:
 
 Phần còn lại của nhóm vệ sinh: chưa có lint config (xem 4.1); `ecosystem.config.js` vẫn dùng `.env` ở root (xem 3.2).
 
+### 2.6 Cập nhật ranking/leaderboard (2026-10-24, chưa commit)
+
+Bốn thay đổi theo yêu cầu sản phẩm, đã triển khai end-to-end server + web + test:
+
+| Thay đổi | Cách làm | Vị trí chính |
+|---|---|---|
+| Leaderboard chỉ hiện tài khoản | `GET /api/leaderboard` nạp `User` + `PlayerProfile`, dựng `AccountLookup`; chỉ trả entry ánh xạ được tới tài khoản có `username`; khách/thêm thủ công không có tài khoản bị loại | `services/leaderboardService.ts`, `routes/leaderboardRoutes.ts` |
+| 1 phòng = 1 trận | `collectSeriesRecords` gom mỗi phòng FINISHED thành 1 record: ưu tiên `playerResults` đã chốt, nếu thiếu thì yêu cầu đủ 3 đợt LOCKED và cộng placement; điểm trận = tổng 3 đợt, W/L/D lấy từ `winningTeamId` (null = hòa). Phòng thiếu đợt bị bỏ qua | `services/leaderboardService.ts` |
+| Nhập tay W/L/D + 5 trận | `User.manualRanking` (W/L/D + tối đa 5 điểm trận); API admin `PUT/DELETE /api/admin/users/:id/manual-ranking`; UI mở từ tab Người dùng và Hồ sơ của Admin. Điểm thủ công được chèn như record cũ nhất (`lockedAt = 0`) nên tự rời cửa sổ 5 trận khi có trận thật; W/L/D thủ công cộng dồn làm baseline | `models/User.model.ts`, `repositories/UserRepository.ts`, `routes/adminRoutes.ts`, `components/AdminManualRankingModal.tsx` |
+| Cheat Sheet dạng lưới | `GET /api/leaderboard/cheatsheet` trả toàn bộ tài khoản + tối đa N trận gần nhất (mặc định 5), mỗi trận gồm placement 3 game; lọc `from`/`to`/`limit` chỉ áp lên cột trận, điểm TB vẫn tính trên toàn bộ lịch sử. UI sticky tên trái + Điểm TB phải, ô không tham gia bị làm mờ | `services/leaderboardService.ts`, `routes/leaderboardRoutes.ts`, `components/CheatSheetPanel.tsx`, `views/LeaderboardView.tsx` |
+
+Ghi chú kỹ thuật:
+
+- API public không trả `username` (thông tin đăng nhập); `userId` chỉ là khóa kỹ thuật để ghép lưới/hồ sơ. Route admin hồ sơ mới đính kèm `userId` để mở modal nhập tay.
+- `getProfileDetail` cũng hợp nhất `manualRanking` của chủ hồ sơ khi profile đã claim, nên trang Hồ sơ và Leaderboard cho cùng một con số.
+- Điểm thủ công không đổi MMR 0–30 trong lobby; chỉ ảnh hưởng thống kê xếp hạng.
+- Cheat Sheet chỉ hiển thị phòng đã khóa đủ 3 đợt, giống cách tính điểm TB; ô trống/mờ là người chơi không tham gia trận đó. Dấu `*` ở Điểm TB nghĩa là có cộng điểm nhập tay.
+- 17 test mới trong `apps/server/test/leaderboard.test.cjs`: gộp 3 đợt thành 1 trận, bỏ phòng thiếu đợt, ưu tiên `playerResults`, lọc tài khoản, alias, tên trùng mơ hồ, manual-only, manual lùi dần và bị thay hẳn sau 5 trận thật, thống kê hồ sơ claim/unclaimed, lưới placement, toàn bộ tài khoản, lọc ngày không đổi điểm TB, lấy N trận gần nhất.
+
 ---
 
 ## 3. Bảo Mật & Vận Hành
@@ -415,14 +435,14 @@ Phần còn lại của nhóm vệ sinh: chưa có lint config (xem 4.1); `ecosy
 
 ### 4.1 Hiện trạng
 
-- 31 test server trong `apps/server/test` (`roomService.test.cjs`, `random.test.cjs`, `excelParser.test.cjs`), chạy bằng `node:test` trên `dist`, không cần MongoDB.
+- 48 test server trong `apps/server/test` (`roomService.test.cjs`, `random.test.cjs`, `excelParser.test.cjs`, `leaderboard.test.cjs`), chạy bằng `node:test` trên `dist`, không cần MongoDB.
 - CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `npm ci` → build 3 workspace → test, chạy cho push/PR vào `master`.
 - Chưa có test web, E2E, lint/Prettier; build web có `tsc -b`, server build bằng `tsc`.
 - Các luồng socket end-to-end (auth, reconnect, race) vẫn chủ yếu kiểm thử thủ công.
 
 ### 4.2 Đề xuất test tối thiểu
 
-**Đã có:** room lifecycle/capacity/bulk add, cấu hình phòng + zod, quay số, timer auto-pick, spin config, random, Excel parser (header Việt/Anh, score lỗi, Unicode, tên trùng).
+**Đã có:** room lifecycle/capacity/bulk add, cấu hình phòng + zod, quay số, timer auto-pick, spin config, random, Excel parser (header Việt/Anh, score lỗi, Unicode, tên trùng), leaderboard (3 đợt = 1 trận, chỉ tài khoản, alias/trùng tên, manual ranking lùi dần).
 **Còn thiếu:** integration socket thật (mục 1–8 dưới), E2E Playwright, test web.
 
 
@@ -501,7 +521,7 @@ Phần còn lại của nhóm vệ sinh: chưa có lint config (xem 4.1); `ecosy
 3. Validation zod + giới hạn phòng (P1-8).
 4. Persistence consistency + index + TTL (P1-5).
 5. History/Admin error handling.
-6. CI + bộ test hồi quy server (hiện 31 test, không cần MongoDB) + Fisher-Yates bằng `crypto.randomInt` (P1-7).
+6. CI + bộ test hồi quy server (hiện 48 test, không cần MongoDB) + Fisher-Yates bằng `crypto.randomInt` (P1-7).
 
 **Phase 2 — ĐÃ XONG: Ranking & Leaderboard**
 1. Chốt luật tính điểm (hạng 1 = 1 điểm, điểm thấp tốt hơn; xem 5.5.2).
@@ -522,6 +542,14 @@ Phần còn lại của nhóm vệ sinh: chưa có lint config (xem 4.1); `ecosy
 2. Toàn bộ P3 (commit `413271d`).
 3. Còn lại: phần log rotation tự động của P2-15 (xem 2.4).
 
+**Phase 2D — ĐÃ XONG (2026-10-24, chưa commit): Xếp hạng theo tài khoản**
+1. Leaderboard chỉ trả tài khoản đã đăng ký; khách/thêm thủ công bị loại.
+2. Một phòng FINISHED = một trận (tổng 3 đợt LOCKED); W/L/D theo `winningTeamId`, hòa khi null.
+3. Admin nhập tay W/L/D + tối đa 5 điểm trận từ tab Người dùng và Hồ sơ; API admin PUT/DELETE.
+4. Điểm thủ công là record cũ nhất, tự lùi khỏi cửa sổ 5 trận khi có trận thật; hồ sơ claim và leaderboard dùng cùng logic.
+5. Tab Cheat Sheet: lưới toàn bộ tài khoản × N trận gần nhất (Game 1/2/3/Sum), cột tên và Điểm TB sticky hai bên; lọc ngày/số trận/tìm tên nhưng điểm TB luôn tính 5 trận gần nhất từ toàn bộ lịch sử.
+6. 17 test mới (`leaderboard.test.cjs`), tổng 48 test server; build shared/server/web sạch; đã kiểm tra UI thật (sticky, lọc ngày, ô không tham gia bị mờ).
+
 **Phase 3 — CHƯA LÀM (dài hạn)**
 1. Auction draft.
 2. Provably fair spin + audit.
@@ -540,7 +568,7 @@ Phần còn lại của nhóm vệ sinh: chưa có lint config (xem 4.1); `ecosy
 
 ### 5.5 Thiết kế chi tiết: Ranking, Leaderboard, Tài khoản & Import Excel
 
-> Ghi chú 2026-10-24: phần ranking/leaderboard/tài khoản đã được triển khai (xem 5.3). Thiết kế import Excel lịch sử (5.5.7) đã bị bỏ theo quyết định sản phẩm; chỉ còn sync Excel hiện có trong Admin/Host, parser đã exact-match và validate điểm (P2-10).
+> Ghi chú 2026-10-24: phần ranking/leaderboard/tài khoản đã được triển khai (xem 5.3), sau đó chỉnh theo yêu cầu sản phẩm (xem 2.6): 3 đợt = 1 trận, leaderboard chỉ tính tài khoản, admin seed W/L/D + điểm 5 trận. Thiết kế import Excel lịch sử (5.5.7) đã bị bỏ theo quyết định sản phẩm; chỉ còn sync Excel hiện có trong Admin/Host, parser đã exact-match và validate điểm (P2-10). Mô tả 5.5.1–5.5.4 dưới đây là thiết kế ban đầu, giữ làm hồ sơ.
 
 #### 5.5.1 Luồng nghiệp vụ
 
@@ -776,7 +804,8 @@ Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORI
 
 ### C. Việc nên làm tiếp theo
 
-- Duy trì test hồi quy khi sửa state machine/socket; bổ sung integration socket và E2E theo 4.2.
-- Xử lý các mục còn mở ở 2.4 (P2-10, P2-12, log rotation) và checklist 3.1 (rate limit hành vi, audit log, strip `socketId`, rotate secret).
+- Duy trì test hồi quy khi sửa state machine/socket/leaderboard; bổ sung integration socket và E2E theo 4.2.
+- Xử lý các mục còn mở ở 3.1 (rate limit hành vi, audit log, strip `socketId`, rotate secret) và log rotation tự động của P2-15.
 - Thống nhất env contract giữa `npm start`, PM2 và tài liệu; thêm lint config.
 - Chọn hướng Phase 3 (5.4) trước khi bắt đầu code; không còn import Excel lịch sử trong phạm vi.
+- Theo dõi dữ liệu manual ranking sau khi người chơi có trận thật: kiểm tra định kỳ rằng điểm thủ công đã lùi khỏi cửa sổ 5 trận và không cần chỉnh tay.

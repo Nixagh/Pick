@@ -5,6 +5,7 @@ import { RoomService } from '../services/roomService';
 import { spinConfigService } from '../services/spinConfigService';
 import { requireAdmin } from '../middleware/adminAuth';
 import { PlayerProfileRepository } from '../repositories/PlayerProfileRepository';
+import { UserRepository } from '../repositories/UserRepository';
 import { mongoStore } from '../store/mongoStore';
 import {
   ProfileError,
@@ -20,6 +21,35 @@ export const adminRouter = Router();
 const adminService = new AdminService();
 const roomService = new RoomService();
 const profileRepository = new PlayerProfileRepository();
+const userRepository = new UserRepository();
+
+const parseManualRanking = (body: any): { wins: number; losses: number; draws: number; points: number[] } => {
+  const readCount = (raw: unknown, label: string): number => {
+    const value = raw === undefined || raw === null || raw === '' ? 0 : Number(raw);
+    if (!Number.isInteger(value) || value < 0 || value > 100000) {
+      throw new Error(`${label} phải là số nguyên từ 0 đến 100000`);
+    }
+    return value;
+  };
+
+  const wins = readCount(body?.wins, 'Số trận thắng');
+  const losses = readCount(body?.losses, 'Số trận thua');
+  const draws = readCount(body?.draws, 'Số trận hòa');
+
+  const rawPoints = Array.isArray(body?.points) ? body.points : [];
+  if (rawPoints.length > 5) {
+    throw new Error('Chỉ nhập tối đa 5 trận gần nhất');
+  }
+  const points = rawPoints.map((raw: unknown) => {
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 0 || value > 1000) {
+      throw new Error('Điểm mỗi trận phải là số nguyên từ 0 đến 1000');
+    }
+    return value;
+  });
+
+  return { wins, losses, draws, points };
+};
 
 const sendProfileError = (res: any, err: any): void => {
   const status = err instanceof ProfileError ? err.statusCode : 500;
@@ -81,6 +111,32 @@ adminRouter.patch('/users/:id', async (req, res) => {
     return res.json({ success: true, user });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
+  }
+});
+
+// Điểm xếp hạng nhập tay (W/L/D + điểm các trận gần nhất) cho tài khoản
+adminRouter.put('/users/:id/manual-ranking', async (req, res) => {
+  try {
+    const payload = parseManualRanking(req.body);
+    const user = await adminService.updateManualRanking(String(req.params.id), payload);
+    if (!user) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản người chơi' });
+    }
+    return res.json({ success: true, user });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+adminRouter.delete('/users/:id/manual-ranking', async (req, res) => {
+  try {
+    const user = await adminService.clearManualRanking(String(req.params.id));
+    if (!user) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản người chơi' });
+    }
+    return res.json({ success: true, user });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
   }
 });
 
@@ -237,11 +293,21 @@ adminRouter.get('/profiles', async (req, res) => {
     }
 
     const search = String(req.query.search || '').trim();
-    const profiles = search
-      ? await profileRepository.search(search, 500)
-      : await profileRepository.findAll();
+    const [profiles, users] = await Promise.all([
+      search ? profileRepository.search(search, 500) : profileRepository.findAll(),
+      userRepository.findAll(),
+    ]);
+    const manualByUserId = new Map(
+      users.filter((user) => user.id).map((user) => [String(user.id), user.manualRanking || null])
+    );
     return res.json({
-      profiles: profiles.filter((p) => p.claimStatus !== 'MERGED').map(toProfileView),
+      profiles: profiles
+        .filter((p) => p.claimStatus !== 'MERGED')
+        .map((p) => ({
+          ...toProfileView(p),
+          userId: p.userId,
+          manualRanking: p.userId ? manualByUserId.get(String(p.userId)) || null : null,
+        })),
     });
   } catch (err: any) {
     return sendProfileError(res, err);

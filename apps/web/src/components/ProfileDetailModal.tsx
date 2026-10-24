@@ -152,11 +152,11 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng đã khóa</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng trận</p>
                   <p className="mt-1 font-mono text-xl font-black text-white">{detail.stats.totalMatches}</p>
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D tổng</p>
                   <p className="mt-1 font-mono text-sm font-bold">
                     <span className="text-emerald-300">{detail.stats.wins}</span>
                     <span className="text-slate-500"> - </span>
@@ -180,7 +180,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
                 </div>
                 {detail.stats.recentMatches.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-500">
-                    Chưa có trận đã khóa nào cho hồ sơ này.
+                    Chưa có trận nào cho hồ sơ này.
                   </div>
                 ) : (
                   <div className="space-y-1.5">
@@ -191,13 +191,22 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <Swords className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                          <span className="font-mono font-semibold text-slate-300 truncate">
-                            {match.roomCode || '—'}
-                          </span>
-                          {match.roundNumber !== undefined && (
-                            <span className="text-slate-500">Đợt {match.roundNumber}</span>
+                          {match.manual ? (
+                            <>
+                              <span className="rounded border border-slate-600 bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                                Nhập tay
+                              </span>
+                              <span className="truncate text-slate-500">Trận cũ</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="font-mono font-semibold text-slate-300 truncate">
+                                {match.roomCode || '—'}
+                              </span>
+                              <span className="text-slate-500">{match.rounds} đợt</span>
+                              <span className="text-slate-600">{formatDate(match.lockedAt)}</span>
+                            </>
                           )}
-                          <span className="text-slate-600">{formatDate(match.lockedAt)}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {match.result && (
@@ -207,8 +216,8 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({ profileI
                               {resultLabel[match.result]}
                             </span>
                           )}
-                          <span className="text-[10px] text-slate-500">Hạng</span>
-                          <span className="font-mono font-black text-white">#{match.points}</span>
+                          <span className="text-[10px] text-slate-500">Điểm</span>
+                          <span className="font-mono font-black text-white">{match.points}</span>
                         </div>
                       </div>
                     ))}

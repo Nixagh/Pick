@@ -92,6 +92,17 @@ export class AdminService {
     return await this.userRepository.updateScore(userId, score);
   }
 
+  public async updateManualRanking(
+    userId: string,
+    input: { wins: number; losses: number; draws: number; points: number[] }
+  ): Promise<any | null> {
+    return await this.userRepository.setManualRanking(userId, input);
+  }
+
+  public async clearManualRanking(userId: string): Promise<any | null> {
+    return await this.userRepository.clearManualRanking(userId);
+  }
+
   public async updateHistoricalRanking(
     roomId: string,
     roundNumber: number,

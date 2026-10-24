@@ -179,6 +179,41 @@ export class UserRepository {
     return userDocs.map(doc => this.mapToUser(doc));
   }
 
+  async findAccounts(): Promise<any[]> {
+    const userDocs = await UserModel.find({ username: { $exists: true, $ne: null } })
+      .sort({ createdAt: -1 })
+      .lean<IUser[]>();
+    return userDocs.map(doc => this.mapToUser(doc));
+  }
+
+  async setManualRanking(
+    userId: string,
+    manualRanking: { wins: number; losses: number; draws: number; points: number[] }
+  ): Promise<any | null> {
+    if (!Types.ObjectId.isValid(userId)) return null;
+    const doc = await UserModel.findOneAndUpdate(
+      { _id: userId, username: { $exists: true, $ne: null } },
+      {
+        $set: {
+          manualRanking: { ...manualRanking, updatedAt: new Date() },
+          updatedAt: new Date(),
+        },
+      },
+      { returnDocument: 'after', lean: true }
+    );
+    return doc ? this.mapToUser(doc) : null;
+  }
+
+  async clearManualRanking(userId: string): Promise<any | null> {
+    if (!Types.ObjectId.isValid(userId)) return null;
+    const doc = await UserModel.findOneAndUpdate(
+      { _id: userId, username: { $exists: true, $ne: null } },
+      { $unset: { manualRanking: 1 }, $set: { updatedAt: new Date() } },
+      { returnDocument: 'after', lean: true }
+    );
+    return doc ? this.mapToUser(doc) : null;
+  }
+
   async findPaginated(
     page: number,
     limit: number,
@@ -238,6 +273,15 @@ export class UserRepository {
       displayName: doc.displayName,
       score: doc.score,
       avatarUrl: doc.avatarUrl,
+      manualRanking: doc.manualRanking
+        ? {
+            wins: doc.manualRanking.wins || 0,
+            losses: doc.manualRanking.losses || 0,
+            draws: doc.manualRanking.draws || 0,
+            points: Array.isArray(doc.manualRanking.points) ? [...doc.manualRanking.points] : [],
+            updatedAt: doc.manualRanking.updatedAt,
+          }
+        : undefined,
       legacyLinked: doc.legacyLinked === true,
       legacyProfileName: doc.legacyProfileName,
       legacyLinkedAt: doc.legacyLinkedAt,

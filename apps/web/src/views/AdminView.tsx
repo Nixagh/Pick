@@ -20,6 +20,7 @@ import {
   Unlock,
   Trophy,
   Link2,
+  ListOrdered,
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
@@ -28,11 +29,12 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { AdminRankingEditorModal } from '../components/AdminRankingEditorModal';
 import { AdminLegacyLinkModal } from '../components/AdminLegacyLinkModal';
+import { AdminManualRankingModal } from '../components/AdminManualRankingModal';
 import { Pagination } from '../components/Pagination';
 import { AdminClansTab } from '../components/AdminClansTab';
 import { AdminProfilesTab } from '../components/AdminProfilesTab';
 import { useClans, invalidateClansCache } from '../hooks/useClans';
-import { adminFetch, getAdminToken, setAdminToken } from '../lib/adminApi';
+import { adminFetch, getAdminToken, setAdminToken, ManualRankingView } from '../lib/adminApi';
 
 
 
@@ -70,6 +72,7 @@ export const AdminView: React.FC = () => {
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [legacyLinkUser, setLegacyLinkUser] = useState<any | null>(null);
+  const [manualRankingUser, setManualRankingUser] = useState<any | null>(null);
   const [userPage, setUserPage] = useState(1);
   const userPageSize = 10;
 
@@ -306,6 +309,14 @@ export const AdminView: React.FC = () => {
     );
     // Legacy docs were deleted server-side, so reload to drop stale rows and counts.
     void fetchUsers(userPage, userSearch);
+  };
+
+  const handleManualRankingSaved = (targetUserId: string, manualRanking: ManualRankingView | null) => {
+    setUsersList((previous) =>
+      previous.map((item) =>
+        item.id === targetUserId ? { ...item, manualRanking: manualRanking || undefined } : item
+      )
+    );
   };
 
   const handleResetLegacyLink = async (targetUserId: string, displayName: string) => {
@@ -925,7 +936,18 @@ export const AdminView: React.FC = () => {
                                     autoFocus
                                   />
                                 ) : (
-                                  <span className="font-mono font-bold text-brand-400 text-sm">{u.score}</span>
+                                  <>
+                                    <span className="font-mono font-bold text-brand-400 text-sm">{u.score}</span>
+                                    {u.manualRanking && (
+                                      <p className="mt-0.5 text-[10px] text-slate-500">
+                                        Thủ công: {u.manualRanking.wins}-{u.manualRanking.losses}-
+                                        {u.manualRanking.draws}
+                                        {u.manualRanking.points?.length
+                                          ? ` · ${u.manualRanking.points.length} trận`
+                                          : ''}
+                                      </p>
+                                    )}
+                                  </>
                                 )}
                               </td>
                               <td className="py-3 px-4 text-slate-400 font-mono">
@@ -962,6 +984,22 @@ export const AdminView: React.FC = () => {
                                       <Edit2 className="w-3 h-3 text-brand-400" />
                                       <span>Sửa điểm</span>
                                     </button>
+                                    {u.username && (
+                                      <button
+                                        onClick={() =>
+                                          setManualRankingUser({
+                                            userId: u.id,
+                                            displayName: u.displayName,
+                                            username: u.username,
+                                            manualRanking: u.manualRanking || null,
+                                          })
+                                        }
+                                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-brand-500/20 text-slate-400 hover:text-brand-300 transition-colors cursor-pointer"
+                                        title="Nhập điểm xếp hạng thủ công"
+                                      >
+                                        <ListOrdered className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
                                     {u.username && !u.legacyLinked && (
                                       <button
                                         onClick={() => setLegacyLinkUser(u)}
@@ -1214,6 +1252,17 @@ export const AdminView: React.FC = () => {
           user={legacyLinkUser}
           onClose={() => setLegacyLinkUser(null)}
           onLinked={handleLegacyLinked}
+        />
+      )}
+
+      {manualRankingUser && (
+        <AdminManualRankingModal
+          userId={manualRankingUser.userId}
+          displayName={manualRankingUser.displayName}
+          username={manualRankingUser.username}
+          initial={manualRankingUser.manualRanking}
+          onClose={() => setManualRankingUser(null)}
+          onSaved={handleManualRankingSaved}
         />
       )}
     </>

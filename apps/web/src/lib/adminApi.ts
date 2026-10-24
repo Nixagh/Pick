@@ -1,5 +1,13 @@
 const ADMIN_TOKEN_KEY = 'banpick_admin_token';
 
+export interface ManualRankingView {
+  wins: number;
+  losses: number;
+  draws: number;
+  points: number[];
+  updatedAt?: string;
+}
+
 export const getAdminToken = (): string => {
   try {
     return localStorage.getItem(ADMIN_TOKEN_KEY) || '';

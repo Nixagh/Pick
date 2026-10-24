@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, RefreshCw, Loader2, Swords, AlertTriangle, ChevronRight } from 'lucide-react';
+import {
+  Trophy,
+  RefreshCw,
+  Loader2,
+  Swords,
+  AlertTriangle,
+  ChevronRight,
+  ListOrdered,
+  Table2,
+} from 'lucide-react';
+import { CheatSheetPanel } from '../components/CheatSheetPanel';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { ProfileDetailModal } from '../components/ProfileDetailModal';
 import { useRoomStore } from '../store/useRoomStore';
@@ -8,6 +18,7 @@ import { useAuthStore } from '../store/useAuthStore';
 interface LeaderboardEntry {
   rank: number;
   playerKey: string;
+  userId: string;
   profileId?: string;
   displayName: string;
   avatarUrl?: string;
@@ -17,9 +28,9 @@ interface LeaderboardEntry {
   wins: number;
   losses: number;
   draws: number;
+  manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
-  claimStatus?: string;
 }
 
 const normalizeName = (name?: string | null): string =>
@@ -40,6 +51,8 @@ export const LeaderboardView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'average' | 'cheatsheet'>('average');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!initialized) fetchMe();
@@ -64,33 +77,79 @@ export const LeaderboardView: React.FC = () => {
 
   useEffect(() => {
     fetchLeaderboard();
-  }, []);
+  }, [refreshKey]);
 
   const myKey = normalizeName(myDisplayName);
+  const isAverageTab = activeTab === 'average';
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <div
+      className={`mx-auto px-4 py-8 space-y-6 ${
+        isAverageTab ? 'max-w-5xl' : 'max-w-[1500px]'
+      }`}
+    >
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold mb-2">
-            <Trophy className="w-3.5 h-3.5" />
-            <span>BẢNG XẾP HẠNG CÁ NHÂN</span>
+          <div
+            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-2 ${
+              isAverageTab
+                ? 'bg-amber-500/10 border-amber-500/20 text-amber-300'
+                : 'bg-brand-500/10 border-brand-500/20 text-brand-300'
+            }`}
+          >
+            {isAverageTab ? <Trophy className="w-3.5 h-3.5" /> : <Table2 className="w-3.5 h-3.5" />}
+            <span>{isAverageTab ? 'BẢNG XẾP HẠNG CÁ NHÂN' : 'SO SÁNH NHANH'}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-white">Điểm Hạng Trung Bình</h2>
+          <h2 className="text-2xl sm:text-3xl font-black text-white">
+            {isAverageTab ? 'Điểm Hạng Trung Bình' : 'Cheat Sheet'}
+          </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Trung bình {windowSize} trận gần nhất · điểm thấp hơn xếp trên
+            {isAverageTab
+              ? `Trung bình ${windowSize} trận gần nhất · mỗi trận là 1 phòng (tổng 3 đợt) · điểm thấp hơn xếp trên`
+              : `Lưới toàn bộ tài khoản · mỗi nhóm là 1 trận (3 game) · điểm TB luôn tính ${windowSize} trận gần nhất`}
           </p>
         </div>
         <button
-          onClick={fetchLeaderboard}
-          disabled={loading}
+          onClick={() => setRefreshKey((key) => key + 1)}
+          disabled={loading && isAverageTab}
           className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading && isAverageTab ? 'animate-spin' : ''}`} />
           <span className="hidden sm:inline">Làm mới</span>
         </button>
       </div>
 
+      <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab('average')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+            isAverageTab
+              ? 'bg-amber-500/15 text-amber-200'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+          }`}
+        >
+          <ListOrdered className="h-3.5 w-3.5" />
+          Xếp hạng trung bình
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('cheatsheet')}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+            !isAverageTab
+              ? 'bg-brand-500/15 text-brand-200'
+              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+          }`}
+        >
+          <Table2 className="h-3.5 w-3.5" />
+          Cheat Sheet
+        </button>
+      </div>
+
+      {!isAverageTab && <CheatSheetPanel refreshKey={refreshKey} />}
+
+      {isAverageTab && (
+        <>
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
           <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
@@ -126,7 +185,7 @@ export const LeaderboardView: React.FC = () => {
                   <th className="py-3 pl-4 pr-2 font-bold w-14">Hạng</th>
                   <th className="py-3 px-2 font-bold">Người chơi</th>
                   <th className="py-3 px-2 font-bold text-right">Điểm TB</th>
-                  <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">W - L - D</th>
+                  <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">W - L - D tổng</th>
                   <th className="py-3 pr-4 pl-2 font-bold text-right">Số trận</th>
                 </tr>
               </thead>
@@ -134,8 +193,9 @@ export const LeaderboardView: React.FC = () => {
                 {players.map((player) => {
                   const myProfileId = user?.profile?.id;
                   const isMe =
+                    (!!user?.id && player.userId === user.id) ||
                     (!!myProfileId && player.profileId === myProfileId) ||
-                    (!!myKey && player.playerKey === myKey);
+                    (!!myKey && normalizeName(player.displayName) === myKey);
                   return (
                     <tr
                       key={player.playerKey}
@@ -181,7 +241,12 @@ export const LeaderboardView: React.FC = () => {
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-slate-500">Tổng {player.totalMatches} trận đã khóa</p>
+                            <p className="text-[10px] text-slate-500">
+                              Tổng {player.totalMatches} trận
+                              {player.manualMatches > 0
+                                ? ` · ${player.manualMatches} trận nhập tay`
+                                : ''}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -221,7 +286,8 @@ export const LeaderboardView: React.FC = () => {
       )}
 
       <p className="text-center text-[11px] text-slate-500">
-        Chỉ tính các trận đã khóa trong phòng đã hoàn tất. Người chưa đủ {windowSize} trận được đánh dấu "tạm thời".
+        Chỉ hiển thị tài khoản đã đăng ký. Mỗi phòng hoàn tất 3 đợt được tính là 1 trận; người chưa đủ{' '}
+        {windowSize} trận được đánh dấu "tạm thời".
       </p>
 
       {selectedProfileId && (
@@ -229,6 +295,8 @@ export const LeaderboardView: React.FC = () => {
           profileId={selectedProfileId}
           onClose={() => setSelectedProfileId(null)}
         />
+      )}
+        </>
       )}
     </div>
   );

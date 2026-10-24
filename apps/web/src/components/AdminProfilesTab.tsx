@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   BadgeCheck,
   GitMerge,
+  ListOrdered,
   Loader2,
   Plus,
   RefreshCw,
@@ -10,10 +11,11 @@ import {
   UserCog,
   X,
 } from 'lucide-react';
-import { adminFetch } from '../lib/adminApi';
+import { adminFetch, ManualRankingView } from '../lib/adminApi';
 import { notify } from '../store/useToastStore';
 import { confirmAction } from '../store/useConfirmStore';
 import { PlayerAvatar } from './PlayerAvatar';
+import { AdminManualRankingModal } from './AdminManualRankingModal';
 
 interface AdminProfile {
   id: string;
@@ -21,8 +23,10 @@ interface AdminProfile {
   displayName: string;
   aliases: string[];
   avatarUrl?: string;
+  userId?: string;
   claimStatus: string;
   claimed: boolean;
+  manualRanking?: ManualRankingView | null;
 }
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
@@ -40,6 +44,7 @@ export const AdminProfilesTab: React.FC = () => {
   const [mergeSource, setMergeSource] = useState<AdminProfile | null>(null);
   const [mergeTargetId, setMergeTargetId] = useState('');
   const [merging, setMerging] = useState(false);
+  const [manualTarget, setManualTarget] = useState<AdminProfile | null>(null);
 
   const loadProfiles = async (term = search) => {
     setLoading(true);
@@ -284,6 +289,13 @@ export const AdminProfilesTab: React.FC = () => {
                         <BadgeCheck className="h-3 w-3" />
                         {profile.claimed ? 'Đã có chủ' : 'Chưa có chủ'}
                       </span>
+                      {profile.manualRanking && (
+                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                          <ListOrdered className="h-3 w-3" />
+                          Thủ công {profile.manualRanking.wins}-{profile.manualRanking.losses}-
+                          {profile.manualRanking.draws}
+                        </span>
+                      )}
                     </div>
                     <p className="truncate font-mono text-[10px] text-slate-500">
                       {profile.canonicalName}
@@ -301,6 +313,15 @@ export const AdminProfilesTab: React.FC = () => {
                     <Plus className="h-3 w-3" />
                     Tên phụ
                   </button>
+                  {profile.claimed && profile.userId && (
+                    <button
+                      onClick={() => setManualTarget(profile)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-300 transition-colors hover:bg-amber-500/20"
+                    >
+                      <ListOrdered className="h-3 w-3" />
+                      Điểm thủ công
+                    </button>
+                  )}
                   {profile.claimed && (
                     <button
                       onClick={() => handleUnclaim(profile)}
@@ -383,6 +404,24 @@ export const AdminProfilesTab: React.FC = () => {
         Tổng: {profiles.length} hồ sơ · {profiles.filter((p) => p.claimed).length} đã có chủ. Xóa tên phụ chỉ bỏ
         liên kết tên đó khỏi hồ sơ, không xóa hồ sơ hay lịch sử trận.
       </p>
+
+      {manualTarget?.userId && (
+        <AdminManualRankingModal
+          userId={manualTarget.userId}
+          displayName={manualTarget.displayName}
+          initial={manualTarget.manualRanking || null}
+          onClose={() => setManualTarget(null)}
+          onSaved={(userId, manualRanking) => {
+            setProfiles((previous) =>
+              previous.map((profile) =>
+                profile.userId === userId
+                  ? { ...profile, manualRanking: manualRanking || null }
+                  : profile
+              )
+            );
+          }}
+        />
+      )}
     </div>
   );
 };

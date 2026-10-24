@@ -473,13 +473,13 @@ export const AccountView: React.FC = () => {
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng đã khóa</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">Tổng trận</p>
                   <p className="mt-1 font-mono text-lg font-black text-white">
                     {myProfile.stats.totalMatches}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D tổng</p>
                   <p className="mt-1 font-mono text-xs font-bold">
                     <span className="text-emerald-300">{myProfile.stats.wins}</span>
                     <span className="text-slate-500"> - </span>
