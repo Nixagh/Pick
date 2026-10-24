@@ -1,23 +1,31 @@
 # Đánh Giá Toàn Diện Dự Án — AutoChess Ban/Pick Arena
 
-> **Ngày đánh giá:** 2026-10-23
+> **Ngày đánh giá gốc:** 2026-10-23
+> **Cập nhật gần nhất:** 2026-10-24
 > **Phạm vi:** toàn bộ mã nguồn `apps/server`, `apps/web`, `packages/shared`, cấu hình build/deploy và tài liệu sản phẩm.
 > **Phương pháp:** đọc mã read-only, đối chiếu chéo client ↔ server ↔ shared, kiểm tra build. Không chạy khai thác thực tế (pentest) trên môi trường chia sẻ; các lỗi bảo mật dưới đây được xác minh bằng luồng code, không phải bằng tấn công thử.
-> **Quy mô:** ~13.200 dòng TS/TSX; 3 workspace; không có test tự động và không có CI.
-> **Cập nhật 2026-10-23:** 5 lỗi P0 và phần lớn P1 đã được sửa trên nhánh `fix/p0-security-and-stability`; phần đánh giá bên dưới giữ nguyên hiện trạng tại thời điểm rà soát. Xem mục 5.3 để biết các mục còn lại.
+> **Quy mô:** ~13.200 dòng TS/TSX; 3 workspace; 31 test server (`node:test`) + GitHub Actions CI; chưa có lint, test web hay E2E.
+> **Trạng thái 2026-10-24:** toàn bộ P0, P1, P2, P3 đã được sửa trên nhánh `fix/p0-security-and-stability` (HEAD `413271d` + thay đổi chưa commit, chưa push/merge); chỉ còn phần log rotation tự động của P2-15 và các hạng mục hardening/vận hành ở mục 3.1. Chi tiết ở mục 2.4. Phần mô tả lỗi bên dưới giữ nguyên hiện trạng lúc rà soát để làm hồ sơ.
 
 ---
 
-## 0. TL;DR — Những Việc Quan Trọng Nhất
+## 0. TL;DR — Trạng thái hiện tại
 
-1. ** Socket events đang tin tưởng dữ liệu phòng thay vì danh tính người gửi.** Bất kỳ socket nào cũng có thể điều khiển bất kỳ phòng nào (start spin/draft, gán captain, xóa người, reset) và có thể pick thay captain đang tới lượt.
-2. **Toàn bộ API admin và các API phá hủy dữ liệu không có xác thực.** Ai truy cập được server cũng có thể xóa user, sửa điểm, xóa/sửa lịch sử trận, xóa clan.
-3. **Đồng bộ Excel từ SharePoint là một lỗ hổng SSRF + đọc file tùy ý trên server** (token Graph bị gửi tới URL do client cung cấp; đường dẫn `C:\...`/`/...` được đọc trực tiếp).
-4. **Danh tính người chơi có thể bị chiếm đoạt** chỉ bằng cách join với đúng `displayName` đang hiển thị công khai; không có token/session ký.
-5. **Nút "Đặt lại phòng" tạo phòng mới với mã mới nhưng broadcast vào kênh mã cũ**, làm toàn bộ client bị kẹt.
-6. **Không có test/CI.** Với mức độ phức tạp của state machine realtime hiện tại, đây là rủi ro hồi quy rất cao.
+**Đã xử lý**
 
-**Thứ tự ưu tiên đề xuất:** sửa 5 mục bảo mật/ổn định trên trước, thêm test cho socket auth + draft; sau đó mới làm tính năng mới.
+- Toàn bộ 5 lỗi P0: socket auth + host/captain guard, admin auth + CORS allowlist, danh tính theo tài khoản + token, chặn SSRF/đọc file local, reset tại chỗ.
+- P1: state machine/timer/disconnect, reconnect, validation zod, persistence/index, giới hạn sức chứa, Fisher-Yates dùng `crypto.randomInt`, test hồi quy + CI.
+- P2: countdown theo server time, ack/timeout khi pick, config/participant/profile/clan/history/admin UI, bet ack, auto-pick, pagination + escape regex, danmaku, modal a11y, helmet/rate limit/body limit, health check Mongo, Excel parser exact-match + validate điểm, đồng bộ timeline Spin V2 và bỏ event V2 không dùng.
+- P3: mã phòng chống trùng, bulk-add giữ tên nhiều từ + atomic, xác suất 0, bỏ config chết, dọn chat runner, nối admin spin config, tối ưu tier badge/spin tick, đồng bộ dependency + docs.
+- Phase 1, Phase 2 (ranking kéo thả, tự chốt W/L, leaderboard 5 trận) và Phase 2B (tài khoản nội bộ, claim/link profile) đã xong.
+
+**Còn mở / ưu tiên tiếp theo**
+
+1. **P2-15 (phần còn lại):** rate limit mới ở mức HTTP toàn cục, chưa có limit riêng cho auth/join/bet hay socket; log rotation mới là hướng dẫn thủ công trong `DEPLOY_GUIDE.md`.
+2. **Bảo mật/vận hành:** `socketId` vẫn nằm trong `RoomState` broadcast; chưa có audit log admin; chưa có Redis adapter (single-instance, restart mất phòng); health chưa kiểm tra Redis (Redis hiện không dùng); `ecosystem.config.js` vẫn trỏ `./.env` ở root trong khi `npm start` đọc `apps/server/.env`.
+3. **Chất lượng:** chưa có lint config, test web/E2E; mục 5.5 vẫn mô tả thiết kế import Excel lịch sử (đã bỏ).
+
+**Đánh giá nhanh:** đủ an toàn để chạy nội bộ/có kiểm soát và cho cộng đồng dùng khi cấu hình đủ `ADMIN_TOKEN`, `JWT_SECRET`, CORS; chưa nên dùng cho giải thưởng lớn khi thiếu audit log, rate limit theo hành vi và cơ chế provably fair.
 
 ---
 
@@ -45,10 +53,11 @@ Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý
 |---|---|---|
 | Shared | TypeScript CommonJS | Types, socket event contract, draft engine, spin timeline |
 | Server | Express 4 + Socket.IO 4 + Mongoose 9 | 1 process, room state trong RAM, Mongo chỉ lưu phòng FINISHED |
-| Web | React 18 + Vite 6 + Tailwind + Zustand | Identity trong localStorage, room code trên URL |
-| Realtime | Socket.IO | Broadcast toàn bộ `RoomState` mỗi lần cập nhật |
-| Lưu trữ | Mongo | `Room` (finished), `User`, `Clan` |
-| Redis | `ioredis` có khai báo | **Chưa dùng** — `redisService.ts` không được import |
+| Web | React 18 + Vite 6 + Tailwind + Zustand | Auth bằng JWT trong cookie httpOnly; token phiên phòng trong localStorage; room code trên URL |
+| Realtime | Socket.IO | Broadcast toàn bộ `RoomState` mỗi lần cập nhật (còn kèm `socketId` — xem 3.1) |
+| Lưu trữ | Mongo | `Room` (finished), `User`, `PlayerProfile` (ranking/alias), `Clan` |
+| Redis | `ioredis` có khai báo | **Chưa dùng** — `redisService.ts` không được import, không có adapter Socket.IO |
+| Kiểm thử | `node:test` + GitHub Actions | 31 test server (room lifecycle, cấu hình, quay số, timer, bulk add, spin config, Excel parser); chưa có lint/test web/E2E |
 
 **Điểm mạnh đáng giữ:**
 
@@ -67,12 +76,12 @@ Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý
 | Kiến trúc / phân lớp | 8/10 | Monorepo gọn, shared contract tốt; state vẫn in-memory |
 | Gameplay / tính năng | 8/10 | Spin V2, clan, bet, history khá đầy đủ |
 | UI / trải nghiệm | 7/10 | Đẹp, nhiều animation; vài luồng reconnect/leave còn lỗi |
-| Bảo mật | 3/10 | Thiếu auth toàn diện, identity không ký, SSRF |
-| Ổn định realtime | 5/10 | State machine chưa chặt, timer/disconnect còn lỗi |
-| Kiểm thử | 1/10 | Không có test/CI |
-| Vận hành / deploy | 4/10 | Single instance, env/docs lệch, không health-check Mongo |
+| Bảo mật | 8/10 | Đã có admin token, socket identity, CORS allowlist, SSRF guard; còn lộ `socketId`, chưa audit log/rate limit hành vi |
+| Ổn định realtime | 8/10 | State machine + timer/disconnect đã chắc; vẫn single-instance, restart mất phòng |
+| Kiểm thử | 7/10 | 31 test server + CI; chưa có lint, test web/E2E |
+| Vận hành / deploy | 6/10 | Health check Mongo, helmet, env contract rõ; chưa log rotation/Redis/multi-instance |
 
-**Tổng quan: 6/10** — sản phẩm đã chạy được và có chiều sâu tính năng, nhưng chưa đủ an toàn để mở công khai hoặc dùng cho giải có thưởng.
+**Tổng quan: 8/10** — sản phẩm đã đủ ổn định để dùng nội bộ và cho cộng đồng có kiểm soát; các rủi ro còn lại chủ yếu ở vận hành đa instance, audit và minh bạch kết quả quay.
 
 ---
 
@@ -116,6 +125,18 @@ Ngoài ra có Admin: quản lý user/điểm, xóa/sửa lịch sử, quản lý
 | P3-3 | Thấp | Dead code | `ChatRunner`, `ChatConfigModal`, `LEAVE_ROOM_CONFIRM`, spin admin config không nối |
 | P3-4 | Thấp | Perf | `PlayerTierBadge` O(n² log n); `SpinView` re-render mỗi 400 ms |
 | P3-5 | Thấp | Deps/Docs | Root Express 5 vs server Express 4; web thiếu `uuid`; `xlsx` lỗi thời; port/threshold lệch |
+
+### 2.1.1 Trạng thái xử lý (2026-10-24)
+
+| Nhóm | Trạng thái | Ghi chú |
+|---|---|---|
+| P0-1 → P0-5 | Đã sửa | Socket auth + host/captain guard, admin auth/CORS, identity token, SSRF/local file, reset tại chỗ |
+| P1-1 → P1-9 | Đã sửa | State machine, timer, disconnect/host transfer, persistence, reconnect, fairness, validation, vận hành |
+| P2-1 → P2-9, P2-11, P2-13, P2-14 | Đã sửa | Commit `4b1408e` |
+| P2-10 | Đã sửa | `excelParser` exact-match sau chuẩn hóa NFC, loại tên trùng, validate score hữu hạn; admin/room sync dùng chung hàm; 5 test mới |
+| P2-12 | Đã sửa | CSS capture về 1,5 s khớp `SPIN_V2_TIMELINE`; xóa `SPIN_V2_STARTED/RESULT` khỏi contract, web vẫn chạy animation từ `spinState.spinResult` |
+| P2-15 | **Một phần** | Health Mongo + helmet + rate limit + body limit đã có; chưa có log rotation tự động |
+| P3-1 → P3-5 | Đã sửa | Commit `413271d` |
 
 ---
 
@@ -342,18 +363,26 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 | P2-14 | `RoomDetailModal.tsx:28-52`; `HistoryView.tsx:97-100`; `LobbyView.tsx:437-441` | Modal/card thiếu keyboard, Escape, focus trap, `role=dialog` | Dùng `<button>`/dialog component; focus management |
 | P2-15 | `index.ts:18-30`; `ecosystem.config.js:16-18` | Health không check Mongo; thiếu helmet/rate limit; body 20 MB; log không rotate | Health dependency-aware; helmet/rate limit; body limit theo route; logrotate |
 
+> **Trạng thái 2026-10-24:** P2-1 → P2-14 đã sửa (P2-10, P2-12 xong sau cùng). P2-15 mới xong health Mongo/helmet/rate limit/body limit, chưa có log rotation tự động. Bảng trên giữ nguyên mô tả lỗi gốc.
+
 ---
 
-### 2.5 P3 — Thấp / Vệ Sinh
+### 2.5 P3 — Thấp / Vệ Sinh (đã xong 2026-10-24)
 
-- **Trùng mã phòng:** `generateRoomCode` không kiểm tra `Map` đã có; xác suất thấp nhưng có thể ghi đè phòng đang sống (`roomService.ts:34-41,81`).
-- **Bulk add cắt tên:** `trimmed.split(/\s+/)` lấy `parts[0]`, tên nhiều từ bị mất; success thông báo qua `ERROR_NOTIFICATION` khiến mọi người nhận alert (`roomService.ts:302-310`; `socketHandler.ts:132-134`).
-- **Probability 0:** `eventProbabilities[event] || 0.07` biến 0 thành 0.07 (`socketHandler.ts:180`).
-- **`allowManualCaptain`:** chỉ dùng ở UI Lobby; không thấy enforce trong `assignCaptains`/`startDraft`.
-- **Dead code:** `ChatRunner`, `ChatConfigModal`, event `LEAVE_ROOM_CONFIRM`, admin spin config chỉ lưu biến RAM và không được `createRoom` đọc.
-- **Perf:** `PlayerTierBadge` sort lại toàn bộ người chơi cho từng badge; `SpinView` tick 400 ms re-render cả cây; nên memo/derive tier map.
-- **Deps/docs drift:** root khai báo `express ^5.3.0` nhưng server dùng `^4.21.2`; web import `uuid` nhưng không khai báo; `xlsx@0.18.5` đã cũ và có advisory; README ghi port 5173 trong khi Vite chạy 5000; ngưỡng balance 50/150 trong README khác code 2/5; root `npm start` dùng `--env-file=.env` trong khi `.env.example` nằm ở `apps/server`.
-- **Không có** `.github/workflows`, Dockerfile, test framework, lint config.
+Toàn bộ P3 đã được xử lý trong commit `413271d`:
+
+| Mục | Kết quả |
+|---|---|
+| Trùng mã phòng | `generateRoomCode` lặp đến khi mã chưa tồn tại |
+| Bulk add | Parse tên nhiều từ + điểm ở cuối dòng; validate 2 pha nên không thêm dòng nào nếu có lỗi; lỗi kèm số dòng; bỏ success qua `ERROR_NOTIFICATION` |
+| Probability 0 | Dùng `?? 0.07` thay `\|\| 0.07` |
+| `allowManualCaptain` | Đã xóa khỏi shared/DTO/Mongoose/UI |
+| Dead code | Xóa `ChatRunner`, `ChatConfigModal`, `chatConfig`, `LEAVE_ROOM_CONFIRM`, CSS runner |
+| Admin spin config | `spinConfigService` validate tổng xác suất = 1; API GET/POST; `createRoom` áp default; UI tab SPIN render và lưu được |
+| Perf | `PlayerTierBadge` cache theo reference mảng + `React.memo`; `SpinView` tách `SpinningDots` khỏi cây re-render 400 ms |
+| Deps/docs | Bỏ Express 5 ở root, `npm start` qua workspace server, `xlsx` 0.20.3, `@types/express` 4.x, đồng bộ port 5000/ngưỡng balance/env example |
+
+Phần còn lại của nhóm vệ sinh: chưa có lint config (xem 4.1); `ecosystem.config.js` vẫn dùng `.env` ở root (xem 3.2).
 
 ---
 
@@ -361,24 +390,24 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 
 ### 3.1 Checklist hardening tối thiểu trước khi public
 
-- [ ] Auth middleware cho `/api/admin/*`, mọi route DELETE/PATCH, `/api/rooms/profile`.
-- [ ] Socket middleware xác thực session + `requireHost`/`requireCaptain`.
-- [ ] CORS allowlist theo domain thật; bỏ `origin: "*"`.
-- [ ] Rate limit join/chat/bet/HTTP auth.
-- [ ] Allowlist SharePoint host; chặn local file path, redirect, IP private.
-- [ ] Validate toàn bộ payload bằng zod; giới hạn kích thước body theo route.
-- [ ] Strip `socketId` khỏi payload broadcast; không lưu vào Mongo.
-- [ ] Thêm `helmet`, security headers, log request id.
-- [ ] Audit log cho thao tác admin (ai, khi nào, thay đổi gì).
-- [ ] Health check bao gồm Mongo/Redis; cảnh báo khi mất kết nối.
-- [ ] Quy trình rotate secret; kiểm tra `.env` không bị commit.
+- [x] Auth middleware cho `/api/admin/*`, mọi route DELETE/PATCH, `/api/rooms/profile` — `requireAdmin` + `requireAuth`.
+- [x] Socket identity: `JOIN_ROOM` bắt buộc tài khoản từ cookie httpOnly; mỗi socket map sang player, host/captain check theo map (không có `io.use` toàn cục).
+- [x] CORS allowlist theo `CORS_ORIGIN` (mặc định `http://localhost:5000`; `*` chỉ khi chủ động cấu hình).
+- [ ] Rate limit: mới có limiter HTTP toàn cục 600 req/phút; chưa có limit riêng cho auth/join/bet và chưa có rate limit socket.
+- [x] SSRF: chỉ `https` + `*.sharepoint.com` (+ allowlist tuỳ chọn), chặn redirect khác host, tắt đọc file local mặc định.
+- [ ] Zod: room config/create đã validate; nhiều socket payload khác vẫn kiểm tra thủ công. Body limit theo route đã có (1 MB; clans 20 MB).
+- [ ] Strip `socketId` khỏi payload broadcast — **chưa làm**, `RoomState` vẫn chứa `socketId` của player.
+- [x] `helmet` + CSP, ẩn `x-powered-by`; chưa có request id/structured log.
+- [ ] Audit log admin (ai/khi nào/thay đổi gì) — chưa có.
+- [ ] Health check: đã kiểm tra Mongo; Redis chưa dùng nên chưa kiểm tra.
+- [ ] Quy trình rotate secret: `.env` không bị track, nhưng chưa có quy trình rotate.
 
 ### 3.2 Vận hành / deploy
 
-- `npm run build` sạch; `npm start` phụ thuộc biến môi trường. Cần thống nhất một hợp đồng env duy nhất (root `.env` hoặc `apps/server/.env`), cập nhật README/DEPLOY_GUIDE/ecosystem.
-- PM2 chạy 1 instance; restart làm mất phòng đang diễn ra. Nếu chưa làm Redis adapter, hãy ghi rõ "single-instance" và hạn chế deploy giữa giờ thi đấu.
-- Thêm log rotation, structured logger, metric cơ bản (số phòng, socket, draft đang chạy, lỗi Mongo).
-- Cân nhắc backup Mongo định kỳ; hiện lịch sử trận là dữ liệu duy nhất tồn tại lâu dài.
+- `npm start` chạy workspace server và đọc `apps/server/.env`; README, `.env.example`, `MONGODB_SETUP` đã đồng bộ port 5000. `ecosystem.config.js` vẫn đặt `env_file: './.env'` ở root — cần thống nhất một vị trí trước khi deploy PM2.
+- PM2 chạy 1 instance; restart làm mất phòng đang diễn ra. Chưa có Redis adapter, nên hạn chế deploy giữa giờ thi đấu.
+- Chưa có structured logger/metric; log rotation mới là hướng dẫn thủ công (`DEPLOY_GUIDE.md` dùng `pm2-logrotate`).
+- Cân nhắc backup Mongo định kỳ; lịch sử trận và dữ liệu ranking là dữ liệu tồn tại lâu dài.
 
 ---
 
@@ -386,12 +415,16 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 
 ### 4.1 Hiện trạng
 
-- Không có file test nào (`*.test.*`, `*.spec.*`) trong repo.
-- Không có CI/CD, lint, type-check riêng; build web có `tsc -b` nhưng server chỉ `tsc`.
-- Các thay đổi gần đây (bet, lock, history) được kiểm thử thủ công bằng script tạm ngoài repo; không được giữ lại làm regression test.
-- Rất nhiều bug P1 nằm ở tổ hợp trạng thái/socket — loại bug mà test thủ công rất khó phủ.
+- 31 test server trong `apps/server/test` (`roomService.test.cjs`, `random.test.cjs`, `excelParser.test.cjs`), chạy bằng `node:test` trên `dist`, không cần MongoDB.
+- CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)): `npm ci` → build 3 workspace → test, chạy cho push/PR vào `master`.
+- Chưa có test web, E2E, lint/Prettier; build web có `tsc -b`, server build bằng `tsc`.
+- Các luồng socket end-to-end (auth, reconnect, race) vẫn chủ yếu kiểm thử thủ công.
 
 ### 4.2 Đề xuất test tối thiểu
+
+**Đã có:** room lifecycle/capacity/bulk add, cấu hình phòng + zod, quay số, timer auto-pick, spin config, random, Excel parser (header Việt/Anh, score lỗi, Unicode, tên trùng).
+**Còn thiếu:** integration socket thật (mục 1–8 dưới), E2E Playwright, test web.
+
 
 **Unit (shared):**
 - `resolveNextTurn` với pattern `[1,2,1,1,1]`, firstPick 0/1, số captain 2/3, pattern rỗng, pattern dài hơn pool.
@@ -412,7 +445,7 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 - Mất mạng tab captain/player → reconnect → tiếp tục đúng lượt.
 - Host rời → chuyển quyền; player rời → không reload cả phòng.
 
-**CI:** GitHub Actions chạy `npm ci`, `npm run build`, test; chặn merge nếu fail.
+**CI:** đã có — GitHub Actions chạy `npm ci`, `npm run build`, test cho push/PR vào `master`.
 
 ---
 
@@ -423,15 +456,15 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 | Ý tưởng | Trạng thái | Ghi chú |
 |---|---|---|
 | Duck Race thay Spin | Có 2 bản kế hoạch (`PLANNING_DUCK_RACE.md`, `PLANNING_RANDOM_DRAFT_DUCK_RACE.md`), chưa có code | Có thể tái dùng state spin hiện tại; nên làm sau khi ổn định state machine |
-| Text runner / Chat UI | `ChatRunner`, `ChatConfigModal` tồn tại nhưng không được render | Dọn dead code hoặc nối vào Draft/Summary |
+| Text runner / Chat UI | `ChatRunner`, `ChatConfigModal` đã bị xóa (2026-10-24); chat trong Draft vẫn dùng `SEND_CHAT` | Không cần nối lại |
 | Audio/speech cho Spin V2 | Tài liệu mô tả, chưa có asset/logic | Cần file âm thanh + quyền autoplay |
-| `maxFeints`, admin default spin config | UI admin có, nhưng config chỉ nằm RAM và `createRoom` không đọc | Nối hoặc bỏ UI để tránh hiểu nhầm |
-| Excel sync wizard (chọn sheet/vùng/mapping) | Feedback yêu cầu; hiện chỉ nhập URL + tên | Kết hợp với hardening SSRF |
+| `maxFeints`, admin default spin config | Admin default spin config đã nối (P3); `maxFeints` vẫn chưa có | Chỉ còn `maxFeints` nếu muốn mở cấu hình feint |
+| Excel sync wizard (chọn sheet/vùng/mapping) | Vẫn chỉ nhập URL + tên; import lịch sử Excel đã bỏ theo yêu cầu | Parser đã exact-match (P2-10); wizard chỉ còn là cải thiện UX |
 | Tier & cân bằng đội | `RANDOM_SAME_TIER` đã xử lý được phòng 2 người (mỗi người 1 tier) sau bản fix P0/P1; vẫn cần chuẩn hóa nhãn tier khi thiếu dữ liệu | Kiểm tra lại khi mở rộng ranking |
 
 ### 5.2 Tính năng mới đề xuất
 
-> Trạng thái 2026-10-23: 5 lỗi P0 và phần lớn P1 đã được sửa trên nhánh `fix/p0-security-and-stability`. Backlog dưới đây là các tính năng tiếp theo; Ban phase và series BO3/BO5 đã được bỏ khỏi phạm vi theo yêu cầu.
+> Trạng thái 2026-10-24: Phase 0/1/2/2B/2C và toàn bộ P2/P3 đã xong (chỉ còn log rotation của P2-15). Trong bảng dưới, #1–#4 đã triển khai; #5 (import Excel lịch sử) đã bỏ theo yêu cầu; #11 mới có hồ sơ/leaderboard cơ bản. Ban phase và series BO3/BO5 đã bỏ khỏi phạm vi.
 
 | # | Nhóm | Tính năng | Giá trị | Effort |
 |---|---|---|---|---|
@@ -468,23 +501,28 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 3. Validation zod + giới hạn phòng (P1-8).
 4. Persistence consistency + index + TTL (P1-5).
 5. History/Admin error handling.
-6. CI + bộ test hồi quy server (22 test, không cần MongoDB) + Fisher-Yates bằng `crypto.randomInt` (P1-7).
+6. CI + bộ test hồi quy server (hiện 31 test, không cần MongoDB) + Fisher-Yates bằng `crypto.randomInt` (P1-7).
 
-**Phase 2 — 3 đến 5 tuần: Ranking & Leaderboard (ưu tiên mới)**
-1. Chốt luật tính điểm + format Excel với người vận hành (xem 5.5.9).
-2. Data model `RankedMatch` / `PlayerProfile` / `PlayerStat` + migration.
+**Phase 2 — ĐÃ XONG: Ranking & Leaderboard**
+1. Chốt luật tính điểm (hạng 1 = 1 điểm, điểm thấp tốt hơn; xem 5.5.2).
+2. Data model `PlayerProfile` + kết quả xếp hạng trong `Room`/lịch sử + index.
 3. API + socket cho xếp hạng kéo thả, khóa từng trận, quyền host/admin.
 4. UI Summary: kéo thả 1→N, tiến độ 0/3, tự chốt series, hiển thị W/L.
-5. Player registry + alias/claim + import Excel lịch sử (staging, dry-run, rollback).
-6. Trang Leaderboard: điểm hạng trung bình 5 trận gần nhất, W/L, bộ lọc mùa.
-7. Test tính điểm, tie, quyền, import idempotent.
+5. Player registry + alias/claim. **Import Excel lịch sử đã bỏ theo yêu cầu** — không còn trong phạm vi.
+6. Trang Leaderboard: điểm hạng trung bình 5 trận gần nhất, W/L, bộ lọc.
+7. Test tính điểm/tie/quyền đã có ở mức server; chưa có E2E.
 
-**Phase 2B — 2 đến 3 tuần: Tài khoản nội bộ (sau khi registry ổn định)**
+**Phase 2B — ĐÃ XONG: Tài khoản nội bộ**
 1. Đăng ký/đăng nhập/đăng xuất bằng **tên đăng nhập + mật khẩu** (một phương thức duy nhất, không OAuth/email).
-2. Hash Argon2id/bcrypt, session httpOnly cookie, rate limit + khóa tạm khi sai nhiều lần.
-3. Liên kết hồ sơ đã claim, giữ chế độ khách; admin reset mật khẩu; trang cá nhân cơ bản.
+2. Mật khẩu hash, JWT trong cookie httpOnly (`bp_token`, 2 tháng) — chưa có khóa tạm khi sai nhiều lần.
+3. Liên kết hồ sơ đã claim/link legacy, admin reset mật khẩu, trang cá nhân cơ bản.
 
-**Phase 3 — dài hạn**
+**Phase 2C — ĐÃ XONG: Ổn định P2 + vệ sinh P3**
+1. P2-1 → P2-14 (P2-10 và P2-12 xong sau cùng, chưa commit).
+2. Toàn bộ P3 (commit `413271d`).
+3. Còn lại: phần log rotation tự động của P2-15 (xem 2.4).
+
+**Phase 3 — CHƯA LÀM (dài hạn)**
 1. Auction draft.
 2. Provably fair spin + audit.
 3. OBS overlay + recap card.
@@ -494,13 +532,15 @@ p.displayName.toLowerCase() === displayName.toLowerCase()
 
 ### 5.4 Top 5 nên làm ngay
 
-1. **Chốt luật tính điểm và format Excel** — mọi thứ phía sau (model, UI, import) phụ thuộc vào quy ước điểm hạng, tie-break, số đội/người mỗi trận.
-2. **`RankedMatch` + UI xếp hạng kéo thả trên Summary** (MVP: đủ 1→N, khóa từng đợt, chỉ host/admin) — giá trị người dùng thấy ngay.
-3. **Tự chốt series sau 3 trận + cập nhật W/L idempotent** — tránh nhập tay và tránh cộng trùng khi sửa kết quả.
-4. **Player registry + alias/claim + import Excel** — không có danh tính ổn định thì leaderboard chỉ là số liệu trang trí.
-5. **Leaderboard 5 trận gần nhất + trang tra cứu** — đồng thời chạy song song các mục P1 còn lại và CI để khóa hồi quy.
+1. **Hardening còn lại** — strip `socketId` khỏi broadcast, audit log admin, rate limit riêng cho auth/join/bet và socket.
+2. **Vận hành** — log rotation tự động (P2-15), thống nhất `ecosystem.config.js` với `apps/server/.env`, health Redis nếu dùng, adapter Socket.IO khi cần scale.
+3. **Chất lượng** — thêm lint + test web/E2E để khóa hồi quy UI, bổ sung integration socket thật.
+4. **Provably fair spin** — cần nếu mở giải có thưởng: commit–reveal seed + trang audit.
+5. **Chọn một hướng Phase 3** — ưu tiên theo giá trị/effort: recap card + OBS overlay (S/M, phục vụ streamer), auction draft (L), tournament manager (L).
 
 ### 5.5 Thiết kế chi tiết: Ranking, Leaderboard, Tài khoản & Import Excel
+
+> Ghi chú 2026-10-24: phần ranking/leaderboard/tài khoản đã được triển khai (xem 5.3). Thiết kế import Excel lịch sử (5.5.7) đã bị bỏ theo quyết định sản phẩm; chỉ còn sync Excel hiện có trong Admin/Host, parser đã exact-match và validate điểm (P2-10).
 
 #### 5.5.1 Luồng nghiệp vụ
 
@@ -725,7 +765,7 @@ npm run dev:server
 npm run dev:web
 ```
 
-Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `REDIS_URL`, SharePoint credentials). Lưu ý root `npm start` đang tìm `.env` ở root.
+Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `REDIS_URL`, SharePoint credentials, `ADMIN_TOKEN`, `JWT_SECRET`). `npm start` chạy workspace server nên đọc `apps/server/.env`; riêng `ecosystem.config.js` vẫn trỏ `./.env` ở root.
 
 ### B. Giới hạn của đánh giá
 
@@ -736,6 +776,7 @@ Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORI
 
 ### C. Việc nên làm tiếp theo
 
-- Tạo issue/P0 checklist từ mục 3.1 và gán owner.
-- Viết test integration trước khi sửa P0-1 để tái hiện lỗi.
-- Sau khi xử lý P0/P1, cập nhật README + DEPLOY_GUIDE theo kiến trúc thực tế (single-instance, Mongo bắt buộc, port 5000).
+- Duy trì test hồi quy khi sửa state machine/socket; bổ sung integration socket và E2E theo 4.2.
+- Xử lý các mục còn mở ở 2.4 (P2-10, P2-12, log rotation) và checklist 3.1 (rate limit hành vi, audit log, strip `socketId`, rotate secret).
+- Thống nhất env contract giữa `npm start`, PM2 và tài liệu; thêm lint config.
+- Chọn hướng Phase 3 (5.4) trước khi bắt đầu code; không còn import Excel lịch sử trong phạm vi.

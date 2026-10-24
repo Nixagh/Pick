@@ -296,8 +296,7 @@ export interface RoomState {
 // events.ts - ClientToServerEvents
 interface ClientToServerEvents {
   // ... existing events
-  
-  // New spin events
+
   START_SPIN_V2: (
     payload: {
       roomCode: string;
@@ -305,41 +304,23 @@ interface ClientToServerEvents {
     },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
-  
-  SPIN_V2_ACTION: (
-    payload: {
-      roomCode: string;
-      action: 'FEINT' | 'LOCK' | 'ABDUCT';
-      targetId?: string;
-    }
+
+  // Host xác nhận animation đã chạy xong (server tự chốt theo timeline nếu không nhận được)
+  COMPLETE_SPIN_V2_ANIMATION: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 }
 
 // ServerToClientEvents
 interface ServerToClientEvents {
-  // ... existing events
-  
-  // New spin events
-  SPIN_V2_STARTED: (payload: { 
-    durationMs: number; 
-    event: PickEvent;
-    feints: Feint[];
-    theme: 'DAY' | 'NIGHT' | 'GLOOMY';
-  }) => void;
-  
-  SPIN_V2_FEINT: (payload: { 
-    targetId: string; 
-    isPlotTwist: boolean;
-  }) => void;
-  
-  SPIN_V2_RESULT: (payload: { 
-    winnerIds: string[]; 
-    event: PickEventType;
-  }) => void;
-  
-  SPIN_V2_ANIMATION_COMPLETE: (payload: { 
-    animationType: 'FEINT' | 'ABDUCTION' | 'FINISHED';
-  }) => void;
+  // Toàn bộ dữ liệu animation V2 nằm trong ROOM_STATE_UPDATE.spinState.spinResult
+  // (event, feints, theme, winnerIds); client tự chạy timeline SPIN_V2_TIMELINE.
+  ROOM_STATE_UPDATE: (payload: { state: RoomState }) => void;
+
+  // Phát sau khi server chốt spin (cả TRADITIONAL và NEW_V2)
+  SPIN_RESULT: (payload: { topPlayers: Player[]; nextStep: 'HOST_ASSIGN' | 'RANDOM_CAPTAINS' }) => void;
+  CAPTAINS_ASSIGNED: (payload: { captains: CaptainInfo[]; draftReady: boolean }) => void;
 }
 ```
 

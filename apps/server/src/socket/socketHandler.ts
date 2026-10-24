@@ -223,16 +223,6 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
             `[SPIN_V2] event=${spinResult.event} winners=${spinResult.winnerIds.length} feints=${spinResult.feints?.length || 0} duration=${totalDuration}ms`,
           );
 
-          io.to(roomCode.toUpperCase()).emit('SPIN_V2_STARTED', {
-            durationMs: totalDuration,
-            event: {
-              type: spinResult.event,
-              prob: spinningRoom.config.eventProbabilities?.[spinResult.event] ?? 0.07,
-              durationMs: totalDuration
-            },
-            feints: spinResult.feints,
-            theme: spinResult.theme
-          });
           io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: spinningRoom });
 
           // Auto complete after totalDuration
@@ -243,10 +233,6 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
               if (!currentRoom || currentRoom.status !== 'SPINNING') return;
 
               const finalRoom = await roomService.completeSpin(roomCode);
-              io.to(roomCode.toUpperCase()).emit('SPIN_V2_RESULT', {
-                winnerIds: spinResult.winnerIds,
-                event: spinResult.event
-              });
               io.to(roomCode.toUpperCase()).emit('SPIN_RESULT', {
                 topPlayers,
                 nextStep: finalRoom.config.captainSelectionMethod === 'HOST_SELECT' ? 'HOST_ASSIGN' : 'RANDOM_CAPTAINS',

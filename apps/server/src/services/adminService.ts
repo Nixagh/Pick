@@ -3,6 +3,7 @@ import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { SharePointFetcher } from '../utils/sharepointFetcher';
 import { findBestNameMatch } from '../utils/excelParser';
+import { normalizePlayerName } from '../utils/playerName';
 
 export class AdminService {
   private userRepository = new UserRepository();
@@ -28,16 +29,14 @@ export class AdminService {
     const excelData = await this.sharePointFetcher.fetchAndParseExcel(excelUrl);
     
     // Step 2: Filter if namesToSync is provided
-    const playersToSync = namesToSync && namesToSync.length > 0
-      ? excelData.filter(item => 
-          namesToSync.some(targetName => 
-            targetName.toLowerCase().trim() === item.name.toLowerCase().trim()
-          )
-        )
+    const normalizedNamesToSync = namesToSync?.map(normalizePlayerName).filter(Boolean) ?? [];
+    const playersToSync = normalizedNamesToSync.length > 0
+      ? excelData.filter(item => normalizedNamesToSync.includes(normalizePlayerName(item.name)))
       : excelData;
     
     // Step 3: Get all users from DB for matching
     const allUsers = await this.userRepository.findAll();
+    const dbUsers = allUsers.map(u => ({ displayName: u.displayName, id: u.externalId }));
     
     // Step 4: Process each player from Excel
     const processed: string[] = [];
@@ -48,8 +47,7 @@ export class AdminService {
       processed.push(excelItem.name);
       
       // Try to find matching user
-      const dbUsers = allUsers.map(u => ({ displayName: u.displayName, id: u.externalId }));
-      const match = findBestNameMatch(excelItem.name, dbUsers, 70);
+      const match = findBestNameMatch(excelItem.name, dbUsers);
       
       if (match) {
         // Update user score - use Excel score if available, otherwise use existing score from DB

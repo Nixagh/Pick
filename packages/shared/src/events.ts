@@ -1,4 +1,4 @@
-import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState, ChatMessage, BetEntry, PickEvent, Feint, PickEventType, SpinTheme } from './types';
+import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState, ChatMessage } from './types';
 
 export interface ClientToServerEvents {
   JOIN_ROOM: (
@@ -199,16 +199,4 @@ export interface ServerToClientEvents {
   ROOM_RESET: (payload: { code: string }) => void;
   // New: push a single chat message to all clients
   CHAT_MESSAGE: (payload: ChatMessage) => void;
-
-  // New Spin V2 Socket Events
-  SPIN_V2_STARTED: (payload: {
-    durationMs: number;
-    event: PickEvent;
-    feints: Feint[];
-    theme: SpinTheme;
-  }) => void;
-  SPIN_V2_RESULT: (payload: {
-    winnerIds: string[];
-    event: PickEventType;
-  }) => void;
 }

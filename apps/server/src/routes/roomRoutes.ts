@@ -7,6 +7,7 @@ import { requireAdmin } from '../middleware/adminAuth';
 import { AuthedRequest, requireAuth } from '../middleware/auth';
 import { validateDto } from '../dtos/validation';
 import { RoomConfigPatchSchema } from '../dtos/room';
+import { normalizePlayerName } from '../utils/playerName';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
@@ -174,7 +175,12 @@ roomRouter.post('/:code/sync-excel', requireAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Missing excelUrl' });
     }
     
-    if (!playerNames || !Array.isArray(playerNames) || playerNames.length === 0) {
+    if (
+      !playerNames ||
+      !Array.isArray(playerNames) ||
+      playerNames.length === 0 ||
+      !playerNames.every((name) => typeof name === 'string' && name.trim())
+    ) {
       return res.status(400).json({ error: 'Missing or invalid playerNames array' });
     }
     
@@ -194,15 +200,14 @@ roomRouter.post('/:code/sync-excel', requireAdmin, async (req, res) => {
     
     for (const excelName of playerNames) {
       processed.push(excelName);
-      
+      const targetName = normalizePlayerName(excelName);
+
       // Find exact match in room
-      const roomPlayer = room.allPlayers.find(p => 
-        p.displayName.toLowerCase() === excelName.toLowerCase().trim()
-      );
+      const roomPlayer = room.allPlayers.find(p => normalizePlayerName(p.displayName) === targetName);
       
       if (roomPlayer && roomPlayer.userId) {
         // Find score in Excel
-        const excelItem = excelData.find(e => e.name.toLowerCase() === excelName.toLowerCase());
+        const excelItem = excelData.find(e => normalizePlayerName(e.name) === targetName);
         
         if (excelItem && typeof excelItem.score === 'number') {
           // Update user score

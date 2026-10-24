@@ -350,24 +350,25 @@ code, .font-mono {
   will-change: transform, opacity;
 }
 
+/* Fallback khớp SPIN_V2_TIMELINE.winnerCapture; JS override 0.95s cho các winner reveal. */
 .park-capture.capture-ufo {
-  animation: ufoSuctionAscent 1.8s cubic-bezier(0.35, 0, 0.65, 1) forwards;
+  animation: ufoSuctionAscent 1.5s cubic-bezier(0.35, 0, 0.65, 1) forwards;
 }
 
 .park-capture.capture-lightning {
-  animation: parkLightningCapture 1.8s ease-in forwards;
+  animation: parkLightningCapture 1.5s ease-in forwards;
 }
 
 .park-capture.capture-sunbeam {
-  animation: parkAngelCapture 1.8s ease-in-out forwards;
+  animation: parkAngelCapture 1.5s ease-in-out forwards;
 }
 
 .park-capture.capture-tornado {
-  animation: corkscrewAscent 1.8s ease-in forwards;
+  animation: corkscrewAscent 1.5s ease-in forwards;
 }
 
 .park-capture.capture-police {
-  animation: parkPoliceCapture 1.8s ease-in forwards;
+  animation: parkPoliceCapture 1.5s ease-in forwards;
 }
 
 .park-leg,
