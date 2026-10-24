@@ -93,7 +93,7 @@ const validatedConfig = validateDto(UpdateRoomConfigSchema, config);
 
 Server không có tầng response DTO riêng: `roomService` trả thẳng object phòng theo kiểu
 `Room` / `DraftState` / `MatchSummary` / `Player` từ `@banpick/shared`, và các API lịch sử/leaderboard
-trả view object do service build (`leaderboardService`, `accountRoutes`). Lý do:
+trả view object do service build (`services/leaderboard`, `accountRoutes`). Lý do:
 
 - Một nguồn định nghĩa duy nhất cho client và server, tránh lớp map thủ công dễ lệch.
 - Sub-schema Mongoose (`models/schemas/*.schema.ts`) đã ràng buộc dữ liệu khi ghi.

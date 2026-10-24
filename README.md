@@ -50,13 +50,14 @@ BanPick/
 ├── apps/
 │   ├── server/                  # @banpick/server: Node.js Express + Socket.IO Server
 │   │   ├── src/
-│   │   │   ├── services/        # RoomService, TimerManager (Auto-pick Daemon)
+│   │   │   ├── services/        # RoomService (facade), room/ (config·players·spin·ranking), leaderboard/, TimerManager (Auto-pick Daemon)
 │   │   │   ├── socket/          # socketHandler.ts (Realtime event dispatcher)
 │   │   │   ├── store/           # In-Memory room store + MongoDB persistence
 │   │   │   └── routes/          # REST API endpoints (/api/rooms, /api/auth, /api/leaderboard)
 │   └── web/                     # @banpick/web: React (Vite) + Tailwind CSS + Zustand
 │       └── src/
 │           ├── components/      # LobbyView, SpinView, CaptainAssignView, DraftArenaView, SummaryView
+│           ├── views/           # Trang độc lập: Leaderboard, History, Account, Admin (views/admin/)
 │           ├── store/           # Zustand useRoomStore
 │           └── socket.ts        # Socket.io Client
 ```

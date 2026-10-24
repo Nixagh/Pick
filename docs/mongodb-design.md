@@ -135,11 +135,15 @@ apps/server/src/
 │       └── MatchSummary.schema.ts
 ├── dtos/                  # DTO + zod schema (không hậu tố Dto)
 │   ├── room.ts
-│   ├── player.ts
-│   ├── response.ts
 │   └── validation.ts
+├── middleware/             # auth, adminAuth, rateLimit
 ├── repositories/          # RoomRepository, UserRepository, ClanRepository
-├── services/              # roomService, spinEngineService, leaderboardService, authService, adminService
+├── services/
+│   ├── roomService.ts     # facade: xác thực quyền + lưu trữ + điều phối room
+│   ├── room/              # logic thuần của phòng: config, players, spin, ranking
+│   ├── leaderboard/       # types, accounts, seriesRecords, stats, histories, leaderboard, cheatSheet
+│   ├── spinEngineService.ts, spinConfigService.ts, timerManager.ts
+│   └── authService.ts, adminService.ts
 ├── socket/                # socketHandler.ts
 ├── routes/                # roomRoutes, authRoutes, accountRoutes, leaderboardRoutes, adminRoutes, clanRoutes
 ├── store/

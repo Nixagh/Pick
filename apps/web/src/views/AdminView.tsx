@@ -41,7 +41,6 @@ export const AdminView: React.FC = () => {
     if (tab === 'CLANS') return clans.length;
     return null;
   };
-
   return (
     <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-8 space-y-6">
       <div>
@@ -101,7 +100,9 @@ export const AdminView: React.FC = () => {
       <div
         className="flex items-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto"
       >
-        {TABS.map((tab) => (
+        {TABS.map((tab) => {
+          const count = tabCount(tab);
+          return (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -112,10 +113,11 @@ export const AdminView: React.FC = () => {
             {TAB_ICON[tab]}
             <span>
               {TAB_LABEL[tab]}
-              {tab === 'USERS' ? '' : ` (${tabCount(tab) ?? 0})`}
+              {count !== null && ` (${count})`}
             </span>
           </button>
-        ))}
+          );
+        })}
       </div>
 
       <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-6">

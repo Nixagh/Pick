@@ -19,7 +19,8 @@ Kiến trúc tổng quan, luồng nghiệp vụ và hiện trạng codebase: xem
 - Models: `apps/server/src/models/`
 - DTO + zod schema: `apps/server/src/dtos/`
 - Phòng in-memory + persistence: `apps/server/src/store/roomStore.ts`, `apps/server/src/store/mongoStore.ts`
-- Nghiệp vụ draft: `apps/server/src/services/roomService.ts`
+- Nghiệp vụ draft: `apps/server/src/services/roomService.ts` (facade) + `apps/server/src/services/room/` (config, players, spin, ranking)
+- Xếp hạng & leaderboard: `apps/server/src/services/leaderboard/`
 
 ## External Resources
 
