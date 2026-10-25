@@ -16,7 +16,10 @@ import { TierBadge } from './PlayerTierBadge';
 import { useAuthStore } from '../store/useAuthStore';
 import {
   AVERAGE_COLUMN_WIDTH,
+  GAME_COLUMN_WIDTH,
   PLAYER_COLUMN_WIDTH,
+  SUM_COLUMN_WIDTH,
+  TIER_COLUMN_WIDTH,
   computeTiers,
   scoreTone,
 } from '../lib/leaderboardUi';
@@ -157,6 +160,13 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
   }, [data, search]);
 
   const windowSize = data?.window || 5;
+  const matches = data?.matches || [];
+  /** Cột giãn hấp thụ phần dư, nên bảng luôn chiếm hết thẻ như tab bên kia. */
+  const sheetMinWidth =
+    PLAYER_COLUMN_WIDTH +
+    TIER_COLUMN_WIDTH +
+    AVERAGE_COLUMN_WIDTH +
+    matches.length * (GAME_COLUMN_WIDTH * 3 + SUM_COLUMN_WIDTH);
   const tiers = useMemo(
     () =>
       computeTiers(
@@ -290,17 +300,42 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
 
           <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/90">
             <div ref={scrollRef} className="overflow-x-auto">
-              <table className="min-w-max border-separate border-spacing-0 text-sm">
+              <table
+                className="w-full table-fixed border-separate border-spacing-0 text-sm"
+                style={{ minWidth: sheetMinWidth }}
+              >
+                {/* Cùng bộ bề rộng cột với tab Điểm Hạng Trung Bình; cột giãn trước "Điểm TB"
+                    giữ cho cột điểm luôn áp sát mép phải khi bảng phải cuộn ngang. */}
+                <colgroup>
+                  <col style={{ width: PLAYER_COLUMN_WIDTH }} />
+                  <col style={{ width: TIER_COLUMN_WIDTH }} />
+                  {matches.map((match) => (
+                    <React.Fragment key={`cols-${match.matchKey}`}>
+                      <col style={{ width: GAME_COLUMN_WIDTH }} />
+                      <col style={{ width: GAME_COLUMN_WIDTH }} />
+                      <col style={{ width: GAME_COLUMN_WIDTH }} />
+                      <col style={{ width: SUM_COLUMN_WIDTH }} />
+                    </React.Fragment>
+                  ))}
+                  <col />
+                  <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th
                       rowSpan={2}
-                      style={{ width: PLAYER_COLUMN_WIDTH, minWidth: PLAYER_COLUMN_WIDTH }}
                       className="sticky left-0 z-30 border-b border-r border-slate-700 bg-slate-950 px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400"
                     >
                       Người chơi
                     </th>
-                    {(data?.matches || []).map((match) => (
+                    <th
+                      rowSpan={2}
+                      style={{ left: PLAYER_COLUMN_WIDTH }}
+                      className="sticky z-30 border-b border-r border-slate-700 bg-slate-950 px-2 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400"
+                    >
+                      Tier
+                    </th>
+                    {matches.map((match) => (
                       <th
                         key={`head-${match.matchKey}`}
                         colSpan={4}
@@ -317,9 +352,9 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                         </div>
                       </th>
                     ))}
+                    <th aria-hidden="true" rowSpan={2} className="border-b border-slate-700 p-0" />
                     <th
                       rowSpan={2}
-                      style={{ width: AVERAGE_COLUMN_WIDTH, minWidth: AVERAGE_COLUMN_WIDTH }}
                       className="sticky right-0 z-30 border-b border-l border-emerald-900 bg-emerald-950 px-3 py-3 text-center text-[11px] font-bold uppercase tracking-wider text-emerald-300"
                     >
                       Điểm TB
@@ -329,7 +364,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                     </th>
                   </tr>
                   <tr>
-                    {(data?.matches || []).map((match) => (
+                    {matches.map((match) => (
                       <React.Fragment key={`subhead-${match.matchKey}`}>
                         <th className="border-b border-l-2 border-slate-700 bg-slate-950 px-2 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                           Game 1
@@ -358,7 +393,6 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                       >
                         <th
                           scope="row"
-                          style={{ width: PLAYER_COLUMN_WIDTH, minWidth: PLAYER_COLUMN_WIDTH }}
                           className={`sticky left-0 z-20 border-b border-r border-slate-800 px-3 py-2.5 text-left ${
                             me ? 'bg-slate-800' : 'bg-slate-900'
                           }`}
@@ -388,7 +422,6 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                                     Bạn
                                   </span>
                                 )}
-                                {tier && <TierBadge tier={tier} className="shrink-0" />}
                               </span>
                               <span className="block text-[10px] text-slate-500">
                                 Tổng {player.totalMatches} trận
@@ -397,7 +430,20 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                           </button>
                         </th>
 
-                        {(data?.matches || []).map((match) => {
+                        <td
+                          style={{ left: PLAYER_COLUMN_WIDTH }}
+                          className={`sticky z-20 border-b border-r border-slate-800 px-2 py-2.5 text-center ${
+                            me ? 'bg-slate-800' : 'bg-slate-900'
+                          }`}
+                        >
+                          {tier ? (
+                            <TierBadge tier={tier} className="whitespace-nowrap" />
+                          ) : (
+                            <span className="text-slate-600">—</span>
+                          )}
+                        </td>
+
+                        {matches.map((match) => {
                           const values = [0, 1, 2].map(
                             (roundIndex) => match.rounds[roundIndex]?.placements[player.userId]
                           );
@@ -445,10 +491,8 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                           );
                         })}
 
-                        <td
-                          style={{ width: AVERAGE_COLUMN_WIDTH, minWidth: AVERAGE_COLUMN_WIDTH }}
-                          className="sticky right-0 z-20 border-b border-l border-emerald-900 bg-emerald-950 px-3 py-2.5 text-center"
-                        >
+                        <td aria-hidden="true" className="border-b border-slate-800 px-0 py-2.5" />
+                        <td className="sticky right-0 z-20 border-b border-l border-emerald-900 bg-emerald-950 px-3 py-2.5 text-center">
                           {player.windowMatches > 0 ? (
                             <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
                               {scoreTone(player.avgPoints) === 'ELITE' && (

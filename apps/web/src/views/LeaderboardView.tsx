@@ -19,7 +19,11 @@ import { TierBadge } from '../components/PlayerTierBadge';
 import { useAuthStore } from '../store/useAuthStore';
 import {
   AVERAGE_COLUMN_WIDTH,
+  MATCHES_COLUMN_WIDTH,
   PLAYER_COLUMN_WIDTH,
+  RANK_COLUMN_WIDTH,
+  RECORD_COLUMN_WIDTH,
+  TIER_COLUMN_WIDTH,
   computeTiers,
   scoreTone,
 } from '../lib/leaderboardUi';
@@ -120,11 +124,7 @@ export const LeaderboardView: React.FC = () => {
   );
 
   return (
-    <div
-      className={`mx-auto px-4 py-8 space-y-6 ${
-        isAverageTab ? 'max-w-5xl' : 'max-w-[1500px]'
-      }`}
-    >
+    <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <div
@@ -216,20 +216,25 @@ export const LeaderboardView: React.FC = () => {
       ) : (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-left text-sm">
+            <table className="w-full min-w-[780px] table-fixed text-left text-sm">
               <colgroup>
-                <col style={{ width: 64 }} />
+                <col style={{ width: RANK_COLUMN_WIDTH }} />
                 <col style={{ width: PLAYER_COLUMN_WIDTH }} />
-                <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
-                <col style={{ width: 140 }} />
+                <col style={{ width: TIER_COLUMN_WIDTH }} />
+                {/* Cột giãn: khối hạng/tên bám trái, cụm số liệu bám phải như Cheat Sheet. */}
                 <col />
+                <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
+                <col style={{ width: RECORD_COLUMN_WIDTH }} className="hidden sm:table-cell" />
+                <col style={{ width: MATCHES_COLUMN_WIDTH }} />
               </colgroup>
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-slate-950/60">
-                  <th className="py-3 pl-4 pr-2 font-bold w-14">Hạng</th>
+                  <th className="py-3 pl-4 pr-2 font-bold">Hạng</th>
                   <th className="py-3 px-2 font-bold">Người chơi</th>
+                  <th className="py-3 px-2 font-bold text-center">Tier</th>
+                  <th aria-hidden="true" className="py-3 px-2" />
                   <th className="py-3 px-2 font-bold text-right">Điểm TB</th>
-                  <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">W - L - D tổng</th>
+                  <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">W - L - D</th>
                   <th className="py-3 pr-4 pl-2 font-bold text-right">Số trận</th>
                 </tr>
               </thead>
@@ -280,7 +285,6 @@ export const LeaderboardView: React.FC = () => {
                                   Tạm thời
                                 </span>
                               )}
-                              {tier && <TierBadge tier={tier} className="shrink-0 hidden sm:inline" />}
                             </div>
                             <p className="text-[10px] text-slate-500">
                               Tổng {player.totalMatches} trận
@@ -291,6 +295,14 @@ export const LeaderboardView: React.FC = () => {
                           </div>
                         </div>
                       </td>
+                      <td className="py-3 px-2 text-center">
+                        {tier ? (
+                          <TierBadge tier={tier} className="whitespace-nowrap" />
+                        ) : (
+                          <span className="text-slate-600">—</span>
+                        )}
+                      </td>
+                      <td aria-hidden="true" className="py-3 px-2" />
                       <td className="py-3 px-2 text-right">
                         <span className="inline-flex items-center justify-end gap-1">
                           {scoreTone(player.avgPoints) === 'ELITE' && player.windowMatches > 0 && (

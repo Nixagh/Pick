@@ -17,6 +17,9 @@ const STORAGE_KEY = 'banpick_sound_prefs';
 // Mở app không bất ngờ làm ồn: hai loại âm thanh đều bắt đầu ở mức rất thấp.
 const DEFAULT_VOLUME = 0.05;
 
+// Mức sàn cho bus SFX khi countdown nước cuối cần nổi trên mọi cấu hình.
+const URGENT_SFX_FLOOR = 0.45;
+
 const DEFAULT_PREFERENCES: AudioPreferences = {
   sfxEnabled: true,
   musicEnabled: true,
@@ -52,6 +55,7 @@ let masterGain: GainNode | null = null;
 let sfxGain: GainNode | null = null;
 let musicGain: GainNode | null = null;
 let readyNotified = false;
+let urgentSfx = false;
 
 const preferenceListeners = new Set<(prefs: AudioPreferences) => void>();
 const readyListeners = new Set<() => void>();
@@ -63,16 +67,27 @@ export const getMusicPlaybackVolume = (): number =>
   preferences.musicEnabled ? preferences.musicVolume : 0;
 
 export const isSfxAudible = (): boolean =>
-  preferences.sfxEnabled && preferences.sfxVolume > 0;
+  urgentSfx || (preferences.sfxEnabled && preferences.sfxVolume > 0);
+
+/**
+ * Những giây cuối của lượt chọn là tín hiệu khẩn: nâng sàn bus SFX để
+ * tiếng đếm vẫn kêu rõ cả khi người dùng đã tắt hiệu ứng hoặc để mức rất thấp.
+ */
+export const setUrgentSfx = (value: boolean): void => {
+  if (urgentSfx === value) return;
+  urgentSfx = value;
+  applyGains();
+};
+
+const sfxBusLevel = (): number => {
+  const level = preferences.sfxEnabled ? preferences.sfxVolume : 0;
+  return urgentSfx ? Math.max(level, URGENT_SFX_FLOOR) : level;
+};
 
 const applyGains = () => {
   if (!context || !sfxGain || !musicGain) return;
   const now = context.currentTime;
-  sfxGain.gain.setTargetAtTime(
-    preferences.sfxEnabled ? preferences.sfxVolume : 0,
-    now,
-    0.02,
-  );
+  sfxGain.gain.setTargetAtTime(sfxBusLevel(), now, 0.02);
   musicGain.gain.setTargetAtTime(
     preferences.musicEnabled ? preferences.musicVolume : 0,
     now,
@@ -135,7 +150,7 @@ const createContext = (): AudioContext | null => {
   musicGain.connect(masterGain);
   masterGain.connect(created.destination);
   masterGain.gain.value = 1;
-  sfxGain.gain.value = preferences.sfxEnabled ? preferences.sfxVolume : 0;
+  sfxGain.gain.value = sfxBusLevel();
   musicGain.gain.value = preferences.musicEnabled ? preferences.musicVolume : 0;
   return created;
 };

@@ -124,6 +124,17 @@ let desiredSlot: BgmSlot | null = null;
 let session: MusicSession | null = null;
 let playerInstalled = false;
 let suspended = false;
+let ducked = false;
+
+// Nhạc nền hạ còn 1/4 khi countdown nước cuối cần nhường chỗ cho tiếng đếm.
+const DUCK_RATIO = 0.25;
+
+const musicTargetVolume = (): number => {
+  const level = getMusicPlaybackVolume();
+  return ducked ? level * DUCK_RATIO : level;
+};
+
+const duckGainFor = (level: number): number => (ducked ? level * DUCK_RATIO : level);
 
 const midiToFreq = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
 
@@ -265,6 +276,25 @@ const fadeCustom = (
   }, 50);
 };
 
+/** Hạ/khôi phục nhạc nền tạm thời để tiếng đếm ngược nước cuối nổi lên. */
+export const setMusicDucked = (value: boolean): void => {
+  if (ducked === value) return;
+  ducked = value;
+  if (!session) return;
+
+  if (session.kind === 'custom') {
+    fadeCustom(session, musicTargetVolume(), 0.25, true);
+    return;
+  }
+
+  const audio = getAudio();
+  if (!audio) return;
+  const level = duckGainFor(TRACKS[session.slot].gain);
+  try {
+    session.output.gain.setTargetAtTime(level, audio.ctx.currentTime, 0.08);
+  } catch {}
+};
+
 const cleanupCustomAudio = (target: CustomSession) => {
   try {
     target.audio.pause();
@@ -403,7 +433,7 @@ function loadCustomTrack(active: CustomSession) {
     });
   }
 
-  fadeCustom(active, getMusicPlaybackVolume(), 0.9, true);
+  fadeCustom(active, musicTargetVolume(), 0.9, true);
 }
 
 const startCustomSession = (
@@ -438,7 +468,7 @@ function startProcedural(slot: BgmSlot, signature: string) {
   const now = audio.ctx.currentTime;
   const output = audio.ctx.createGain();
   output.gain.setValueAtTime(0.0001, now);
-  output.gain.exponentialRampToValueAtTime(config.gain, now + 1.6);
+  output.gain.exponentialRampToValueAtTime(duckGainFor(config.gain), now + 1.6);
   output.connect(audio.music);
 
   const active: ProceduralSession = {
@@ -522,7 +552,7 @@ const installPlayerHooks = () => {
       return;
     }
     if (session?.kind === 'custom') {
-      fadeCustom(session, getMusicPlaybackVolume(), 0.15, true);
+      fadeCustom(session, musicTargetVolume(), 0.15, true);
     }
     startDesired();
   });

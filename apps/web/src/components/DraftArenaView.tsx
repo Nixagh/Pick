@@ -18,6 +18,11 @@ import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { BetPanel } from "./BetPanel";
 import { playSfx } from "../lib/sfx";
+import { setUrgentSfx } from "../lib/audioEngine";
+import { setMusicDucked } from "../lib/bgm";
+
+// Những giây cuối của lượt chọn: tiếng đếm được ưu tiên phát trên mọi cấu hình âm thanh
+const URGENT_SECONDS = 5;
 
 export const DraftArenaView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -61,6 +66,19 @@ export const DraftArenaView: React.FC = () => {
     const interval = setInterval(updateTimer, 500);
     return () => clearInterval(interval);
   }, [draftState?.turnDeadlineMs]);
+
+  const isUrgentWindow =
+    !!draftState?.turnDeadlineMs && timeLeft > 0 && timeLeft <= URGENT_SECONDS;
+
+  // Dặn lòng 5 giây cuối: nâng sàn tiếng đếm và hạ nhạc nền rồi khôi phục khi ra khỏi ngưỡng.
+  useEffect(() => {
+    setUrgentSfx(isUrgentWindow);
+    setMusicDucked(isUrgentWindow);
+    return () => {
+      setUrgentSfx(false);
+      setMusicDucked(false);
+    };
+  }, [isUrgentWindow]);
 
   const clearPendingPick = () => {
     if (pickTimeoutRef.current) {
@@ -119,7 +137,7 @@ export const DraftArenaView: React.FC = () => {
   useEffect(() => {
     if (!draftState?.turnDeadlineMs) return;
     if (timeLeft > 0) {
-      if (timeLeft <= 5) playSfx("draft.tick");
+      if (isUrgentWindow) playSfx("draft.tick");
       return;
     }
     const remainingMs =
@@ -128,7 +146,7 @@ export const DraftArenaView: React.FC = () => {
     if (timeoutSignaledRef.current === draftState.turnDeadlineMs) return;
     timeoutSignaledRef.current = draftState.turnDeadlineMs;
     playSfx("draft.timeout");
-  }, [timeLeft, draftState?.turnDeadlineMs]);
+  }, [timeLeft, isUrgentWindow, draftState?.turnDeadlineMs]);
 
   if (!roomState || !draftState) return null;
 
@@ -293,9 +311,7 @@ export const DraftArenaView: React.FC = () => {
           <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl">
             <Clock
               className={`w-5 h-5 ${
-                draftState.turnDeadlineMs &&
-                draftState.turnDeadlineMs > 0 &&
-                timeLeft <= 5
+                isUrgentWindow
                   ? "text-rose-500 animate-bounce"
                   : "text-amber-400"
               }`}
@@ -306,9 +322,7 @@ export const DraftArenaView: React.FC = () => {
               </span>
               <span
                 className={`font-mono text-lg font-black ${
-                  draftState.turnDeadlineMs &&
-                  draftState.turnDeadlineMs > 0 &&
-                  timeLeft <= 5
+                  isUrgentWindow
                     ? "text-rose-500 animate-timer-urgent"
                     : "text-white"
                 }`}

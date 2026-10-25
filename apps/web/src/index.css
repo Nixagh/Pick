@@ -288,6 +288,7 @@ code, .font-mono {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: rgba(15, 23, 42, 0.6);
 }
@@ -297,6 +298,12 @@ code, .font-mono {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(71, 85, 105, 1);
+}
+
+/* Cuộn trong modal dừng ở biên, không dây truyền sang nền phía sau */
+[role='dialog'],
+[role='dialog'] * {
+  overscroll-behavior: contain;
 }
 
 @keyframes danmaku {

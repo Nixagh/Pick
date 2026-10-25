@@ -1,11 +1,18 @@
 export type PlayerTier = 'TIER_1' | 'TIER_2';
 
 /**
- * Độ rộng chung cho cột "Người chơi" và "Điểm TB" của hai màn Xếp hạng / Cheat Sheet,
- * để bảng không nhảy cột khi chuyển tab.
+ * Bộ bề rộng cột dùng chung cho hai màn Xếp hạng trung bình / Cheat Sheet
+ * để bảng không nhảy cột khi chuyển tab. Mỗi bảng có một cột giãn (auto) nên
+ * luôn chiếm hết bề rộng thẻ, kể cả khi Cheat Sheet phải cuộn ngang.
  */
-export const PLAYER_COLUMN_WIDTH = 260;
+export const RANK_COLUMN_WIDTH = 64;
+export const PLAYER_COLUMN_WIDTH = 240;
+export const TIER_COLUMN_WIDTH = 96;
 export const AVERAGE_COLUMN_WIDTH = 120;
+export const RECORD_COLUMN_WIDTH = 140;
+export const MATCHES_COLUMN_WIDTH = 120;
+export const GAME_COLUMN_WIDTH = 64;
+export const SUM_COLUMN_WIDTH = 64;
 
 interface TierRow {
   key: string;
