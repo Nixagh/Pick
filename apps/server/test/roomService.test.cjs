@@ -286,19 +286,27 @@ describe('quay số', () => {
     assert.equal(service.getRoom(code).spinResultPlayerIds.length, 4);
   });
 
-  it('RANDOM_SAME_TIER chọn đủ đội trưởng từ Top', async () => {
+  it('RANDOM_SAME_TIER bốc đội trưởng từ nửa điểm thấp (Tier 1)', async () => {
     const { service, code, hostId } = createRoom({
       captainSelectionMethod: 'RANDOM_SAME_TIER',
+      maxPlayers: 6,
     });
-    await joinPlayers(service, code, 5);
+    const scores = [4, 20, 6, 18, 12];
+    for (const [index, score] of scores.entries()) {
+      await service.joinRoom(code, `Player ${index + 1}`, `socket-${index + 1}`, score);
+    }
     service.startSpin(code, hostId);
 
     const room = service.completeSpin(code);
 
     assert.equal(room.status, 'CAPTAIN_PICK');
     assert.equal(room.captains.length, 2);
+    // 6 người: nửa điểm thấp là 3 người mạnh nhất (4, 6, 10 — Host 10).
     room.captains.forEach((captain) => {
-      assert.ok(room.spinResultPlayerIds.includes(captain.playerId));
+      assert.ok(
+        captain.score <= 10,
+        `${captain.displayName} (${captain.score}) phải thuộc nửa điểm thấp`
+      );
     });
   });
 });
@@ -388,6 +396,21 @@ describe('timer draft', () => {
 
     assert.equal(service.getRoom(code).status, 'FINISHED');
     assert.equal(timerManager.timers.size, 0);
+  });
+
+  it('auto-pick chọn người điểm thấp nhất (mạnh nhất) còn lại', async (t) => {
+    withMockTimers(t);
+    const { service, code, hostId } = createRoom();
+    await service.joinRoom(code, 'Mạnh', 'socket-1', 5);
+    await service.joinRoom(code, 'Yếu', 'socket-2', 20);
+    await service.joinRoom(code, 'Vừa', 'socket-3', 12);
+    // Captain là Mạnh (5) và Yếu (20); còn lại Host (10) và Vừa (12).
+    startTestDraft(service, code, hostId);
+
+    const result = service.autoPick(code, () => {});
+
+    assert.equal(result.pickedPlayer.displayName, 'Host');
+    assert.equal(result.pickedPlayer.score, 10);
   });
 
   it('auto-pick kết thúc an toàn khi pool đã rỗng', async (t) => {

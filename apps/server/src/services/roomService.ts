@@ -658,9 +658,10 @@ export class RoomService {
     }
 
     TimerManager.getInstance().clearTurnTimer(roomCode);
+    // Điểm thấp là mạnh: auto-pick lấy người mạnh nhất còn lại, không phải điểm cao nhất.
     const availablePlayers = room.allPlayers
       .filter((p) => room.availablePlayerIds.includes(p.id))
-      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+      .sort((a, b) => (a.score ?? 0) - (b.score ?? 0));
 
     return this.makePick(roomCode, room.draftState.currentTurnCaptainId, availablePlayers[0].id, onTimeout, true);
   }

@@ -34,28 +34,28 @@ export const buildSpinResult = (
   };
 };
 
-const byScoreDesc = (a: Player, b: Player): number =>
-  b.score !== a.score ? b.score - a.score : a.displayName.localeCompare(b.displayName);
+const byScoreAsc = (a: Player, b: Player): number =>
+  a.score !== b.score ? a.score - b.score : a.displayName.localeCompare(b.displayName);
 
 /**
- * RANDOM_SAME_TIER: đội trưởng đầu tiên bắt buộc nằm ở nửa điểm cao (T1),
- * các đội trưởng còn lại bốc từ những người còn lại.
+ * RANDOM_SAME_TIER: điểm thấp là mạnh nên đội trưởng được bốc từ nửa điểm thấp (Tier 1).
+ * Ưu tiên đủ đội trưởng trong cùng nửa; nếu nửa đó không đủ thì lấy tiếp phần còn lại.
  */
 const pickTieredCaptainIds = (topPlayers: Player[], numCaptains: number): string[] => {
-  const sorted = [...topPlayers].sort(byScoreDesc);
+  const sorted = [...topPlayers].sort(byScoreAsc);
   if (sorted.length < numCaptains) {
     throw new Error('Không đủ người chơi để chọn đội trưởng');
   }
 
-  const higherHalf = sorted.slice(0, Math.ceil(sorted.length / 2));
-  const firstCaptain = higherHalf[Math.floor(Math.random() * higherHalf.length)];
-  const remaining = sorted.filter((p) => p.id !== firstCaptain.id);
+  const strongHalf = sorted.slice(0, Math.ceil(sorted.length / 2));
+  const rest = sorted.slice(strongHalf.length);
+  const takeRandom = (pool: Player[]): Player => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
 
-  const captainIds = [firstCaptain.id];
-  while (captainIds.length < numCaptains && remaining.length > 0) {
-    const nextIdx = Math.floor(Math.random() * remaining.length);
-    captainIds.push(remaining[nextIdx].id);
-    remaining.splice(nextIdx, 1);
+  const captainIds = [takeRandom(strongHalf).id];
+  while (captainIds.length < numCaptains) {
+    const pool = strongHalf.length > 0 ? strongHalf : rest;
+    if (pool.length === 0) break;
+    captainIds.push(takeRandom(pool).id);
   }
   return captainIds;
 };

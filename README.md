@@ -29,7 +29,7 @@ Chi tiết kiến trúc, luồng dữ liệu và hiện trạng codebase nằm t
      - Captain A chọn 1 &rarr; Captain B chọn 2 liên tiếp &rarr; Captain A chọn 1 &rarr; Đổi lượt luân phiên.
    - **Kiểm soát quyền hạn (Role Authorization):** Chỉ Captain đang đến lượt mới sáng nút **PICK**, những người còn lại bị khóa tương tác.
    - **Đồng hồ đếm ngược Server-side:** Tránh chênh lệch múi giờ hay lag mạng.
-   - **Cơ chế Auto-Pick khi hết giờ:** Nếu Captain không pick kịp, hệ thống tự động pick người chơi điểm cao nhất còn lại.
+   - **Cơ chế Auto-Pick khi hết giờ:** Nếu Captain không pick kịp, hệ thống tự động pick người chơi điểm thấp nhất (mạnh nhất) còn lại.
 
 6. **Tổng kết & Cân bằng Điểm số Trận đấu:**
    - Tính tổng điểm 2 đội và độ chênh lệch: $\text{Diff} = |\sum \text{Score}_A - \sum \text{Score}_B|$.
