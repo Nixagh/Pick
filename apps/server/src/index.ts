@@ -46,11 +46,11 @@ app.use(
         objectSrc: ["'none'"],
         frameAncestors: ["'self'"],
         formAction: ["'self'"],
-        upgradeInsecureRequests: config.isProduction ? [] : null,
+        upgradeInsecureRequests: config.httpsEnabled ? [] : null,
       },
     },
     crossOriginEmbedderPolicy: false,
-    strictTransportSecurity: config.isProduction ? undefined : false,
+    strictTransportSecurity: config.httpsEnabled ? undefined : false,
   })
 );
 app.disable("x-powered-by");
@@ -134,6 +134,9 @@ const startServer = async () => {
   try {
     if (config.isProduction && !config.jwtSecret) {
       console.warn('WARNING: JWT_SECRET chưa được cấu hình — các API đăng nhập sẽ trả lỗi 503.');
+    }
+    if (config.isProduction && !config.httpsEnabled) {
+      console.warn('HTTPS_ENABLED=false: cookie đăng nhập không có Secure — chỉ dùng khi deploy HTTP.');
     }
 
     // Connect to MongoDB

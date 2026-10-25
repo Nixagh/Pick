@@ -27,7 +27,7 @@ export const readCookie = (req: Request, name: string): string | null =>
 const cookieBase = {
   httpOnly: true,
   sameSite: 'lax' as const,
-  secure: config.isProduction,
+  secure: config.httpsEnabled,
   path: '/',
 };
 

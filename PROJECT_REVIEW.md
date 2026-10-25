@@ -821,7 +821,7 @@ npm run dev:server
 npm run dev:web
 ```
 
-Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `ADMIN_TOKEN`, `JWT_SECRET`, `JWT_EXPIRES_DAYS`, `TRUST_PROXY`). `src/config.ts` gọi `dotenv.config()` nên file `.env` được nạp theo thư mục làm việc của tiến trình: `npm start`/`npm run dev:server` chạy trong `apps/server` nên đọc `apps/server/.env`, còn PM2 đặt `cwd` ở thư mục gốc nên đọc `.env` ở gốc. `REDIS_URL` và các biến SharePoint đã bỏ cùng tính năng tương ứng.
+Biến môi trường tham khảo: `apps/server/.env.example` (`PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `ADMIN_TOKEN`, `JWT_SECRET`, `JWT_EXPIRES_DAYS`, `TRUST_PROXY`, `HTTPS_ENABLED`). `src/config.ts` gọi `dotenv.config()` nên file `.env` được nạp theo thư mục làm việc của tiến trình: `npm start`/`npm run dev:server` chạy trong `apps/server` nên đọc `apps/server/.env`, còn PM2 đặt `cwd` ở thư mục gốc nên đọc `.env` ở gốc. `REDIS_URL` và các biến SharePoint đã bỏ cùng tính năng tương ứng.
 
 ### B. Giới hạn của đánh giá
 

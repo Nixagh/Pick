@@ -43,7 +43,13 @@ NODE_ENV=production
 # Chỉ bật khi backend nằm sau Nginx/load balancer (1 hop) để lấy đúng IP người dùng.
 # Nếu backend lộ trực tiếp ra Internet, để trống/false để tránh giả mạo X-Forwarded-For.
 TRUST_PROXY=1
+# HTTPS hay không (mặc định bật khi NODE_ENV=production).
+# Deploy thuần HTTP không có TLS thì đặt false để cookie đăng nhập vẫn lưu được
+# và CSP không ép tài nguyên sang https.
+HTTPS_ENABLED=true
 ```
+
+> **Deploy không có HTTPS:** đặt `HTTPS_ENABLED=false`. Nếu để mặc định `true`, trình duyệt sẽ từ chối lưu cookie đăng nhập (cookie `Secure`) và CSP `upgrade-insecure-requests` sẽ đẩy tài nguyên sang `https://` không tồn tại. Khi đó `VITE_BACKEND_URL` cũng phải dùng `http://`.
 
 ---
 

@@ -13,6 +13,14 @@ const parseTrustProxy = (raw: string | undefined): boolean | number => {
   return Number.isInteger(hops) && hops > 0 ? hops : false;
 };
 
+const parseBoolean = (raw: string | undefined, fallback: boolean): boolean => {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return fallback;
+  if (['true', '1', 'yes', 'on'].includes(value)) return true;
+  if (['false', '0', 'no', 'off'].includes(value)) return false;
+  return fallback;
+};
+
 export const config = {
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   port: parseInt(process.env.PORT || '4000', 10),
@@ -20,6 +28,9 @@ export const config = {
   // Token bắt buộc cho các API quản trị/ghi dữ liệu khi chạy production
   adminToken: process.env.ADMIN_TOKEN || '',
   isProduction,
+  // Deploy có HTTPS hay không (mặc định bật ở production). Đặt false khi chạy thuần HTTP
+  // để cookie đăng nhập không gắn Secure và CSP không ép tài nguyên sang https.
+  httpsEnabled: parseBoolean(process.env.HTTPS_ENABLED, isProduction),
   // JWT cho tài khoản người chơi (username/password). Production bắt buộc cấu hình JWT_SECRET.
   jwtSecret: process.env.JWT_SECRET || (isProduction ? '' : 'dev-only-insecure-jwt-secret'),
   jwtExpiresDays: parseInt(process.env.JWT_EXPIRES_DAYS || '60', 10),

@@ -133,6 +133,8 @@ Khi cần triển khai trên server production:
    DATABASE_URL=mongodb+srv://user:password@cluster.example.net/banpick
    JWT_SECRET=<chuỗi ngẫu nhiên dài, bắt buộc ở production>
    ADMIN_TOKEN=<token cho các API quản trị>
+   # Đặt false nếu server chỉ chạy HTTP (không có TLS), mặc định bật ở production.
+   # HTTPS_ENABLED=false
    ```
 2. Build toàn bộ workspace:
    ```bash
