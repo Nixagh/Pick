@@ -1,3 +1,6 @@
+import mongoose from 'mongoose';
+import { SPIN_CONFIG_KEY, SpinConfigModel } from '../models/SpinConfig.model';
+
 export type SpinMode = 'TRADITIONAL' | 'NEW_V2';
 export type SpinTheme = 'DAY' | 'NIGHT' | 'GLOOMY';
 
@@ -35,11 +38,62 @@ function cloneConfig(config: SpinConfig): SpinConfig {
   };
 }
 
+const readProbability = (value: unknown, fallback: number): number => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) return fallback;
+  return parsed;
+};
+
+const readTheme = (value: unknown): SpinTheme =>
+  value === 'DAY' || value === 'NIGHT' || value === 'GLOOMY' ? value : DEFAULT_SPIN_CONFIG.defaultTheme;
+
+// Cache in-memory để buildInitialConfig() và vòng quay đọc được đồng bộ theo từng phòng.
 let currentConfig = cloneConfig(DEFAULT_SPIN_CONFIG);
 
 export const spinConfigService = {
   get(): SpinConfig {
     return cloneConfig(currentConfig);
+  },
+
+  /** Nạp cấu hình đã lưu trong DB vào cache; gọi một lần lúc server khởi động. */
+  async hydrate(): Promise<void> {
+    if (mongoose.connection.readyState !== 1) return;
+    try {
+      const doc = await SpinConfigModel.findOne({ key: SPIN_CONFIG_KEY }).lean();
+      if (!doc) return;
+      const probabilities = doc.eventProbabilities;
+      currentConfig = {
+        eventProbabilities: {
+          ufo: readProbability(probabilities?.ufo, DEFAULT_SPIN_CONFIG.eventProbabilities.ufo),
+          lightning: readProbability(
+            probabilities?.lightning,
+            DEFAULT_SPIN_CONFIG.eventProbabilities.lightning,
+          ),
+          sunbeam: readProbability(
+            probabilities?.sunbeam,
+            DEFAULT_SPIN_CONFIG.eventProbabilities.sunbeam,
+          ),
+          police: readProbability(probabilities?.police, DEFAULT_SPIN_CONFIG.eventProbabilities.police),
+          tornado: readProbability(
+            probabilities?.tornado,
+            DEFAULT_SPIN_CONFIG.eventProbabilities.tornado,
+          ),
+        },
+        defaultSpinMode: doc.defaultSpinMode === 'NEW_V2' ? 'NEW_V2' : 'TRADITIONAL',
+        defaultTheme: readTheme(doc.defaultTheme),
+      };
+    } catch (err) {
+      console.error('Không đọc được cấu hình spin từ DB, dùng cấu hình mặc định:', err);
+    }
+  },
+
+  /** Ghi cấu hình đang chạy xuống DB; ném lỗi để API báo cho admin khi lưu thất bại. */
+  async persist(): Promise<void> {
+    await SpinConfigModel.updateOne(
+      { key: SPIN_CONFIG_KEY },
+      { $set: { ...cloneConfig(currentConfig), key: SPIN_CONFIG_KEY } },
+      { upsert: true },
+    );
   },
 
   update(input: unknown): SpinConfig {

@@ -142,6 +142,7 @@ adminRouter.get('/spin-config', async (_req, res) => {
 adminRouter.post('/spin-config', async (req, res) => {
   try {
     const config = spinConfigService.update(req.body);
+    await spinConfigService.persist();
     return res.json({ success: true, config });
   } catch (err: any) {
     const isValidationError = /không hợp lệ|Xác suất|Tổng xác suất/.test(err.message || '');

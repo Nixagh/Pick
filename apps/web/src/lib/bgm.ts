@@ -1,6 +1,7 @@
 import {
   getAudio,
   getAudioPreferences,
+  getMusicPlaybackVolume,
   onAudioReady,
   subscribeAudioPreferences,
   unlockAudio,
@@ -122,6 +123,7 @@ type MusicSession = ProceduralSession | CustomSession;
 let desiredSlot: BgmSlot | null = null;
 let session: MusicSession | null = null;
 let playerInstalled = false;
+let suspended = false;
 
 const midiToFreq = (midi: number): number => 440 * Math.pow(2, (midi - 69) / 12);
 
@@ -344,7 +346,8 @@ const failCustom = (active: CustomSession) => {
   if (active.failures >= Math.max(1, active.playlist.length)) {
     const slot = active.slot;
     stopSession(active, 0.2);
-    startProcedural(slot, slotSignature(slot));
+    // Chữ ký khác để startDesired lần sau (mở tab, đổi cấu hình) thử lại nhạc của admin
+    startProcedural(slot, `fallback|${slotSignature(slot)}`);
     return;
   }
 
@@ -400,7 +403,7 @@ function loadCustomTrack(active: CustomSession) {
     });
   }
 
-  fadeCustom(active, getAudioPreferences().volume, 0.9, true);
+  fadeCustom(active, getMusicPlaybackVolume(), 0.9, true);
 }
 
 const startCustomSession = (
@@ -457,6 +460,7 @@ function startProcedural(slot: BgmSlot, signature: string) {
 
 const startDesired = () => {
   if (!desiredSlot) return;
+  if (suspended) return;
   if (!getAudioPreferences().musicEnabled) return;
   if (typeof document !== 'undefined' && document.hidden) return;
 
@@ -495,6 +499,17 @@ export const stopMusic = (fadeSeconds = 0.5): void => {
   if (session) stopSession(session, fadeSeconds);
 };
 
+/** Tắt tiếng tạm thời khi người dùng nghe thử một bài trong modal cài đặt nhạc. */
+export const setMusicSuspended = (value: boolean): void => {
+  if (suspended === value) return;
+  suspended = value;
+  if (value) {
+    if (session) stopSession(session, 0.3);
+    return;
+  }
+  startDesired();
+};
+
 const installPlayerHooks = () => {
   if (playerInstalled) return;
   playerInstalled = true;
@@ -507,7 +522,7 @@ const installPlayerHooks = () => {
       return;
     }
     if (session?.kind === 'custom') {
-      fadeCustom(session, prefs.volume, 0.15, true);
+      fadeCustom(session, getMusicPlaybackVolume(), 0.15, true);
     }
     startDesired();
   });

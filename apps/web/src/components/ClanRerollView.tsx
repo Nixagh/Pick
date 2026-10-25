@@ -2,7 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { Clan, ClanRollResult } from '@banpick/shared';
-import { Dices, Check, Sparkles, Eye, RotateCcw } from 'lucide-react';
+import { Dices, Check, Sparkles, Eye, RotateCcw, Lock } from 'lucide-react';
 import { useClans } from '../hooks/useClans';
 import { notify } from '../store/useToastStore';
 import { confirmAction } from '../store/useConfirmStore';
@@ -76,12 +76,20 @@ export const ClanRerollView: React.FC = () => {
 
   const handleRevealNextRound = () => {
     if (!isHost || isSaving || preRolledRounds.length === 0) return;
+    if (roomState?.betsLocked !== true) {
+      notify.warning('Chốt kèo trước khi mở Tộc/Hệ!');
+      return;
+    }
     const nextRound = Math.min(3, revealedRound + 1);
     saveCustomRoundsToServer(preRolledRounds, nextRound);
   };
 
   const handleRerollAll = async () => {
     if (!isHost || isSaving) return;
+    if (roomState?.betsLocked !== true) {
+      notify.warning('Chốt kèo trước khi quay Tộc/Hệ!');
+      return;
+    }
     if (revealedRound > 0 || (roomState?.matchSummary?.clanResults?.length || 0) > 0) {
       notify.warning('Tộc/Hệ đã được mở, không thể quay lại!');
       return;
@@ -138,6 +146,7 @@ export const ClanRerollView: React.FC = () => {
   };
 
   if (!roomState) return null;
+  const betsLocked = roomState.betsLocked === true;
   if (clansLoading && clanPool.length === 0) {
     return (
       <div className="py-8 text-center text-xs text-slate-400 animate-pulse">
@@ -184,12 +193,13 @@ export const ClanRerollView: React.FC = () => {
             {currentRevealed < 3 ? (
               <button
                 onClick={handleRevealNextRound}
-                disabled={isSaving || preRolledRounds.length === 0}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 active:scale-95 cursor-pointer disabled:opacity-50"
+                disabled={isSaving || preRolledRounds.length === 0 || !betsLocked}
+                title={betsLocked ? 'Mở đợt tiếp theo' : 'Cần chốt kèo trước khi mở Tộc/Hệ'}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Eye className="w-4 h-4" />
                 <span>
-                  {currentRevealed === 0 ? 'Mở Đợt 1 (3 Tộc/Hệ)' : `Mở tiếp Đợt ${currentRevealed + 1}`}
+                  {currentRevealed === 0 ? 'Mở Đợt 1' : `Mở tiếp Đợt ${currentRevealed + 1}`}
                 </span>
               </button>
             ) : (
@@ -202,9 +212,9 @@ export const ClanRerollView: React.FC = () => {
             {currentRevealed === 0 && (
               <button
                 onClick={handleRerollAll}
-                disabled={isSaving}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer"
-                title="Quay lại ngẫu nhiên 3 đợt mới (Chỉ khi chưa mở đợt nào)"
+                disabled={isSaving || !betsLocked}
+                title="Quay lại ngẫu nhiên 3 đợt mới (Chỉ khi chưa mở đợt nào và đã chốt kèo)"
+                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -212,6 +222,17 @@ export const ClanRerollView: React.FC = () => {
           </div>
         )}
       </div>
+
+      {!betsLocked && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            {isHost
+              ? 'Chốt kèo ở mục Đặt Kèo Đội trước, sau đó mới được quay và công bố Tộc/Hệ.'
+              : 'Đang chờ Host chốt kèo trước khi công bố Tộc/Hệ.'}
+          </span>
+        </div>
+      )}
 
       {/* Rounds Display: 3 rounds in one horizontal row, clans arranged vertically */}
       {currentRevealed === 0 ? (

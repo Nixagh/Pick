@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Loader2, Lock, Music2, RefreshCw, X } from 'lucide-react';
+import { Check, Loader2, Lock, Music2, Pause, Play, RefreshCw, Volume2, X } from 'lucide-react';
 import { useModalA11y } from '../hooks/useModalA11y';
+import { setMusicSuspended } from '../lib/bgm';
+import { notify } from '../store/useToastStore';
 import {
   BgmEditableSlot,
   BgmPlaybackMode,
   BgmServerTrack,
+  BgmSlot,
   BgmSlotPool,
   getBgmServerConfig,
   getBgmUserPrefs,
@@ -32,8 +35,16 @@ const MODE_LABEL: Record<BgmPlaybackMode, string> = {
   shuffle: 'Ngẫu nhiên',
 };
 
-const trackNames = (tracks: BgmServerTrack[]): string =>
-  tracks.length > 0 ? tracks.map((track) => track.name).join(', ') : 'Nhạc tổng hợp mặc định';
+const formatTime = (seconds: number): string => {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
+
+interface PreviewState {
+  slot: BgmSlot;
+  trackId: string;
+  name: string;
+}
 
 const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) => {
   const [config, setConfig] = useState(getBgmServerConfig());
@@ -61,6 +72,192 @@ const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) 
       cancelled = true;
     };
   }, [isOpen]);
+
+  const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+  const [previewTime, setPreviewTime] = useState(0);
+  const [previewDuration, setPreviewDuration] = useState(0);
+  const [previewVolume, setPreviewVolume] = useState(0.6);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopPreview = React.useCallback(() => {
+    const element = previewAudioRef.current;
+    if (element) {
+      element.pause();
+      element.removeAttribute('src');
+      element.load();
+    }
+    setPreview(null);
+    setIsPreviewPlaying(false);
+    setPreviewTime(0);
+    setPreviewDuration(0);
+    setMusicSuspended(false);
+  }, []);
+
+  useEffect(() => {
+    const element = new Audio();
+    element.preload = 'auto';
+    element.onplay = () => setIsPreviewPlaying(true);
+    element.onpause = () => setIsPreviewPlaying(false);
+    element.ontimeupdate = () => setPreviewTime(element.currentTime);
+    element.onloadedmetadata = () =>
+      setPreviewDuration(Number.isFinite(element.duration) ? element.duration : 0);
+    element.onended = () => stopPreview();
+    element.onerror = () => {
+      notify.error(`Không nghe thử được bài này. Kiểm tra đường dẫn hoặc tệp nhạc.`);
+      stopPreview();
+    };
+    previewAudioRef.current = element;
+
+    return () => {
+      element.onplay = null;
+      element.onpause = null;
+      element.ontimeupdate = null;
+      element.onloadedmetadata = null;
+      element.onended = null;
+      element.onerror = null;
+      element.pause();
+      previewAudioRef.current = null;
+      setMusicSuspended(false);
+    };
+  }, [stopPreview]);
+
+  useEffect(() => {
+    if (previewAudioRef.current) previewAudioRef.current.volume = previewVolume;
+  }, [previewVolume]);
+
+  useEffect(() => {
+    if (!isOpen) stopPreview();
+  }, [isOpen, stopPreview]);
+
+  const handlePreview = (slot: BgmSlot, track: BgmServerTrack) => {
+    const element = previewAudioRef.current;
+    if (!element) return;
+    if (preview?.trackId === track.id) {
+      stopPreview();
+      return;
+    }
+
+    setPreview({ slot, trackId: track.id, name: track.name });
+    setPreviewTime(0);
+    setPreviewDuration(0);
+    // Dừng nhạc nền đang phát để bản nghe thử không bị đè
+    setMusicSuspended(true);
+    element.volume = previewVolume;
+    element.src = track.url;
+    void element.play().catch(() => {
+      notify.warning('Trình duyệt chặn tự phát. Bấm lại nút nghe thử một lần nữa.');
+      stopPreview();
+    });
+  };
+
+  const handleTogglePlay = () => {
+    const element = previewAudioRef.current;
+    if (!element || !preview) return;
+    if (element.paused) void element.play().catch(() => stopPreview());
+    else element.pause();
+  };
+
+  const handleSeek = (value: number) => {
+    const element = previewAudioRef.current;
+    if (!element) return;
+    element.currentTime = value;
+    setPreviewTime(value);
+  };
+
+  const renderPreviewBar = (slot: BgmSlot) => {
+    if (!preview || preview.slot !== slot) return null;
+
+    return (
+      <div className="space-y-2 rounded-lg border border-brand-500/30 bg-brand-500/5 p-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-label={isPreviewPlaying ? 'Tạm dừng nghe thử' : 'Tiếp tục nghe thử'}
+            className="rounded-md bg-brand-500 p-1.5 text-slate-950 transition-colors hover:bg-brand-400 cursor-pointer"
+          >
+            {isPreviewPlaying ? (
+              <Pause className="h-3.5 w-3.5" />
+            ) : (
+              <Play className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-white">
+            {preview.name}
+          </span>
+          <button
+            type="button"
+            onClick={stopPreview}
+            aria-label="Đóng nghe thử"
+            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="w-9 shrink-0 font-mono text-[10px] text-slate-400">
+            {formatTime(previewTime)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={previewDuration || 0}
+            step={0.1}
+            value={Math.min(previewTime, previewDuration || 0)}
+            disabled={previewDuration === 0}
+            onChange={(event) => handleSeek(Number(event.target.value))}
+            aria-label="Tua đến vị trí bất kỳ"
+            className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-slate-700 accent-brand-400 disabled:cursor-progress disabled:opacity-50"
+          />
+          <span className="w-9 shrink-0 text-right font-mono text-[10px] text-slate-400">
+            {formatTime(previewDuration)}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round(previewVolume * 100)}
+            onChange={(event) => setPreviewVolume(Number(event.target.value) / 100)}
+            aria-label="Âm lượng bản nghe thử"
+            className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-slate-700 accent-brand-400"
+          />
+          <span className="w-9 shrink-0 text-right font-mono text-[10px] text-brand-300">
+            {Math.round(previewVolume * 100)}%
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  const previewButton = (slot: BgmSlot, track: BgmServerTrack) => {
+    const active = preview?.trackId === track.id;
+    return (
+      <button
+        type="button"
+        onClick={() => handlePreview(slot, track)}
+        aria-label={active ? `Ngừng nghe thử ${track.name}` : `Nghe thử ${track.name}`}
+        title="Nghe thử"
+        className={`shrink-0 rounded-md p-1.5 transition-colors cursor-pointer ${
+          active
+            ? 'bg-brand-500 text-slate-950'
+            : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+        }`}
+      >
+        {active && isPreviewPlaying ? (
+          <Pause className="h-3.5 w-3.5" />
+        ) : (
+          <Play className="h-3.5 w-3.5" />
+        )}
+      </button>
+    );
+  };
 
   if (!isOpen) return null;
 
@@ -122,11 +319,22 @@ const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) 
             </div>
 
             {selection.source === 'admin' ? (
-              <div className="space-y-1 text-[11px] text-slate-400">
-                <p>
-                  Danh sách admin: <span className="text-slate-300">{trackNames(pool.tracks)}</span>
+              <div className="space-y-2">
+                <p className="text-[11px] text-slate-400">
+                  Danh sách admin · Chế độ: {MODE_LABEL[pool.mode]}
                 </p>
-                <p>Chế độ: {MODE_LABEL[pool.mode]}</p>
+                <div className="space-y-1.5">
+                  {pool.tracks.map((track) => (
+                    <div
+                      key={track.id}
+                      className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 py-1 pl-3 pr-1 text-[11px] text-slate-300"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{track.name}</span>
+                      {previewButton(slot, track)}
+                    </div>
+                  ))}
+                </div>
+                {renderPreviewBar(slot)}
               </div>
             ) : (
               <div className="space-y-3">
@@ -134,37 +342,44 @@ const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) 
                   {pool.tracks.map((track) => {
                     const checked = selection.trackIds.includes(track.id);
                     return (
-                      <button
+                      <div
                         key={track.id}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={checked}
-                        onClick={() => {
-                          const next = checked
-                            ? selection.trackIds.filter((id) => id !== track.id)
-                            : [...selection.trackIds, track.id];
-                          setBgmUserSlot(slot, { trackIds: next });
-                        }}
-                        className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[11px] transition-colors cursor-pointer ${
+                        className={`flex items-center gap-1 rounded-lg border pr-1 transition-colors ${
                           checked
                             ? 'border-brand-500/50 bg-brand-500/10 text-white'
                             : 'border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700'
                         }`}
                       >
-                        <span
-                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                            checked
-                              ? 'border-brand-400 bg-brand-500 text-slate-950'
-                              : 'border-slate-600'
-                          }`}
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          onClick={() => {
+                            const next = checked
+                              ? selection.trackIds.filter((id) => id !== track.id)
+                              : [...selection.trackIds, track.id];
+                            setBgmUserSlot(slot, { trackIds: next });
+                          }}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-2 text-left text-[11px]"
                         >
-                          {checked && <Check className="h-3 w-3" />}
-                        </span>
-                        <span className="truncate">{track.name}</span>
-                      </button>
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                              checked
+                                ? 'border-brand-400 bg-brand-500 text-slate-950'
+                                : 'border-slate-600'
+                            }`}
+                          >
+                            {checked && <Check className="h-3 w-3" />}
+                          </span>
+                          <span className="truncate">{track.name}</span>
+                        </button>
+                        {previewButton(slot, track)}
+                      </div>
                     );
                   })}
                 </div>
+
+                {renderPreviewBar(slot)}
 
                 <label className="block text-[11px] font-semibold text-slate-400">
                   Chế độ phát
@@ -274,11 +489,24 @@ const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) 
                 {draftPool && draftPool.tracks.length > 0 ? MODE_LABEL[draftPool.mode] : 'Tổng hợp'}
               </span>
             </div>
-            <p className="mt-2 text-[11px] text-slate-400">
-              {draftPool && draftPool.tracks.length > 0
-                ? trackNames(draftPool.tracks)
-                : 'Nhạc tổng hợp mặc định'}
-            </p>
+            {draftPool && draftPool.tracks.length > 0 ? (
+              <div className="mt-2 space-y-1.5">
+                {draftPool.tracks.map((track) => (
+                  <div
+                    key={track.id}
+                    className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 pr-1.5"
+                  >
+                    <span className="min-w-0 flex-1 truncate px-3 py-2 text-[11px] text-slate-300">
+                      {track.name}
+                    </span>
+                    {previewButton('draft', track)}
+                  </div>
+                ))}
+                {renderPreviewBar('draft')}
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] text-slate-400">Nhạc tổng hợp mặc định</p>
+            )}
           </div>
         </div>
 

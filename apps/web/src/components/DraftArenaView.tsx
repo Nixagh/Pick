@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
@@ -689,11 +690,14 @@ export const DraftArenaView: React.FC = () => {
       <BetPanel />
 
       {/* Draft In-Room Chat Floating Panel */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+      {/* Portal ra body: <main> có animation transform nên position:fixed bị neo theo main thay vì viewport */}
+      {createPortal(
+        <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
         {isChatOpen && (
           <div
             className="w-80 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
-            style={{ maxHeight: "420px" }}
+            // 100dvh trừ FAB và margin để panel không tràn khỏi màn hình ở viewport thấp
+            style={{ maxHeight: "min(420px, calc(100dvh - 96px))" }}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/95">
               <span className="font-bold text-white text-sm flex items-center gap-2">
@@ -710,7 +714,10 @@ export const DraftArenaView: React.FC = () => {
 
             <div
               className="flex-1 overflow-y-auto px-3 py-2 space-y-2"
-              style={{ minHeight: "220px", maxHeight: "300px" }}
+              style={{
+                minHeight: "min(220px, calc(100dvh - 220px))",
+                maxHeight: "min(300px, calc(100dvh - 120px))",
+              }}
             >
               {chatMessages.length === 0 && (
                 <p className="text-xs text-slate-500 text-center py-8">
@@ -781,7 +788,9 @@ export const DraftArenaView: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsChatOpen((o) => !o)}
-          className="relative w-12 h-12 bg-brand-500 hover:bg-brand-400 text-slate-950 rounded-full shadow-xl shadow-brand-500/30 flex items-center justify-center transition-all hover:scale-105"
+          className="relative w-12 h-12 bg-brand-500 hover:bg-brand-400 text-slate-950 rounded-full shadow-xl shadow-brand-500/30 flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
+          aria-label={isChatOpen ? "Đóng chat" : "Mở chat"}
+          aria-expanded={isChatOpen}
         >
           <MessageSquare className="w-5 h-5 fill-slate-950" />
           {chatMessages.length > 0 && !isChatOpen && (
@@ -790,7 +799,9 @@ export const DraftArenaView: React.FC = () => {
             </span>
           )}
         </button>
-      </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };

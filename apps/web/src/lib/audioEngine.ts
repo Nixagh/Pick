@@ -1,7 +1,8 @@
 export interface AudioPreferences {
   sfxEnabled: boolean;
   musicEnabled: boolean;
-  volume: number;
+  sfxVolume: number;
+  musicVolume: number;
 }
 
 export interface AudioBuses {
@@ -13,27 +14,32 @@ export interface AudioBuses {
 
 const STORAGE_KEY = 'banpick_sound_prefs';
 
+// Mở app không bất ngờ làm ồn: hai loại âm thanh đều bắt đầu ở mức rất thấp.
+const DEFAULT_VOLUME = 0.05;
+
 const DEFAULT_PREFERENCES: AudioPreferences = {
   sfxEnabled: true,
   musicEnabled: true,
-  volume: 0.7,
+  sfxVolume: DEFAULT_VOLUME,
+  musicVolume: DEFAULT_VOLUME,
 };
 
-const clampVolume = (value: number): number => {
-  if (!Number.isFinite(value)) return DEFAULT_PREFERENCES.volume;
-  return Math.min(1, Math.max(0, value));
-};
+const clampVolume = (value: number, fallback: number): number =>
+  Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 
 const readPreferences = (): AudioPreferences => {
   if (typeof window === 'undefined') return DEFAULT_PREFERENCES;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PREFERENCES;
-    const parsed = JSON.parse(raw) as Partial<AudioPreferences>;
+    const parsed = JSON.parse(raw) as Partial<AudioPreferences> & { volume?: number };
+    // Bản cũ chỉ có một âm lượng chung nên giữ mức đó cho cả hai loại khi nâng cấp
+    const legacyVolume = clampVolume(Number(parsed.volume), DEFAULT_VOLUME);
     return {
       sfxEnabled: parsed.sfxEnabled !== false,
       musicEnabled: parsed.musicEnabled !== false,
-      volume: clampVolume(Number(parsed.volume ?? DEFAULT_PREFERENCES.volume)),
+      sfxVolume: clampVolume(Number(parsed.sfxVolume), legacyVolume),
+      musicVolume: clampVolume(Number(parsed.musicVolume), legacyVolume),
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -52,12 +58,26 @@ const readyListeners = new Set<() => void>();
 
 export const getAudioPreferences = (): AudioPreferences => preferences;
 
+/** Mức volume phát trực tiếp cho <audio>: tắt tiếng hoặc mức 0 đều ra 0. */
+export const getMusicPlaybackVolume = (): number =>
+  preferences.musicEnabled ? preferences.musicVolume : 0;
+
+export const isSfxAudible = (): boolean =>
+  preferences.sfxEnabled && preferences.sfxVolume > 0;
+
 const applyGains = () => {
-  if (!context || !masterGain || !sfxGain || !musicGain) return;
+  if (!context || !sfxGain || !musicGain) return;
   const now = context.currentTime;
-  masterGain.gain.setTargetAtTime(preferences.volume, now, 0.02);
-  sfxGain.gain.setTargetAtTime(preferences.sfxEnabled ? 1 : 0, now, 0.02);
-  musicGain.gain.setTargetAtTime(preferences.musicEnabled ? 1 : 0, now, 0.12);
+  sfxGain.gain.setTargetAtTime(
+    preferences.sfxEnabled ? preferences.sfxVolume : 0,
+    now,
+    0.02,
+  );
+  musicGain.gain.setTargetAtTime(
+    preferences.musicEnabled ? preferences.musicVolume : 0,
+    now,
+    0.12,
+  );
 };
 
 const persistPreferences = () => {
@@ -70,7 +90,14 @@ export const setAudioPreferences = (patch: Partial<AudioPreferences>): void => {
   preferences = {
     sfxEnabled: patch.sfxEnabled ?? preferences.sfxEnabled,
     musicEnabled: patch.musicEnabled ?? preferences.musicEnabled,
-    volume: patch.volume === undefined ? preferences.volume : clampVolume(patch.volume),
+    sfxVolume:
+      patch.sfxVolume === undefined
+        ? preferences.sfxVolume
+        : clampVolume(patch.sfxVolume, preferences.sfxVolume),
+    musicVolume:
+      patch.musicVolume === undefined
+        ? preferences.musicVolume
+        : clampVolume(patch.musicVolume, preferences.musicVolume),
   };
   persistPreferences();
   applyGains();
@@ -107,9 +134,9 @@ const createContext = (): AudioContext | null => {
   sfxGain.connect(masterGain);
   musicGain.connect(masterGain);
   masterGain.connect(created.destination);
-  masterGain.gain.value = preferences.volume;
-  sfxGain.gain.value = preferences.sfxEnabled ? 1 : 0;
-  musicGain.gain.value = preferences.musicEnabled ? 1 : 0;
+  masterGain.gain.value = 1;
+  sfxGain.gain.value = preferences.sfxEnabled ? preferences.sfxVolume : 0;
+  musicGain.gain.value = preferences.musicEnabled ? preferences.musicVolume : 0;
   return created;
 };
 

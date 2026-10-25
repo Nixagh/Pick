@@ -351,6 +351,9 @@ export class RoomService {
     if (!room.matchSummary) {
       throw new Error('Chưa có thông tin kết thúc trận đấu');
     }
+    if (!room.betsLocked) {
+      throw new Error('Cần chốt kèo trước khi mở Tộc/Hệ');
+    }
 
     if (Array.isArray(result)) {
       room.matchSummary.clanResults = result;

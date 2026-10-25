@@ -1,5 +1,6 @@
 import React from 'react';
 import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home } from 'lucide-react';
+import { SoundControl } from './SoundControl';
 
 export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT';
 
@@ -21,7 +22,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate })
 
   return (
     <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 py-3 lg:px-8">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 lg:px-8">
         <button
           onClick={() => onNavigate('CREATE')}
           className="flex shrink-0 items-center gap-3 text-left cursor-pointer"
@@ -40,26 +41,30 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate })
           </div>
         </button>
 
-        <nav className="flex items-center gap-1.5 overflow-x-auto">
-          {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
-            const isActive = tab === 'CREATE' ? isHome : activeTab === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => onNavigate(tab)}
-                title={label}
-                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-brand-500/15 text-brand-300 border-brand-500/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800 border-transparent'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="hidden sm:inline">{label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <nav className="flex items-center gap-1.5 overflow-x-auto">
+            {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
+              const isActive = tab === 'CREATE' ? isHome : activeTab === tab;
+              return (
+                <button
+                  key={tab}
+                  onClick={() => onNavigate(tab)}
+                  title={label}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-brand-500/15 text-brand-300 border-brand-500/30'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800 border-transparent'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="hidden sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+          <SoundControl />
+        </div>
       </div>
     </header>
   );

@@ -39,6 +39,7 @@ export interface ResolvedBgmSlot {
 const STORAGE_KEY = 'banpick_bgm_user_prefs_v1';
 const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/+$/, '');
 const CONFIG_TTL_MS = 60_000;
+const CONFIG_POLL_MS = 20_000;
 
 const MODES: BgmPlaybackMode[] = ['single', 'sequence', 'shuffle'];
 
@@ -186,6 +187,15 @@ export const refreshBgmConfig = (force = false): Promise<boolean> => {
   return loadPromise;
 };
 
+/** Lấy cấu hình mới nhất từ server, bỏ qua TTL. Dùng khi tab quay lại foreground hoặc admin vừa đổi cấu hình. */
+export const syncBgmConfig = (): Promise<boolean> => {
+  if (loadPromise) return loadPromise;
+  loadPromise = loadServerConfig().finally(() => {
+    loadPromise = null;
+  });
+  return loadPromise;
+};
+
 export const getBgmUserPrefs = (): BgmUserPrefs => userPrefs;
 
 export const getBgmUserSlot = (slot: BgmEditableSlot): BgmUserSlot => userPrefs[slot];
@@ -251,10 +261,16 @@ export const resolveBgmSlot = (slot: BgmSlot): ResolvedBgmSlot | null => {
 };
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('focus', () => {
-    void refreshBgmConfig();
-  });
-  void refreshBgmConfig().then((ok) => {
-    if (!ok) window.setTimeout(() => void refreshBgmConfig(true), 5_000);
+  // Người chơi có thể ở nguyên một tab khi admin đổi cấu hình -> chủ động lấy bản mới.
+  const syncVisible = () => {
+    if (document.hidden) return;
+    void syncBgmConfig();
+  };
+  window.addEventListener('focus', syncVisible);
+  document.addEventListener('visibilitychange', syncVisible);
+  window.setInterval(syncVisible, CONFIG_POLL_MS);
+
+  void syncBgmConfig().then((ok) => {
+    if (!ok) window.setTimeout(() => void syncBgmConfig(), 5_000);
   });
 }

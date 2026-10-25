@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { adminFetch } from '../../lib/adminApi';
+import { syncBgmConfig } from '../../lib/bgmLibrary';
 import { confirmAction } from '../../store/useConfirmStore';
 import { notify } from '../../store/useToastStore';
 
@@ -126,6 +127,7 @@ export const AdminBgmTab: React.FC = () => {
         summary: data.slots?.summary ?? emptySelection(),
       });
       setLoadError('');
+      void syncBgmConfig();
     } catch (err: any) {
       setLoadError(err.message || 'Không tải được danh sách nhạc nền');
     } finally {
@@ -161,16 +163,26 @@ export const AdminBgmTab: React.FC = () => {
     stopPreview();
     const audio = new Audio(url);
     audio.volume = 0.7;
-    audio.onended = () => setPreviewId(null);
-    audio.onerror = () => {
-      notify.error('Không phát được tệp nhạc này');
+    let reported = false;
+    // onerror và play() cùng fail khi tệp hỏng/CORS chặn -> chỉ báo lỗi một lần
+    const reportLoadError = () => {
+      if (reported) return;
+      reported = true;
+      notify.error(`Không phát được "${track.name}". Kiểm tra tệp nhạc hoặc đường dẫn.`);
       setPreviewId(null);
     };
+    audio.onended = () => setPreviewId(null);
+    audio.onerror = reportLoadError;
     previewRef.current = audio;
     setPreviewId(track.id);
-    void audio.play().catch(() => {
-      notify.error('Trình duyệt chặn phát thử, hãy bấm lại');
-      setPreviewId(null);
+    void audio.play().catch((err: unknown) => {
+      if (err instanceof DOMException && err.name === 'NotAllowedError') {
+        reported = true;
+        notify.warning('Trình duyệt chặn tự phát. Bấm lại nút nghe thử một lần nữa.');
+        setPreviewId(null);
+        return;
+      }
+      reportLoadError();
     });
   };
 
@@ -340,6 +352,7 @@ export const AdminBgmTab: React.FC = () => {
       } else {
         await load(false);
       }
+      void syncBgmConfig();
     } catch (err: any) {
       notify.error(err.message);
     } finally {

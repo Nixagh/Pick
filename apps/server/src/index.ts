@@ -18,6 +18,7 @@ import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
 import { TimerManager } from "./services/timerManager";
+import { spinConfigService } from "./services/spinConfigService";
 
 const app = express();
 const webDistPath = path.resolve(__dirname, "../../web/dist");
@@ -87,6 +88,11 @@ app.use("/api", createRateLimiter({
 app.use("/api/clans", express.json({ limit: "20mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(webDistPath));
+// Frontend có thể deploy ở origin khác (theo DEPLOY_GUIDE) nên tệp nhạc phải nhúng được đa origin.
+app.use("/media/bgm", (_req, res, next) => {
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
 app.use("/media/bgm", express.static(config.bgmUploadDir, { maxAge: "7d", index: false }));
 app.use("/media/bgm", (_req, res) => res.status(404).end());
 
@@ -148,6 +154,9 @@ const startServer = async () => {
 
     // Connect to MongoDB
     await connectMongoDB();
+
+    // Cấu hình Spin method lưu trong DB, nạp vào cache trước khi nhận request
+    await spinConfigService.hydrate();
 
     const PORT = config.port;
     server.listen(PORT, "0.0.0.0", () => {

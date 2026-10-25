@@ -103,10 +103,14 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (roomStatus === 'WAITING') setMusicSlot('lobby');
+    // Quay số và xem kết quả quay chỉ dùng hiệu ứng âm thanh, không phát nhạc nền của vòng pick
+    else if (roomStatus === 'SPINNING') setMusicSlot(null);
     else if (roomStatus === 'FINISHED') setMusicSlot('summary');
     else if (roomStatus) setMusicSlot('draft');
+    // Sảnh tạo/gia nhập phòng cũng dùng nhạc lobby đã cấu hình
+    else if (activeTab === 'CREATE' || activeTab === 'JOIN') setMusicSlot('lobby');
     else setMusicSlot(null);
-  }, [roomStatus]);
+  }, [roomStatus, activeTab]);
 
   // Danh tính trong phòng luôn lấy từ tài khoản đang đăng nhập
   useEffect(() => {
@@ -389,9 +393,9 @@ export const App: React.FC = () => {
       {activeTab === 'ADMIN' && <AdminView />}
 
       {(activeTab === 'CREATE' || activeTab === 'JOIN') && (
-        <main className="flex-1 flex justify-center items-center px-4 py-12 relative overflow-hidden">
+        <main className="flex-1 relative flex justify-center px-4 py-10 md:py-14">
           {/* Background radial glow */}
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-brand-500/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] max-w-full h-[600px] bg-brand-500/10 rounded-full blur-[120px] pointer-events-none" />
 
           <div className="max-w-md w-full relative z-10 space-y-8">
             {/* Brand Header */}

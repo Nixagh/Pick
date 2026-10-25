@@ -1,4 +1,4 @@
-import { getAudio, getAudioPreferences } from './audioEngine';
+import { getAudio, isSfxAudible } from './audioEngine';
 
 export type SfxName =
   | 'ui.click'
@@ -331,7 +331,7 @@ const lastPlayedAt = new Map<SfxName, number>();
 
 export const playSfx = (name: SfxName): void => {
   const audio = getAudio();
-  if (!audio || !getAudioPreferences().sfxEnabled) return;
+  if (!audio || !isSfxAudible()) return;
 
   const now = performance.now();
   const minInterval = MIN_INTERVAL_MS[name] ?? 30;

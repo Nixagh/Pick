@@ -490,3 +490,46 @@ describe('xếp hạng: danh tính theo tài khoản', () => {
     );
   });
 });
+
+describe('quay Tộc/Hệ cần chốt kèo trước', () => {
+  function prepareFinishedRoom(service, code) {
+    const room = service.getRoom(code);
+    room.status = 'FINISHED';
+    room.matchSummary = {
+      teams: [],
+      teamScores: [],
+      scoreDiff: 0,
+      balanceTier: 'BALANCED',
+      finishedAt: Date.now(),
+      clanResults: [],
+      ranking: { matches: [] },
+    };
+    return room;
+  }
+
+  const roll = (rollNumber) => ({ rollNumber, clanIds: ['clan-1', 'clan-2'] });
+
+  it('từ chối mở Tộc/Hệ khi host chưa chốt kèo', async () => {
+    const { service, code, hostId } = createRoom();
+    await joinPlayers(service, code, 3);
+    prepareFinishedRoom(service, code);
+
+    await assert.rejects(
+      () => service.finishClanReroll(code, hostId, roll(1)),
+      /Cần chốt kèo trước khi mở Tộc\/Hệ/
+    );
+    assert.equal(service.getRoom(code).matchSummary.clanResults.length, 0);
+  });
+
+  it('cho phép mở Tộc/Hệ sau khi host chốt kèo', async () => {
+    const { service, code, hostId } = createRoom();
+    await joinPlayers(service, code, 3);
+    prepareFinishedRoom(service, code);
+
+    service.lockBets(code, hostId);
+    const updated = await service.finishClanReroll(code, hostId, roll(1));
+
+    assert.equal(updated.betsLocked, true);
+    assert.deepEqual(updated.matchSummary.clanResults, [roll(1)]);
+  });
+});

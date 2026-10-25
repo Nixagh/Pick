@@ -82,7 +82,7 @@ const ensureConfig = async () => {
           summary: { ...DEFAULT_SLOT_CONFIG, trackIds: [] },
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
   } catch {
     const fallback = await BgmConfigModel.findOne({ key: CONFIG_KEY });
@@ -274,7 +274,7 @@ export const bgmService = {
     await BgmConfigModel.findOneAndUpdate(
       { key: CONFIG_KEY },
       { $set: set },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
 
     return bgmService.getAdminState();
