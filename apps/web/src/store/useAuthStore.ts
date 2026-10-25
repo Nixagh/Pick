@@ -14,9 +14,19 @@ interface AuthState {
   initialized: boolean;
   fetchMe: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
-  register: (username: string, password: string, displayName: string) => Promise<void>;
+  register: (
+    username: string,
+    password: string,
+    displayName: string,
+    gameId?: string
+  ) => Promise<void>;
   logout: () => Promise<void>;
-  updateProfile: (input: { displayName: string; score?: number; avatarUrl?: string }) => Promise<AuthUser>;
+  updateProfile: (input: {
+    displayName: string;
+    score?: number;
+    avatarUrl?: string;
+    gameId?: string;
+  }) => Promise<AuthUser>;
   setUser: (user: AuthUser | null) => void;
 }
 
@@ -47,8 +57,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     const user = await loginRequest(username, password);
     set({ user, initialized: true });
   },
-  register: async (username, password, displayName) => {
-    const user = await registerRequest(username, password, displayName);
+  register: async (username, password, displayName, gameId) => {
+    const user = await registerRequest(username, password, displayName, gameId);
     set({ user, initialized: true });
   },
   logout: async () => {

@@ -2,6 +2,8 @@ import { RankedMatch, RankedTeamResult, SeriesPlayerResult, SeriesRanking, Serie
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
+import { HttpError } from '../utils/httpError';
+import { GAME_ID_TAKEN_MESSAGE, isDuplicateGameIdError } from '../utils/gameId';
 
 export class AdminService {
   private userRepository = new UserRepository();
@@ -15,8 +17,18 @@ export class AdminService {
     return await this.userRepository.findPaginated(page, limit, search);
   }
 
-  public async updateUserScore(userId: string, score: number): Promise<any | null> {
-    return await this.userRepository.updateScore(userId, score);
+  public async updateUser(
+    userId: string,
+    updates: { score?: number; gameId?: string | null }
+  ): Promise<any | null> {
+    try {
+      return await this.userRepository.updateAuthProfile(userId, updates);
+    } catch (err) {
+      if (isDuplicateGameIdError(err)) {
+        throw new HttpError(GAME_ID_TAKEN_MESSAGE, 409, 'GAME_ID_TAKEN');
+      }
+      throw err;
+    }
   }
 
   public async updateManualRanking(

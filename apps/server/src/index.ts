@@ -12,6 +12,7 @@ import { clanRouter } from "./routes/clanRoutes";
 import { leaderboardRouter } from "./routes/leaderboardRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { accountRouter } from "./routes/accountRoutes";
+import { rankSyncRouter } from "./routes/rankSyncRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -92,6 +93,7 @@ app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/accounts", accountRouter);
+app.use("/api/rank-sync", rankSyncRouter);
 
 app.get("*", (req, res, next) => {
   if (req.path === "/api" || req.path.startsWith("/api/")) {

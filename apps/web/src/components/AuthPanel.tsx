@@ -15,6 +15,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({ title, subtitle, onSuccess
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [gameId, setGameId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -34,7 +35,7 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({ title, subtitle, onSuccess
         await login(username.trim(), password);
         notify.success('Đăng nhập thành công');
       } else {
-        await register(username.trim(), password, displayName.trim());
+        await register(username.trim(), password, displayName.trim(), gameId.trim());
         notify.success('Tạo tài khoản thành công');
       }
       setPassword('');
@@ -122,6 +123,23 @@ export const AuthPanel: React.FC<AuthPanelProps> = ({ title, subtitle, onSuccess
               maxLength={40}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-brand-500 focus:outline-none"
             />
+          </div>
+        )}
+        {mode === 'register' && (
+          <div>
+            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+              Game ID (không bắt buộc)
+            </label>
+            <input
+              value={gameId}
+              onChange={(event) => setGameId(event.target.value.toUpperCase())}
+              placeholder="Ví dụ: GXVKZH"
+              maxLength={16}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm uppercase text-white placeholder-slate-500 focus:border-brand-500 focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Dùng để đồng bộ điểm xếp hạng từ game. Có thể bổ sung sau trong tab Tài khoản.
+            </p>
           </div>
         )}
         <div>

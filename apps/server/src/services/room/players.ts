@@ -66,6 +66,7 @@ export const syncPlayerSnapshot = (room: RoomState, target: Player): void => {
     player.displayName = target.displayName;
     player.score = target.score;
     player.avatarUrl = target.avatarUrl;
+    player.gameId = target.gameId;
   };
 
   room.captains = room.captains.map((captain) =>

@@ -21,6 +21,11 @@ const parseBoolean = (raw: string | undefined, fallback: boolean): boolean => {
   return fallback;
 };
 
+const parsePositiveInt = (raw: string | undefined, fallback: number): number => {
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+};
+
 export const config = {
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   port: parseInt(process.env.PORT || '4000', 10),
@@ -34,4 +39,7 @@ export const config = {
   // JWT cho tài khoản người chơi (username/password). Production bắt buộc cấu hình JWT_SECRET.
   jwtSecret: process.env.JWT_SECRET || (isProduction ? '' : 'dev-only-insecure-jwt-secret'),
   jwtExpiresDays: parseInt(process.env.JWT_EXPIRES_DAYS || '60', 10),
+  // Adapter lịch sử trận (docs/game-history-nodejs-adapter.md). Trống thì rank-sync trả 503.
+  gameHistoryAdapterUrl: (process.env.GAME_HISTORY_ADAPTER_URL || '').trim().replace(/\/+$/, ''),
+  gameHistoryTimeoutMs: parsePositiveInt(process.env.GAME_HISTORY_TIMEOUT_MS, 10_000),
 };

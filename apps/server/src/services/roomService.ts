@@ -49,7 +49,7 @@ export class RoomService {
   }
 
   public createRoom(
-    host: { id?: string; displayName: string; score?: number; avatarUrl?: string },
+    host: { id?: string; displayName: string; score?: number; avatarUrl?: string; gameId?: string },
     configOverrides?: Partial<RoomConfig>
   ): { room: RoomState; hostPlayer: Player; hostToken: string } {
     const code = this.generateRoomCode();
@@ -62,6 +62,7 @@ export class RoomService {
       userId: host.id,
       displayName: host.displayName,
       score: normalizeScore(host.score),
+      gameId: host.gameId,
       avatarUrl: host.avatarUrl ? validateAvatarUrl(host.avatarUrl) : undefined,
       isManual: false,
       status: 'IN_WAITING',
@@ -98,7 +99,8 @@ export class RoomService {
     score?: number,
     userId?: string,
     avatarUrl?: string,
-    sessionToken?: string
+    sessionToken?: string,
+    gameId?: string
   ): Promise<{ room: RoomState; player: Player; playerToken: string }> {
     const room = this.requireRoom(roomCode);
     const safeAvatarUrl = avatarUrl ? validateAvatarUrl(avatarUrl) : undefined;
@@ -124,6 +126,7 @@ export class RoomService {
         if (typeof score === 'number' && !isNaN(score) && room.status === 'WAITING')
           existingPlayer.score = score;
         if (safeAvatarUrl) existingPlayer.avatarUrl = safeAvatarUrl;
+        if (userId && gameId !== undefined) existingPlayer.gameId = gameId || undefined;
         if (room.hostId === existingPlayer.id) room.hostDisplayName = displayName;
         this.roomStore.saveRoom(room);
         return { room, player: existingPlayer, playerToken: expectedToken || sessionToken || '' };
@@ -157,6 +160,7 @@ export class RoomService {
       displayName,
       avatarUrl: safeAvatarUrl,
       score: normalizeScore(score),
+      gameId: gameId || undefined,
       isManual: false,
       status: 'IN_WAITING',
       socketId,
@@ -732,6 +736,7 @@ export class RoomService {
         userId: player.userId,
         displayName: player.displayName,
         score: player.score,
+        gameId: player.gameId,
         avatarUrl: player.avatarUrl,
         isManual: player.isManual,
         status: 'IN_WAITING',

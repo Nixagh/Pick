@@ -8,11 +8,13 @@ import {
   GripVertical,
   Loader2,
   Lock,
+  RefreshCw,
   Trophy,
   X,
 } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { adminFetch } from '../lib/adminApi';
+import { applyRankingByGameId, syncRankFromGame } from '../lib/rankSyncApi';
 import { notify } from '../store/useToastStore';
 import { confirmAction } from '../store/useConfirmStore';
 import { useModalA11y } from '../hooks/useModalA11y';
@@ -65,6 +67,8 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   const [order, setOrder] = useState<string[]>(() => participants.map((player) => player.id));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [manualGameId, setManualGameId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
@@ -75,6 +79,18 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
     [participants]
   );
   const teamById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
+
+  // Trận mới có snapshot Game ID: mặc định dùng người đầu tiên trong thứ tự.
+  // Trận cũ chưa có snapshot: Admin nhập Game ID tay (không lưu DB).
+  const autoSyncSource = useMemo(() => {
+    for (const playerId of order) {
+      const player = playerById.get(playerId);
+      if (player?.gameId) return player;
+    }
+    return null;
+  }, [order, playerById]);
+  const syncGameId = manualGameId.trim().toUpperCase() || autoSyncSource?.gameId || '';
+  const busy = saving || syncing;
 
   const participantKey = participants.map((player) => player.id).join('|');
   const matchSignature = currentMatch ? `${currentMatch.updatedAt}:${currentMatch.status}` : 'none';
@@ -140,7 +156,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   const lockedCount = matches.filter((match) => match.status === 'LOCKED').length;
 
   const movePlayer = (fromIndex: number, toIndex: number) => {
-    if (saving || toIndex < 0 || toIndex >= order.length || fromIndex === toIndex) return;
+    if (busy || toIndex < 0 || toIndex >= order.length || fromIndex === toIndex) return;
     setOrder((previous) => {
       const next = [...previous];
       const [moved] = next.splice(fromIndex, 1);
@@ -157,7 +173,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   };
 
   const handleSave = async () => {
-    if (saving || order.length === 0) return;
+    if (busy || order.length === 0) return;
     if (currentMatch?.status === 'LOCKED') {
       const confirmed = await confirmAction({
         title: 'Ghi đè kết quả đã khóa',
@@ -194,6 +210,59 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
       setError(err.message || 'Không thể lưu kết quả xếp hạng');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSync = async () => {
+    if (busy) return;
+    if (!syncGameId) {
+      setError('Cần nhập Game ID để đồng bộ');
+      return;
+    }
+
+    if (dirty) {
+      const confirmed = await confirmAction({
+        title: 'Đồng bộ từ game',
+        message:
+          'Thứ hạng đang chỉnh tay chưa lưu sẽ bị thay thế bằng kết quả trận mới nhất từ game. Tiếp tục?',
+        confirmLabel: 'Đồng bộ',
+        tone: 'warning',
+      });
+      if (!confirmed) return;
+    }
+
+    setSyncing(true);
+    setError(null);
+    try {
+      const data = await syncRankFromGame(syncGameId, 7);
+      // Trận cũ chưa có snapshot Game ID: khớp thêm theo tên hiển thị.
+      const result = applyRankingByGameId(data.ranking, participants, order, {
+        fallbackByName: true,
+      });
+
+      if (result.matchedCount === 0) {
+        setError(
+          `Không khớp được người chơi nào theo Game ID/tên. Kiểm tra lại Game ID hoặc tên hiển thị của trận.`
+        );
+        return;
+      }
+
+      setOrder(result.order);
+      setDirty(true);
+
+      if (result.unmatched.length > 0) {
+        notify.warning(
+          `Đã đồng bộ ${result.matchedCount}/${participants.length} người chơi. Chưa khớp: ${result.unmatched
+            .map((player) => player.displayName)
+            .join(', ')}`
+        );
+      } else {
+        notify.success(`Đã đồng bộ ${result.matchedCount}/${participants.length} người chơi`);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Không đồng bộ được thứ hạng từ game');
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -249,8 +318,9 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                     <button
                       key={round}
                       type="button"
+                      disabled={syncing}
                       onClick={() => setSelectedRound(round)}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
+                      className={`p-2.5 rounded-xl border text-left transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
                         active
                           ? 'bg-indigo-500/15 border-indigo-500/40 text-white'
                           : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -284,18 +354,18 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                   return (
                     <div
                       key={playerId}
-                      draggable={!saving}
+                      draggable={!busy}
                       onDragStart={() => setDraggedIndex(index)}
                       onDragEnd={() => setDraggedIndex(null)}
                       onDragOver={(event) => {
-                        if (!saving) event.preventDefault();
+                        if (!busy) event.preventDefault();
                       }}
                       onDrop={() => handleDrop(index)}
                       className={`p-2 rounded-xl border flex items-center gap-2 transition-all ${
                         draggedIndex === index
                           ? 'opacity-50 border-indigo-500/60 bg-indigo-500/10'
                           : 'bg-slate-950/70 border-slate-800'
-                      } ${saving ? '' : 'cursor-grab active:cursor-grabbing'}`}
+                      } ${busy ? '' : 'cursor-grab active:cursor-grabbing'}`}
                     >
                       <span
                         className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-black border ${
@@ -318,13 +388,14 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                         </span>
                         <span className="block text-[10px] text-slate-500">
                           {teamById.get(player.teamId)?.name || 'Không có đội'} · {player.score} điểm
+                          {player.gameId ? ` · ${player.gameId}` : ''}
                         </span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => movePlayer(index, index - 1)}
-                          disabled={saving || index === 0}
+                          disabled={busy || index === 0}
                           className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition-colors cursor-pointer"
                           title="Đưa lên"
                         >
@@ -333,7 +404,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                         <button
                           type="button"
                           onClick={() => movePlayer(index, index + 1)}
-                          disabled={saving || index === order.length - 1}
+                          disabled={busy || index === order.length - 1}
                           className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 disabled:opacity-30 transition-colors cursor-pointer"
                           title="Đưa xuống"
                         >
@@ -379,10 +450,41 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                   ))}
                 </div>
 
+                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 space-y-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-sky-200/80">
+                    Game ID để đồng bộ (không lưu)
+                  </label>
+                  <input
+                    value={manualGameId}
+                    onChange={(event) => setManualGameId(event.target.value.toUpperCase())}
+                    placeholder={autoSyncSource?.gameId || 'GXVKZH'}
+                    maxLength={16}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs uppercase text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSync}
+                    disabled={!syncGameId || busy}
+                    className="w-full py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-sky-200 font-bold text-[11px] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    {syncing ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>{syncing ? 'Đang đồng bộ...' : 'Đồng bộ từ game'}</span>
+                  </button>
+                  <p className="text-[10px] text-slate-400 leading-relaxed">
+                    {autoSyncSource?.gameId
+                      ? `Mặc định dùng Game ID của ${autoSyncSource.displayName} (${autoSyncSource.gameId}).`
+                      : 'Trận cũ chưa có Game ID: nhập tay để đồng bộ; người chơi được khớp thêm theo tên.'}
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleSave}
-                  disabled={saving || (!!currentMatch && !dirty)}
+                  disabled={busy || (!!currentMatch && !dirty)}
                   className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}

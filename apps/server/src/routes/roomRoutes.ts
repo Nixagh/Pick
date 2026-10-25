@@ -24,6 +24,7 @@ roomRouter.post('/', requireAuth, (req, res) => {
         displayName: user.displayName,
         score: user.score,
         avatarUrl: user.avatarUrl,
+        gameId: user.gameId,
       },
       validatedConfig
     );

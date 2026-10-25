@@ -3,6 +3,11 @@ import { config } from '../config';
 import { UserRepository } from '../repositories/UserRepository';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { HttpError } from '../utils/httpError';
+import {
+  GAME_ID_TAKEN_MESSAGE,
+  isDuplicateGameIdError,
+  normalizeGameId,
+} from '../utils/gameId';
 
 const userRepository = new UserRepository();
 
@@ -20,6 +25,7 @@ export interface AuthUserView {
   role: string;
   score: number;
   avatarUrl?: string;
+  gameId?: string;
 }
 
 interface TokenPayload {
@@ -84,13 +90,15 @@ const buildUserView = (user: any): AuthUserView => ({
   role: user.role,
   score: user.score,
   avatarUrl: user.avatarUrl,
+  gameId: user.gameId,
 });
 
 export const authService = {
   async register(
     usernameRaw: string,
     password: string,
-    displayNameRaw?: string
+    displayNameRaw?: string,
+    gameIdRaw?: string
   ): Promise<{ user: AuthUserView; token: string }> {
     assertSecret();
     const username = (usernameRaw || '').trim();
@@ -100,19 +108,23 @@ export const authService = {
     const displayName = (displayNameRaw || '').trim()
       ? assertDisplayName(displayNameRaw || '')
       : username;
+    const gameId = gameIdRaw !== undefined ? normalizeGameId(gameIdRaw) || undefined : undefined;
 
     const existing = await userRepository.findByUsername(username);
     if (existing) {
-      throw new HttpError('Tên đăng nhập đã được sử dụng', 409);
+      throw new HttpError('Tên đăng nhập đã được sử dụng', 409, 'USERNAME_TAKEN');
     }
 
     const passwordHash = await hashPassword(password);
     let user: any;
     try {
-      user = await userRepository.createAuthUser(username, passwordHash, displayName);
+      user = await userRepository.createAuthUser(username, passwordHash, displayName, gameId);
     } catch (err: any) {
+      if (isDuplicateGameIdError(err)) {
+        throw new HttpError(GAME_ID_TAKEN_MESSAGE, 409, 'GAME_ID_TAKEN');
+      }
       if (err?.code === 11000) {
-        throw new HttpError('Tên đăng nhập đã được sử dụng', 409);
+        throw new HttpError('Tên đăng nhập đã được sử dụng', 409, 'USERNAME_TAKEN');
       }
       throw err;
     }
@@ -174,7 +186,7 @@ export const authService = {
 
   async updateProfile(
     userId: string,
-    input: { displayName?: string; score?: number; avatarUrl?: string }
+    input: { displayName?: string; score?: number; avatarUrl?: string; gameId?: string }
   ): Promise<AuthUserView> {
     const current = await userRepository.findAuthById(userId);
     if (!current) throw new HttpError('Không tìm thấy tài khoản', 404);
@@ -188,12 +200,23 @@ export const authService = {
 
     const avatarChanged = input.avatarUrl !== undefined;
     const avatarUrl = avatarChanged ? normalizeAvatar(input.avatarUrl) : undefined;
+    const gameIdChanged = input.gameId !== undefined;
+    const gameId = gameIdChanged ? normalizeGameId(input.gameId) : undefined;
 
-    const updated = await userRepository.updateAuthProfile(userId, {
-      ...(displayName !== undefined ? { displayName } : {}),
-      ...(input.score !== undefined ? { score: input.score } : {}),
-      ...(avatarChanged ? { avatarUrl: avatarUrl ?? null } : {}),
-    });
+    let updated: any;
+    try {
+      updated = await userRepository.updateAuthProfile(userId, {
+        ...(displayName !== undefined ? { displayName } : {}),
+        ...(input.score !== undefined ? { score: input.score } : {}),
+        ...(avatarChanged ? { avatarUrl: avatarUrl ?? null } : {}),
+        ...(gameIdChanged ? { gameId } : {}),
+      });
+    } catch (err: any) {
+      if (isDuplicateGameIdError(err)) {
+        throw new HttpError(GAME_ID_TAKEN_MESSAGE, 409, 'GAME_ID_TAKEN');
+      }
+      throw err;
+    }
     if (!updated) throw new HttpError('Không thể cập nhật hồ sơ', 500);
 
     return buildUserView(updated);

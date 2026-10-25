@@ -19,6 +19,8 @@ export interface Player {
   userId?: string;
   displayName: string;
   score: number;
+  /** GameId của tài khoản, dùng để map thứ hạng khi đồng bộ từ game server. */
+  gameId?: string;
   avatarUrl?: string;
   isManual: boolean;
   status: PlayerStatus;

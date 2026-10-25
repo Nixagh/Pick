@@ -15,20 +15,26 @@ export class UserRepository {
     return { ...this.mapToUser(userDoc), passwordHash: userDoc.passwordHash };
   }
 
-  async createAuthUser(username: string, passwordHash: string, displayName: string): Promise<any> {
+  async createAuthUser(
+    username: string,
+    passwordHash: string,
+    displayName: string,
+    gameId?: string
+  ): Promise<any> {
     const userDoc = await UserModel.create({
       username: username.trim().toLowerCase(),
       passwordHash,
       displayName,
       score: 15,
       role: 'PLAYER',
+      ...(gameId ? { gameId } : {}),
     });
     return this.mapToUser(userDoc);
   }
 
   async updateAuthProfile(
     userId: string,
-    updates: { displayName?: string; score?: number; avatarUrl?: string | null }
+    updates: { displayName?: string; score?: number; avatarUrl?: string | null; gameId?: string | null }
   ): Promise<any | null> {
     if (!Types.ObjectId.isValid(userId)) return null;
 
@@ -38,6 +44,8 @@ export class UserRepository {
     if (updates.score !== undefined) set.score = updates.score;
     if (updates.avatarUrl === null) unset.avatarUrl = 1;
     else if (updates.avatarUrl !== undefined) set.avatarUrl = updates.avatarUrl;
+    if (updates.gameId === null) unset.gameId = 1;
+    else if (updates.gameId !== undefined) set.gameId = updates.gameId;
 
     const update: Record<string, any> = { $set: set };
     if (Object.keys(unset).length > 0) update.$unset = unset;
@@ -47,6 +55,11 @@ export class UserRepository {
       lean: true,
     });
     return doc ? this.mapToUser(doc) : null;
+  }
+
+  async updateScore(userId: string, score: number): Promise<void> {
+    if (!Types.ObjectId.isValid(userId)) return;
+    await UserModel.updateOne({ _id: userId }, { $set: { score, updatedAt: new Date() } });
   }
 
   async updatePasswordHash(userId: string, passwordHash: string): Promise<boolean> {
@@ -103,7 +116,8 @@ export class UserRepository {
   ): Promise<{ users: any[]; total: number }> {
     const conditions: Record<string, any>[] = [];
     if (search && search.trim()) {
-      conditions.push({ displayName: { $regex: escapeRegex(search.trim()), $options: 'i' } });
+      const pattern = { $regex: escapeRegex(search.trim()), $options: 'i' };
+      conditions.push({ $or: [{ displayName: pattern }, { gameId: pattern }] });
     }
     const query = conditions.length ? { $and: conditions } : {};
 
@@ -128,16 +142,6 @@ export class UserRepository {
     return res.deletedCount > 0;
   }
 
-  async updateScore(userId: string, score: number): Promise<any | null> {
-    if (!Types.ObjectId.isValid(userId)) return null;
-    const userDoc = await UserModel.findOneAndUpdate(
-      { _id: userId },
-      { score, updatedAt: new Date() },
-      { returnDocument: 'after', lean: true }
-    );
-    return userDoc ? this.mapToUser(userDoc) : null;
-  }
-
   private mapToUser(doc: IUser): any {
     return {
       id: doc._id?.toString(),
@@ -146,6 +150,7 @@ export class UserRepository {
       displayName: doc.displayName,
       score: doc.score,
       avatarUrl: doc.avatarUrl,
+      gameId: doc.gameId,
       manualRanking: doc.manualRanking
         ? {
             wins: doc.manualRanking.wins || 0,

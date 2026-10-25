@@ -25,6 +25,7 @@ export const AdminUsersTab: React.FC = () => {
   const [page, setPage] = useState(1);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingScore, setEditingScore] = useState('');
+  const [editingGameId, setEditingGameId] = useState('');
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [manualRankingUser, setManualRankingUser] = useState<ManualRankingTarget | null>(null);
 
@@ -65,20 +66,29 @@ export const AdminUsersTab: React.FC = () => {
       notify.warning('Điểm số phải từ 0 đến 30');
       return;
     }
+    const gameId = editingGameId.trim().toUpperCase();
+    if (gameId && !/^[A-Za-z0-9_]{4,16}$/.test(gameId)) {
+      notify.warning('Game ID phải dài 4-16 ký tự, chỉ gồm chữ, số và dấu gạch dưới');
+      return;
+    }
 
     try {
       const res = await adminFetch(`${serverUrl}/api/admin/users/${targetUserId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ score: num }),
+        body: JSON.stringify({ score: num, gameId }),
       });
 
       if (res.ok) {
-        setUsersList((prev) => prev.map((u) => (u.id === targetUserId ? { ...u, score: num } : u)));
+        setUsersList((prev) =>
+          prev.map((u) =>
+            u.id === targetUserId ? { ...u, score: num, gameId: gameId || undefined } : u
+          )
+        );
         setEditingUserId(null);
       } else {
         const data = await res.json();
-        notify.error(data.error || 'Lỗi khi cập nhật điểm');
+        notify.error(data.error || 'Lỗi khi cập nhật tài khoản');
       }
     } catch (err: any) {
       notify.error('Lỗi cập nhật: ' + err.message);
@@ -142,7 +152,7 @@ export const AdminUsersTab: React.FC = () => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Tìm tài khoản..."
+            placeholder="Tìm tài khoản hoặc Game ID..."
             className="w-full pl-9 pr-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
           />
         </div>
@@ -168,6 +178,7 @@ export const AdminUsersTab: React.FC = () => {
                 <tr>
                   <th className="py-3 px-4">Người chơi</th>
                   <th className="py-3 px-4">Tài khoản</th>
+                  <th className="py-3 px-4">Game ID</th>
                   <th className="py-3 px-4">Điểm / MMR</th>
                   <th className="py-3 px-4">Ngày tạo (Mới nhất)</th>
                   <th className="py-3 px-4 text-right">Thao tác</th>
@@ -189,6 +200,21 @@ export const AdminUsersTab: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-mono text-[11px] text-slate-400">@{u.username}</span>
+                      </td>
+                      <td className="py-3 px-4">
+                        {isEditing ? (
+                          <input
+                            value={editingGameId}
+                            onChange={(e) => setEditingGameId(e.target.value.toUpperCase())}
+                            placeholder="GXVKZH"
+                            maxLength={16}
+                            className="w-28 px-2 py-1 bg-slate-950 border border-brand-500 rounded text-xs uppercase text-white"
+                          />
+                        ) : u.gameId ? (
+                          <span className="font-mono text-[11px] font-bold text-sky-300">{u.gameId}</span>
+                        ) : (
+                          <span className="text-[11px] text-slate-600">—</span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         {isEditing ? (
@@ -244,6 +270,7 @@ export const AdminUsersTab: React.FC = () => {
                               onClick={() => {
                                 setEditingUserId(u.id);
                                 setEditingScore(String(u.score));
+                                setEditingGameId(u.gameId || '');
                               }}
                               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs flex items-center gap-1 cursor-pointer"
                               title="Sửa điểm"

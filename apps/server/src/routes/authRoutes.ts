@@ -34,7 +34,10 @@ setInterval(() => {
 const sendError = (res: any, err: any): void => {
   const status = err instanceof HttpError ? err.statusCode : 500;
   if (status >= 500) console.error('Auth error:', err);
-  res.status(status).json({ error: err?.message || 'Đã xảy ra lỗi' });
+  res.status(status).json({
+    error: err?.message || 'Đã xảy ra lỗi',
+    ...(err?.code ? { code: err.code } : {}),
+  });
 };
 
 authRouter.post('/register', async (req, res) => {
@@ -42,8 +45,8 @@ authRouter.post('/register', async (req, res) => {
     return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút' });
   }
   try {
-    const { username, password, displayName } = req.body || {};
-    const { user, token } = await authService.register(username, password, displayName);
+    const { username, password, displayName, gameId } = req.body || {};
+    const { user, token } = await authService.register(username, password, displayName, gameId);
     setAuthCookie(res, token);
     return res.status(201).json({ user });
   } catch (err: any) {
@@ -82,7 +85,7 @@ authRouter.get('/me', optionalAuth, async (req, res) => {
 authRouter.patch('/profile', requireAuth, async (req, res) => {
   try {
     const user = (req as AuthedRequest).authUser!;
-    const { displayName, score, avatarUrl } = req.body || {};
+    const { displayName, score, avatarUrl, gameId } = req.body || {};
     if (displayName !== undefined && typeof displayName !== 'string') {
       return res.status(400).json({ error: 'Tên hiển thị không hợp lệ' });
     }
@@ -92,11 +95,15 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
     if (score !== undefined && typeof score !== 'number') {
       return res.status(400).json({ error: 'Điểm không hợp lệ' });
     }
+    if (gameId !== undefined && typeof gameId !== 'string') {
+      return res.status(400).json({ error: 'Game ID không hợp lệ' });
+    }
 
     const updated = await authService.updateProfile(user.id, {
       ...(displayName !== undefined ? { displayName } : {}),
       ...(score !== undefined ? { score } : {}),
       ...(avatarUrl !== undefined ? { avatarUrl } : {}),
+      ...(gameId !== undefined ? { gameId } : {}),
     });
     return res.json({ user: updated });
   } catch (err: any) {

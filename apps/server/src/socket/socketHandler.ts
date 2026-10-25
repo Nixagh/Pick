@@ -113,7 +113,8 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           authUser.score,
           authUser.id,
           authUser.avatarUrl,
-          sessionToken
+          sessionToken,
+          authUser.gameId
         );
 
         roomStore.registerSocket(socket.id, cleanCode, player.id);

@@ -3,6 +3,8 @@ import { AdminService } from '../services/adminService';
 import { RoomService } from '../services/roomService';
 import { spinConfigService } from '../services/spinConfigService';
 import { requireAdmin } from '../middleware/adminAuth';
+import { HttpError } from '../utils/httpError';
+import { normalizeGameId } from '../utils/gameId';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
@@ -67,21 +69,35 @@ adminRouter.delete('/users/:id', async (req, res) => {
   }
 });
 
-// Update user score
+// Update user score and/or GameId
 adminRouter.patch('/users/:id', async (req, res) => {
   try {
-    const { score } = req.body;
-    if (typeof score !== 'number' || score < 0 || score > 30) {
-      return res.status(400).json({ error: 'Score must be a number between 0 and 30' });
+    const { score, gameId } = req.body || {};
+    if (score === undefined && gameId === undefined) {
+      return res.status(400).json({ error: 'Cần nhập điểm hoặc Game ID để cập nhật' });
+    }
+    if (score !== undefined && (typeof score !== 'number' || score < 0 || score > 30)) {
+      return res.status(400).json({ error: 'Điểm phải là số từ 0 đến 30' });
+    }
+    if (gameId !== undefined && typeof gameId !== 'string') {
+      return res.status(400).json({ error: 'Game ID không hợp lệ' });
     }
 
-    const user = await adminService.updateUserScore(req.params.id, score);
+    const normalizedGameId = gameId !== undefined ? normalizeGameId(gameId) : undefined;
+    const user = await adminService.updateUser(req.params.id, {
+      ...(score !== undefined ? { score } : {}),
+      ...(normalizedGameId !== undefined ? { gameId: normalizedGameId } : {}),
+    });
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: 'Không tìm thấy người dùng' });
     }
     return res.json({ success: true, user });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    const status = err instanceof HttpError ? err.statusCode : 500;
+    return res.status(status).json({
+      error: err.message,
+      ...(err?.code ? { code: err.code } : {}),
+    });
   }
 });
 

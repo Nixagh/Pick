@@ -7,6 +7,7 @@ export interface AuthUser {
   role: string;
   score: number;
   avatarUrl?: string;
+  gameId?: string;
 }
 
 export interface RecentMatchRecord {
@@ -80,11 +81,12 @@ export const loginRequest = async (username: string, password: string): Promise<
 export const registerRequest = async (
   username: string,
   password: string,
-  displayName: string
+  displayName: string,
+  gameId?: string
 ): Promise<AuthUser> => {
   const res = await authFetch('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ username, password, displayName }),
+    body: JSON.stringify({ username, password, displayName, gameId }),
   });
   const data = await parseJson<{ user: AuthUser }>(res, 'Đăng ký thất bại');
   return data.user;
@@ -123,6 +125,7 @@ export const updateProfileRequest = async (input: {
   displayName: string;
   score?: number;
   avatarUrl?: string;
+  gameId?: string;
 }): Promise<AuthUser> => {
   const res = await authFetch('/api/auth/profile', {
     method: 'PATCH',

@@ -4,6 +4,8 @@ import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { PlayerAvatar } from './PlayerAvatar';
 import { confirmAction } from '../store/useConfirmStore';
+import { notify } from '../store/useToastStore';
+import { applyRankingByGameId, syncRankFromGame } from '../lib/rankSyncApi';
 import {
   AlertCircle,
   ArrowDown,
@@ -11,8 +13,10 @@ import {
   Check,
   Crown,
   GripVertical,
+  Loader2,
   Lock,
   LockOpen,
+  RefreshCw,
   Save,
   Trophy,
 } from 'lucide-react';
@@ -53,6 +57,7 @@ export const RankingPanel: React.FC = () => {
   const [order, setOrder] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
@@ -64,6 +69,15 @@ export const RankingPanel: React.FC = () => {
     [participants]
   );
   const teamById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
+  // Người đầu tiên trong thứ tự hiện tại đã liên kết Game ID; người chơi khác trong trận
+  // vẫn được lấy thứ hạng qua chi tiết trận mà Game ID này trả về.
+  const syncSource = useMemo(() => {
+    for (const playerId of order) {
+      const player = playerById.get(playerId);
+      if (player?.gameId) return player;
+    }
+    return null;
+  }, [order, playerById]);
   const participantKey = useMemo(() => participants.map((player) => player.id).join('|'), [participants]);
   const matchSignature = currentMatch
     ? `${currentMatch.updatedAt}:${currentMatch.status}`
@@ -142,9 +156,10 @@ export const RankingPanel: React.FC = () => {
   if (!roomState || !summary || participants.length === 0) return null;
 
   const canEdit = isHost && !isLocked;
+  const busy = saving || syncing;
 
   const movePlayer = (fromIndex: number, toIndex: number) => {
-    if (!canEdit) return;
+    if (!canEdit || syncing) return;
     if (fromIndex === toIndex || toIndex < 0 || toIndex >= order.length) return;
     setOrder((previous) => {
       const next = [...previous];
@@ -162,7 +177,7 @@ export const RankingPanel: React.FC = () => {
   };
 
   const handleSave = () => {
-    if (!canEdit || saving) return;
+    if (!canEdit || busy) return;
     setSaving(true);
     setError(null);
     socket.emit(
@@ -180,7 +195,7 @@ export const RankingPanel: React.FC = () => {
   };
 
   const handleLock = async () => {
-    if (!canEdit || saving) return;
+    if (!canEdit || busy) return;
     const confirmed = await confirmAction({
       title: 'Khóa kết quả',
       message: `Khóa kết quả trận ${selectedRound}? Sau khi khóa, chỉ có thể mở lại để sửa.`,
@@ -205,7 +220,7 @@ export const RankingPanel: React.FC = () => {
   };
 
   const handleUnlock = async () => {
-    if (!isHost || saving) return;
+    if (!isHost || busy) return;
     const confirmed = await confirmAction({
       title: 'Mở khóa kết quả',
       message: `Mở khóa trận ${selectedRound} để chỉnh lại thứ hạng?`,
@@ -223,6 +238,58 @@ export const RankingPanel: React.FC = () => {
         if (!res?.success) setError(res?.error || 'Không thể mở khóa trận');
       }
     );
+  };
+
+  const handleSync = async () => {
+    if (!canEdit || busy) return;
+    if (!syncSource?.gameId) {
+      setError('Chưa có người chơi nào liên kết Game ID để đồng bộ');
+      return;
+    }
+
+    if (dirty) {
+      const confirmed = await confirmAction({
+        title: 'Đồng bộ từ game',
+        message:
+          'Thứ hạng đang chỉnh tay chưa lưu sẽ bị thay thế bằng kết quả trận mới nhất từ game. Tiếp tục?',
+        confirmLabel: 'Đồng bộ',
+        tone: 'warning',
+      });
+      if (!confirmed) return;
+    }
+
+    setSyncing(true);
+    setError(null);
+    try {
+      const data = await syncRankFromGame(syncSource.gameId, 7);
+      const result = applyRankingByGameId(data.ranking, participants, order);
+
+      if (result.matchedCount === 0) {
+        setError(
+          `Không khớp được người chơi nào theo Game ID. Kiểm tra Game ID của: ${participants
+            .map((player) => player.displayName)
+            .join(', ')}`
+        );
+        return;
+      }
+
+      setOrder(result.order);
+      setDirty(true);
+
+      if (result.unmatched.length > 0) {
+        notify.warning(
+          `Đã đồng bộ ${result.matchedCount}/${participants.length} người chơi. Chưa khớp: ${result.unmatched
+            .map((player) => player.displayName)
+            .join(', ')}`
+        );
+      } else {
+        notify.success(`Đã đồng bộ ${result.matchedCount}/${participants.length} người chơi`);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Không đồng bộ được thứ hạng từ game');
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const winningTeam = ranking?.winningTeamId ? teamById.get(ranking.winningTeamId) : null;
@@ -283,9 +350,9 @@ export const RankingPanel: React.FC = () => {
                 <button
                   key={round}
                   type="button"
-                  disabled={!revealed}
+                  disabled={!revealed || syncing}
                   onClick={() => setSelectedRound(round)}
-                  className={`p-3 rounded-xl border text-left transition-all ${
+                  className={`p-3 rounded-xl border text-left transition-all disabled:cursor-not-allowed ${
                     active
                       ? 'bg-indigo-500/15 border-indigo-500/40 text-white'
                       : revealed
@@ -306,7 +373,7 @@ export const RankingPanel: React.FC = () => {
                 const player = playerById.get(playerId);
                 if (!player) return null;
                 const team = player.teamId ? teamById.get(player.teamId) : undefined;
-                const draggable = canEdit;
+                const draggable = canEdit && !syncing;
 
                 return (
                   <div
@@ -355,6 +422,7 @@ export const RankingPanel: React.FC = () => {
                       </div>
                       <span className="text-[10px] text-slate-400">
                         {team?.name || 'Không có đội'} · {player.score} điểm
+                        {player.gameId ? ` · ${player.gameId}` : ''}
                       </span>
                     </div>
 
@@ -436,10 +504,35 @@ export const RankingPanel: React.FC = () => {
                 <div className="space-y-2">
                   {!isLocked ? (
                     <>
+                      <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 space-y-2">
+                        <button
+                          type="button"
+                          onClick={handleSync}
+                          disabled={!syncSource || busy}
+                          title={
+                            syncSource?.gameId
+                              ? `Dùng Game ID ${syncSource.gameId} của ${syncSource.displayName}`
+                              : 'Chưa có người chơi nào liên kết Game ID'
+                          }
+                          className="w-full py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-sky-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          {syncing ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <RefreshCw className="w-4 h-4" />
+                          )}
+                          <span>{syncing ? 'Đang đồng bộ...' : 'Đồng bộ từ game'}</span>
+                        </button>
+                        <p className="text-[10px] text-slate-400 leading-relaxed">
+                          {syncSource?.gameId
+                            ? `Dùng Game ID của ${syncSource.displayName} (${syncSource.gameId}), chỉ áp cho đợt ${selectedRound}.`
+                            : 'Chưa có người chơi nào liên kết Game ID. Cập nhật trong tab Tài khoản.'}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={handleSave}
-                        disabled={!dirty || saving}
+                        disabled={!dirty || busy}
                         className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
                       >
                         <Save className="w-4 h-4" />
@@ -448,7 +541,7 @@ export const RankingPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleLock}
-                        disabled={saving}
+                        disabled={busy}
                         className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all"
                       >
                         <Lock className="w-4 h-4" />
@@ -459,7 +552,7 @@ export const RankingPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleUnlock}
-                      disabled={saving}
+                      disabled={busy}
                       className="w-full py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 disabled:opacity-50 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition-colors"
                     >
                       <LockOpen className="w-4 h-4" />
