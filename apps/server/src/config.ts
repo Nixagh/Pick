@@ -39,7 +39,10 @@ export const config = {
   // JWT cho tài khoản người chơi (username/password). Production bắt buộc cấu hình JWT_SECRET.
   jwtSecret: process.env.JWT_SECRET || (isProduction ? '' : 'dev-only-insecure-jwt-secret'),
   jwtExpiresDays: parseInt(process.env.JWT_EXPIRES_DAYS || '60', 10),
-  // Adapter lịch sử trận (docs/game-history-nodejs-adapter.md). Trống thì rank-sync trả 503.
-  gameHistoryAdapterUrl: (process.env.GAME_HISTORY_ADAPTER_URL || '').trim().replace(/\/+$/, ''),
-  gameHistoryTimeoutMs: parsePositiveInt(process.env.GAME_HISTORY_TIMEOUT_MS, 10_000),
+  // Game server dùng cho rank-sync (docs/game-history-nodejs-adapter.md).
+  gameApiBaseUrl: (process.env.GAME_API_BASE_URL || 'http://zzb-server2023.dragonest.com')
+    .trim()
+    .replace(/\/+$/, ''),
+  gameApiServer: (process.env.GAME_API_SERVER || 'global').trim(),
+  gameApiTimeoutMs: parsePositiveInt(process.env.GAME_API_TIMEOUT_MS, 10_000),
 };

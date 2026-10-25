@@ -4,7 +4,7 @@ import { HttpError } from '../utils/httpError';
 
 export const rankSyncRouter = Router();
 
-// Chỉ đọc dữ liệu từ adapter lịch sử trận: không yêu cầu header xác thực, không ghi DB.
+// Chỉ đọc dữ liệu từ game server: không yêu cầu header xác thực, không ghi DB.
 rankSyncRouter.post('/', async (req, res) => {
   try {
     const result = await rankSyncService.syncLatest(req.body || {});

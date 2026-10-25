@@ -1,8 +1,9 @@
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-process.env.GAME_HISTORY_ADAPTER_URL = 'http://adapter.test';
-process.env.GAME_HISTORY_TIMEOUT_MS = '50';
+process.env.GAME_API_BASE_URL = 'http://game.test';
+process.env.GAME_API_SERVER = 'global';
+process.env.GAME_API_TIMEOUT_MS = '50';
 
 const { rankSyncService } = require('../dist/services/rankSyncService');
 const { HttpError } = require('../dist/utils/httpError');
@@ -18,22 +19,68 @@ const jsonResponse = (status, body) => ({
   json: async () => body,
 });
 
-const samplePayload = {
-  gameId: 'GXVKZH',
+const campItem = {
+  pvpId: 'pvp-1',
   mode: 7,
-  match: {
-    pvpId: 'pvp-1',
-    playedAt: '2026-10-24T23:21:44.000Z',
-    mode: 7,
-    totalPlayers: 2,
-    totalRounds: 53,
-  },
-  players: [{ id: 'FULL-PLAYER-OBJECT' }],
-  ranking: [
-    { rank: 2, gameId: 'GXVKZH', name: 'Zunmeaux', playedRounds: 53, cup: 35 },
-    { rank: 1, gameId: 'O9PQSH', name: 'Ezz', playedRounds: 53, cup: 36 },
-  ],
-  raw: { list: ['FULL-RAW-LIST'], detail: { data: ['FULL-RAW-DETAIL'] } },
+  time: 1792896554,
+  rank: 3,
+};
+
+const campPayload = {
+  errno: 200,
+  msg: 'ok',
+  data: [campItem, { pvpId: 'pvp-2', mode: 7, time: 1792890000 }],
+};
+
+const detailPlayerOne = {
+  rank: 1,
+  id: 'O9PQSH',
+  usrName: 'Ezz',
+  winType: 1,
+  round: 14,
+  winRound: 9,
+  failRound: 5,
+  drawRound: 0,
+  cup: 36,
+  time: 1792896554,
+  mode: 7,
+};
+
+const detailPlayerTwo = {
+  rank: 2,
+  id: 'GXVKZH',
+  usrName: 'Zunmeaux',
+  winType: 0,
+  round: 14,
+  winRound: 8,
+  failRound: 6,
+  drawRound: 0,
+  cup: 35,
+  time: 1792896554,
+  mode: 7,
+};
+
+// campInfo trả người chơi chưa sort; service phải tự sort theo rank.
+const detailPayload = {
+  errno: 200,
+  msg: 'ok',
+  data: [detailPlayerTwo, detailPlayerOne],
+};
+
+const stubGameApi = ({ camp = campPayload, detail = detailPayload } = {}) => {
+  const calls = [];
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    calls.push({ url: target, options });
+    if (target.includes('/combat/campInfo')) {
+      return typeof detail === 'function' ? detail(target, options) : jsonResponse(200, detail);
+    }
+    if (target.includes('/combat/camp')) {
+      return typeof camp === 'function' ? camp(target, options) : jsonResponse(200, camp);
+    }
+    throw new Error(`URL không mong đợi: ${target}`);
+  };
+  return calls;
 };
 
 const assertHttpError = async (promise, statusCode, code) => {
@@ -46,46 +93,84 @@ const assertHttpError = async (promise, statusCode, code) => {
 };
 
 describe('rankSyncService', () => {
-  it('gọi adapter không header, mặc định mode=7 và chỉ trả match/ranking (không raw)', async () => {
-    let capturedUrl;
-    let capturedOptions;
-    global.fetch = async (url, options) => {
-      capturedUrl = String(url);
-      capturedOptions = options;
-      return jsonResponse(200, samplePayload);
-    };
+  it('gọi camp rồi campInfo, không header xác thực, lấy trận đầu tiên', async () => {
+    const calls = stubGameApi();
 
     const result = await rankSyncService.syncLatest({ gameId: '  gxvkzh  ' });
 
+    assert.equal(calls.length, 2);
+
+    const [campCall, detailCall] = calls;
     assert.equal(
-      capturedUrl,
-      'http://adapter.test/api/players/GXVKZH/latest-match?mode=7'
+      campCall.url,
+      'http://game.test/combat/camp?server=global&mode=7&time='
     );
-    assert.equal(capturedOptions.headers, undefined);
+    assert.equal(campCall.options.method, 'POST');
+    assert.deepEqual(JSON.parse(campCall.options.body), { gameId: 'GXVKZH' });
+    assert.equal(campCall.options.headers['Content-Type'], 'application/json');
+    assert.equal(campCall.options.headers.Authorization, undefined);
+    assert.equal(campCall.options.headers.authorization, undefined);
+    assert.equal(campCall.options.headers['x-admin-token'], undefined);
+
+    assert.equal(
+      detailCall.url,
+      'http://game.test/combat/campInfo?pvpId=pvp-1&server=global'
+    );
+    assert.equal(detailCall.options.method, undefined);
+    assert.equal(detailCall.options.headers, undefined);
+
     assert.equal(result.gameId, 'GXVKZH');
     assert.equal(result.mode, 7);
-    assert.deepEqual(result.match, samplePayload.match);
-    assert.deepEqual(result.ranking, samplePayload.ranking);
+    assert.equal(result.match.pvpId, 'pvp-1');
+    assert.equal(result.match.mode, 7);
+    assert.equal(result.match.totalPlayers, 2);
+    assert.equal(result.match.totalRounds, 14);
+    assert.equal(result.match.playedAt, new Date(1792896554 * 1000).toISOString());
     assert.deepEqual(Object.keys(result).sort(), ['gameId', 'match', 'mode', 'ranking']);
-    assert.equal(JSON.stringify(result).includes('FULL-RAW'), false);
-    assert.equal(JSON.stringify(result).includes('FULL-PLAYER'), false);
+    assert.equal(JSON.stringify(result).includes('usrName'), false);
+  });
+
+  it('map ranking từ campInfo và sort theo rank tăng dần', async () => {
+    stubGameApi();
+
+    const result = await rankSyncService.syncLatest({ gameId: 'GXVKZH' });
+
+    assert.deepEqual(result.ranking, [
+      {
+        rank: 1,
+        gameId: 'O9PQSH',
+        name: 'Ezz',
+        isWinner: true,
+        playedRounds: 14,
+        rounds: { win: 9, lose: 5, draw: 0 },
+        cup: 36,
+      },
+      {
+        rank: 2,
+        gameId: 'GXVKZH',
+        name: 'Zunmeaux',
+        isWinner: false,
+        playedRounds: 14,
+        rounds: { win: 8, lose: 6, draw: 0 },
+        cup: 35,
+      },
+    ]);
   });
 
   it('giữ mode được truyền vào', async () => {
-    let capturedUrl;
-    global.fetch = async (url) => {
-      capturedUrl = String(url);
-      return jsonResponse(200, { ...samplePayload, mode: 1 });
-    };
+    const calls = stubGameApi();
 
     const result = await rankSyncService.syncLatest({ gameId: 'GXVKZH', mode: 1 });
 
-    assert.equal(capturedUrl.endsWith('?mode=1'), true);
+    assert.equal(
+      calls[0].url,
+      'http://game.test/combat/camp?server=global&mode=1&time='
+    );
     assert.equal(result.mode, 1);
   });
 
-  it('trả 404 NO_RECENT_MATCH khi adapter không có trận', async () => {
-    global.fetch = async () => jsonResponse(200, { match: null, ranking: [], raw: {} });
+  it('trả 404 NO_RECENT_MATCH khi camp không có trận', async () => {
+    stubGameApi({ camp: { errno: 200, msg: 'ok', data: [] } });
 
     await assertHttpError(
       rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
@@ -94,12 +179,8 @@ describe('rankSyncService', () => {
     );
   });
 
-  it('map lỗi 404 PLAYER_NOT_IN_GAME_SERVER từ adapter', async () => {
-    global.fetch = async () =>
-      jsonResponse(404, {
-        error: 'PLAYER_NOT_IN_GAME_SERVER',
-        message: 'gameId chưa vào game server hoặc sai server',
-      });
+  it('map errno 10014 thành 404 PLAYER_NOT_IN_GAME_SERVER', async () => {
+    stubGameApi({ camp: { errno: 10014, msg: 'player not in server', data: null } });
 
     await assertHttpError(
       rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
@@ -108,38 +189,57 @@ describe('rankSyncService', () => {
     );
   });
 
-  it('map 404 khác của adapter thành NO_RECENT_MATCH', async () => {
-    global.fetch = async () =>
-      jsonResponse(404, { error: 'MATCH_NOT_FOUND', message: 'Không tìm thấy trận' });
-
-    await assertHttpError(
-      rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
-      404,
-      'NO_RECENT_MATCH'
-    );
-  });
-
-  it('map 504/TIMEOUT của adapter thành ADAPTER_TIMEOUT', async () => {
-    global.fetch = async () => jsonResponse(504, { error: 'TIMEOUT', message: 'quá lâu' });
-
-    await assertHttpError(
-      rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
-      504,
-      'ADAPTER_TIMEOUT'
-    );
-  });
-
-  it('map lỗi adapter khác thành 502 ADAPTER_ERROR', async () => {
-    global.fetch = async () => jsonResponse(502, { error: 'UPSTREAM_ERROR', message: 'lỗi' });
+  it('trả 502 GAME_API_ERROR khi camp trả errno khác 200', async () => {
+    stubGameApi({ camp: { errno: 500, msg: 'internal', data: null } });
 
     await assertHttpError(
       rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
       502,
-      'ADAPTER_ERROR'
+      'GAME_API_ERROR'
     );
   });
 
-  it('map lỗi kết nối thành 502 ADAPTER_ERROR', async () => {
+  it('trả 502 khi camp trả HTTP lỗi', async () => {
+    stubGameApi({ camp: () => jsonResponse(500, { errno: 200, data: [] }) });
+
+    await assertHttpError(
+      rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
+      502,
+      'GAME_API_ERROR'
+    );
+  });
+
+  it('trả 502 khi trận đầu tiên thiếu pvpId', async () => {
+    stubGameApi({ camp: { errno: 200, msg: 'ok', data: [{ mode: 7 }] } });
+
+    await assertHttpError(
+      rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
+      502,
+      'GAME_API_ERROR'
+    );
+  });
+
+  it('trả 404 MATCH_NOT_FOUND khi campInfo rỗng', async () => {
+    stubGameApi({ detail: { errno: 200, msg: 'ok', data: [] } });
+
+    await assertHttpError(
+      rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
+      404,
+      'MATCH_NOT_FOUND'
+    );
+  });
+
+  it('trả 502 khi campInfo trả errno khác 200', async () => {
+    stubGameApi({ detail: { errno: 500, msg: 'internal', data: null } });
+
+    await assertHttpError(
+      rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
+      502,
+      'GAME_API_ERROR'
+    );
+  });
+
+  it('trả 502 khi không kết nối được game server', async () => {
     global.fetch = async () => {
       throw new TypeError('fetch failed');
     };
@@ -147,11 +247,11 @@ describe('rankSyncService', () => {
     await assertHttpError(
       rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
       502,
-      'ADAPTER_ERROR'
+      'GAME_API_ERROR'
     );
   });
 
-  it('map quá timeout thành 504 ADAPTER_TIMEOUT', async () => {
+  it('trả 504 GAME_API_TIMEOUT khi quá timeout', async () => {
     global.fetch = (_url, { signal }) =>
       new Promise((_resolve, reject) => {
         signal.addEventListener('abort', () => {
@@ -164,13 +264,13 @@ describe('rankSyncService', () => {
     await assertHttpError(
       rankSyncService.syncLatest({ gameId: 'GXVKZH' }),
       504,
-      'ADAPTER_TIMEOUT'
+      'GAME_API_TIMEOUT'
     );
   });
 
-  it('từ chối gameId sai định dạng mà không gọi adapter', async () => {
+  it('từ chối gameId sai định dạng mà không gọi game server', async () => {
     global.fetch = async () => {
-      throw new Error('không được gọi adapter');
+      throw new Error('không được gọi game server');
     };
 
     await assertHttpError(rankSyncService.syncLatest({ gameId: 'ab' }), 400, 'INVALID_GAME_ID');
@@ -180,7 +280,7 @@ describe('rankSyncService', () => {
 
   it('từ chối mode ngoài danh sách cho phép', async () => {
     global.fetch = async () => {
-      throw new Error('không được gọi adapter');
+      throw new Error('không được gọi game server');
     };
 
     await assertHttpError(

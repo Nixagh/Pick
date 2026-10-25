@@ -11,8 +11,10 @@ gameId
 
 **Nguyên tắc thiết kế:** adapter **giữ nguyên toàn bộ payload gốc** (`raw`) từ upstream; chỉ tạo thêm một lớp dữ liệu đã chuẩn hoá (`ranking`) cho phía server dùng. Không xoá field nào khỏi dữ liệu gốc.
 
-> Mục 11 bổ sung kế hoạch tích hợp adapter vào app banpick: GameId cho tài khoản, gọi adapter
-> không cần header và API `rank-sync` cho màn hình Summary/Admin.
+> **Cập nhật 2026-10-25:** app banpick **không dùng adapter trung gian** nữa. Server gọi thẳng
+> `POST /combat/camp` rồi `GET /combat/campInfo` (mục 6) để lấy trận đầu tiên và chi tiết thứ hạng.
+> Các mục 1–10 giữ lại làm tài liệu tham khảo về upstream và cách dựng adapter; mục 11 mô tả luồng
+> đã triển khai trong app.
 
 - Thời điểm kiểm chứng: **2026-10-25**
 - Phiên bản app tham chiếu: **2.2.11**
@@ -1200,8 +1202,8 @@ export const gameHttp = axios.create({
 
 ## 11. Kế hoạch tích hợp vào app banpick
 
-Phần này mô tả các thay đổi phía app banpick để dùng adapter. Đây là **kế hoạch/spec**, chưa phải
-code đã triển khai.
+Phần này mô tả các thay đổi phía app banpick để gọi thẳng game server. Nội dung phản ánh **code đã
+triển khai**; các mục 1–10 chỉ còn là tài liệu tham khảo về upstream và adapter.
 
 ### 11.1. GameId cho tài khoản (người dùng + admin)
 
@@ -1230,34 +1232,45 @@ Quy ước:
   `gameId` snapshot nên admin cần nhập tay nếu muốn sync.
 - `AuthUserView`/`buildUserView` thêm `gameId?` để `/me`, login và admin list trả về đầy đủ.
 
-### 11.2. Gọi adapter không cần header
+### 11.2. Gọi trực tiếp game server
 
-Adapter (mục 5.2) không yêu cầu header xác thực. App banpick gọi trực tiếp:
+App banpick gọi thẳng 2 endpoint upstream (mục 6), **không gửi header xác thực**, không qua adapter:
 
 ```js
-const url = new URL(
-  `/api/players/${encodeURIComponent(gameId)}/latest-match`,
-  config.gameHistoryAdapterUrl,
-);
-url.searchParams.set('mode', '7');
+// Bước 1: danh sách trận gần nhất — phần tử đầu tiên là trận mới nhất
+const campUrl = new URL('/combat/camp', config.gameApiBaseUrl);
+campUrl.searchParams.set('server', config.gameApiServer); // global
+campUrl.searchParams.set('mode', '7');
+campUrl.searchParams.set('time', '');
 
-const response = await fetch(url); // không gửi header nào
+const campRes = await fetch(campUrl, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ gameId }),
+});
+const camp = await campRes.json(); // { errno, msg, data: [...] }
+const pvpId = camp.data[0].pvpId;
+
+// Bước 2: chi tiết trận + thứ hạng
+const detailUrl = new URL('/combat/campInfo', config.gameApiBaseUrl);
+detailUrl.searchParams.set('pvpId', pvpId);
+detailUrl.searchParams.set('server', config.gameApiServer);
+
+const detail = await (await fetch(detailUrl)).json();
 ```
 
-- Header upstream (`version`, `language`, `isAbroad`, `Content-Type`) do adapter tự dựng từ env;
-  `session`/`Authorization` upstream là tuỳ chọn qua env (mục 2.2/6.2).
-- App banpick chỉ cấu hình `GAME_HISTORY_ADAPTER_URL` (+ timeout); **không cho client truyền URL
-  adapter** để tránh SSRF.
-- Không chuyển tiếp cookie/token của người dùng sang adapter.
-- Adapter nên chạy trong mạng nội bộ hoặc sau reverse proxy. Nếu buộc phải public, có thể thêm
-  `ADAPTER_TOKEN` tuỳ chọn sau này — nhưng yêu cầu hiện tại là chạy được **không header**.
+- Header duy nhất gửi lên là `Content-Type: application/json` cho POST; **không** gửi
+  `Authorization`, `session`, cookie hay token của người dùng.
+- App banpick chỉ cấu hình `GAME_API_BASE_URL`, `GAME_API_SERVER`, `GAME_API_TIMEOUT_MS`; **không
+  cho client truyền URL** để tránh SSRF.
+- Timeout áp cho cả 2 lần gọi (mặc định 10 giây).
+- Upstream là API nội bộ của game, có thể thay đổi hoặc chặn IP ngoài. Nếu cần lớp đệm (cache,
+  retry, header bổ sung), dựng lại adapter theo mục 1–10 rồi đổi `GAME_API_BASE_URL` sang adapter.
 
-| Route adapter | Header cần |
+| Upstream | Header cần |
 |---|---|
-| `GET /api/players/:gameId/matches` | không |
-| `GET /api/players/:gameId/latest-match` | không |
-| `GET /api/matches/:pvpId` | không |
-| `GET /api/matches/:pvpId/ranking` | không |
+| `POST /combat/camp?server=global&mode=7&time=` | `Content-Type: application/json` |
+| `GET /combat/campInfo?pvpId=...&server=global` | không |
 
 ### 11.3. API `rank-sync`
 
@@ -1279,7 +1292,7 @@ không tự lưu hay tự xếp hạng thay người dùng.
 
 | Field | Bắt buộc | Ghi chú |
 |---|---|---|
-| `gameId` | có | GameId của **một** người chơi trong phòng (FE lấy từ snapshot, thường là người đầu tiên). Chỉ cần 1 GameId vì `latest-match` trả chi tiết cả trận, gồm thứ hạng của tất cả người chơi. Server không cần biết phòng |
+| `gameId` | có | GameId của **một** người chơi trong phòng (FE lấy từ snapshot, thường là người đầu tiên). Chỉ cần 1 GameId vì `/combat/camp` + `/combat/campInfo` trả chi tiết cả trận, gồm thứ hạng của tất cả người chơi. Server không cần biết phòng |
 | `mode` | không | mặc định **7** (Ba người/custom); cho phép 1/6/7/16 |
 
 Response:
@@ -1290,8 +1303,9 @@ Response:
   "mode": 7,
   "gameId": "GXVKZH",
   "match": {
-    "pvpId": "5a6c9f182f9e86b2856b6159bf2faeb6",
+    "pvpId": "5686a767756fcec4a873446a09e6e4b5",
     "playedAt": "2026-10-24T23:21:44.000Z",
+    "mode": 7,
     "totalPlayers": 8,
     "totalRounds": 53
   },
@@ -1318,8 +1332,8 @@ Response:
 }
 ```
 
-- Response **không kèm `raw`**: server giữ envelope gốc từ adapter để log/debug, FE chỉ nhận
-  `match` + `ranking` đã chuẩn hoá.
+- Response **không kèm `raw`**: server chỉ giữ envelope upstream trong bộ nhớ để log/debug khi lỗi;
+  FE chỉ nhận `match` + `ranking` đã chuẩn hoá.
 - Mọi lỗi trả cùng dạng `{ "error": "<thông báo tiếng Việt>", "code": "<MÃ_LỖI>" }`; FE hiển thị
   `error` trực tiếp.
 - Server **không map** thứ hạng sang người chơi của phòng; FE nhận `ranking` rồi tự map:
@@ -1334,10 +1348,17 @@ Luồng server:
 ```text
 POST /api/rank-sync
   ├─ validate gameId + mode (mặc định 7)
-  ├─ GET adapter /api/players/{gameId}/latest-match?mode=7   (không header)
-  │    └─ adapter tự chạy: /combat/camp (trận mới nhất) → /combat/campInfo → ranking (mục 6.3)
-  ├─ nếu match null → 404 NO_RECENT_MATCH
-  └─ trả match + ranking cho FE (raw giữ ở server để log)
+  ├─ POST {GAME_API_BASE_URL}/combat/camp?server=global&mode=7&time=
+  │    body {"gameId":"..."}  (chỉ Content-Type, không auth)
+  │    ├─ errno=10014 → 404 PLAYER_NOT_IN_GAME_SERVER
+  │    ├─ errno≠200 → 502 GAME_API_ERROR
+  │    └─ data rỗng → 404 NO_RECENT_MATCH
+  ├─ lấy pvpId của data[0] (trận đầu tiên = mới nhất)
+  ├─ GET {GAME_API_BASE_URL}/combat/campInfo?pvpId=...&server=global   (không header)
+  │    ├─ errno≠200 → 502 GAME_API_ERROR
+  │    └─ data rỗng → 404 MATCH_NOT_FOUND
+  ├─ chuẩn hoá người chơi → ranking, sort rank tăng dần
+  └─ trả match + ranking cho FE (không raw)
 
 FE (Summary / Admin):
   ├─ ranking.sort(rank asc)
@@ -1348,29 +1369,30 @@ FE (Summary / Admin):
 
 Lưu ý:
 
-- **Mỗi đợt bấm sync một lần**, ngay sau khi chơi xong đợt đó. `latest-match` luôn lấy trận mới
+- **Mỗi đợt bấm sync một lần**, ngay sau khi chơi xong đợt đó. `/combat/camp` luôn trả trận mới
   nhất tại thời điểm bấm; nếu bấm trễ (sau khi đã chơi đợt kế tiếp) sẽ lấy nhầm trận. Bản sau có
   thể thêm `pvpId` để chọn trận cụ thể.
 - Sync chỉ **gợi ý** thứ hạng; Host vẫn điều chỉnh thủ công song song trước/sau khi sync.
 - Trong lúc đang sync, UI khóa kéo thả, nút lưu và nút khóa (mục 11.4).
-- Adapter cache danh sách 30 giây (mục 9.1). Ngay sau khi chơi xong, trận mới có thể chưa xuất
-  hiện; chờ ~30 giây. Nếu cần bỏ qua cache, bổ sung tham số `fresh=1` cho adapter (code mẫu hiện
-  chưa có, chỉ giữ cache chi tiết).
-- Timeout app → adapter mặc định 10 giây; adapter lỗi trả `502`, timeout trả `504`.
-- Dùng rate limiter `/api` hiện có; adapter cũng nên giới hạn tần suất để bảo vệ upstream.
+- Không cache: mỗi lần bấm gọi thẳng upstream. Ngay sau khi chơi xong, trận mới có thể chưa xuất
+  hiện trong `/combat/camp`; chờ vài chục giây rồi bấm lại.
+- Timeout app → game server mặc định 10 giây cho cả 2 lần gọi; lỗi upstream trả `502`, timeout trả
+  `504`.
+- Dùng rate limiter `/api` hiện có để tránh gọi upstream quá dày.
 
 Bảng lỗi:
 
 | HTTP | code | Khi nào |
 |---|---|---|
-| 400 | `INVALID_GAME_ID` | `gameId` sai định dạng |
+| 400 | `INVALID_GAME_ID` | `gameId` thiếu hoặc sai định dạng |
 | 400 | `INVALID_MODE` | mode không thuộc 1/6/7/16 |
 | 403 | `FORBIDDEN` | (tuỳ chọn) chỉ khi bật kiểm tra Host/Admin |
-| 404 | `NO_RECENT_MATCH` | adapter trả `match: null` (hoặc adapter không tìm thấy trận) |
-| 404 | `PLAYER_NOT_IN_GAME_SERVER` | upstream `errno=10014` (map từ adapter) |
-| 502 | `ADAPTER_ERROR` | adapter lỗi/không kết nối |
-| 503 | `ADAPTER_NOT_CONFIGURED` | chưa đặt `GAME_HISTORY_ADAPTER_URL` |
-| 504 | `ADAPTER_TIMEOUT` | quá timeout |
+| 404 | `NO_RECENT_MATCH` | `/combat/camp` trả `data: []` |
+| 404 | `PLAYER_NOT_IN_GAME_SERVER` | upstream `errno=10014` |
+| 404 | `MATCH_NOT_FOUND` | `/combat/campInfo` trả `data: []` |
+| 502 | `GAME_API_ERROR` | upstream HTTP lỗi, `errno≠200`, JSON không hợp lệ, trận thiếu `pvpId`, hoặc không kết nối được |
+| 503 | `GAME_API_NOT_CONFIGURED` | `GAME_API_BASE_URL` hoặc `GAME_API_SERVER` không hợp lệ |
+| 504 | `GAME_API_TIMEOUT` | quá timeout (mặc định 10 giây cho cả 2 lần gọi) |
 
 ### 11.4. UI Summary và Admin
 
@@ -1408,12 +1430,15 @@ sync, miễn là không đang trong lúc chờ response.
 App banpick `.env`:
 
 ```env
-GAME_HISTORY_ADAPTER_URL=http://localhost:3000
-GAME_HISTORY_TIMEOUT_MS=10000
+GAME_API_BASE_URL=http://zzb-server2023.dragonest.com
+GAME_API_SERVER=global
+GAME_API_TIMEOUT_MS=10000
 ```
 
-Không đặt `GAME_HISTORY_ADAPTER_URL` thì app vẫn chạy bình thường; chỉ `POST /api/rank-sync` trả
-`503 ADAPTER_NOT_CONFIGURED` và UI hiện lỗi tương ứng.
+Cả 3 biến đều có giá trị mặc định như trên nên có thể bỏ trống. Nếu `GAME_API_BASE_URL` không phải
+URL http/https hợp lệ hoặc `GAME_API_SERVER` chứa ký tự lạ, `POST /api/rank-sync` trả
+`503 GAME_API_NOT_CONFIGURED`; phần còn lại của app vẫn chạy bình thường. Server deploy cần có
+outbound access tới host game.
 
 | Lớp | File | Việc |
 |---|---|---|
@@ -1425,9 +1450,10 @@ Không đặt `GAME_HISTORY_ADAPTER_URL` thì app vẫn chạy bình thường; 
 | Server | `models/schemas/Player.schema.ts` | thêm `gameId` |
 | Server | `services/roomService.ts` (`createRoom`, `joinRoom`), `routes/roomRoutes.ts`, `socket/socketHandler.ts` | snapshot `gameId` của Host/người chơi khi tạo/join; làm mới khi người chơi vào lại |
 | Server | `services/room/players.ts` (`syncPlayerSnapshot`) | đồng bộ `gameId` cho bản sao trong captains/teams/matchSummary khi hồ sơ đổi |
-| Server | `services/rankSyncService.ts` (mới) | validate `gameId`/`mode`, gọi adapter `latest-match`, trả `{ match, ranking }` (giữ `raw` nội bộ để log); **không** resolve phòng, không tính order |
+| Server | `services/rankSyncService.ts` (mới) | validate `gameId`/`mode`, gọi trực tiếp `/combat/camp` → `/combat/campInfo`, chuẩn hoá `ranking`, trả `{ match, ranking }` (không `raw`); **không** resolve phòng, không tính order |
 | Server | `routes/rankSyncRoutes.ts` (mới), `index.ts` | mount `POST /api/rank-sync` |
-| Server | `config.ts` | `gameHistoryAdapterUrl`, `gameHistoryTimeoutMs` |
+| Server | `config.ts` | `gameApiBaseUrl`, `gameApiServer`, `gameApiTimeoutMs` |
+| Server | `utils/gameId.ts` | `normalizeGameId` dùng chung cho auth/admin/rank-sync |
 | Web | `AuthPanel.tsx`, `AccountView.tsx`, `AdminUsersTab.tsx` | nhập/sửa GameId |
 | Web | `RankingPanel.tsx`, `AdminRankingEditorModal.tsx` | nút đồng bộ + state `syncing` + map ranking theo `gameId` |
 
@@ -1441,11 +1467,17 @@ Không đặt `GAME_HISTORY_ADAPTER_URL` thì app vẫn chạy bình thường; 
 | Cập nhật/xoá GameId ở hồ sơ | lưu đúng; xoá bằng chuỗi rỗng |
 | Admin sửa GameId | PATCH trả user mới; list refresh hiển thị GameId |
 | Player snapshot | người chơi join sau khi liên kết có `gameId` trong room state; vào lại sau khi cập nhật thì snapshot được làm mới |
-| rank-sync thiếu env adapter | 503 `ADAPTER_NOT_CONFIGURED`; UI báo lỗi, order giữ nguyên |
-| mode mặc định | gọi adapter với `mode=7` |
+| env game server sai | 503 `GAME_API_NOT_CONFIGURED`; UI báo lỗi, order giữ nguyên |
+| request camp | POST `/combat/camp?server=global&mode=7&time=`, body `{"gameId":"..."}`, chỉ có `Content-Type` (không `Authorization`/cookie) |
+| mode mặc định / mode truyền vào | gọi camp với `mode=7` / đúng mode gửi lên |
 | gameId sai định dạng / mode sai | 400 `INVALID_GAME_ID` / `INVALID_MODE` |
-| adapter trả `match: null` | 404 `NO_RECENT_MATCH`; order giữ nguyên |
-| adapter timeout/lỗi | 504/502; UI báo lỗi và không đổi order |
+| camp trả `data: []` | 404 `NO_RECENT_MATCH`; order giữ nguyên |
+| camp trả `errno=10014` | 404 `PLAYER_NOT_IN_GAME_SERVER` |
+| campInfo trả `data: []` | 404 `MATCH_NOT_FOUND` |
+| camp có nhiều trận | dùng `data[0].pvpId` (trận mới nhất) cho campInfo |
+| campInfo chưa sort | ranking sort `rank` tăng dần; map đúng `id`/`usrName`/`winType`/`round`/`winRound`/`failRound`/`drawRound`/`cup` |
+| response | chỉ gồm `gameId, mode, match, ranking`; không `raw` hay payload gốc |
+| upstream timeout/lỗi | 504 `GAME_API_TIMEOUT` / 502 `GAME_API_ERROR`; UI báo lỗi và không đổi order |
 | map đủ người | order = rank tăng dần; `dirty = true`; không tự lưu/khóa |
 | map thiếu người | người khớp xếp theo rank; người không khớp giữ thứ tự tương đối và nằm cuối; cảnh báo X/Y |
 | map 0 người | order giữ nguyên, chỉ cảnh báo, không set `dirty` |
@@ -1454,9 +1486,10 @@ Không đặt `GAME_HISTORY_ADAPTER_URL` thì app vẫn chạy bình thường; 
 | 3 đợt | 3 lần sync độc lập; mỗi lần chỉ đổi order của đợt đang chọn |
 | gọi lặp | không ghi DB; kết quả idempotent |
 
-Test tự động: stub `fetch` của app (không gọi upstream thật); tách hàm thuần
-`(ranking, participants, currentOrder) → nextOrder` để test mapping không cần E2E; test server cho
-validation, response chỉ gồm `match` + `ranking` (không `raw`), và map lỗi adapter sang 404/502/503/504.
+Test tự động: stub `fetch` của app cho cả 2 call (`/combat/camp` và `/combat/campInfo`), không gọi
+upstream thật; tách hàm thuần `(ranking, participants, currentOrder) → nextOrder` để test mapping
+không cần E2E; test server cho validation, thứ tự 2 call, không gửi header xác thực, response chỉ
+gồm `match` + `ranking` (không `raw`), và map lỗi upstream sang 404/502/503/504.
 
 ---
 
