@@ -340,7 +340,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                         <th className="border-b border-slate-800 bg-slate-950 px-2 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                           Game 3
                         </th>
-                        <th className="border-b border-slate-800 bg-slate-950 px-2 py-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <th className="border-b border-l border-indigo-900/60 bg-indigo-950/50 px-2 py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-indigo-300">
                           Sum
                         </th>
                       </React.Fragment>
@@ -426,8 +426,10 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                                 </td>
                               ))}
                               <td
-                                className={`border-b border-slate-800/60 px-2 py-2 text-center font-mono text-xs tabular-nums ${
-                                  played ? sumClass(sum) : 'bg-slate-950/40 text-slate-700'
+                                className={`border-b border-l border-indigo-900/40 px-2 py-2 text-center font-mono text-xs tabular-nums ${
+                                  played
+                                    ? `bg-indigo-500/5 ${sumClass(sum)}`
+                                    : 'bg-slate-950/40 text-slate-700'
                                 }`}
                               >
                                 {played ? (

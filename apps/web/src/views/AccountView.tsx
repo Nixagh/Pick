@@ -25,9 +25,10 @@ export const AccountView: React.FC = () => {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
 
+  // Mỗi lần mở tab tài khoản đều lấy lại hồ sơ để thấy MMR mới nhất.
   useEffect(() => {
-    if (!initialized) fetchMe();
-  }, [initialized, fetchMe]);
+    void fetchMe();
+  }, [fetchMe]);
 
   useEffect(() => {
     if (!user) {
@@ -61,7 +62,7 @@ export const AccountView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, user?.displayName, user?.avatarUrl]);
+  }, [user?.id, user?.displayName, user?.score, user?.avatarUrl]);
 
   if (!initialized) {
     return (

@@ -106,6 +106,8 @@ export const AdminUsersTab: React.FC = () => {
         } else {
           setUsersList((prev) => prev.filter((u) => u.id !== targetUserId));
           setTotalUsers((prev) => Math.max(0, prev - 1));
+          // Điểm thủ công đã bị xóa nên MMR hiển thị cần lấy lại từ server.
+          void fetchUsers(page, search);
         }
       } else {
         const data = await res.json();
@@ -124,6 +126,8 @@ export const AdminUsersTab: React.FC = () => {
         item.id === targetUserId ? { ...item, manualRanking: manualRanking || undefined } : item
       )
     );
+    // Server vừa tính lại MMR từ điểm trung bình nên tải lại để thấy số mới.
+    void fetchUsers(page, search);
   };
 
   return (

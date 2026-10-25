@@ -20,20 +20,28 @@ interface AuthState {
   setUser: (user: AuthUser | null) => void;
 }
 
+let inFlightMe: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   loading: false,
   initialized: false,
   fetchMe: async () => {
+    // App và màn hình con có thể cùng gọi lúc mới mở; dùng chung một request.
+    if (inFlightMe) return inFlightMe;
     set({ loading: true });
-    try {
-      const user = await fetchAuthMe();
-      set({ user, initialized: true });
-    } catch {
-      set({ user: null, initialized: true });
-    } finally {
-      set({ loading: false });
-    }
+    inFlightMe = (async () => {
+      try {
+        const user = await fetchAuthMe();
+        set({ user, initialized: true });
+      } catch {
+        set({ user: null, initialized: true });
+      } finally {
+        set({ loading: false });
+        inFlightMe = null;
+      }
+    })();
+    return inFlightMe;
   },
   login: async (username, password) => {
     const user = await loginRequest(username, password);
