@@ -3,6 +3,7 @@ import { useRoomStore } from "../store/useRoomStore";
 import { Sparkles, Dices } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { playSfx } from "../lib/sfx";
 
 const SpinningDots: React.FC = () => {
   const [dots, setDots] = useState("");
@@ -19,6 +20,12 @@ const SpinningDots: React.FC = () => {
 
 export const SpinView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
+
+  useEffect(() => {
+    playSfx("spin.start");
+    const interval = window.setInterval(() => playSfx("spin.feint"), 900);
+    return () => window.clearInterval(interval);
+  }, []);
 
   if (!roomState) return null;
 

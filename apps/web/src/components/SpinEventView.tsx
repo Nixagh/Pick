@@ -7,11 +7,20 @@ import { ParkFigure, ParkMood, ParkNameTag } from './spin/ParkCharacter';
 import { ParkScene, SCENE_PALETTES } from './spin/ParkScene';
 import { EventEffects, StagePoint } from './spin/EventEffects';
 import { useParkWander } from '../hooks/useParkWander';
+import { playSfx, SfxName } from '../lib/sfx';
 import { Disc, ShieldAlert, Sparkles, Sun, Trophy, Users, Wind, Zap } from 'lucide-react';
 
 type Phase = 'intro' | 'panic' | 'freeze' | 'feint' | 'lock' | 'capture' | 'done';
 
 const TIMELINE = SPIN_V2_TIMELINE;
+
+const CAPTURE_SFX: Record<PickEventType, SfxName> = {
+  ufo: 'capture.ufo',
+  lightning: 'capture.lightning',
+  sunbeam: 'capture.sunbeam',
+  police: 'capture.police',
+  tornado: 'capture.tornado',
+};
 
 const EVENT_META = {
   ufo: {
@@ -95,6 +104,10 @@ export const SpinEventView: React.FC = () => {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  useEffect(() => {
+    playSfx('spin.start');
+  }, []);
+
   const activePlayer = allPlayers.find((player) => player.id === activeTargetId);
   const meta = EVENT_META[eventType];
   const palette = SCENE_PALETTES[theme];
@@ -145,10 +158,12 @@ export const SpinEventView: React.FC = () => {
       if (cancelled) return;
 
       setPhase('panic');
+      playSfx('spin.panic');
       await sleep(TIMELINE.panic);
       if (cancelled) return;
 
       setPhase('freeze');
+      playSfx('spin.freeze');
       await sleep(TIMELINE.freeze);
       if (cancelled) return;
 
@@ -173,6 +188,7 @@ export const SpinEventView: React.FC = () => {
           setPhase('feint');
           setFeintIndex(feintCursor);
           lockTarget(roundFeints[f].targetId);
+          playSfx('spin.feint');
           await sleep(TIMELINE.feintTease);
           if (cancelled) return;
           await sleep(TIMELINE.feintGap);
@@ -183,11 +199,13 @@ export const SpinEventView: React.FC = () => {
 
         setPhase('lock');
         lockTarget(winnerId);
+        playSfx('spin.lock');
         await sleep(isFirst ? TIMELINE.winnerLock : TIMELINE.winnerRevealLock);
         if (cancelled) return;
 
         setPhase('capture');
         setIsCapturing(true);
+        playSfx(CAPTURE_SFX[eventType]);
         await sleep(isFirst ? TIMELINE.winnerCapture : TIMELINE.winnerRevealCapture);
         if (cancelled) return;
 
@@ -200,6 +218,7 @@ export const SpinEventView: React.FC = () => {
       setActiveTargetId(null);
       setTargetPoint(null);
       setPhase('done');
+      playSfx('spin.winner');
       await sleep(TIMELINE.celebrateDelay);
       if (cancelled) return;
       setShowCelebration(true);
@@ -216,6 +235,7 @@ export const SpinEventView: React.FC = () => {
 
   useEffect(() => {
     if (!showCelebration) return;
+    playSfx('celebrate');
     const colors = ['#a855f7', '#22d3ee', '#fbbf24', '#f472b6', '#4ade80'];
     confetti({
       particleCount: 130,

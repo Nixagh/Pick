@@ -6,6 +6,7 @@ import { RoomProfileManager } from './RoomProfileManager';
 import { DanmakuSettingsModal } from './DanmakuSettingsModal';
 import { confirmAction } from '../store/useConfirmStore';
 import { Sliders } from 'lucide-react';
+import { SoundControl } from './SoundControl';
 
 export const Header: React.FC = () => {
   const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
@@ -114,6 +115,8 @@ export const Header: React.FC = () => {
                 )}
               </button>
             </div>
+
+            <SoundControl />
 
             {/* Danmaku Settings Button for every player */}
             <button

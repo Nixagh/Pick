@@ -21,6 +21,7 @@ import { PlayerTierBadge } from "./PlayerTierBadge";
 import { ClanRerollView } from "./ClanRerollView";
 import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
+import { playSfx } from "../lib/sfx";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -30,7 +31,7 @@ export const SummaryView: React.FC = () => {
   const isHost = currentRole === "HOST";
 
   useEffect(() => {
-    // Fire celebratory confetti!
+    playSfx("celebrate");
     confetti({
       particleCount: 100,
       spread: 70,
@@ -78,6 +79,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
 --------------------------------------------------`;
 
     navigator.clipboard.writeText(text);
+    playSfx("ui.success");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -91,7 +93,11 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
     });
     if (!confirmed) return;
     socket.emit("LOCK_BETS", { roomCode: roomState.code }, (res) => {
-      if (!res.success) notify.error(res.error || "Không thể chốt kèo");
+      if (res.success) {
+        playSfx("ui.success");
+      } else {
+        notify.error(res.error || "Không thể chốt kèo");
+      }
     });
   };
 
@@ -99,8 +105,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
       {/* Top Banner */}
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-          <Trophy className="w-4 h-4 text-emerald-400" />
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider animate-pop-in">
+          <Trophy className="w-4 h-4 text-emerald-400 animate-trophy-float" />
           <span>VÒNG BAN / PICK ĐÃ HOÀN TẤT</span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-black text-white">
@@ -125,7 +131,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
       {/* Score Diff Hero Block */}
       <div className="flex flex-col items-center justify-center py-4 gap-2">
         <div
-          className={`flex flex-col items-center gap-1 px-8 py-4 rounded-2xl border-2 shadow-2xl ${
+          className={`relative overflow-hidden flex flex-col items-center gap-1 px-8 py-4 rounded-2xl border-2 shadow-2xl animate-pop-in ${
             summary.balanceTier === "FAIR"
               ? "bg-emerald-950/60 border-emerald-500/50 shadow-emerald-500/10"
               : summary.balanceTier === "BALANCED"
@@ -133,6 +139,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
                 : "bg-rose-950/60 border-rose-500/50 shadow-rose-500/10"
           }`}
         >
+          <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shine-sweep" />
           <span
             className={`text-xs font-bold uppercase tracking-widest ${
               summary.balanceTier === "FAIR"
@@ -171,7 +178,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
         </div>
 
         {/* Team 1 Card */}
-        <div className="bg-slate-900 border-2 border-blue-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+        <div className="bg-slate-900 border-2 border-blue-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-card-in">
           <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/40 flex items-center justify-center font-black text-xl">
@@ -198,7 +205,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
             {team1?.players.map((p, idx) => (
               <div
                 key={p.id}
-                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between ${
+                style={{ animationDelay: `${120 + idx * 30}ms` }}
+                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
                   p.id === myPlayerId
                     ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                     : ""
@@ -238,7 +246,10 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
         </div>
 
         {/* Team 2 Card */}
-        <div className="bg-slate-900 border-2 border-rose-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+        <div
+          className="bg-slate-900 border-2 border-rose-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-card-in"
+          style={{ animationDelay: "80ms" }}
+        >
           <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-rose-600/20 text-rose-400 border border-rose-500/40 flex items-center justify-center font-black text-xl">
@@ -265,7 +276,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
             {team2?.players.map((p, idx) => (
               <div
                 key={p.id}
-                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between ${
+                style={{ animationDelay: `${120 + idx * 30}ms` }}
+                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
                   p.id === myPlayerId
                     ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                     : ""
@@ -309,7 +321,7 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
       <BetPanel />
 
       {/* Bet Lock Control */}
-      <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center gap-3 animate-card-in">
         <div
           className={`p-2.5 rounded-xl border shrink-0 ${
             roomState.betsLocked
@@ -389,7 +401,8 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
               return (
                 <div
                   key={idx}
-                  className={`m-1 p-3 rounded-xl border flex items-center justify-between transition-all ${
+                  style={{ animationDelay: `${Math.min(idx, 8) * 24}ms` }}
+                  className={`m-1 p-3 rounded-xl border flex items-center justify-between transition-all animate-card-in ${
                     isTeam1
                       ? "bg-blue-950/20 border-blue-500/20 hover:border-blue-500/40"
                       : "bg-rose-950/20 border-rose-500/20 hover:border-rose-500/40"

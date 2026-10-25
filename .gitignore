@@ -57,3 +57,6 @@ desktop.ini
 tmp/
 temp/
 scratch/
+
+# Nhạc nền admin tải lên (lưu trên đĩa server)
+apps/server/uploads/

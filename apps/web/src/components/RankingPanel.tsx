@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Player, RankedTeamResult } from '@banpick/shared';
+import confetti from 'canvas-confetti';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { PlayerAvatar } from './PlayerAvatar';
 import { confirmAction } from '../store/useConfirmStore';
 import { notify } from '../store/useToastStore';
 import { applyRankingByGameId, syncRankFromGame } from '../lib/rankSyncApi';
+import { playSfx } from '../lib/sfx';
 import {
   AlertCircle,
   ArrowDown,
@@ -60,6 +62,7 @@ export const RankingPanel: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const currentMatch = matches.find((match) => match.roundNumber === selectedRound);
   const isLocked = currentMatch?.status === 'LOCKED';
@@ -153,6 +156,15 @@ export const RankingPanel: React.FC = () => {
   const lockedCount = matches.filter((match) => match.status === 'LOCKED').length;
   const seriesFinalized = !!ranking?.finalizedAt && !!ranking.playerResults && !!ranking.teamResults;
 
+  const seriesFinalizedRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    const wasFinalized = seriesFinalizedRef.current;
+    seriesFinalizedRef.current = seriesFinalized;
+    if (wasFinalized !== false || !seriesFinalized) return;
+    playSfx('series.win');
+    confetti({ particleCount: 160, spread: 90, origin: { y: 0.65 } });
+  }, [seriesFinalized]);
+
   if (!roomState || !summary || participants.length === 0) return null;
 
   const canEdit = isHost && !isLocked;
@@ -168,12 +180,14 @@ export const RankingPanel: React.FC = () => {
       return next;
     });
     setDirty(true);
+    playSfx('ui.click');
   };
 
   const handleDrop = (toIndex: number) => {
     if (draggedIndex === null) return;
     movePlayer(draggedIndex, toIndex);
     setDraggedIndex(null);
+    setDragOverIndex(null);
   };
 
   const handleSave = () => {
@@ -186,10 +200,12 @@ export const RankingPanel: React.FC = () => {
       (res) => {
         setSaving(false);
         if (!res?.success) {
+          playSfx('ui.error');
           setError(res?.error || 'Không thể lưu bảng xếp hạng');
           return;
         }
         setDirty(false);
+        playSfx('ranking.save');
       }
     );
   };
@@ -211,10 +227,12 @@ export const RankingPanel: React.FC = () => {
       (res) => {
         setSaving(false);
         if (!res?.success) {
+          playSfx('ui.error');
           setError(res?.error || 'Không thể khóa trận');
           return;
         }
         setDirty(false);
+        playSfx('ranking.lock');
       }
     );
   };
@@ -235,7 +253,12 @@ export const RankingPanel: React.FC = () => {
       { roomCode: roomState.code, roundNumber: selectedRound },
       (res) => {
         setSaving(false);
-        if (!res?.success) setError(res?.error || 'Không thể mở khóa trận');
+        if (!res?.success) {
+          playSfx('ui.error');
+          setError(res?.error || 'Không thể mở khóa trận');
+          return;
+        }
+        playSfx('ui.success');
       }
     );
   };
@@ -260,11 +283,13 @@ export const RankingPanel: React.FC = () => {
 
     setSyncing(true);
     setError(null);
+    playSfx('ranking.sync');
     try {
       const data = await syncRankFromGame(syncSource.gameId, 7);
       const result = applyRankingByGameId(data.ranking, participants, order);
 
       if (result.matchedCount === 0) {
+        playSfx('ui.error');
         setError(
           `Không khớp được người chơi nào theo Game ID. Kiểm tra Game ID của: ${participants
             .map((player) => player.displayName)
@@ -286,6 +311,7 @@ export const RankingPanel: React.FC = () => {
         notify.success(`Đã đồng bộ ${result.matchedCount}/${participants.length} người chơi`);
       }
     } catch (err: any) {
+      playSfx('ui.error');
       setError(err.message || 'Không đồng bộ được thứ hạng từ game');
     } finally {
       setSyncing(false);
@@ -351,7 +377,10 @@ export const RankingPanel: React.FC = () => {
                   key={round}
                   type="button"
                   disabled={!revealed || syncing}
-                  onClick={() => setSelectedRound(round)}
+                  onClick={() => {
+                    playSfx('ui.click');
+                    setSelectedRound(round);
+                  }}
                   className={`p-3 rounded-xl border text-left transition-all disabled:cursor-not-allowed ${
                     active
                       ? 'bg-indigo-500/15 border-indigo-500/40 text-white'
@@ -379,22 +408,34 @@ export const RankingPanel: React.FC = () => {
                   <div
                     key={playerId}
                     draggable={draggable}
-                    onDragStart={() => setDraggedIndex(index)}
-                    onDragEnd={() => setDraggedIndex(null)}
+                    onDragStart={() => {
+                      playSfx('ui.click');
+                      setDraggedIndex(index);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedIndex(null);
+                      setDragOverIndex(null);
+                    }}
                     onDragOver={(event) => {
-                      if (draggable) event.preventDefault();
+                      if (!draggable) return;
+                      event.preventDefault();
+                      if (dragOverIndex !== index) setDragOverIndex(index);
                     }}
                     onDrop={() => handleDrop(index)}
                     className={`p-3 rounded-xl border flex items-center gap-3 transition-all ${
                       draggedIndex === index
                         ? 'opacity-50 border-indigo-500/60 bg-indigo-500/10'
                         : 'bg-slate-950/70 border-slate-800'
+                    } ${
+                      draggedIndex !== null && dragOverIndex === index && draggedIndex !== index
+                        ? 'animate-row-lift border-indigo-400/50'
+                        : ''
                     } ${draggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
                   >
                     <span
                       className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-sm font-black border ${
                         index === 0
-                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30 animate-chip-bounce'
                           : 'bg-slate-800 text-slate-300 border-slate-700'
                       }`}
                     >
@@ -577,11 +618,11 @@ export const RankingPanel: React.FC = () => {
       )}
 
       {seriesFinalized && ranking?.teamResults && ranking.playerResults && (
-        <div className="border border-emerald-500/30 bg-emerald-950/20 rounded-2xl p-5 space-y-5">
+        <div className="border border-emerald-500/30 bg-emerald-950/20 rounded-2xl p-5 space-y-5 animate-card-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-500/20 pb-4">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                <Trophy className="w-5 h-5" />
+                <Trophy className="w-5 h-5 animate-trophy-float" />
               </div>
               <div>
                 <h3 className="text-base font-black text-white">Kết Quả Series 3 Trận</h3>
@@ -590,7 +631,7 @@ export const RankingPanel: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300">
+            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-300 animate-pop-in">
               {winningTeam ? `${winningTeam.name} thắng series` : 'Series hòa'}
             </span>
           </div>
@@ -598,10 +639,11 @@ export const RankingPanel: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[...ranking.teamResults]
               .sort((a, b) => a.rank - b.rank)
-              .map((teamResult) => (
+              .map((teamResult, index) => (
                 <div
                   key={teamResult.teamId}
-                  className={`p-4 rounded-xl border ${teamBadgeClass(teamResult.teamId)}`}
+                  style={{ animationDelay: `${index * 80}ms` }}
+                  className={`p-4 rounded-xl border animate-card-in ${teamBadgeClass(teamResult.teamId)}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-sm">

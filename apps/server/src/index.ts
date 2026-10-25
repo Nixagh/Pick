@@ -13,6 +13,7 @@ import { leaderboardRouter } from "./routes/leaderboardRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { accountRouter } from "./routes/accountRoutes";
 import { rankSyncRouter } from "./routes/rankSyncRoutes";
+import { bgmRouter } from "./routes/bgmRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -43,6 +44,7 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:"],
+        mediaSrc: ["'self'", "https:", "http:", "blob:"],
         connectSrc: ["'self'", "ws:", "wss:"],
         objectSrc: ["'none'"],
         frameAncestors: ["'self'"],
@@ -85,10 +87,13 @@ app.use("/api", createRateLimiter({
 app.use("/api/clans", express.json({ limit: "20mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(webDistPath));
+app.use("/media/bgm", express.static(config.bgmUploadDir, { maxAge: "7d", index: false }));
+app.use("/media/bgm", (_req, res) => res.status(404).end());
 
 // routes
 app.use("/api/rooms", roomRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/bgm", bgmRouter);
 app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);

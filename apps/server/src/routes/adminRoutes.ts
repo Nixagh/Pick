@@ -5,6 +5,7 @@ import { spinConfigService } from '../services/spinConfigService';
 import { requireAdmin } from '../middleware/adminAuth';
 import { HttpError } from '../utils/httpError';
 import { normalizeGameId } from '../utils/gameId';
+import { adminBgmRouter } from './adminBgmRoutes';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
@@ -39,6 +40,7 @@ const parseManualRanking = (body: any): { wins: number; losses: number; draws: n
 };
 
 adminRouter.use(requireAdmin);
+adminRouter.use('/bgm', adminBgmRouter);
 
 // List accounts with server-side pagination
 adminRouter.get('/users', async (req, res) => {

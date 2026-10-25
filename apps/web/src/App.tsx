@@ -18,6 +18,8 @@ import { HistoryView } from './views/HistoryView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
+import { unlockAudio } from './lib/audioEngine';
+import { setMusicSlot } from './lib/bgm';
 import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -76,6 +78,35 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!initialized) fetchMe();
   }, [initialized, fetchMe]);
+
+  // Trình duyệt chỉ cho phát âm thanh sau thao tác đầu tiên của người dùng.
+  useEffect(() => {
+    let unlocked = false;
+    const handleFirstInteraction = () => {
+      if (unlocked) return;
+      void unlockAudio().then((ready) => {
+        if (!ready) return;
+        unlocked = true;
+        window.removeEventListener('pointerdown', handleFirstInteraction);
+        window.removeEventListener('keydown', handleFirstInteraction);
+      });
+    };
+    window.addEventListener('pointerdown', handleFirstInteraction);
+    window.addEventListener('keydown', handleFirstInteraction);
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+  }, []);
+
+  const roomStatus = roomState?.status;
+
+  useEffect(() => {
+    if (roomStatus === 'WAITING') setMusicSlot('lobby');
+    else if (roomStatus === 'FINISHED') setMusicSlot('summary');
+    else if (roomStatus) setMusicSlot('draft');
+    else setMusicSlot(null);
+  }, [roomStatus]);
 
   // Danh tính trong phòng luôn lấy từ tài khoản đang đăng nhập
   useEffect(() => {
@@ -320,7 +351,7 @@ export const App: React.FC = () => {
       <div className="min-h-screen bg-slate-950 flex flex-col relative">
         <LiveDanmakuOverlay />
         <Header />
-        <main className="flex-1 pb-16">
+        <main key={roomState.status} className="flex-1 pb-16 animate-phase-in">
           {roomState.status === 'WAITING' && <LobbyView />}
           {roomState.status === 'SPINNING' && (
             roomState.config?.spinMode === 'NEW_V2' ? <SpinEventView /> : <SpinView />

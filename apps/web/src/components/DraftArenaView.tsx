@@ -16,6 +16,7 @@ import type { ChatMessage } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { BetPanel } from "./BetPanel";
+import { playSfx } from "../lib/sfx";
 
 export const DraftArenaView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -103,6 +104,31 @@ export const DraftArenaView: React.FC = () => {
     };
   }, []);
 
+  const turnKey = draftState
+    ? `${draftState.currentTurnCaptainId}:${draftState.currentStepIndex}`
+    : "";
+  const lastTurnKeyRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!turnKey || lastTurnKeyRef.current === turnKey) return;
+    lastTurnKeyRef.current = turnKey;
+    playSfx("draft.turn");
+  }, [turnKey]);
+
+  const timeoutSignaledRef = React.useRef<number | null>(null);
+  useEffect(() => {
+    if (!draftState?.turnDeadlineMs) return;
+    if (timeLeft > 0) {
+      if (timeLeft <= 5) playSfx("draft.tick");
+      return;
+    }
+    const remainingMs =
+      draftState.turnDeadlineMs - (Date.now() + serverOffsetRef.current);
+    if (remainingMs > 0) return;
+    if (timeoutSignaledRef.current === draftState.turnDeadlineMs) return;
+    timeoutSignaledRef.current = draftState.turnDeadlineMs;
+    playSfx("draft.timeout");
+  }, [timeLeft, draftState?.turnDeadlineMs]);
+
   if (!roomState || !draftState) return null;
 
   const currentCaptain = roomState.captains[draftState.currentCaptainIndex];
@@ -127,6 +153,7 @@ export const DraftArenaView: React.FC = () => {
     if (!text || !roomState) return;
     socket.emit("SEND_CHAT", { roomCode: roomState.code, text });
     setChatInput("");
+    playSfx("ui.click");
   };
 
   const handlePickPlayer = (playerId: string) => {
@@ -153,6 +180,8 @@ export const DraftArenaView: React.FC = () => {
         setPickingId(null);
         if (res?.error) {
           notify.error(res.error);
+        } else {
+          playSfx("draft.pick");
         }
       },
     );
@@ -177,7 +206,7 @@ export const DraftArenaView: React.FC = () => {
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Active Turn Announcement */}
-          <div className="flex items-center gap-3">
+          <div key={turnKey} className="flex items-center gap-3 animate-turn-in">
             <div
               className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white shadow-lg ${
                 draftState.currentCaptainIndex === 0
@@ -279,7 +308,7 @@ export const DraftArenaView: React.FC = () => {
                   draftState.turnDeadlineMs &&
                   draftState.turnDeadlineMs > 0 &&
                   timeLeft <= 5
-                    ? "text-rose-500 animate-pulse"
+                    ? "text-rose-500 animate-timer-urgent"
                     : "text-white"
                 }`}
               >
@@ -333,7 +362,7 @@ export const DraftArenaView: React.FC = () => {
                 return (
                   <div
                     key={p.id}
-                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all ${
+                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all animate-card-in ${
                       p.id === myPlayerId
                         ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                         : ""
@@ -403,7 +432,10 @@ export const DraftArenaView: React.FC = () => {
             <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
               <button
                 type="button"
-                onClick={() => setSortMode("SCORE_DESC")}
+                onClick={() => {
+                  setSortMode("SCORE_DESC");
+                  playSfx("ui.click");
+                }}
                 title="Điểm cao nhất trước"
                 className={`px-2 py-1 rounded font-semibold flex items-center gap-1 transition-all ${
                   sortMode === "SCORE_DESC"
@@ -415,7 +447,10 @@ export const DraftArenaView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setSortMode("SCORE_ASC")}
+                onClick={() => {
+                  setSortMode("SCORE_ASC");
+                  playSfx("ui.click");
+                }}
                 title="Điểm thấp nhất trước"
                 className={`px-2 py-1 rounded font-semibold flex items-center gap-1 transition-all ${
                   sortMode === "SCORE_ASC"
@@ -427,7 +462,10 @@ export const DraftArenaView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setSortMode("DEFAULT")}
+                onClick={() => {
+                  setSortMode("DEFAULT");
+                  playSfx("ui.click");
+                }}
                 title="Mặc định theo thứ tự vào phòng"
                 className={`px-2 py-1 rounded font-semibold transition-all ${
                   sortMode === "DEFAULT"
@@ -442,14 +480,15 @@ export const DraftArenaView: React.FC = () => {
 
           {/* Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-1">
-            {availablePlayers.map((player) => {
+            {availablePlayers.map((player, index) => {
               const playerTeamColor = getPlayerTeamColor(player.id);
               const isPicked = !!playerTeamColor;
+              const isPending = pickingId === player.id;
 
               return (
                 <div
                   key={player.id}
-                  className={`m-1 p-4 rounded-xl flex flex-col justify-between transition-all border ${
+                  className={`m-1 p-4 rounded-xl flex flex-col justify-between transition-all border animate-card-in ${
                     isPicked
                       ? playerTeamColor === "blue"
                         ? "bg-blue-500/10 border-blue-500/30"
@@ -464,6 +503,7 @@ export const DraftArenaView: React.FC = () => {
                       ? "bg-purple-950/60 outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                       : ""
                   }`}
+                  style={{ animationDelay: `${Math.min(index, 10) * 24}ms` }}
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
@@ -526,18 +566,22 @@ export const DraftArenaView: React.FC = () => {
                     onClick={() => handlePickPlayer(player.id)}
                     disabled={!isMyTurn || !!pickingId || isPicked}
                     className={`w-full py-2 px-3 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 ${
-                      isMyTurn && !isPicked
-                        ? "bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer animate-bounce"
-                        : "bg-slate-800 text-slate-500 cursor-not-allowed"
+                      isPending
+                        ? "bg-amber-500/20 text-amber-300 cursor-wait animate-pick-pending"
+                        : isMyTurn && !isPicked
+                          ? "bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-md shadow-brand-500/20 cursor-pointer animate-bounce"
+                          : "bg-slate-800 text-slate-500 cursor-not-allowed"
                     }`}
                   >
                     <Zap className="w-3.5 h-3.5" />
                     <span>
-                      {isMyTurn && !isPicked
-                        ? "CHỌN NGAY (PICK)"
-                        : isPicked
-                          ? "ĐÃ CHỌN"
-                          : "KHÓA"}
+                      {isPending
+                        ? "ĐANG CHỌN..."
+                        : isMyTurn && !isPicked
+                          ? "CHỌN NGAY (PICK)"
+                          : isPicked
+                            ? "ĐÃ CHỌN"
+                            : "KHÓA"}
                     </span>
                   </button>
                 </div>
@@ -591,7 +635,7 @@ export const DraftArenaView: React.FC = () => {
                 return (
                   <div
                     key={p.id}
-                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all ${
+                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all animate-card-in ${
                       p.id === myPlayerId
                         ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                         : ""

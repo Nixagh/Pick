@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { Player } from "@banpick/shared";
 import { LobbyPlayersPanel } from "./lobby/LobbyPlayersPanel";
 import { LobbyConfigPanel } from "./lobby/LobbyConfigPanel";
+import { playSfx } from "../lib/sfx";
 
 export const LobbyView: React.FC = () => {
   const { roomState, currentRole, myPlayerId, setRoomState } = useRoomStore();
@@ -13,6 +14,8 @@ export const LobbyView: React.FC = () => {
 
   const lobbyParticipantIds = roomState?.lobbyParticipantIds;
   const allPlayers = roomState?.allPlayers;
+  const playerIdsKey = (allPlayers ?? []).map((player) => player.id).join("|");
+  const joinedPlayerIdsRef = useRef<Set<string> | null>(null);
 
   // Đồng bộ người tham gia theo server, loại bỏ id của người đã rời phòng
   useEffect(() => {
@@ -38,6 +41,20 @@ export const LobbyView: React.FC = () => {
     }
   }, [lobbyParticipantIds, allPlayers, currentRole, roomState]);
 
+  useEffect(() => {
+    if (!allPlayers) return;
+    const currentIds = new Set(allPlayers.map((player) => player.id));
+    const previousIds = joinedPlayerIdsRef.current;
+    joinedPlayerIdsRef.current = currentIds;
+    if (!previousIds) return;
+
+    let hasNewPlayer = false;
+    currentIds.forEach((id) => {
+      if (!previousIds.has(id)) hasNewPlayer = true;
+    });
+    if (hasNewPlayer) playSfx("lobby.join");
+  }, [playerIdsKey]);
+
   if (!roomState) return null;
 
   const isHost = currentRole === "HOST";
@@ -59,6 +76,7 @@ export const LobbyView: React.FC = () => {
     });
 
   const toggleParticipant = (playerId: string) => {
+    playSfx("ui.click");
     setSelectedParticipantIds((prev) => {
       const currentList =
         prev.length === 0 ? room.allPlayers.map((p) => p.id) : prev;
@@ -71,16 +89,19 @@ export const LobbyView: React.FC = () => {
   };
 
   const selectAllParticipants = () => {
+    playSfx("ui.click");
     setSelectedParticipantIds(room.allPlayers.map((p) => p.id));
     emitSelection(room.allPlayers.map((p) => p.id));
   };
 
   const clearAllParticipants = () => {
+    playSfx("ui.click");
     setSelectedParticipantIds([]);
     emitSelection([]);
   };
 
   const handleUpdateConfig = (key: string, value: any) => {
+    playSfx("ui.click");
     socket.emit("UPDATE_CONFIG", {
       roomCode: room.code,
       config: { [key]: value },
@@ -109,6 +130,7 @@ export const LobbyView: React.FC = () => {
     const player = room.allPlayers.find((p) => p.id === playerId);
     if (!player) return;
     const newSurePick = !player.isSurePick;
+    playSfx(newSurePick ? "lobby.surePick" : "ui.click");
     patchLocalPlayer(playerId, { isSurePick: newSurePick });
     socket.emit("UPDATE_PLAYER_PROFILE", {
       roomCode: room.code,
@@ -119,6 +141,7 @@ export const LobbyView: React.FC = () => {
 
   const handleStartSpin = () => {
     if (!canStartSpin) return;
+    playSfx("ui.click");
     socket.emit("START_SPIN", {
       roomCode: room.code,
       participantIds:

@@ -135,6 +135,10 @@ Khi cần triển khai trên server production:
    ADMIN_TOKEN=<token cho các API quản trị>
    # Đặt false nếu server chỉ chạy HTTP (không có TLS), mặc định bật ở production.
    # HTTPS_ENABLED=false
+   # Thư mục lưu nhạc nền admin tải lên (mặc định apps/server/uploads/bgm).
+   # BGM_UPLOAD_DIR=/var/lib/banpick/bgm
+   # Giới hạn dung lượng mỗi tệp nhạc, tính bằng MB (mặc định 30).
+   # BGM_MAX_FILE_MB=30
    ```
 2. Build toàn bộ workspace:
    ```bash

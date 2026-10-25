@@ -19,6 +19,7 @@ import { confirmAction } from '../../store/useConfirmStore';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { EditableName } from '../EditableName';
 import { PlayerTierBadge } from '../PlayerTierBadge';
+import { playSfx } from '../../lib/sfx';
 
 type SortMode = 'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC';
 
@@ -272,7 +273,10 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                   <button
                     key={mode}
                     type="button"
-                    onClick={() => setSortMode(mode)}
+                    onClick={() => {
+                      setSortMode(mode);
+                      playSfx('ui.click');
+                    }}
                     className={`px-2 py-1 text-xs rounded-lg font-semibold flex items-center gap-1 transition-all ${
                       sortMode === mode
                         ? 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
@@ -311,7 +315,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     onToggleParticipant(p.id);
                   }
                 }}
-                className={`m-1 p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all ${
+                className={`m-1 p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all animate-card-in ${
                   isHost
                     ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50'
                     : ''
@@ -324,6 +328,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     ? 'bg-purple-950/60 border border-emerald-400 shadow-md shadow-purple-500/20 rounded-xl p-3'
                     : ''
                 }`}
+                style={{ animationDelay: `${Math.min(idx, 10) * 24}ms` }}
               >
                 <div className="flex items-center gap-3">
                   {isHost && (
@@ -346,7 +351,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                       {idx + 1}
                     </span>
                     {p.isSurePick && (
-                      <span className="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full border-2 border-slate-900 shadow-sm">
+                      <span className="absolute -top-2 -right-2 bg-emerald-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full border-2 border-slate-900 shadow-sm animate-pop-in">
                         ✅
                       </span>
                     )}
@@ -360,7 +365,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                       />
                       <PlayerTierBadge displayName={p.displayName} allPlayers={displayedPlayers} />
                       {isThisHost && (
-                        <span title="Chủ phòng">
+                        <span title="Chủ phòng" className="animate-crown-drop">
                           <Crown className="w-4 h-4 text-amber-400" />
                         </span>
                       )}

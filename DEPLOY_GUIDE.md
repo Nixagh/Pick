@@ -47,7 +47,14 @@ TRUST_PROXY=1
 # Deploy thuần HTTP không có TLS thì đặt false để cookie đăng nhập vẫn lưu được
 # và CSP không ép tài nguyên sang https.
 HTTPS_ENABLED=true
+# Nhạc nền admin tải lên được lưu trên đĩa; mặc định apps/server/uploads/bgm.
+# Trên PaaS nên trỏ ra volume persistent để không mất nhạc khi redeploy.
+# BGM_UPLOAD_DIR=/var/lib/banpick/bgm
+# Giới hạn dung lượng mỗi tệp nhạc (MB), mặc định 30.
+# BGM_MAX_FILE_MB=30
 ```
+
+> **Nhạc nền:** admin vào **Admin Dashboard → Nhạc nền** để thêm URL hoặc tải tệp lên, sau đó chọn danh sách được phép phát cho Lobby/Ban-Pick/Summary. Ban/Pick cố định theo admin; Lobby và Summary người chơi tự chọn trong danh sách đã duyệt. Nếu dùng container/PaaS, hãy gắn volume cho `BGM_UPLOAD_DIR` vì tệp không nằm trong MongoDB.
 
 > **Deploy không có HTTPS:** đặt `HTTPS_ENABLED=false`. Nếu để mặc định `true`, trình duyệt sẽ từ chối lưu cookie đăng nhập (cookie `Secure`) và CSP `upgrade-insecure-requests` sẽ đẩy tài nguyên sang `https://` không tồn tại. Khi đó `VITE_BACKEND_URL` cũng phải dùng `http://`.
 

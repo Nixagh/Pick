@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { playSfx } from '../lib/sfx';
 
 export type ConfirmTone = 'danger' | 'warning' | 'default';
 
@@ -27,6 +28,7 @@ export const useConfirmStore = create<ConfirmState>((set, get) => ({
   request: null,
   open: (options) => {
     get().request?.resolve(false);
+    playSfx('ui.warning');
     return new Promise<boolean>((resolve) => {
       set({ request: { ...options, id: ++requestCounter, resolve } });
     });

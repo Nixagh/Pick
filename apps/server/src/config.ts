@@ -1,3 +1,4 @@
+import path from 'path';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -45,4 +46,7 @@ export const config = {
     .replace(/\/+$/, ''),
   gameApiServer: (process.env.GAME_API_SERVER || 'global').trim(),
   gameApiTimeoutMs: parsePositiveInt(process.env.GAME_API_TIMEOUT_MS, 10_000),
+  // Nhạc nền do admin tải lên được lưu trên đĩa của server và phát qua /media/bgm.
+  bgmUploadDir: process.env.BGM_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/bgm'),
+  bgmMaxFileBytes: parsePositiveInt(process.env.BGM_MAX_FILE_MB, 30) * 1024 * 1024,
 };

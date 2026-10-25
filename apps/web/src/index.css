@@ -53,6 +53,202 @@ code, .font-mono {
   animation: confirm-in 0.18s ease-out;
 }
 
+/* ========================================================
+   PHASE / CARD ANIMATIONS
+   ======================================================== */
+
+@keyframes phase-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-phase-in {
+  animation: phase-in 0.32s ease-out both;
+}
+
+@keyframes card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-in {
+  animation: card-in 0.26s ease-out both;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes crown-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px) rotate(-18deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px) rotate(6deg) scale(1.12);
+  }
+  80% {
+    transform: translateY(-2px) rotate(-3deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+.animate-crown-drop {
+  animation: crown-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+@keyframes turn-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.animate-turn-in {
+  animation: turn-in 0.36s ease-out both;
+}
+
+@keyframes timer-urgent {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.14);
+  }
+}
+
+.animate-timer-urgent {
+  animation: timer-urgent 0.6s ease-in-out infinite;
+}
+
+@keyframes pick-pending {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-pick-pending {
+  animation: pick-pending 0.9s ease-in-out infinite;
+}
+
+@keyframes row-lift {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.015);
+  }
+}
+
+.animate-row-lift {
+  transform-origin: center;
+  animation: row-lift 0.18s ease-out forwards;
+}
+
+@keyframes trophy-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+
+.animate-trophy-float {
+  animation: trophy-float 3.2s ease-in-out infinite;
+}
+
+@keyframes start-pulse {
+  0%,
+  100% {
+    box-shadow: 0 10px 24px rgba(16, 185, 129, 0.18);
+    transform: translateY(0);
+  }
+  50% {
+    box-shadow: 0 16px 36px rgba(16, 185, 129, 0.42);
+    transform: translateY(-1px);
+  }
+}
+
+.animate-start-pulse {
+  animation: start-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes shine-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+
+.animate-shine-sweep {
+  animation: shine-sweep 2.6s ease-in-out infinite;
+}
+
+@keyframes chip-bounce {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12) rotate(-3deg);
+  }
+  70% {
+    transform: scale(0.97) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.animate-chip-bounce {
+  animation: chip-bounce 0.4s ease-out;
+}
+
 /* Điểm xếp hạng càng thấp càng mạnh: ô điểm xuất sắc nhấp nháy nhẹ. */
 @keyframes score-gold {
   0%,
@@ -69,8 +265,20 @@ code, .font-mono {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .score-gold {
-    animation: none;
+  .score-gold,
+  .animate-phase-in,
+  .animate-card-in,
+  .animate-pop-in,
+  .animate-crown-drop,
+  .animate-turn-in,
+  .animate-timer-urgent,
+  .animate-pick-pending,
+  .animate-row-lift,
+  .animate-trophy-float,
+  .animate-start-pulse,
+  .animate-shine-sweep,
+  .animate-chip-bounce {
+    animation: none !important;
   }
 }
 

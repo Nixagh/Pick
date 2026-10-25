@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { playSfx } from '../lib/sfx';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -23,6 +24,9 @@ interface ToastState {
 export const useToastStore = create<ToastState>((set, get) => ({
   toasts: [],
   push: (type, message, duration) => {
+    if (type === 'error') playSfx('ui.error');
+    else if (type === 'warning') playSfx('ui.warning');
+
     const id = `toast-${++toastCounter}`;
     const current = get().toasts;
     const kept = current.slice(-(MAX_TOASTS - 1));

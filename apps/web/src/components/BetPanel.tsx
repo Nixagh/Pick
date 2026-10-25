@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { BetDetailList } from "./BetDetailList";
 import { TrendingUp, Ban, Lock, ChevronDown } from "lucide-react";
 import { notify } from "../store/useToastStore";
+import { playSfx } from "../lib/sfx";
 
 export const BetPanel: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -15,6 +16,12 @@ export const BetPanel: React.FC = () => {
 
   useEffect(() => {
     if (isLocked) setShowDetails(true);
+  }, [isLocked]);
+
+  const wasLockedRef = useRef(isLocked);
+  useEffect(() => {
+    if (isLocked && !wasLockedRef.current) playSfx("bet.locked");
+    wasLockedRef.current = isLocked;
   }, [isLocked]);
 
   if (!roomState) return null;
@@ -37,6 +44,7 @@ export const BetPanel: React.FC = () => {
     socket.emit("PLACE_BET", { roomCode: roomState.code, teamId }, (res) => {
       setPendingTeam(null);
       if (res?.success) {
+        playSfx("bet.place");
         notify.success("Đã cập nhật kèo của bạn");
       } else {
         notify.error(res?.error || "Không thể đặt kèo");
@@ -83,7 +91,10 @@ export const BetPanel: React.FC = () => {
           {bets.length > 0 && (
             <button
               type="button"
-              onClick={() => setShowDetails((v) => !v)}
+              onClick={() => {
+                setShowDetails((v) => !v);
+                playSfx("ui.click");
+              }}
               className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-700 transition-colors cursor-pointer"
             >
               <span>{showDetails ? "Thu gọn" : "Xem chi tiết"}</span>
@@ -108,7 +119,7 @@ export const BetPanel: React.FC = () => {
           }`}
         >
           {myBet?.teamId === "team_1" && (
-            <span className="absolute -top-2 -right-2 text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full font-bold shadow">
+            <span className="absolute -top-2 -right-2 text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full font-bold shadow animate-pop-in">
               Bạn đặt!
             </span>
           )}
@@ -154,7 +165,7 @@ export const BetPanel: React.FC = () => {
           }`}
         >
           {myBet?.teamId === "team_2" && (
-            <span className="absolute -top-2 -right-2 text-xs bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold shadow">
+            <span className="absolute -top-2 -right-2 text-xs bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold shadow animate-pop-in">
               Bạn đặt!
             </span>
           )}

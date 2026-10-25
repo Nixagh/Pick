@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
 import { socket } from "../socket";
+import { playSfx } from "../lib/sfx";
 import {
   Crown,
   Play,
@@ -39,6 +40,15 @@ export const CaptainAssignView: React.FC = () => {
     }
   }, [roomState?.selectedCaptainIds, roomState?.captains]);
 
+  const captainsKey = selectedCaptainIds.join("|");
+  const previousCaptainsKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previousKey = previousCaptainsKeyRef.current;
+    previousCaptainsKeyRef.current = captainsKey;
+    if (previousKey === null || previousKey === captainsKey) return;
+    playSfx("lobby.surePick");
+  }, [captainsKey]);
+
   if (!roomState) return null;
 
   const topPlayers = roomState.allPlayers.filter((p) =>
@@ -72,6 +82,7 @@ export const CaptainAssignView: React.FC = () => {
   // Swap captain teams (Captain 1 <-> Captain 2)
   const handleSwapCaptains = () => {
     if (!isHost) return;
+    playSfx("ui.click");
 
     if (selectedCaptainIds.length >= 2) {
       const swapped = [selectedCaptainIds[1], selectedCaptainIds[0]];
@@ -113,8 +124,10 @@ export const CaptainAssignView: React.FC = () => {
                 roomCode: roomState.code,
                 firstPickCaptainIndex: firstPickIndex,
               },
-              () => {
+              (startRes) => {
                 setIsSubmitting(false);
+                if (startRes?.success) playSfx("ui.success");
+                else if (startRes?.error) notify.error(startRes.error);
               },
             );
           } else {
@@ -128,8 +141,10 @@ export const CaptainAssignView: React.FC = () => {
       socket.emit(
         "START_DRAFT",
         { roomCode: roomState.code, firstPickCaptainIndex: firstPickIndex },
-        () => {
+        (res) => {
           setIsSubmitting(false);
+          if (res?.success) playSfx("ui.success");
+          else if (res?.error) notify.error(res.error);
         },
       );
     }
@@ -167,7 +182,7 @@ export const CaptainAssignView: React.FC = () => {
             <div
               key={player.id}
               onClick={() => isHostSelect && handleToggleCaptain(player.id)}
-              className={`p-5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden ${
+              className={`p-5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden animate-card-in ${
                 isSelected || isAlreadyCaptain
                   ? "bg-gradient-to-b from-amber-500/20 to-slate-900 border-amber-500 shadow-xl shadow-amber-500/10 ring-2 ring-amber-500/40 scale-102"
                   : "bg-slate-900 border-slate-800 hover:border-slate-700"
@@ -176,11 +191,12 @@ export const CaptainAssignView: React.FC = () => {
                   ? "bg-purple-950/60 outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/20"
                   : ""
               }`}
+              style={{ animationDelay: `${Math.min(topPlayers.indexOf(player), 10) * 30}ms` }}
             >
               {/* Badge Captain */}
               {(isSelected || isAlreadyCaptain) && (
                 <div
-                  className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-black uppercase flex items-center gap-1 shadow ${
+                  className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-black uppercase flex items-center gap-1 shadow animate-crown-drop ${
                     captainIndex === 1
                       ? "bg-blue-500 text-white"
                       : "bg-rose-500 text-white"
@@ -242,7 +258,7 @@ export const CaptainAssignView: React.FC = () => {
       {/* Team Assignment & Swap Widget */}
       {(selectedCaptainIds.length === numCaptains ||
         roomState.captains.length >= 2) && (
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl max-w-2xl mx-auto w-full space-y-4">
+        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl max-w-2xl mx-auto w-full space-y-4 animate-card-in">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <h4 className="font-bold text-white text-sm flex items-center gap-2">
@@ -353,7 +369,10 @@ export const CaptainAssignView: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setFirstPickIndex(0)}
+                onClick={() => {
+                  setFirstPickIndex(0);
+                  playSfx("ui.click");
+                }}
                 className={`p-3 rounded-xl border text-center transition-all ${
                   firstPickIndex === 0
                     ? "bg-blue-600/20 border-blue-500 text-white shadow-lg shadow-blue-500/20 ring-2 ring-blue-500/50"
@@ -368,7 +387,10 @@ export const CaptainAssignView: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setFirstPickIndex(1)}
+                onClick={() => {
+                  setFirstPickIndex(1);
+                  playSfx("ui.click");
+                }}
                 className={`p-3 rounded-xl border text-center transition-all ${
                   firstPickIndex === 1
                     ? "bg-rose-600/20 border-rose-500 text-white shadow-lg shadow-rose-500/20 ring-2 ring-rose-500/50"
@@ -393,7 +415,11 @@ export const CaptainAssignView: React.FC = () => {
               isSubmitting ||
               (isHostSelect && selectedCaptainIds.length !== numCaptains)
             }
-            className="py-3.5 px-8 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold rounded-xl shadow-xl shadow-amber-500/20 transition-all flex items-center gap-2 text-base"
+            className={`py-3.5 px-8 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold rounded-xl shadow-xl shadow-amber-500/20 transition-all flex items-center gap-2 text-base ${
+              !isSubmitting && (!isHostSelect || selectedCaptainIds.length === numCaptains)
+                ? "animate-start-pulse"
+                : ""
+            }`}
           >
             <Play className="w-5 h-5 fill-slate-950" />
             <span>
