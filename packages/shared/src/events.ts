@@ -150,7 +150,7 @@ export interface ClientToServerEvents {
   PLACE_BET: (
     payload: {
       roomCode: string;
-      teamId: 'team_1' | 'team_2';
+      teamId: string;
     },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;

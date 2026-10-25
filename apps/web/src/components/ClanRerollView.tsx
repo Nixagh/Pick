@@ -180,11 +180,11 @@ export const ClanRerollView: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-bold mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>REROLL CLAN / TỘC HỆ CHO 2 ĐỘI</span>
+            <span>REROLL CLAN / TỘC HỆ CHO CÁC ĐỘI</span>
           </div>
           <h2 className="text-2xl font-black text-white">Quay & Công Bố Tộc Hệ (3 Đợt)</h2>
           <p className="text-xs sm:text-sm text-slate-400">
-            Hệ thống quay sẵn 3 đợt, mỗi đợt gồm 3 Tộc/Hệ áp dụng chung cho cả 2 đội. Host thực hiện thao tác mở từng đợt.
+            Hệ thống quay sẵn 3 đợt, mỗi đợt gồm 3 Tộc/Hệ áp dụng chung cho tất cả các đội. Host thực hiện thao tác mở từng đợt.
           </p>
         </div>
 
@@ -243,7 +243,7 @@ export const ClanRerollView: React.FC = () => {
           <p className="text-base font-bold text-white">3 Đợt Tộc/Hệ Đã Được Chuẩn Bị Sẵn</p>
           <p className="text-xs text-slate-400 max-w-md">
             {isHost
-              ? 'Bấm nút "Mở Đợt 1" phía trên để lần lượt công bố 3 Tộc/Hệ cho cả 2 đội.'
+              ? 'Bấm nút "Mở Đợt 1" phía trên để lần lượt công bố 3 Tộc/Hệ cho tất cả các đội.'
               : 'Chủ phòng đang chuẩn bị công bố Tộc/Hệ cho trận đấu. Vui lòng chờ...'}
           </p>
         </div>
@@ -328,7 +328,7 @@ export const ClanRerollView: React.FC = () => {
                 </div>
 
                 <div className="pt-3 text-center">
-                  <span className="text-[10px] text-purple-400/80 font-medium">Áp dụng chung 2 đội</span>
+                  <span className="text-[10px] text-purple-400/80 font-medium">Áp dụng chung mọi đội</span>
                 </div>
               </div>
             );

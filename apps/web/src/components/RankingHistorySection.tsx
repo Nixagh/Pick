@@ -1,19 +1,23 @@
 import React from 'react';
-import { RankedMatch, SeriesRanking } from '@banpick/shared';
+import { RankedMatch, SeriesRanking, TEAM_COLOR_PALETTE } from '@banpick/shared';
 import { PlayerAvatar } from './PlayerAvatar';
 import { Check, Lock, Trophy } from 'lucide-react';
+import { getTeamPalette } from '../lib/teamUi';
 
-const teamBadgeClass = (teamId?: string): string => {
-  if (teamId === 'team_1') return 'bg-blue-500/10 text-blue-300 border-blue-500/30';
-  if (teamId === 'team_2') return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
-  return 'bg-slate-800 text-slate-300 border-slate-700';
+const teamBadgeClass = (color?: string): string => {
+  const palette = getTeamPalette(color);
+  return `${palette.bgSoft} ${palette.text} border ${palette.border}`;
 };
 
 interface RankingHistorySectionProps {
   ranking?: SeriesRanking | null;
+  teamColors?: Record<string, string>;
 }
 
-export const RankingHistorySection: React.FC<RankingHistorySectionProps> = ({ ranking }) => {
+export const RankingHistorySection: React.FC<RankingHistorySectionProps> = ({
+  ranking,
+  teamColors,
+}) => {
   const matches = [...(ranking?.matches || [])].sort((a, b) => a.roundNumber - b.roundNumber);
   if (!ranking || matches.length === 0) return null;
 
@@ -27,6 +31,16 @@ export const RankingHistorySection: React.FC<RankingHistorySectionProps> = ({ ra
       teamNameById.set(team.teamId, team.teamName);
     }
   });
+
+  // Không có cấu hình màu (modal chỉ nhận ranking) thì suy ra theo team_N.
+  const colorFor = (teamId?: string): string | undefined => {
+    if (!teamId) return undefined;
+    if (teamColors?.[teamId]) return teamColors[teamId];
+    const index = parseInt(teamId.replace(/^team_/, ''), 10);
+    return Number.isFinite(index) && index > 0
+      ? TEAM_COLOR_PALETTE[(index - 1) % TEAM_COLOR_PALETTE.length]
+      : undefined;
+  };
 
   const winningTeamName = ranking.winningTeamId ? teamNameById.get(ranking.winningTeamId) : null;
 
@@ -51,7 +65,7 @@ export const RankingHistorySection: React.FC<RankingHistorySectionProps> = ({ ra
               .map((teamResult) => (
                 <div
                   key={teamResult.teamId}
-                  className={`p-3 rounded-xl border ${teamBadgeClass(teamResult.teamId)}`}
+                  className={`p-3 rounded-xl border ${teamBadgeClass(colorFor(teamResult.teamId))}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-xs">

@@ -8,10 +8,16 @@ import { useModalA11y } from '../hooks/useModalA11y';
 interface RankingDetailModalProps {
   roomCode?: string;
   ranking?: SeriesRanking | null;
+  teamColors?: Record<string, string>;
   onClose: () => void;
 }
 
-export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({ roomCode, ranking, onClose }) => {
+export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({
+  roomCode,
+  ranking,
+  teamColors,
+  onClose,
+}) => {
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   return createPortal(
@@ -48,7 +54,7 @@ export const RankingDetailModal: React.FC<RankingDetailModalProps> = ({ roomCode
         </div>
 
         <div className="p-5 sm:p-6 space-y-4">
-          <RankingHistorySection ranking={ranking} />
+          <RankingHistorySection ranking={ranking} teamColors={teamColors} />
         </div>
       </div>
     </div>,

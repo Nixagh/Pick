@@ -7,6 +7,9 @@ export type RoomStatus =
 
 export type CaptainSelectionMethod = 'HOST_SELECT' | 'RANDOM' | 'RANDOM_SAME_TIER';
 
+/** CAPTAIN_DRAFT: đội trưởng chọn người; AUTO_TIER: server chia đều theo Tier ngay sau khi quay số. */
+export type TeamAssignmentMode = 'CAPTAIN_DRAFT' | 'AUTO_TIER';
+
 export type PlayerStatus =
   | 'IN_WAITING'
   | 'IN_SPIN_RESULT'
@@ -51,12 +54,15 @@ export interface RoomConfig {
   maxPlayers: number;
   numCaptains: number;
   captainSelectionMethod: CaptainSelectionMethod;
+  teamAssignmentMode?: TeamAssignmentMode;
   draftPattern: number[];
   turnTimeout: number; // In seconds, 0 = no timeout
   firstPickCaptainIndex: number; // 0: Captain 1 pick trước, 1: Captain 2 pick trước
   team1Name: string;
   team2Name: string;
-  teamColors: [string, string]; // [teamA color, teamB color], e.g., ['blue', 'red']
+  /** Tên đầy đủ theo thứ tự đội; rỗng thì fallback team1Name/team2Name. */
+  teamNames?: string[];
+  teamColors: string[]; // [teamA color, teamB color, ...] đủ cho numCaptains đội
 
   // New Spin Method V2 config
   spinMode?: SpinMode; // Default: 'TRADITIONAL'
@@ -199,7 +205,7 @@ export interface MatchSummary {
   draftHistory?: DraftHistoryEntry[];
   durationMs?: number;
   clanResults?: ClanRollResult[];
-  winningTeamId?: 'team_1' | 'team_2' | 'DRAW' | null;
+  winningTeamId?: string | null;
   ranking?: SeriesRanking;
 }
 
@@ -218,7 +224,7 @@ export interface BetEntry {
   playerId: string;
   displayName: string;
   avatarUrl?: string;
-  teamId: 'team_1' | 'team_2';
+  teamId: string;
   timestamp: number;
 }
 

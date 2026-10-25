@@ -597,7 +597,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const entry = roomStore.getSocketEntry(socket.id);
         const player = room.allPlayers.find(p => p.id === entry?.playerId || p.socketId === socket.id);
         if (!player) throw new Error('Người chơi không ở trong phòng');
-        if (teamId !== 'team_1' && teamId !== 'team_2') throw new Error('Đội đặt kèo không hợp lệ');
+        if (!teamId || !room.teams?.[teamId]) throw new Error('Đội đặt kèo không hợp lệ');
 
         // Disallow betting if player is captain, already drafted, or waiting in the available player pool
         const isCaptain = room.captains?.some(c => c.playerId === player.id);

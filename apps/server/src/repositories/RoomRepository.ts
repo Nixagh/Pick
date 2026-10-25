@@ -14,6 +14,11 @@ export class RoomRepository {
     return roomDocs.map(doc => this.mapToRoomState(doc));
   }
 
+  async codeExists(code: string): Promise<boolean> {
+    const found = await RoomModel.exists({ code: code.toUpperCase() });
+    return !!found;
+  }
+
   async saveFinishedRoom(room: RoomState): Promise<void> {
     const doc = this.mapToMongoDoc(room);
 

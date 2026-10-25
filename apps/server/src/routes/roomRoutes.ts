@@ -6,6 +6,7 @@ import { requireAdmin } from '../middleware/adminAuth';
 import { AuthedRequest, requireAuth } from '../middleware/auth';
 import { validateDto } from '../dtos/validation';
 import { RoomConfigPatchSchema } from '../dtos/room';
+import { syncMmrForPlayers } from '../services/leaderboard';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
@@ -57,6 +58,16 @@ roomRouter.get('/history', async (req, res) => {
 
     const formatted = rooms.map((r) => {
       const teamList = r.teams ? Object.values(r.teams) as any[] : [];
+      const teams = [...teamList]
+        .filter((team: any) => !!team?.id)
+        .sort((a: any, b: any) => (a.teamIndex || 0) - (b.teamIndex || 0))
+        .map((team: any) => ({
+          id: team.id,
+          name: team.name,
+          teamIndex: team.teamIndex,
+          score: team.totalScore ?? 0,
+          color: r.config?.teamColors?.[(team.teamIndex || 1) - 1],
+        }));
       const ranking = r.matchSummary?.ranking;
       const rankingTeamResults: any[] = Array.isArray(ranking?.teamResults) ? ranking.teamResults : [];
       return {
@@ -66,8 +77,9 @@ roomRouter.get('/history', async (req, res) => {
         finishedAt: r.matchSummary?.finishedAt || Date.now(),
         scoreDiff: r.matchSummary?.scoreDiff ?? 0,
         balanceTier: r.matchSummary?.balanceTier || 'BALANCED',
-        team1Name: teamList.find((t: any) => t.teamIndex === 1)?.name || r.config?.team1Name || 'Team 1',
-        team2Name: teamList.find((t: any) => t.teamIndex === 2)?.name || r.config?.team2Name || 'Team 2',
+        teams,
+        team1Name: teams[0]?.name || r.config?.team1Name || 'Team 1',
+        team2Name: teams[1]?.name || r.config?.team2Name || 'Team 2',
         totalPlayers: r.allPlayers?.length || 0,
         clanResults: r.matchSummary?.clanResults || [],
         winningTeamId: r.matchSummary?.winningTeamId || null,
@@ -84,6 +96,12 @@ roomRouter.get('/history', async (req, res) => {
                 rankingTeamResults.find((t) => t.teamId === 'team_1')?.totalPoints ?? null,
               team2Points:
                 rankingTeamResults.find((t) => t.teamId === 'team_2')?.totalPoints ?? null,
+              teamPoints: rankingTeamResults.map((t) => ({
+                teamId: t.teamId,
+                teamName: t.teamName,
+                totalPoints: t.totalPoints,
+                rank: t.rank,
+              })),
             }
           : null,
       };
@@ -116,9 +134,21 @@ roomRouter.get('/history/:roomId', async (req, res) => {
 // Delete finished match from history
 roomRouter.delete('/history/:roomId', requireAdmin, async (req, res) => {
   try {
-    const success = await mongoStore.deleteFinishedRoomById(String(req.params.roomId));
+    const roomId = String(req.params.roomId);
+    // Xóa trận làm thay đổi cửa sổ 5 trận gần nhất nên phải tính lại MMR của người tham gia.
+    const room = await mongoStore.getFinishedRoomById(roomId);
+    const userIds: string[] = ((room?.matchSummary?.teams as any[]) || []).flatMap((team) =>
+      (team?.players || []).map((player: any) => String(player?.userId || ''))
+    );
+
+    const success = await mongoStore.deleteFinishedRoomById(roomId);
     if (!success) {
       return res.status(404).json({ error: 'Không tìm thấy trận đấu để xóa' });
+    }
+    try {
+      await syncMmrForPlayers(userIds);
+    } catch (err) {
+      console.error('Không đồng bộ được MMR sau khi xóa trận:', err);
     }
     return res.json({ success: true, message: 'Đã xóa trận đấu thành công' });
   } catch (err: any) {

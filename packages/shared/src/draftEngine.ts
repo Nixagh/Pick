@@ -4,6 +4,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
   numCaptains: 2,
   captainSelectionMethod: 'RANDOM',
+  teamAssignmentMode: 'CAPTAIN_DRAFT',
   draftPattern: [1, 2, 1, 1, 1],
   turnTimeout: 30, // 30 seconds
   firstPickCaptainIndex: 0, // 0 for Captain 1, 1 for Captain 2
@@ -29,6 +30,69 @@ export interface NextTurnResult {
   captainIndex: number;
   picksLeft: number;
 }
+
+/** Palette dùng chung server/web; màu lạ vẫn được giữ nguyên để hiển thị theo token. */
+export const TEAM_COLOR_PALETTE = [
+  'blue',
+  'red',
+  'emerald',
+  'amber',
+  'violet',
+  'sky',
+  'rose',
+  'lime',
+  'teal',
+  'fuchsia',
+];
+
+/** Màu của đội thứ index, tự bù từ palette khi cấu hình thiếu. */
+export const resolveTeamColor = (config: RoomConfig, index: number): string =>
+  config.teamColors?.[index] || TEAM_COLOR_PALETTE[index % TEAM_COLOR_PALETTE.length];
+
+/** Gợi ý tên đội theo màu mặc định; ngoài palette dùng "Đội N". */
+export const TEAM_NAME_SUGGESTIONS = [
+  'Team Xanh',
+  'Team Đỏ',
+  'Team Xanh Lá',
+  'Team Vàng',
+  'Team Tím',
+  'Team Xanh Trời',
+  'Team Hồng',
+  'Team Chanh',
+  'Team Ngọc',
+  'Team Hồng Sen',
+];
+
+export const suggestTeamName = (index: number): string =>
+  TEAM_NAME_SUGGESTIONS[index] ?? `Đội ${index + 1}`;
+
+/** Tên đội thứ index, ưu tiên teamNames rồi tới team1Name/team2Name cũ. */
+export const resolveTeamName = (config: RoomConfig, index: number): string => {
+  const custom = config.teamNames?.[index];
+  if (custom?.trim()) return custom.trim();
+  if (index === 0 && config.team1Name?.trim()) return config.team1Name.trim();
+  if (index === 1 && config.team2Name?.trim()) return config.team2Name.trim();
+  return suggestTeamName(index);
+};
+
+/** Bù tên cho đủ số đội, giữ tên host đã nhập; teamNames[0..1] đồng bộ team1Name/team2Name. */
+export const ensureTeamNames = (config: RoomConfig): string[] =>
+  Array.from({ length: Math.max(config.numCaptains, 2) }, (_, index) => {
+    const custom = config.teamNames?.[index];
+    if (custom?.trim()) return custom.trim();
+    if (index === 0 && config.team1Name?.trim()) return config.team1Name.trim();
+    if (index === 1 && config.team2Name?.trim()) return config.team2Name.trim();
+    return suggestTeamName(index);
+  });
+
+/** Bù màu cho đủ số đội trước khi lưu/áp dụng cấu hình. */
+export const ensureTeamColors = (config: RoomConfig): string[] => {
+  const colors = Array.isArray(config.teamColors) ? [...config.teamColors] : [];
+  while (colors.length < config.numCaptains) {
+    colors.push(TEAM_COLOR_PALETTE[colors.length % TEAM_COLOR_PALETTE.length]);
+  }
+  return colors;
+};
 
 /**
  * Calculates the next turn state based on draft pattern

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { buildTeamViews } from "../lib/teamUi";
 
 export const CaptainAssignView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -54,6 +55,7 @@ export const CaptainAssignView: React.FC = () => {
   const topPlayers = roomState.allPlayers.filter((p) =>
     roomState.spinResultPlayerIds.includes(p.id),
   );
+  const teamViews = buildTeamViews(roomState.config, roomState.teams);
 
   // Toggle captain selection with realtime broadcast
   const handleToggleCaptain = (playerId: string) => {
@@ -64,8 +66,8 @@ export const CaptainAssignView: React.FC = () => {
       updated = selectedCaptainIds.filter((id) => id !== playerId);
     } else {
       if (selectedCaptainIds.length >= numCaptains) {
-        // Replace the second captain
-        updated = [selectedCaptainIds[0], playerId];
+        // Thay slot cuối khi đã chọn đủ số đội trưởng
+        updated = [...selectedCaptainIds.slice(0, numCaptains - 1), playerId];
       } else {
         updated = [...selectedCaptainIds, playerId];
       }
@@ -79,17 +81,17 @@ export const CaptainAssignView: React.FC = () => {
     });
   };
 
-  // Swap captain teams (Captain 1 <-> Captain 2)
+  // Xoay vòng đội trưởng qua các đội (khớp logic server)
   const handleSwapCaptains = () => {
     if (!isHost) return;
     playSfx("ui.click");
 
     if (selectedCaptainIds.length >= 2) {
-      const swapped = [selectedCaptainIds[1], selectedCaptainIds[0]];
-      setSelectedCaptainIds(swapped);
+      const rotated = [...selectedCaptainIds.slice(1), selectedCaptainIds[0]];
+      setSelectedCaptainIds(rotated);
       socket.emit("SELECT_CAPTAINS", {
         roomCode: roomState.code,
-        captainPlayerIds: swapped,
+        captainPlayerIds: rotated,
       });
     }
 
@@ -162,12 +164,12 @@ export const CaptainAssignView: React.FC = () => {
           {isHostSelect
             ? isHost
               ? `Vui lòng chọn ${numCaptains} Đội trưởng từ danh sách Top người chơi`
-              : "Host đang tiến hành chỉ định 2 Đội trưởng..."
-            : "Hệ thống đã chọn ngẫu nhiên 2 Đội trưởng"}
+              : `Host đang tiến hành chỉ định ${numCaptains} Đội trưởng...`
+            : `Hệ thống đã chọn ngẫu nhiên ${numCaptains} Đội trưởng`}
         </h2>
         <p className="text-sm text-slate-400 max-w-lg mx-auto">
-          Các Đội trưởng sẽ đại diện cho 2 phe để thực hiện vòng chọn thành viên
-          theo thể thức Snake Draft.
+          Các Đội trưởng sẽ đại diện cho {numCaptains} phe để thực hiện vòng chọn
+          thành viên theo thể thức Snake Draft.
         </p>
       </div>
 
@@ -176,6 +178,7 @@ export const CaptainAssignView: React.FC = () => {
         {topPlayers.map((player) => {
           const isSelected = selectedCaptainIds.includes(player.id);
           const captainIndex = selectedCaptainIds.indexOf(player.id) + 1;
+          const captainTeam = teamViews[captainIndex - 1];
           const isAlreadyCaptain = player.isCaptain;
 
           return (
@@ -196,18 +199,10 @@ export const CaptainAssignView: React.FC = () => {
               {/* Badge Captain */}
               {(isSelected || isAlreadyCaptain) && (
                 <div
-                  className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-black uppercase flex items-center gap-1 shadow animate-crown-drop ${
-                    captainIndex === 1
-                      ? "bg-blue-500 text-white"
-                      : "bg-rose-500 text-white"
-                  }`}
+                  className={`absolute top-3 right-3 px-2 py-0.5 rounded-md text-[11px] font-black uppercase flex items-center gap-1 shadow animate-crown-drop ${captainTeam?.palette.solid || "bg-amber-500 text-white"}`}
                 >
                   <Crown className="w-3 h-3 fill-white" />
-                  <span>
-                    {captainIndex === 1
-                      ? `Đội 1 (🔵 ${roomState.config.team1Name || "Phe Xanh"})`
-                      : `Đội 2 (🔴 ${roomState.config.team2Name || "Phe Đỏ"})`}
-                  </span>
+                  <span>{`Đội ${captainIndex} (${captainTeam?.name || "Chưa rõ"})`}</span>
                 </div>
               )}
 
@@ -263,10 +258,10 @@ export const CaptainAssignView: React.FC = () => {
             <div>
               <h4 className="font-bold text-white text-sm flex items-center gap-2">
                 <Shield className="w-4 h-4 text-brand-400" />
-                <span>Phân Bổ Đội Trưởng Vào 2 Phe</span>
+                <span>Phân Bổ Đội Trưởng Vào {numCaptains} Đội</span>
               </h4>
               <p className="text-xs text-slate-400">
-                Xem và đổi phe giữa 2 Đội trưởng trước khi bắt đầu
+                Xem và xoay vòng đội trưởng giữa các đội trước khi bắt đầu
               </p>
             </div>
             {isHost && (
@@ -274,87 +269,51 @@ export const CaptainAssignView: React.FC = () => {
                 type="button"
                 onClick={handleSwapCaptains}
                 className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow"
-                title="Đổi phe giữa 2 Đội trưởng"
+                title="Xoay vòng đội trưởng giữa các đội"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5 text-amber-400" />
-                <span>Đổi 2 Phe Cho Nhau</span>
+                <span>Xoay vòng đội</span>
               </button>
             )}
           </div>
 
-          {/* 2 Teams Captain Preview */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Team 1 Captain */}
-            {(() => {
-              const c1Player = roomState.allPlayers.find(
-                (p) => p.id === selectedCaptainIds[0],
+          {/* Captain preview theo từng đội */}
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${numCaptains === 3 ? "lg:grid-cols-3" : numCaptains >= 4 ? "lg:grid-cols-4" : ""}`}>
+            {teamViews.map((view, index) => {
+              const captainPlayer = roomState.allPlayers.find(
+                (p) => p.id === selectedCaptainIds[index],
               );
+              const { palette } = view;
               return (
-                <div className="p-3.5 bg-blue-950/30 border border-blue-500/40 rounded-xl flex items-center justify-between">
+                <div key={view.id} className={`p-3.5 ${palette.panel} rounded-xl flex items-center justify-between`}>
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center justify-center font-bold text-sm">
-                      1
+                    <div className={`w-9 h-9 rounded-lg ${palette.bg} ${palette.text} border ${palette.border} flex items-center justify-center font-bold text-sm`}>
+                      {index + 1}
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">
-                        🔵 {roomState.config.team1Name || "Đội 1"}
+                      <span className={`text-[10px] font-bold ${palette.textStrong} uppercase tracking-wider block`}>
+                        {view.name}
                       </span>
                       <span className="font-bold text-white text-sm truncate max-w-[140px] block">
-                        {c1Player?.displayName || "Chưa chọn"}
+                        {captainPlayer?.displayName || "Chưa chọn"}
                       </span>
                     </div>
                   </div>
-                  {c1Player && (
+                  {captainPlayer && (
                     <div className="flex items-center gap-2">
                       <PlayerAvatar
-                        displayName={c1Player.displayName}
-                        avatarUrl={c1Player.avatarUrl}
-                        className="h-8 w-8 border border-blue-500/40"
+                        displayName={captainPlayer.displayName}
+                        avatarUrl={captainPlayer.avatarUrl}
+                        className={`h-8 w-8 border ${palette.borderStrong}`}
                       />
-                      <span className="font-mono text-xs font-bold text-blue-300">
-                        {c1Player.score} điểm
+                      <span className={`font-mono text-xs font-bold ${palette.text}`}>
+                        {captainPlayer.score} điểm
                       </span>
                     </div>
                   )}
                 </div>
               );
-            })()}
-
-            {/* Team 2 Captain */}
-            {(() => {
-              const c2Player = roomState.allPlayers.find(
-                (p) => p.id === selectedCaptainIds[1],
-              );
-              return (
-                <div className="p-3.5 bg-rose-950/30 border border-rose-500/40 rounded-xl flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center justify-center font-bold text-sm">
-                      2
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider block">
-                        🔴 {roomState.config.team2Name || "Đội 2"}
-                      </span>
-                      <span className="font-bold text-white text-sm truncate max-w-[140px] block">
-                        {c2Player?.displayName || "Chưa chọn"}
-                      </span>
-                    </div>
-                  </div>
-                  {c2Player && (
-                    <div className="flex items-center gap-2">
-                      <PlayerAvatar
-                        displayName={c2Player.displayName}
-                        avatarUrl={c2Player.avatarUrl}
-                        className="h-8 w-8 border border-rose-500/40"
-                      />
-                      <span className="font-mono text-xs font-bold text-rose-300">
-                        {c2Player.score} điểm
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
+            })}
           </div>
         </div>
       )}
@@ -366,42 +325,27 @@ export const CaptainAssignView: React.FC = () => {
             <div className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-center gap-2">
               <span>🎯 Đội trưởng nào được quyền Pick trước lượt đầu?</span>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setFirstPickIndex(0);
-                  playSfx("ui.click");
-                }}
-                className={`p-3 rounded-xl border text-center transition-all ${
-                  firstPickIndex === 0
-                    ? "bg-blue-600/20 border-blue-500 text-white shadow-lg shadow-blue-500/20 ring-2 ring-blue-500/50"
-                    : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
-                }`}
-              >
-                <div className="text-xs font-bold text-blue-400">
-                  🔵 {roomState.config.team1Name || "Captain 1"}
-                </div>
-                <p className="text-[11px] text-slate-400 mt-1">Pick trước</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setFirstPickIndex(1);
-                  playSfx("ui.click");
-                }}
-                className={`p-3 rounded-xl border text-center transition-all ${
-                  firstPickIndex === 1
-                    ? "bg-rose-600/20 border-rose-500 text-white shadow-lg shadow-rose-500/20 ring-2 ring-rose-500/50"
-                    : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
-                }`}
-              >
-                <div className="text-xs font-bold text-rose-400">
-                  🔴 {roomState.config.team2Name || "Captain 2"}
-                </div>
-                <p className="text-[11px] text-slate-400 mt-1">Pick trước</p>
-              </button>
+            <div className={`grid grid-cols-2 gap-3 ${numCaptains === 3 ? "sm:grid-cols-3" : numCaptains >= 4 ? "sm:grid-cols-4" : ""}`}>
+              {teamViews.map((view, index) => (
+                <button
+                  key={view.id}
+                  type="button"
+                  onClick={() => {
+                    setFirstPickIndex(index);
+                    playSfx("ui.click");
+                  }}
+                  className={`p-3 rounded-xl border text-center transition-all ${
+                    firstPickIndex === index
+                      ? `${view.palette.bg} ${view.palette.borderStrong} text-white shadow-lg ${view.palette.shadow} ring-2 ring-white/20`
+                      : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                  }`}
+                >
+                  <div className={`text-xs font-bold ${view.palette.textStrong}`}>
+                    {view.name}
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1">Pick trước</p>
+                </button>
+              ))}
             </div>
           </div>
         )}

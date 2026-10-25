@@ -6,6 +6,8 @@ import { requireAdmin } from '../middleware/adminAuth';
 import { HttpError } from '../utils/httpError';
 import { normalizeGameId } from '../utils/gameId';
 import { adminBgmRouter } from './adminBgmRoutes';
+import { validateDto, ValidationError } from '../dtos/validation';
+import { OfflineMatchSchema } from '../dtos/offlineMatch';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
@@ -195,6 +197,18 @@ adminRouter.post('/rooms/:code/ranking/:round/unlock', async (req, res) => {
     return res.json({ success: true, room: updatedRoom });
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
+  }
+});
+
+// Admin nhập tay một trận offline đã chơi xong (chia đội + kết quả 3 đợt bắt buộc, kèo/Tộc Hệ tùy chọn)
+adminRouter.post('/history/offline', async (req, res) => {
+  try {
+    const payload = validateDto(OfflineMatchSchema, req.body);
+    const { room, code } = await adminService.createOfflineMatch(payload);
+    return res.status(201).json({ success: true, code, room });
+  } catch (err: any) {
+    const status = err instanceof ValidationError ? 400 : err?.statusCode || 400;
+    return res.status(status).json({ error: err.message });
   }
 });
 

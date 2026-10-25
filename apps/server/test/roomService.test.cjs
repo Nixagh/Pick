@@ -121,6 +121,62 @@ describe('vòng đời phòng', () => {
     assert.equal(result.removed, false);
     assert.equal(result.room.allPlayers.length, 4);
   });
+
+  it('bỏ qua người thủ công khi chuyển quyền host', async () => {
+    const { service, code, hostId } = createRoom();
+    service.addManualPlayer(code, hostId, 'Manual 1', 10);
+    service.addManualPlayer(code, hostId, 'Manual 2', 10);
+    const [realPlayer] = await joinPlayers(service, code, 1);
+
+    const result = service.handlePlayerDisconnect(code, hostId);
+
+    assert.equal(result.removed, true);
+    assert.equal(result.room.hostId, realPlayer.id);
+    assert.equal(result.room.hostDisplayName, realPlayer.displayName);
+  });
+
+  it('xóa phòng khi host rời mà chỉ còn người thủ công', () => {
+    const { service, code, hostId } = createRoom();
+    service.addManualPlayer(code, hostId, 'Manual', 10);
+
+    const result = service.leaveRoom(code, hostId);
+
+    assert.equal(result.removed, true);
+    assert.equal(result.room, null);
+    assert.equal(service.getRoom(code), undefined);
+    assert.equal(roomStore.getPlayerToken(hostId), undefined);
+  });
+});
+
+describe('tên hiển thị khác hoa thường', () => {
+  it('cho phép DK và dk là hai tài khoản khác nhau', async () => {
+    const { service, code } = createRoom();
+
+    const first = await service.joinRoom(code, 'DK', 'socket-dk', 10, 'user-dk');
+    const second = await service.joinRoom(code, 'dk', 'socket-dk-2', 10, 'user-dk-2');
+
+    assert.notEqual(first.player.id, second.player.id);
+    assert.equal(service.getRoom(code).allPlayers.length, 3);
+  });
+
+  it('vẫn chặn tên hiển thị trùng y hệt từ tài khoản khác', async () => {
+    const { service, code } = createRoom();
+    await service.joinRoom(code, 'DK', 'socket-dk', 10, 'user-dk');
+
+    await assert.rejects(
+      () => service.joinRoom(code, 'DK', 'socket-other', 10, 'user-other'),
+      /đã được sử dụng/
+    );
+  });
+
+  it('cùng tài khoản vào lại với tên khác không tạo bản sao', async () => {
+    const { service, code } = createRoom();
+    const first = await service.joinRoom(code, 'DK', 'socket-dk', 10, 'user-dk');
+    const again = await service.joinRoom(code, 'Dk', 'socket-dk-new', 10, 'user-dk');
+
+    assert.equal(again.player.id, first.player.id);
+    assert.equal(service.getRoom(code).allPlayers.length, 2);
+  });
 });
 
 describe('giới hạn phòng', () => {
@@ -243,6 +299,32 @@ describe('cấu hình phòng', () => {
     assert.equal(updated.config.spinMode, originalSpinMode);
     assert.equal(updated.config.eventProbabilities.ufo, 0.5);
     assert.equal(updated.config.eventProbabilities.tornado, 0.2);
+  });
+
+  it('tự bù tên đội gợi ý khi tăng số đội', () => {
+    const { service, code, hostId } = createRoom({ maxPlayers: 8 });
+
+    const three = service.updateConfig(code, hostId, { numCaptains: 3 });
+    assert.deepEqual(three.config.teamNames, ['Team Xanh', 'Team Đỏ', 'Team Xanh Lá']);
+    assert.equal(three.config.team1Name, 'Team Xanh');
+    assert.equal(three.config.team2Name, 'Team Đỏ');
+
+    const four = service.updateConfig(code, hostId, { numCaptains: 4 });
+    assert.deepEqual(four.config.teamNames, [
+      'Team Xanh',
+      'Team Đỏ',
+      'Team Xanh Lá',
+      'Team Vàng',
+    ]);
+  });
+
+  it('giữ tên đội host đã nhập khi tăng số đội', () => {
+    const { service, code, hostId } = createRoom({ maxPlayers: 8 });
+
+    service.updateConfig(code, hostId, { teamNames: ['Alpha', 'Beta'] });
+    const updated = service.updateConfig(code, hostId, { numCaptains: 3 });
+
+    assert.deepEqual(updated.config.teamNames, ['Alpha', 'Beta', 'Team Xanh Lá']);
   });
 
   it('từ chối số đội trưởng lớn hơn số người vào draft', () => {

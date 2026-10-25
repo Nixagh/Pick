@@ -22,6 +22,7 @@ import { ClanRerollView } from "./ClanRerollView";
 import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
 import { playSfx } from "../lib/sfx";
+import { buildTeamViews } from "../lib/teamUi";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
@@ -41,8 +42,7 @@ export const SummaryView: React.FC = () => {
 
   if (!roomState || !summary) return null;
 
-  const team1 = summary.teams.find((t) => t.teamIndex === 1);
-  const team2 = summary.teams.find((t) => t.teamIndex === 2);
+  const teamViews = buildTeamViews(roomState.config, summary.teams);
 
   const getTierBadge = () => {
     switch (summary.balanceTier) {
@@ -67,13 +67,18 @@ export const SummaryView: React.FC = () => {
   const tier = getTierBadge();
 
   const handleCopyResult = () => {
+    const teamBlocks = teamViews
+      .map((view) => {
+        const team = view.team;
+        const playerLines = (team?.players || [])
+          .map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? " [Captain]" : ""}`)
+          .join("\n");
+        return `${view.name} (Tổng điểm: ${team?.totalScore ?? 0}):\n${playerLines}`;
+      })
+      .join("\n\n");
     const text = `🏆 KẾT QUẢ CHIA ĐỘI AUTOCHESS (Phòng ${roomState.code})
 --------------------------------------------------
-🔵 ${team1?.name || "Đội 1"} (Tổng điểm: ${team1?.totalScore}):
-${team1?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? " [Captain]" : ""}`).join("\n")}
-
-🔴 ${team2?.name || "Đội 2"} (Tổng điểm: ${team2?.totalScore}):
-${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCaptain ? " [Captain]" : ""}`).join("\n")}
+${teamBlocks}
 
 ⚖️ Chênh lệch điểm: ${summary.scoreDiff} (${tier.label})
 --------------------------------------------------`;
@@ -172,149 +177,80 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
 
       {/* Matchup Teams Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
-        {/* VS Divider Badge */}
-        <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-slate-950 border border-slate-700 items-center justify-center font-black text-white shadow-xl">
-          <Swords className="w-5 h-5 text-amber-400" />
-        </div>
-
-        {/* Team 1 Card */}
-        <div className="bg-slate-900 border-2 border-blue-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-card-in">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/40 flex items-center justify-center font-black text-xl">
-                A
-              </div>
-              <div>
-                <h3 className="font-extrabold text-white text-lg">
-                  {team1?.name}
-                </h3>
-                <span className="text-xs text-blue-400 font-semibold">
-                  Phe Xanh
-                </span>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-xs text-slate-400 block">Tổng điểm</span>
-              <span className="font-mono text-2xl font-black text-blue-400">
-                {team1?.totalScore}
-              </span>
-            </div>
+        {teamViews.length === 2 && (
+          <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-slate-950 border border-slate-700 items-center justify-center font-black text-white shadow-xl">
+            <Swords className="w-5 h-5 text-amber-400" />
           </div>
+        )}
 
-          <div className="space-y-2.5">
-            {team1?.players.map((p, idx) => (
-              <div
-                key={p.id}
-                style={{ animationDelay: `${120 + idx * 30}ms` }}
-                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
-                  p.id === myPlayerId
-                    ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
-                    : ""
-                }`}
-              >
+        {teamViews.map((view, index) => {
+          const team = view.team;
+          const { palette } = view;
+          return (
+            <div
+              key={view.id}
+              style={{ animationDelay: `${index * 80}ms` }}
+              className={`bg-slate-900 border-2 ${palette.border} rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-card-in`}
+            >
+              <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono text-slate-500 w-4">
-                    {idx + 1}.
-                  </span>
-                  <PlayerAvatar
-                    displayName={p.displayName}
-                    avatarUrl={p.avatarUrl}
-                    className="h-9 w-9 border border-slate-700"
-                  />
-                  <span className="font-semibold text-white text-sm">
-                    <div className="flex items-center gap-2">
-                      {p.displayName}
-                      <PlayerTierBadge
-                        displayName={p.displayName}
-                        allPlayers={roomState.allPlayers}
-                        className="bg-slate-700/30 text-slate-400 border-slate-600"
-                      />
-                    </div>
-                  </span>
-                  {p.isCaptain && (
-                    <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
-                      <Crown className="w-3 h-3" /> Captain
-                    </span>
-                  )}
+                  <div className={`w-12 h-12 rounded-xl ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black text-xl`}>
+                    {String.fromCharCode(65 + index)}
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-white text-lg">{view.name}</h3>
+                    <span className={`text-xs ${palette.textStrong} font-semibold`}>Đội {view.teamIndex}</span>
+                  </div>
                 </div>
-                <span className="font-mono text-xs font-bold text-slate-300">
-                  {p.score} điểm
-                </span>
+                <div className="text-right">
+                  <span className="text-xs text-slate-400 block">Tổng điểm</span>
+                  <span className={`font-mono text-2xl font-black ${palette.textStrong}`}>
+                    {team?.totalScore ?? 0}
+                  </span>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Team 2 Card */}
-        <div
-          className="bg-slate-900 border-2 border-rose-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-card-in"
-          style={{ animationDelay: "80ms" }}
-        >
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-rose-600/20 text-rose-400 border border-rose-500/40 flex items-center justify-center font-black text-xl">
-                B
-              </div>
-              <div>
-                <h3 className="font-extrabold text-white text-lg">
-                  {team2?.name}
-                </h3>
-                <span className="text-xs text-rose-400 font-semibold">
-                  Phe Đỏ
-                </span>
+              <div className="space-y-2.5">
+                {(team?.players || []).map((p, idx) => (
+                  <div
+                    key={p.id}
+                    style={{ animationDelay: `${120 + idx * 30}ms` }}
+                    className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
+                      p.id === myPlayerId
+                        ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-mono text-slate-500 w-4">{idx + 1}.</span>
+                      <PlayerAvatar
+                        displayName={p.displayName}
+                        avatarUrl={p.avatarUrl}
+                        className="h-9 w-9 border border-slate-700"
+                      />
+                      <span className="font-semibold text-white text-sm">
+                        <div className="flex items-center gap-2">
+                          {p.displayName}
+                          <PlayerTierBadge
+                            displayName={p.displayName}
+                            allPlayers={roomState.allPlayers}
+                            className="bg-slate-700/30 text-slate-400 border-slate-600"
+                          />
+                        </div>
+                      </span>
+                      {p.isCaptain && (
+                        <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
+                          <Crown className="w-3 h-3" /> Captain
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-xs font-bold text-slate-300">{p.score} điểm</span>
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="text-right">
-              <span className="text-xs text-slate-400 block">Tổng điểm</span>
-              <span className="font-mono text-2xl font-black text-rose-400">
-                {team2?.totalScore}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {team2?.players.map((p, idx) => (
-              <div
-                key={p.id}
-                style={{ animationDelay: `${120 + idx * 30}ms` }}
-                className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
-                  p.id === myPlayerId
-                    ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
-                    : ""
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono text-slate-500 w-4">
-                    {idx + 1}.
-                  </span>
-                  <PlayerAvatar
-                    displayName={p.displayName}
-                    avatarUrl={p.avatarUrl}
-                    className="h-9 w-9 border border-slate-700"
-                  />
-                  <span className="font-semibold text-white text-sm">
-                    <div className="flex items-center gap-2">
-                      {p.displayName}
-                      <PlayerTierBadge
-                        displayName={p.displayName}
-                        allPlayers={roomState.allPlayers}
-                        className="bg-slate-700/30 text-slate-400 border-slate-600"
-                      />
-                    </div>
-                  </span>
-                  {p.isCaptain && (
-                    <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold flex items-center gap-1">
-                      <Crown className="w-3 h-3" /> Captain
-                    </span>
-                  )}
-                </div>
-                <span className="font-mono text-xs font-bold text-slate-300">
-                  {p.score} điểm
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+          );
+        })}
       </div>
 
       {/* Bet on Teams Section */}
@@ -387,33 +323,30 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto pr-1">
             {summary.draftHistory.map((entry, idx) => {
-              const isTeam1 = entry.teamIndex === 1;
+              const entryTeam = teamViews[entry.teamIndex - 1];
+              const palette = entryTeam?.palette;
               const captain = roomState.captains.find(
                 (c) => c.playerId === entry.captainId,
               );
               const pickedPlayer = roomState.allPlayers.find(
                 (player) => player.id === entry.pickedPlayerId,
               );
-              const teamName = isTeam1
-                ? team1?.name || "Đội 1"
-                : team2?.name || "Đội 2";
+              const teamName = entryTeam?.name || `Đội ${entry.teamIndex}`;
 
               return (
                 <div
                   key={idx}
                   style={{ animationDelay: `${Math.min(idx, 8) * 24}ms` }}
-                  className={`m-1 p-3 rounded-xl border flex items-center justify-between transition-all animate-card-in ${
-                    isTeam1
-                      ? "bg-blue-950/20 border-blue-500/20 hover:border-blue-500/40"
-                      : "bg-rose-950/20 border-rose-500/20 hover:border-rose-500/40"
+                  className={`m-1 p-3 rounded-xl border flex items-center justify-between transition-all animate-card-in hover:brightness-110 ${
+                    palette?.panel || "bg-slate-950/40 border-slate-800"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-mono font-bold shrink-0 ${
-                        isTeam1
-                          ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                          : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                        palette
+                          ? `${palette.bg} ${palette.text} border ${palette.border}`
+                          : "bg-slate-800 text-slate-300 border border-slate-700"
                       }`}
                     >
                       {idx + 1}
@@ -447,12 +380,12 @@ ${team2?.players.map((p) => `  - ${p.displayName} (${p.score} điểm)${p.isCapt
 
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                      isTeam1
-                        ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
-                        : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                      palette
+                        ? `${palette.bgSoft} ${palette.textStrong} border ${palette.border}`
+                        : "bg-slate-800 text-slate-300 border border-slate-700"
                     }`}
                   >
-                    {isTeam1 ? "Team 1" : "Team 2"}
+                    {teamName}
                   </span>
                 </div>
               );

@@ -15,12 +15,14 @@ export interface IRoom extends Document {
     maxPlayers: number;
     numCaptains: number;
     captainSelectionMethod: CaptainSelectionMethod;
+    teamAssignmentMode?: 'CAPTAIN_DRAFT' | 'AUTO_TIER';
     draftPattern: number[];
     turnTimeout: number;
     firstPickCaptainIndex: number;
     team1Name: string;
     team2Name: string;
-    teamColors: [string, string];
+    teamNames?: string[];
+    teamColors: string[];
     spinMode?: 'TRADITIONAL' | 'NEW_V2';
     spinTheme?: 'DAY' | 'NIGHT' | 'GLOOMY';
     eventProbabilities?: {
@@ -43,7 +45,7 @@ export interface IRoom extends Document {
     playerId: string;
     displayName: string;
     avatarUrl?: string;
-    teamId: 'team_1' | 'team_2';
+    teamId: string;
     timestamp: number;
   }[];
   betsLocked?: boolean;
@@ -58,12 +60,14 @@ const ConfigSchema = new Schema({
   maxPlayers: { type: Number, required: true, min: 2, max: 20 },
   numCaptains: { type: Number, required: true, min: 1, max: 10 },
   captainSelectionMethod: { type: String, enum: ['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER'], required: true },
+  teamAssignmentMode: { type: String, enum: ['CAPTAIN_DRAFT', 'AUTO_TIER'], default: 'CAPTAIN_DRAFT' },
   draftPattern: { type: [Number], required: true },
   turnTimeout: { type: Number, required: true, min: 0 },
-  firstPickCaptainIndex: { type: Number, required: true, min: 0, max: 1 },
+  firstPickCaptainIndex: { type: Number, required: true, min: 0, max: 9 },
   team1Name: { type: String, required: true, trim: true },
   team2Name: { type: String, required: true, trim: true },
-  teamColors: { type: [String], required: true, length: 2 },
+  teamNames: { type: [String], default: undefined },
+  teamColors: { type: [String], required: true },
   spinMode: { type: String, enum: ['TRADITIONAL', 'NEW_V2'], default: 'TRADITIONAL' },
   spinTheme: { type: String, enum: ['DAY', 'NIGHT', 'GLOOMY'], default: 'GLOOMY' },
   eventProbabilities: {
@@ -79,7 +83,7 @@ const BetSchema = new Schema({
   playerId: { type: String, required: true },
   displayName: { type: String, required: true },
   avatarUrl: { type: String },
-  teamId: { type: String, enum: ['team_1', 'team_2'], required: true },
+  teamId: { type: String, required: true },
   timestamp: { type: Number, required: true },
 }, { _id: false });
 

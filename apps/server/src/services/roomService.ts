@@ -2,6 +2,8 @@ import {
   calculateMatchBalance,
   Player,
   resolveNextTurn,
+  resolveTeamColor,
+  resolveTeamName,
   RoomConfig,
   RoomState,
 } from '@banpick/shared';
@@ -25,6 +27,7 @@ import {
   selectTopPlayers,
 } from './room/spin';
 import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/ranking';
+import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
 
 const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
@@ -105,11 +108,11 @@ export class RoomService {
     const room = this.requireRoom(roomCode);
     const safeAvatarUrl = avatarUrl ? validateAvatarUrl(avatarUrl) : undefined;
 
-    const existingPlayer = room.allPlayers.find(
-      (p) =>
-        (userId && (p.id === userId || p.userId === userId)) ||
-        p.displayName.toLowerCase() === displayName.toLowerCase()
-    );
+    // Danh tính mạnh là userId; chỉ khi không khớp tài khoản nào mới so tên hiển thị.
+    // So tên phân biệt hoa/thường để "DK" và "dk" là hai tài khoản khác nhau vẫn vào chung phòng được.
+    const existingPlayer =
+      room.allPlayers.find((p) => !!userId && (p.id === userId || p.userId === userId)) ||
+      room.allPlayers.find((p) => p.displayName === displayName);
 
     if (existingPlayer) {
       const expectedToken = this.roomStore.getPlayerToken(existingPlayer.id);
@@ -330,12 +333,9 @@ export class RoomService {
 
     room.config = mergeConfig(room.config, partialConfig);
 
-    if (partialConfig.team1Name && room.teams['team_1']) {
-      room.teams['team_1'].name = partialConfig.team1Name;
-    }
-    if (partialConfig.team2Name && room.teams['team_2']) {
-      room.teams['team_2'].name = partialConfig.team2Name;
-    }
+    Object.values(room.teams).forEach((team) => {
+      team.name = resolveTeamName(room.config, team.teamIndex - 1);
+    });
 
     this.roomStore.saveRoom(room);
     return room;
@@ -468,6 +468,12 @@ export class RoomService {
       room.spinState.status = 'FINISHED';
     }
 
+    // Chia đội tự động: bỏ qua giai đoạn chọn đội trưởng/Ban-Pick và chốt trận ngay.
+    if (room.config.teamAssignmentMode === 'AUTO_TIER') {
+      this.autoAssignTeamsAndFinish(room);
+      return room;
+    }
+
     // HOST_SELECT để host tự chỉ định ở màn chọn đội trưởng, các chế độ khác bốc sẵn tại đây.
     if (room.config.captainSelectionMethod !== 'HOST_SELECT') {
       const topPlayers = room.spinResultPlayerIds
@@ -480,6 +486,25 @@ export class RoomService {
 
     this.roomStore.saveRoom(room);
     return room;
+  }
+
+  private autoAssignTeamsAndFinish(room: RoomState): void {
+    const participants = room.spinResultPlayerIds
+      .map((id) => room.allPlayers.find((player) => player.id === id))
+      .filter((player): player is Player => !!player);
+
+    applyAutoAssignedTeams(room, participants);
+    room.status = 'FINISHED';
+    TimerManager.getInstance().clearTurnTimer(room.code);
+    const summary = calculateMatchBalance(room.teams);
+    summary.draftHistory = [];
+    room.matchSummary = summary;
+    room.serverTimeMs = Date.now();
+    this.roomStore.saveRoom(room);
+
+    mongoStore.saveRoomWhenFinished(room).catch((err) => {
+      console.error('Failed to persist auto-assigned room to MongoDB:', err);
+    });
   }
 
   public setSelectedCaptains(roomCode: string, hostPlayerId: string, captainIds: string[]): RoomState {
@@ -521,7 +546,12 @@ export class RoomService {
     }
 
     if (room.captains.length >= 2) {
-      assignCaptainTeams(room, [room.captains[1].playerId, room.captains[0].playerId]);
+      // Xoay vòng toàn bộ đội trưởng để đổi thứ tự đội cho mọi chế độ 2+ đội.
+      const rotated = [
+        ...room.captains.slice(1).map((captain) => captain.playerId),
+        room.captains[0].playerId,
+      ];
+      assignCaptainTeams(room, rotated);
     } else if (room.selectedCaptainIds && room.selectedCaptainIds.length >= 2) {
       room.selectedCaptainIds = [room.selectedCaptainIds[1], room.selectedCaptainIds[0]];
     }
@@ -604,8 +634,7 @@ export class RoomService {
     if (team) {
       pickedPlayer.status = 'PICKED';
       pickedPlayer.teamId = team.id;
-      pickedPlayer.teamColor =
-        currentCaptain.teamIndex === 1 ? room.config.teamColors?.[0] : room.config.teamColors?.[1];
+      pickedPlayer.teamColor = resolveTeamColor(room.config, currentCaptain.teamIndex - 1);
       pickedPlayer.pickedAt = new Date();
       team.players.push(pickedPlayer);
       team.totalScore =
@@ -780,7 +809,10 @@ export class RoomService {
     if (!removePlayerFromRoom(room, playerId)) return { room, removed: false };
 
     this.roomStore.clearPlayerToken(playerId);
-    if (room.allPlayers.length === 0) {
+    // Chỉ còn người thêm thủ công thì phòng không còn ai điều khiển được nữa.
+    if (!room.allPlayers.some((player) => !player.isManual)) {
+      room.allPlayers.forEach((player) => this.roomStore.clearPlayerToken(player.id));
+      TimerManager.getInstance().clearTurnTimer(roomCode);
       this.roomStore.deleteRoom(roomCode);
       return { room: null, removed: true };
     }

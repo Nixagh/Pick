@@ -4,6 +4,12 @@ import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
 import { HttpError } from '../utils/httpError';
 import { GAME_ID_TAKEN_MESSAGE, isDuplicateGameIdError } from '../utils/gameId';
+import { OfflineMatchDto } from '../dtos/offlineMatch';
+import {
+  buildOfflineRoom,
+  makeOfflineCodeSuffix,
+  OfflineAccountSnapshot,
+} from './offlineMatch';
 
 export class AdminService {
   private userRepository = new UserRepository();
@@ -274,6 +280,67 @@ export class AdminService {
     }
 
     return ranking;
+  }
+
+  public async createOfflineMatch(input: OfflineMatchDto): Promise<{ room: any; code: string }> {
+    const userIds = input.teams
+      .flatMap((team) => team.players.map((player) => player.userId))
+      .filter((id): id is string => !!id);
+    const accounts = await this.userRepository.findByIds(userIds);
+    const accountsById = new Map<string, OfflineAccountSnapshot>(
+      accounts.map((account) => [
+        String(account.id),
+        {
+          id: String(account.id),
+          displayName: account.displayName,
+          score: account.score,
+          avatarUrl: account.avatarUrl,
+          gameId: account.gameId,
+        },
+      ])
+    );
+
+    let code = input.code;
+    if (code) {
+      if (await this.roomRepository.codeExists(code)) {
+        throw new HttpError('Mã trận đã tồn tại, hãy chọn mã khác', 409, 'CODE_TAKEN');
+      }
+    } else {
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        const candidate = `OFF${makeOfflineCodeSuffix()}`;
+        if (!(await this.roomRepository.codeExists(candidate))) {
+          code = candidate;
+          break;
+        }
+      }
+      if (!code) throw new Error('Không tạo được mã trận, hãy thử lại');
+    }
+
+    const playedAt = input.playedAt || Date.now();
+    const room = buildOfflineRoom(
+      {
+        code,
+        hostId: 'ADMIN',
+        hostName: input.hostDisplayName || 'Admin',
+        playedAt,
+        teams: input.teams,
+        bets: input.bets,
+        clanResults: input.clanResults,
+        ranking: input.ranking,
+      },
+      accountsById
+    );
+
+    await this.roomRepository.saveFinishedRoom(room);
+
+    try {
+      await syncMmrForPlayers(userIds);
+    } catch (err) {
+      console.error('Không đồng bộ được MMR sau khi nhập trận offline:', err);
+    }
+
+    const saved = await this.roomRepository.findFinishedRoomById(code);
+    return { room: saved || room, code };
   }
 
   public async deleteUser(userId: string): Promise<boolean> {

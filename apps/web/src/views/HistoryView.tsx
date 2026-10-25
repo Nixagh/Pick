@@ -3,6 +3,7 @@ import { History as HistoryIcon, Clock, ArrowRight, Loader2, Sparkles, Scale, Re
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
 import { notify } from '../store/useToastStore';
+import { getTeamPalette } from '../lib/teamUi';
 
 export const HistoryView: React.FC = () => {
   const [history, setHistory] = useState<any[]>([]);
@@ -146,6 +147,20 @@ export const HistoryView: React.FC = () => {
               // Ưu tiên kết quả admin đặt; nếu chưa có thì lấy kết quả chốt series xếp hạng
               const effectiveWinner = room.winningTeamId
                 || (room.ranking?.finalized ? room.ranking.winner || 'DRAW' : null);
+              const entryTeams = [...(room.teams || [])]
+                .sort((a: any, b: any) => (a.teamIndex || 0) - (b.teamIndex || 0))
+                .map((team: any, index: number) => ({
+                  id: team.id || `team_${index + 1}`,
+                  name: team.name || `Đội ${index + 1}`,
+                  palette: getTeamPalette(team.color),
+                }));
+              const rankingPoints: any[] = room.ranking?.teamPoints
+                || (room.ranking?.team1Points != null && room.ranking?.team2Points != null
+                  ? [
+                      { teamId: 'team_1', teamName: entryTeams[0]?.name || 'Đội 1', totalPoints: room.ranking.team1Points },
+                      { teamId: 'team_2', teamName: entryTeams[1]?.name || 'Đội 2', totalPoints: room.ranking.team2Points },
+                    ]
+                  : []);
               return (
                 <button
                   key={room.id}
@@ -166,32 +181,28 @@ export const HistoryView: React.FC = () => {
                   </div>
 
                   {/* Team Matchup */}
-                  <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-1.5 min-w-0 max-w-[45%]">
-                      <span className="font-bold text-blue-400 truncate">{room.team1Name}</span>
-                      {effectiveWinner === 'team_1' && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-black border border-blue-500/30 flex items-center gap-0.5">
-                          <Trophy className="w-2.5 h-2.5" /> THẮNG
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs text-slate-500 font-black px-2">
-                      {effectiveWinner === 'DRAW' ? (
-                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
-                          HÒA
-                        </span>
-                      ) : (
-                        'VS'
-                      )}
-                    </span>
-                    <div className="flex items-center justify-end gap-1.5 min-w-0 max-w-[45%] text-right">
-                      {effectiveWinner === 'team_2' && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-black border border-rose-500/30 flex items-center gap-0.5">
-                          <Trophy className="w-2.5 h-2.5" /> THẮNG
-                        </span>
-                      )}
-                      <span className="font-bold text-rose-400 truncate">{room.team2Name}</span>
-                    </div>
+                  <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex flex-wrap items-center gap-2 text-sm">
+                    {entryTeams.map((team) => (
+                      <span
+                        key={team.id}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold ${team.palette.chip} ${
+                          effectiveWinner === team.id ? 'ring-1 ring-white/25' : ''
+                        }`}
+                      >
+                        <span className={`h-2 w-2 rounded-full ${team.palette.solid}`} />
+                        <span className="truncate max-w-[140px]">{team.name}</span>
+                        {effectiveWinner === team.id && (
+                          <span className="flex items-center gap-0.5 text-[10px] font-black">
+                            <Trophy className="w-2.5 h-2.5" /> THẮNG
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                    {effectiveWinner === 'DRAW' && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
+                        HÒA
+                      </span>
+                    )}
                   </div>
 
                   {/* Stats row */}
@@ -201,14 +212,17 @@ export const HistoryView: React.FC = () => {
                         <Scale className="w-3.5 h-3.5 text-slate-400" />
                         <span>Diff: <strong className="text-white">{room.scoreDiff}</strong></span>
                       </span>
-                      {room.ranking?.finalized && room.ranking.team1Points != null && room.ranking.team2Points != null && (
+                      {room.ranking?.finalized && rankingPoints.length > 0 && (
                         <span className="flex items-center gap-1 text-indigo-300">
                           <Trophy className="w-3.5 h-3.5" />
                           <span>
                             Tổng điểm hạng:{' '}
-                            <strong className="text-white">{room.ranking.team1Points}</strong>
-                            {' – '}
-                            <strong className="text-white">{room.ranking.team2Points}</strong>
+                            {rankingPoints.map((team, index) => (
+                              <strong key={team.teamId} className="text-white">
+                                {index > 0 ? ' · ' : ''}
+                                {team.teamName} {team.totalPoints}
+                              </strong>
+                            ))}
                           </span>
                         </span>
                       )}

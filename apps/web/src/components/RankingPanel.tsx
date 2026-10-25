@@ -8,6 +8,7 @@ import { confirmAction } from '../store/useConfirmStore';
 import { notify } from '../store/useToastStore';
 import { applyRankingByGameId, syncRankFromGame } from '../lib/rankSyncApi';
 import { playSfx } from '../lib/sfx';
+import { buildTeamViews, getTeamPalette } from '../lib/teamUi';
 import {
   AlertCircle,
   ArrowDown,
@@ -25,10 +26,9 @@ import {
 
 const ROUNDS = [1, 2, 3];
 
-const teamBadgeClass = (teamId?: string): string => {
-  if (teamId === 'team_1') return 'bg-blue-500/10 text-blue-300 border-blue-500/30';
-  if (teamId === 'team_2') return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
-  return 'bg-slate-800 text-slate-300 border-slate-700';
+const teamBadgeClass = (color?: string): string => {
+  const palette = getTeamPalette(color);
+  return `${palette.bgSoft} ${palette.text} border ${palette.border}`;
 };
 
 export const RankingPanel: React.FC = () => {
@@ -166,6 +166,10 @@ export const RankingPanel: React.FC = () => {
   }, [seriesFinalized]);
 
   if (!roomState || !summary || participants.length === 0) return null;
+
+  const teamViews = buildTeamViews(roomState.config, summary.teams);
+  const teamColorById = new Map(teamViews.map((view) => [view.id, view.color]));
+  const teamColor = (teamId?: string) => (teamId ? teamColorById.get(teamId) : undefined);
 
   const canEdit = isHost && !isLocked;
   const busy = saving || syncing;
@@ -470,7 +474,7 @@ export const RankingPanel: React.FC = () => {
                     {team && (
                       <span
                         className={`hidden sm:inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${teamBadgeClass(
-                          player.teamId
+                          teamColor(player.teamId)
                         )}`}
                       >
                         {team.name}
@@ -520,7 +524,7 @@ export const RankingPanel: React.FC = () => {
                     <div
                       key={teamResult.teamId}
                       className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${teamBadgeClass(
-                        teamResult.teamId
+                        teamColor(teamResult.teamId)
                       )}`}
                     >
                       <div className="min-w-0">
@@ -643,7 +647,7 @@ export const RankingPanel: React.FC = () => {
                 <div
                   key={teamResult.teamId}
                   style={{ animationDelay: `${index * 80}ms` }}
-                  className={`p-4 rounded-xl border animate-card-in ${teamBadgeClass(teamResult.teamId)}`}
+                  className={`p-4 rounded-xl border animate-card-in ${teamBadgeClass(teamColor(teamResult.teamId))}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-sm">

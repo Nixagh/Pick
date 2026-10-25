@@ -80,7 +80,8 @@ export const syncPlayerSnapshot = (room: RoomState, target: Player): void => {
 
 /**
  * Rời phòng và mất kết nối dùng chung một luật: chỉ gỡ khi phòng còn WAITING,
- * không gỡ cầu thủ thêm thủ công, host rời thì chuyển cho người đầu danh sách.
+ * không gỡ cầu thủ thêm thủ công, host rời thì chuyển cho người thật kế tiếp.
+ * Người thêm thủ công không có socket/token nên không bao giờ được làm host.
  * Trả về false khi không có ai bị gỡ; phòng rỗng thì allPlayers.length = 0.
  */
 export const detachPlayer = (room: RoomState, playerId: string): boolean => {
@@ -92,9 +93,12 @@ export const detachPlayer = (room: RoomState, playerId: string): boolean => {
 
   room.allPlayers.splice(playerIndex, 1);
 
-  if (room.hostId === playerId && room.allPlayers.length > 0) {
-    room.hostId = room.allPlayers[0].id;
-    room.hostDisplayName = room.allPlayers[0].displayName;
+  if (room.hostId === playerId) {
+    const nextHost = room.allPlayers.find((p) => !p.isManual);
+    if (nextHost) {
+      room.hostId = nextHost.id;
+      room.hostDisplayName = nextHost.displayName;
+    }
   }
 
   return true;

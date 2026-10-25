@@ -5,6 +5,7 @@ import { BetDetailList } from './BetDetailList';
 import { RankingDetailModal } from './RankingDetailModal';
 import { useClans } from '../hooks/useClans';
 import { useModalA11y } from '../hooks/useModalA11y';
+import { buildTeamViews } from '../lib/teamUi';
 
 
 interface RoomDetailModalProps {
@@ -21,8 +22,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
 
   const summary = room.matchSummary;
   const teams = room.teams ? (Array.isArray(room.teams) ? room.teams : Object.values(room.teams)) : [];
-  const team1 = teams.find((t: any) => t.teamIndex === 1);
-  const team2 = teams.find((t: any) => t.teamIndex === 2);
+  const teamViews = buildTeamViews(room.config, teams as any, room.config?.numCaptains);
   const clanResults = summary?.clanResults || [];
   const bets: any[] = room.bets || [];
   const ranking = summary?.ranking;
@@ -39,7 +39,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
   const rankingWinnerId = rankingFinalized ? ranking.winningTeamId || 'DRAW' : null;
   const rankingWinnerName = rankingWinnerId && rankingWinnerId !== 'DRAW'
     ? rankingTeamResults.find((teamResult) => teamResult.teamId === rankingWinnerId)?.teamName
-      || (rankingWinnerId === 'team_1' ? team1?.name : team2?.name)
+      || teamViews.find((team) => team.id === rankingWinnerId)?.name
       || 'Đội thắng'
     : null;
 
@@ -98,85 +98,50 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
         {/* Team Matchup Overview */}
         <div className="p-6 sm:p-8 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Team 1 */}
-          <div className={`p-4 rounded-xl border space-y-3 transition-all ${
-            effectiveWinner === 'team_1'
-              ? 'bg-blue-950/50 border-blue-400 ring-2 ring-blue-500/30'
-              : 'bg-blue-950/20 border-blue-500/20'
-          }`}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-blue-400 text-base">{team1?.name || 'Team 1'}</h3>
-                {effectiveWinner === 'team_1' && (
-                  <span className="px-2 py-0.5 rounded-full bg-blue-500 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-md">
-                    <Trophy className="w-3 h-3" /> ĐỘI THẮNG
-                  </span>
-                )}
-              </div>
-              <span className="text-xs font-mono font-bold text-blue-300 bg-blue-950 px-2 py-0.5 rounded-md border border-blue-500/30">
-                Tổng: {team1?.totalScore ?? 0} MMR
-              </span>
-            </div>
-            <div className="space-y-1.5">
-              {(team1?.players || []).map((p: any) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs"
-                >
+          {teamViews.map((view) => {
+            const team = view.team;
+            const { palette } = view;
+            const isWinner = effectiveWinner === view.id;
+            return (
+              <div
+                key={view.id}
+                className={`p-4 rounded-xl border space-y-3 transition-all ${isWinner ? `${palette.bg} ${palette.borderStrong} ring-2 ring-white/20` : palette.panel}`}
+              >
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="w-6 h-6 rounded-md" />
-                    <span className="text-white font-medium">{p.displayName}</span>
-                    {p.isCaptain && (
-                      <span className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1 rounded">
-                        Captain
+                    <h3 className={`font-bold ${palette.textStrong} text-base`}>{view.name}</h3>
+                    {isWinner && (
+                      <span className={`px-2 py-0.5 rounded-full ${palette.solid} text-[10px] font-black flex items-center gap-1 shadow-md`}>
+                        <Trophy className="w-3 h-3" /> ĐỘI THẮNG
                       </span>
                     )}
                   </div>
-                  <span className="font-mono text-slate-400 font-bold">{p.score} MMR</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Team 2 */}
-          <div className={`p-4 rounded-xl border space-y-3 transition-all ${
-            effectiveWinner === 'team_2'
-              ? 'bg-rose-950/50 border-rose-400 ring-2 ring-rose-500/30'
-              : 'bg-rose-950/20 border-rose-500/20'
-          }`}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-rose-400 text-base">{team2?.name || 'Team 2'}</h3>
-                {effectiveWinner === 'team_2' && (
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500 text-slate-950 text-[10px] font-black flex items-center gap-1 shadow-md">
-                    <Trophy className="w-3 h-3" /> ĐỘI THẮNG
+                  <span className={`text-xs font-mono font-bold ${palette.text} ${palette.bgSoft} px-2 py-0.5 rounded-md border ${palette.border}`}>
+                    Tổng: {team?.totalScore ?? 0} MMR
                   </span>
-                )}
-              </div>
-              <span className="text-xs font-mono font-bold text-rose-300 bg-rose-950 px-2 py-0.5 rounded-md border border-rose-500/30">
-                Tổng: {team2?.totalScore ?? 0} MMR
-              </span>
-            </div>
-            <div className="space-y-1.5">
-              {(team2?.players || []).map((p: any) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="w-6 h-6 rounded-md" />
-                    <span className="text-white font-medium">{p.displayName}</span>
-                    {p.isCaptain && (
-                      <span className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1 rounded">
-                        Captain
-                      </span>
-                    )}
-                  </div>
-                  <span className="font-mono text-slate-400 font-bold">{p.score} MMR</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="space-y-1.5">
+                  {(team?.players || []).map((p: any) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs"
+                    >
+                      <div className="flex items-center gap-2">
+                        <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="w-6 h-6 rounded-md" />
+                        <span className="text-white font-medium">{p.displayName}</span>
+                        {p.isCaptain && (
+                          <span className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1 rounded">
+                            Captain
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono text-slate-400 font-bold">{p.score} MMR</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* Ranking summary — chi tiết mở trong modal riêng để không kéo dài trang */}
@@ -188,12 +153,17 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                   <Trophy className="w-3.5 h-3.5" /> Kết quả xếp hạng ({rankingLockedCount}/3 trận đã khóa)
                 </h4>
                 {rankingFinalized ? (
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                    <span className="font-black text-blue-300">{team1?.name || 'Team 1'}</span>
-                    <span className="font-mono font-black text-white tabular-nums">{rankingPoints('team_1')}</span>
-                    <span className="text-slate-500">–</span>
-                    <span className="font-mono font-black text-white tabular-nums">{rankingPoints('team_2')}</span>
-                    <span className="font-black text-rose-300">{team2?.name || 'Team 2'}</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    {[...teamViews]
+                      .sort((a, b) => rankingPoints(a.id) - rankingPoints(b.id))
+                      .map((team) => (
+                        <span key={team.id} className="inline-flex items-center gap-1">
+                          <span className={`font-black ${team.palette.text}`}>{team.name}</span>
+                          <span className="font-mono font-black text-white tabular-nums">
+                            {rankingPoints(team.id)}
+                          </span>
+                        </span>
+                      ))}
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                         rankingWinnerId === 'DRAW'
@@ -234,7 +204,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
 
                 return (
                   <div key={i} className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-                    <span className="text-[11px] font-bold text-purple-400">Đợt {cr.rollNumber || i + 1} (Áp dụng cho cả 2 đội):</span>
+                    <span className="text-[11px] font-bold text-purple-400">Đợt {cr.rollNumber || i + 1} (Áp dụng cho tất cả các đội):</span>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {matchedClans.map((clan: any, cIdx: number) => (
                         <div key={cIdx} className="p-2 rounded bg-slate-950/80 border border-slate-800 flex items-center gap-2">
@@ -278,8 +248,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
             </div>
             <BetDetailList
               bets={bets}
-              team1Name={team1?.name || 'Đội 1'}
-              team2Name={team2?.name || 'Đội 2'}
+              teams={teamViews}
             />
           </div>
         )}
@@ -310,6 +279,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
       <RankingDetailModal
         roomCode={room.code}
         ranking={ranking}
+        teamColors={Object.fromEntries(teamViews.map((team) => [team.id, team.color]))}
         onClose={() => setShowRankingDetail(false)}
       />
     )}

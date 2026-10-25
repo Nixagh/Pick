@@ -41,12 +41,18 @@ const rankTeams = <T extends { totalPoints: number; rank: number }>(teams: T[]):
   });
 };
 
+interface RankingOptions {
+  /** Trận nhập offline có thể bỏ qua bước quay Tộc/Hệ. */
+  requireClanReveal?: boolean;
+}
+
 const buildRankedMatch = (
   room: RoomState,
   roundNumber: number,
   playerIds: string[],
   actor: string,
-  status: 'DRAFT' | 'LOCKED'
+  status: 'DRAFT' | 'LOCKED',
+  options: RankingOptions = {}
 ): RankedMatch => {
   if (!room.matchSummary) throw new Error('Chưa có thông tin kết thúc trận đấu');
   if (room.status !== 'FINISHED') throw new Error('Chỉ có thể xếp hạng sau khi trận đấu kết thúc');
@@ -57,7 +63,7 @@ const buildRankedMatch = (
   const revealed = (room.matchSummary.clanResults || []).some(
     (result) => result.rollNumber === roundNumber
   );
-  if (!revealed) {
+  if (options.requireClanReveal !== false && !revealed) {
     throw new Error(`Đợt ${roundNumber} chưa được công bố Tộc/Hệ`);
   }
 
@@ -224,13 +230,14 @@ export const saveRankingDraft = (
   room: RoomState,
   roundNumber: number,
   playerIds: string[],
-  actor: string
+  actor: string,
+  options: RankingOptions = {}
 ): void => {
   const existing = findRound(room, roundNumber);
   if (existing?.status === 'LOCKED') {
     throw new Error('Trận này đã khóa. Hãy mở khóa trước khi chỉnh sửa');
   }
-  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'DRAFT'));
+  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'DRAFT', options));
 };
 
 /** Khóa đợt: hết 3 đợt LOCKED thì toàn bộ series tự chốt kết quả. */
@@ -238,13 +245,14 @@ export const lockRankingRound = (
   room: RoomState,
   roundNumber: number,
   playerIds: string[],
-  actor: string
+  actor: string,
+  options: RankingOptions = {}
 ): void => {
   const existing = findRound(room, roundNumber);
   if (existing?.status === 'LOCKED') {
     throw new Error('Trận này đã được khóa trước đó');
   }
-  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'LOCKED'));
+  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'LOCKED', options));
   finalizeRankingIfComplete(room);
 };
 

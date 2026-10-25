@@ -1,4 +1,12 @@
-import { CaptainInfo, Player, RoomState, SpinResult, Team } from '@banpick/shared';
+import {
+  CaptainInfo,
+  ensureTeamColors,
+  Player,
+  resolveTeamName,
+  RoomState,
+  SpinResult,
+  Team,
+} from '@banpick/shared';
 import { spinEngineService } from '../spinEngineService';
 import { shuffle } from '../../utils/random';
 
@@ -67,12 +75,11 @@ export const pickCaptainIds = (room: RoomState, topPlayers: Player[]): string[] 
   return shuffle(room.spinResultPlayerIds).slice(0, room.config.numCaptains);
 };
 
-/** Gán đội trưởng theo thứ tự danh sách: người 1 → team_1, người 2 → team_2. */
+/** Gán đội trưởng theo thứ tự danh sách: người 1 → team_1, người 2 → team_2, ... */
 export const applyCaptains = (room: RoomState, captainIds: string[]): void => {
   const teamsRecord: Record<string, Team> = {};
   const captainsList: CaptainInfo[] = [];
-  const team1Color = room.config.teamColors?.[0] || 'blue';
-  const team2Color = room.config.teamColors?.[1] || 'red';
+  const colors = ensureTeamColors(room.config);
 
   captainIds.forEach((captainId, idx) => {
     const player = room.allPlayers.find((p) => p.id === captainId);
@@ -81,7 +88,7 @@ export const applyCaptains = (room: RoomState, captainIds: string[]): void => {
     player.isCaptain = true;
     player.status = 'CAPTAIN';
     player.teamId = `team_${idx + 1}`;
-    player.teamColor = idx === 0 ? team1Color : team2Color;
+    player.teamColor = colors[idx];
 
     captainsList.push({
       playerId: player.id,
@@ -91,11 +98,10 @@ export const applyCaptains = (room: RoomState, captainIds: string[]): void => {
       avatarUrl: player.avatarUrl,
     });
 
-    const customName = idx === 0 ? room.config.team1Name : room.config.team2Name;
     teamsRecord[`team_${idx + 1}`] = {
       id: `team_${idx + 1}`,
       teamIndex: idx + 1,
-      name: customName?.trim() ? customName.trim() : `Đội ${player.displayName}`,
+      name: resolveTeamName(room.config, idx),
       captainId: player.id,
       players: [player],
       totalScore: player.score,

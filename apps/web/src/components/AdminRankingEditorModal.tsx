@@ -18,13 +18,13 @@ import { applyRankingByGameId, syncRankFromGame } from '../lib/rankSyncApi';
 import { notify } from '../store/useToastStore';
 import { confirmAction } from '../store/useConfirmStore';
 import { useModalA11y } from '../hooks/useModalA11y';
+import { buildTeamViews, getTeamPalette } from '../lib/teamUi';
 
 const ROUNDS = [1, 2, 3];
 
-const teamBadgeClass = (teamId?: string): string => {
-  if (teamId === 'team_1') return 'bg-blue-500/10 text-blue-300 border-blue-500/30';
-  if (teamId === 'team_2') return 'bg-rose-500/10 text-rose-300 border-rose-500/30';
-  return 'bg-slate-800 text-slate-300 border-slate-700';
+const teamBadgeClass = (color?: string): string => {
+  const palette = getTeamPalette(color);
+  return `${palette.bgSoft} ${palette.text} border ${palette.border}`;
 };
 
 interface AdminRankingEditorModalProps {
@@ -79,6 +79,11 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
     [participants]
   );
   const teamById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
+  const teamViews = useMemo(() => buildTeamViews(room?.config, teams), [room?.config, teams]);
+  const teamColorById = useMemo(
+    () => new Map(teamViews.map((view) => [view.id, view.color])),
+    [teamViews]
+  );
 
   // Trận mới có snapshot Game ID: mặc định dùng người đầu tiên trong thứ tự.
   // Trận cũ chưa có snapshot: Admin nhập Game ID tay (không lưu DB).
@@ -430,7 +435,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                     <div
                       key={teamResult.teamId}
                       className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 ${teamBadgeClass(
-                        teamResult.teamId
+                        teamColorById.get(teamResult.teamId)
                       )}`}
                     >
                       <div className="min-w-0">

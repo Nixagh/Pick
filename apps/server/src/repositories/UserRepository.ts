@@ -74,6 +74,15 @@ export class UserRepository {
     return userDoc?.passwordHash || null;
   }
 
+  async findByIds(userIds: string[]): Promise<any[]> {
+    const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
+    if (ids.length === 0) return [];
+    const docs = await UserModel.find({ _id: { $in: ids } })
+      .select('username role displayName score avatarUrl gameId manualRanking')
+      .lean<IUser[]>();
+    return docs.map((doc) => this.mapToUser(doc));
+  }
+
   async findAccounts(): Promise<any[]> {
     const userDocs = await UserModel.find({ username: { $exists: true, $ne: null } })
       .sort({ createdAt: -1 })

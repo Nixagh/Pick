@@ -1,36 +1,49 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, RefreshCw, Sparkles, Trash2, Trophy } from 'lucide-react';
+import { Eye, Plus, RefreshCw, Sparkles, Trash2, Trophy } from 'lucide-react';
 import { Pagination } from '../../components/Pagination';
 import { RoomDetailModal } from '../../components/RoomDetailModal';
 import { AdminRankingEditorModal } from '../../components/AdminRankingEditorModal';
+import { AdminOfflineMatchWizard } from '../../components/AdminOfflineMatchWizard';
 import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import { adminFetch } from '../../lib/adminApi';
+import { buildTeamViews, getTeamPalette } from '../../lib/teamUi';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 const PAGE_SIZE = 10;
+
+interface RankingTeamPoints {
+  teamId: string;
+  teamName: string;
+  totalPoints: number;
+}
 
 interface RankingSummary {
   finalized: boolean;
   winner: string | null;
   lockedMatches: number;
-  team1Points: number | null;
-  team2Points: number | null;
+  teamPoints: RankingTeamPoints[];
 }
 
-/** Nút đổi đội thắng cần biết tên hai đội, lưu cả id lẫn code vì API nhận cả hai. */
+/** Nút đổi đội thắng cần biết tên các đội, lưu cả id lẫn code vì API nhận cả hai. */
 const roomIdOf = (room: any): string => room.id ?? room._id ?? room.code;
 
 const toRankingSummary = (ranking: any): RankingSummary => {
   const teamResults: any[] = Array.isArray(ranking?.teamResults) ? ranking.teamResults : [];
+  const teamPoints: RankingTeamPoints[] = Array.isArray(ranking?.teamPoints)
+    ? ranking.teamPoints
+    : teamResults.map((team) => ({
+        teamId: team.teamId,
+        teamName: team.teamName,
+        totalPoints: team.totalPoints,
+      }));
   return {
     finalized: !!ranking?.finalizedAt,
     winner: ranking?.winningTeamId || null,
     lockedMatches: Array.isArray(ranking?.matches)
       ? ranking.matches.filter((match: any) => match.status === 'LOCKED').length
       : 0,
-    team1Points: teamResults.find((team) => team.teamId === 'team_1')?.totalPoints ?? null,
-    team2Points: teamResults.find((team) => team.teamId === 'team_2')?.totalPoints ?? null,
+    teamPoints,
   };
 };
 
@@ -48,6 +61,7 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
   const [rankingEditorRoom, setRankingEditorRoom] = useState<any | null>(null);
   const [loadingRankingRoomId, setLoadingRankingRoomId] = useState<string | null>(null);
   const [deletingRoomId, setDeletingRoomId] = useState<string | null>(null);
+  const [showOfflineWizard, setShowOfflineWizard] = useState(false);
 
   const fetchHistory = async (targetPage = page) => {
     setLoading(true);
@@ -193,14 +207,23 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
             Xem lại chi tiết hoặc xóa các phòng đấu (Sắp xếp mới nhất)
           </p>
         </div>
-        <button
-          onClick={() => fetchHistory(page)}
-          disabled={loading}
-          className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold flex items-center gap-1.5 cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Tải lại</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowOfflineWizard(true)}
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-400 hover:from-amber-600 hover:to-emerald-500 text-xs text-slate-950 font-black flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Nhập trận offline</span>
+          </button>
+          <button
+            onClick={() => fetchHistory(page)}
+            disabled={loading}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Tải lại</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -228,32 +251,45 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
                 {historyList.map((room) => {
                   const roomId = roomIdOf(room);
                   const isDeleting = deletingRoomId === roomId;
+                  const teamViews = buildTeamViews(undefined, room.teams);
+                  const winnerPalette = room.winningTeamId && room.winningTeamId !== 'DRAW'
+                    ? getTeamPalette(teamViews.find((team) => team.id === room.winningTeamId)?.color)
+                    : null;
                   return (
                     <tr key={roomId} className="hover:bg-slate-950/40">
                       <td className="py-3 px-4 font-mono font-bold text-amber-400 text-sm">{room.code}</td>
                       <td className="py-3 px-4 text-white font-medium">{room.hostDisplayName}</td>
                       <td className="py-3 px-4">
-                        <span className="text-blue-400 font-semibold">{room.team1Name}</span>
-                        <span className="text-slate-500 font-bold px-1.5">vs</span>
-                        <span className="text-rose-400 font-semibold">{room.team2Name}</span>
+                        <div className="flex max-w-[220px] flex-wrap items-center gap-1">
+                          {teamViews.map((team, index) => (
+                            <React.Fragment key={team.id}>
+                              {index > 0 && <span className="text-slate-600 font-bold text-[10px]">vs</span>}
+                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-semibold ${team.palette.chip}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${team.palette.solid}`} />
+                                {team.name}
+                              </span>
+                            </React.Fragment>
+                          ))}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         <select
                           value={room.winningTeamId || ''}
                           onChange={(e) => handleUpdateWinningTeam(roomId, e.target.value || null)}
-                          className={`px-2 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer outline-none ${
-                            room.winningTeamId === 'team_1'
-                              ? 'bg-blue-950/80 text-blue-300 border-blue-500/40'
-                              : room.winningTeamId === 'team_2'
-                              ? 'bg-rose-950/80 text-rose-300 border-rose-500/40'
+                          className={`px-2 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer outline-none max-w-[160px] ${
+                            winnerPalette
+                              ? `${winnerPalette.chip} border-opacity-60`
                               : room.winningTeamId === 'DRAW'
-                              ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
-                              : 'bg-slate-900 text-slate-400 border-slate-700'
+                                ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
+                                : 'bg-slate-900 text-slate-400 border-slate-700'
                           }`}
                         >
                           <option value="">Chưa cập nhật</option>
-                          <option value="team_1">{room.team1Name} thắng 🏆</option>
-                          <option value="team_2">{room.team2Name} thắng 🏆</option>
+                          {teamViews.map((team) => (
+                            <option key={team.id} value={team.id}>
+                              {team.name} thắng 🏆
+                            </option>
+                          ))}
                           <option value="DRAW">Hòa 🤝</option>
                         </select>
                       </td>
@@ -351,6 +387,19 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
           room={rankingEditorRoom}
           onClose={() => setRankingEditorRoom(null)}
           onSaved={handleRankingSaved}
+        />
+      )}
+
+      {showOfflineWizard && (
+        <AdminOfflineMatchWizard
+          onClose={() => setShowOfflineWizard(false)}
+          onCreated={() => {
+            if (page === 1) {
+              void fetchHistory(1);
+            } else {
+              setPage(1);
+            }
+          }}
         />
       )}
     </div>

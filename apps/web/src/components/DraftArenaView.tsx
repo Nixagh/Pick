@@ -13,16 +13,103 @@ import {
   Send,
   ChevronDown,
 } from "lucide-react";
-import type { ChatMessage } from "@banpick/shared";
+import type { ChatMessage, Player } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { BetPanel } from "./BetPanel";
 import { playSfx } from "../lib/sfx";
 import { setUrgentSfx } from "../lib/audioEngine";
 import { setMusicDucked } from "../lib/bgm";
+import { buildTeamViews, TeamView } from "../lib/teamUi";
 
 // Những giây cuối của lượt chọn: tiếng đếm được ưu tiên phát trên mọi cấu hình âm thanh
 const URGENT_SECONDS = 5;
+
+const TeamColumn: React.FC<{
+  view: TeamView;
+  myPlayerId?: string | null;
+  allPlayers: Player[];
+}> = ({ view, myPlayerId, allPlayers }) => {
+  const { palette } = view;
+  const team = view.team;
+  return (
+    <div className={`bg-slate-900 border ${palette.border} rounded-2xl p-4 shadow-xl flex flex-col justify-between`}>
+      <div>
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+          <div className="flex items-center gap-2">
+            <div className={`w-8 h-8 rounded-lg ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black`}>
+              {String.fromCharCode(64 + view.teamIndex)}
+            </div>
+            <div>
+              <h4 className="font-bold text-white text-sm">{view.name}</h4>
+              <p className={`text-xs ${palette.textStrong}`}>Đội {view.teamIndex}</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] text-slate-400 block">Tổng điểm</span>
+            <span className={`font-mono font-bold ${palette.textStrong} text-sm`}>
+              {team?.totalScore || 0}
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          {team?.players.map((p, idx) => {
+            const isCaptain = p.isCaptain;
+            const bgClass = isCaptain
+              ? "bg-amber-500/10 border-amber-500/30"
+              : `${palette.bgSoft} ${palette.border}`;
+            const borderClass = isCaptain ? "border-amber-500/30" : "border-slate-800/80";
+
+            return (
+              <div
+                key={p.id}
+                className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all animate-card-in ${
+                  p.id === myPlayerId
+                    ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
+                    : ""
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
+                  <PlayerAvatar
+                    displayName={p.displayName}
+                    avatarUrl={p.avatarUrl}
+                    className="h-8 w-8 border border-slate-700"
+                  />
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-sm font-semibold truncate max-w-[90px] ${isCaptain ? "text-amber-300" : "text-white"}`}
+                    >
+                      {p.displayName}
+                    </span>
+                    <PlayerTierBadge
+                      displayName={p.displayName}
+                      allPlayers={allPlayers}
+                      className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
+                    />
+                  </div>
+                  {isCaptain && (
+                    <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
+                      CPT
+                    </span>
+                  )}
+                </div>
+                <span className={`font-mono text-xs ${isCaptain ? "text-amber-400" : "text-slate-400"}`}>
+                  {p.score}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-500 text-center">
+        {team?.players.length || 0} thành viên
+      </div>
+    </div>
+  );
+};
 
 export const DraftArenaView: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -152,9 +239,10 @@ export const DraftArenaView: React.FC = () => {
 
   const currentCaptain = roomState.captains[draftState.currentCaptainIndex];
   const isMyTurn = currentCaptain?.playerId === myPlayerId;
-  const team1 = roomState.teams["team_1"];
-  const team2 = roomState.teams["team_2"];
+  const teamViews = buildTeamViews(roomState.config, roomState.teams);
+  const isTwoTeams = teamViews.length <= 2;
   const pattern = roomState.config.draftPattern;
+  const currentTeamView = teamViews[draftState.currentCaptainIndex];
 
   const baseAvailablePlayers = roomState.allPlayers.filter((p) =>
     roomState.availablePlayerIds.includes(p.id),
@@ -206,17 +294,15 @@ export const DraftArenaView: React.FC = () => {
     );
   };
 
-  // Get team color from player's teamId
-  const getPlayerTeamColor = (
+  // Đội của người chơi (đã pick) để tô màu thẻ trong bể chọn
+  const getPlayerTeam = (
     playerId: string,
-  ): "blue" | "red" | "gold" | null => {
+  ): { palette: TeamView["palette"]; isCaptain: boolean } | null => {
     const player = roomState.allPlayers.find((p) => p.id === playerId);
     if (!player) return null;
-
-    if (player.isCaptain) return "gold";
-    if (player.teamId === "team_1") return "blue";
-    if (player.teamId === "team_2") return "red";
-    return null;
+    if (player.isCaptain) return { palette: teamViews[0].palette, isCaptain: true };
+    const team = teamViews.find((view) => view.id === player.teamId);
+    return team ? { palette: team.palette, isCaptain: false } : null;
   };
 
   return (
@@ -228,12 +314,12 @@ export const DraftArenaView: React.FC = () => {
           <div key={turnKey} className="flex items-center gap-3 animate-turn-in">
             <div
               className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white shadow-lg ${
-                draftState.currentCaptainIndex === 0
-                  ? "bg-blue-600 shadow-blue-500/20"
-                  : "bg-rose-600 shadow-rose-500/20"
+                currentTeamView
+                  ? `${currentTeamView.palette.solid} ${currentTeamView.palette.shadow}`
+                  : "bg-slate-700"
               }`}
             >
-              {draftState.currentCaptainIndex === 0 ? "T1" : "T2"}
+              {`T${draftState.currentCaptainIndex + 1}`}
             </div>
             {currentCaptain && (
               <PlayerAvatar
@@ -253,9 +339,9 @@ export const DraftArenaView: React.FC = () => {
                 </span>
                 <span
                   className={`text-xs px-2 py-0.5 rounded font-bold ${
-                    draftState.currentCaptainIndex === 0
-                      ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                      : "bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                    currentTeamView
+                      ? `${currentTeamView.palette.bg} ${currentTeamView.palette.textStrong} border ${currentTeamView.palette.border}`
+                      : "bg-slate-800 text-slate-300 border border-slate-700"
                   }`}
                 >
                   Còn {draftState.picksRemainingInStep} lượt
@@ -276,22 +362,18 @@ export const DraftArenaView: React.FC = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-3 bg-slate-950/60 rounded-xl border border-slate-800">
             {pattern.map((count, idx) => {
               const captainIdx =
-                ((draftState.firstPickCaptainIndex || 0) + idx) % 2;
+                ((draftState.firstPickCaptainIndex || 0) + idx) % teamViews.length;
               const isCurrentStep = idx === draftState.currentStepIndex;
               const isPastStep = idx < draftState.currentStepIndex;
-              const teamLabel =
-                captainIdx === 0
-                  ? roomState.config.team1Name || "Đội 1"
-                  : roomState.config.team2Name || "Đội 2";
+              const stepTeam = teamViews[captainIdx];
+              const teamLabel = stepTeam?.name || `Đội ${captainIdx + 1}`;
 
               return (
                 <div key={idx} className="flex items-center gap-1.5">
                   <div
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
                       isCurrentStep
-                        ? captainIdx === 0
-                          ? "bg-blue-500 text-white ring-2 ring-blue-400/50 scale-105"
-                          : "bg-rose-500 text-white ring-2 ring-rose-400/50 scale-105"
+                        ? `${stepTeam?.palette.solid || "bg-slate-700"} ring-2 ring-white/30 scale-105`
                         : isPastStep
                           ? "bg-slate-800 text-slate-500 line-through"
                           : "bg-slate-900 text-slate-400 border border-slate-800"
@@ -336,98 +418,16 @@ export const DraftArenaView: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. Main Arena Grid (Team A - Available Pool - Team B) */}
+      {/* 2. Main Arena Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Team 1 Panel (Left - 3 cols) */}
-        <div className="lg:col-span-3 bg-slate-900 border border-blue-500/30 rounded-2xl p-4 shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center font-black">
-                  A
-                </div>
-                <div>
-                  <h4 className="font-bold text-white text-sm">
-                    {team1?.name || "Đội 1"}
-                  </h4>
-                  <p className="text-xs text-blue-400">Team Xanh</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">
-                  Tổng điểm
-                </span>
-                <span className="font-mono font-bold text-blue-400 text-sm">
-                  {team1?.totalScore || 0}
-                </span>
-              </div>
-            </div>
-
-            {/* Team 1 Player list */}
-            <div className="space-y-2">
-              {team1?.players.map((p, idx) => {
-                const isCaptain = p.isCaptain;
-                const bgClass = isCaptain
-                  ? "bg-amber-500/10 border-amber-500/30"
-                  : "bg-blue-500/5 border-blue-500/20";
-                const borderClass = isCaptain
-                  ? "border-amber-500/30"
-                  : "border-slate-800/80";
-
-                return (
-                  <div
-                    key={p.id}
-                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all animate-card-in ${
-                      p.id === myPlayerId
-                        ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-slate-500">
-                        {idx + 1}.
-                      </span>
-                      <PlayerAvatar
-                        displayName={p.displayName}
-                        avatarUrl={p.avatarUrl}
-                        className="h-8 w-8 border border-slate-700"
-                      />
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-sm font-semibold truncate max-w-[90px] ${isCaptain ? "text-amber-300" : "text-white"}`}
-                        >
-                          {p.displayName}
-                        </span>
-                        <PlayerTierBadge
-                          displayName={p.displayName}
-                          allPlayers={roomState.allPlayers}
-                          className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
-                        />
-                      </div>
-                      {isCaptain && (
-                        <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
-                          CPT
-                        </span>
-                      )}
-                    </div>
-                    <span
-                      className={`font-mono text-xs ${isCaptain ? "text-amber-400" : "text-slate-400"}`}
-                    >
-                      {p.score}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        {isTwoTeams && (
+          <div className="lg:col-span-3">
+            <TeamColumn view={teamViews[0]} myPlayerId={myPlayerId} allPlayers={roomState.allPlayers} />
           </div>
+        )}
 
-          <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-500 text-center">
-            {team1?.players.length} thành viên
-          </div>
-        </div>
-
-        {/* Center Available Player Pool (6 cols) */}
-        <div className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col">
+        {/* Center Available Player Pool */}
+        <div className={`${isTwoTeams ? "lg:col-span-6" : "lg:col-span-12"} bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col`}>
           <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 mb-4 gap-2">
             <div>
               <h3 className="font-extrabold text-white text-base flex items-center gap-2">
@@ -496,8 +496,9 @@ export const DraftArenaView: React.FC = () => {
           {/* Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-1">
             {availablePlayers.map((player, index) => {
-              const playerTeamColor = getPlayerTeamColor(player.id);
-              const isPicked = !!playerTeamColor;
+              const playerTeam = getPlayerTeam(player.id);
+              const isPicked = !!playerTeam;
+              const isCaptain = playerTeam?.isCaptain === true;
               const isPending = pickingId === player.id;
 
               return (
@@ -505,11 +506,9 @@ export const DraftArenaView: React.FC = () => {
                   key={player.id}
                   className={`m-1 p-4 rounded-xl flex flex-col justify-between transition-all border animate-card-in ${
                     isPicked
-                      ? playerTeamColor === "blue"
-                        ? "bg-blue-500/10 border-blue-500/30"
-                        : playerTeamColor === "red"
-                          ? "bg-red-500/10 border-red-500/30"
-                          : "bg-amber-500/10 border-amber-500/30"
+                      ? isCaptain
+                        ? "bg-amber-500/10 border-amber-500/30"
+                        : `${playerTeam?.palette.bgSoft} ${playerTeam?.palette.border}`
                       : isMyTurn
                         ? "bg-slate-950 border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10 hover:animate-pulse"
                         : "bg-slate-950 border-slate-800 opacity-90"
@@ -526,26 +525,22 @@ export const DraftArenaView: React.FC = () => {
                         displayName={player.displayName}
                         avatarUrl={player.avatarUrl}
                         className={`h-10 w-10 border ${
-                          playerTeamColor === "blue"
-                            ? "border-blue-400"
-                            : playerTeamColor === "red"
-                              ? "border-rose-400"
-                              : playerTeamColor === "gold"
-                                ? "border-amber-300"
-                                : "border-slate-700"
+                          isCaptain
+                            ? "border-amber-300"
+                            : playerTeam
+                              ? playerTeam.palette.borderStrong
+                              : "border-slate-700"
                         }`}
                       />
                       <div>
                         <div className="flex items-center gap-2">
                           <h5
                             className={`font-bold text-sm truncate max-w-[100px] ${
-                              playerTeamColor === "blue"
-                                ? "text-blue-400"
-                                : playerTeamColor === "red"
-                                  ? "text-rose-400"
-                                  : playerTeamColor === "gold"
-                                    ? "text-amber-400"
-                                    : "text-white"
+                              isCaptain
+                                ? "text-amber-400"
+                                : playerTeam
+                                  ? playerTeam.palette.textStrong
+                                  : "text-white"
                             }`}
                           >
                             {player.displayName}
@@ -558,18 +553,14 @@ export const DraftArenaView: React.FC = () => {
                         </div>
                         <span
                           className={`text-xs font-mono ${
-                            playerTeamColor === "blue"
-                              ? "text-blue-400/80"
-                              : playerTeamColor === "red"
-                                ? "text-rose-400/80"
-                                : playerTeamColor === "gold"
-                                  ? "text-amber-400/80"
-                                  : "text-brand-400"
+                            isCaptain
+                              ? "text-amber-400/80"
+                              : playerTeam
+                                ? playerTeam.palette.text
+                                : "text-brand-400"
                           }`}
                         >
-                          {playerTeamColor === "gold"
-                            ? "👑 Captain"
-                            : `Điểm: ${player.score}`}
+                          {isCaptain ? "👑 Captain" : `Điểm: ${player.score}`}
                         </span>
                       </div>
                     </div>
@@ -611,94 +602,21 @@ export const DraftArenaView: React.FC = () => {
           )}
         </div>
 
-        {/* Team 2 Panel (Right - 3 cols) */}
-        <div className="lg:col-span-3 bg-slate-900 border border-rose-500/30 rounded-2xl p-4 shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center font-black">
-                  B
-                </div>
-                <div>
-                  <h4 className="font-bold text-white text-sm">
-                    {team2?.name || "Đội 2"}
-                  </h4>
-                  <p className="text-xs text-rose-400">Team Đỏ</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">
-                  Tổng điểm
-                </span>
-                <span className="font-mono font-bold text-rose-400 text-sm">
-                  {team2?.totalScore || 0}
-                </span>
-              </div>
-            </div>
 
-            {/* Team 2 Player list */}
-            <div className="space-y-2">
-              {team2?.players.map((p, idx) => {
-                const isCaptain = p.isCaptain;
-                const bgClass = isCaptain
-                  ? "bg-amber-500/10 border-amber-500/30"
-                  : "bg-rose-500/5 border-rose-500/20";
-                const borderClass = isCaptain
-                  ? "border-amber-500/30"
-                  : "border-slate-800/80";
-
-                return (
-                  <div
-                    key={p.id}
-                    className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all animate-card-in ${
-                      p.id === myPlayerId
-                        ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-slate-500">
-                        {idx + 1}.
-                      </span>
-                      <PlayerAvatar
-                        displayName={p.displayName}
-                        avatarUrl={p.avatarUrl}
-                        className="h-8 w-8 border border-slate-700"
-                      />
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-sm font-semibold truncate max-w-[90px] ${isCaptain ? "text-amber-300" : "text-white"}`}
-                        >
-                          {p.displayName}
-                        </span>
-                        <PlayerTierBadge
-                          displayName={p.displayName}
-                          allPlayers={roomState.allPlayers}
-                          className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
-                        />
-                      </div>
-                      {isCaptain && (
-                        <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
-                          CPT
-                        </span>
-                      )}
-                    </div>
-                    <span
-                      className={`font-mono text-xs ${isCaptain ? "text-amber-400" : "text-slate-400"}`}
-                    >
-                      {p.score}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        {isTwoTeams && (
+          <div className="lg:col-span-3">
+            <TeamColumn view={teamViews[1]} myPlayerId={myPlayerId} allPlayers={roomState.allPlayers} />
           </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-500 text-center">
-            {team2?.players.length} thành viên
-          </div>
-        </div>
+        )}
       </div>
+
+      {!isTwoTeams && (
+        <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${teamViews.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
+          {teamViews.map((view) => (
+            <TeamColumn key={view.id} view={view} myPlayerId={myPlayerId} allPlayers={roomState.allPlayers} />
+          ))}
+        </div>
+      )}
 
       {/* Bet on Teams Section */}
       <BetPanel />
