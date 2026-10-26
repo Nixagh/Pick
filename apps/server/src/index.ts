@@ -93,7 +93,14 @@ app.use("/media/bgm", (_req, res, next) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   next();
 });
-app.use("/media/bgm", express.static(config.bgmUploadDir, { maxAge: "7d", index: false }));
+app.use(
+  "/media/bgm",
+  express.static(config.bgmUploadDir, {
+    maxAge: "1y",
+    immutable: true,
+    index: false,
+  }),
+);
 app.use("/media/bgm", (_req, res) => res.status(404).end());
 
 // routes

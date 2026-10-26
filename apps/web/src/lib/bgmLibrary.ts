@@ -37,6 +37,7 @@ export interface ResolvedBgmSlot {
 }
 
 const STORAGE_KEY = 'banpick_bgm_user_prefs_v1';
+const SERVER_CONFIG_STORAGE_KEY = 'banpick_bgm_server_config_v1';
 const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/+$/, '');
 const CONFIG_TTL_MS = 60_000;
 const CONFIG_POLL_MS = 20_000;
@@ -103,6 +104,21 @@ const sanitizeServerConfig = (value: unknown): BgmServerConfig | null => {
   };
 };
 
+const readCachedServerConfig = (): { config: BgmServerConfig; savedAt: number } | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SERVER_CONFIG_STORAGE_KEY);
+    if (!raw) return null;
+    const cached = JSON.parse(raw) as { config?: unknown; savedAt?: unknown };
+    const config = sanitizeServerConfig(cached.config);
+    const savedAt = Number(cached.savedAt);
+    if (!config || !Number.isFinite(savedAt) || savedAt <= 0) return null;
+    return { config, savedAt };
+  } catch {
+    return null;
+  }
+};
+
 const sanitizeUserSlot = (value: unknown): BgmUserSlot => {
   const raw = value && typeof value === 'object' ? (value as Partial<BgmUserSlot>) : {};
   const trackIds = Array.isArray(raw.trackIds)
@@ -138,9 +154,10 @@ const readUserPrefs = (): BgmUserPrefs => {
   }
 };
 
-let serverConfig: BgmServerConfig | null = null;
+const cachedServerConfig = readCachedServerConfig();
+let serverConfig: BgmServerConfig | null = cachedServerConfig?.config ?? null;
 let userPrefs = readUserPrefs();
-let loadedAt = 0;
+let loadedAt = cachedServerConfig?.savedAt ?? 0;
 let loadPromise: Promise<boolean> | null = null;
 
 const configListeners = new Set<() => void>();
@@ -169,6 +186,14 @@ const loadServerConfig = async (): Promise<boolean> => {
     const changed = !serverConfig || serverConfig.version !== next.version;
     serverConfig = next;
     loadedAt = Date.now();
+    try {
+      window.localStorage.setItem(
+        SERVER_CONFIG_STORAGE_KEY,
+        JSON.stringify({ config: next, savedAt: loadedAt }),
+      );
+    } catch {
+      // Keep the in-memory config usable if storage is unavailable or full.
+    }
     if (changed) configListeners.forEach((listener) => listener());
     return true;
   } catch {
@@ -261,16 +286,16 @@ export const resolveBgmSlot = (slot: BgmSlot): ResolvedBgmSlot | null => {
 };
 
 if (typeof window !== 'undefined') {
-  // Người chơi có thể ở nguyên một tab khi admin đổi cấu hình -> chủ động lấy bản mới.
+  // Dùng cache ngay khi mở app, chỉ gọi API khi cache đã quá TTL; modal vẫn có thể buộc tải mới.
   const syncVisible = () => {
     if (document.hidden) return;
-    void syncBgmConfig();
+    void refreshBgmConfig();
   };
   window.addEventListener('focus', syncVisible);
   document.addEventListener('visibilitychange', syncVisible);
   window.setInterval(syncVisible, CONFIG_POLL_MS);
 
-  void syncBgmConfig().then((ok) => {
+  void refreshBgmConfig().then((ok) => {
     if (!ok) window.setTimeout(() => void syncBgmConfig(), 5_000);
   });
 }
