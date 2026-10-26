@@ -46,22 +46,46 @@ const byScoreAsc = (a: Player, b: Player): number =>
   a.score !== b.score ? a.score - b.score : a.displayName.localeCompare(b.displayName);
 
 /**
- * RANDOM_SAME_TIER: điểm thấp là mạnh nên đội trưởng được bốc từ nửa điểm thấp (Tier 1).
- * Ưu tiên đủ đội trưởng trong cùng nửa; nếu nửa đó không đủ thì lấy tiếp phần còn lại.
+ * RANDOM_SAME_TIER: captain đầu được bốc từ toàn bộ Top; các captain tiếp theo ưu tiên
+ * cùng nửa điểm với captain đầu. Điểm thấp là mạnh; nếu tier không đủ người thì dùng tier còn lại.
  */
-const pickTieredCaptainIds = (topPlayers: Player[], numCaptains: number): string[] => {
+export const pickTieredCaptainIds = (
+  topPlayers: Player[],
+  numCaptains: number,
+  nextInt?: (maxExclusive: number) => number
+): string[] => {
   const sorted = [...topPlayers].sort(byScoreAsc);
+  if (!Number.isInteger(numCaptains) || numCaptains < 1) {
+    throw new Error('Số lượng đội trưởng phải lớn hơn 0');
+  }
   if (sorted.length < numCaptains) {
     throw new Error('Không đủ người chơi để chọn đội trưởng');
   }
 
+  // Điểm thấp là mạnh trong AutoChess; chia nhóm theo thứ hạng điểm như trước.
   const strongHalf = sorted.slice(0, Math.ceil(sorted.length / 2));
   const rest = sorted.slice(strongHalf.length);
-  const takeRandom = (pool: Player[]): Player => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+  const takeRandom = (pool: Player[]): Player => {
+    const randomized = nextInt ? shuffle(pool, nextInt) : shuffle(pool);
+    const selected = randomized[0];
+    const selectedIndex = pool.findIndex((player) => player.id === selected.id);
+    pool.splice(selectedIndex, 1);
+    return selected;
+  };
 
-  const captainIds = [takeRandom(strongHalf).id];
+  // Captain đầu tiên được bốc đều từ toàn bộ danh sách, không ưu tiên tier nào.
+  const allPlayers = [...sorted];
+  const firstCaptain = takeRandom(allPlayers);
+  const firstTier = strongHalf.some((player) => player.id === firstCaptain.id) ? strongHalf : rest;
+  const otherTier = firstTier === strongHalf ? rest : strongHalf;
+  const preferredPool = firstTier.filter((player) => player.id !== firstCaptain.id);
+  const fallbackPool = [...otherTier];
+  const captainIds = [firstCaptain.id];
+
   while (captainIds.length < numCaptains) {
-    const pool = strongHalf.length > 0 ? strongHalf : rest;
+    // Giữ các captain còn lại cùng tier với captain đầu tiên khi có thể.
+    // Nếu tier đó đã hết người, lấy tier còn lại để vẫn chọn đủ captain khác nhau.
+    const pool = preferredPool.length > 0 ? preferredPool : fallbackPool;
     if (pool.length === 0) break;
     captainIds.push(takeRandom(pool).id);
   }

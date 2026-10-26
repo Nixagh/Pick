@@ -7,6 +7,7 @@ const { TimerManager } = require('../dist/services/timerManager');
 const { UpdateRoomConfigSchema } = require('../dist/dtos/room');
 const { validateDto, ValidationError } = require('../dist/dtos/validation');
 const { mongoStore } = require('../dist/store/mongoStore');
+const { pickTieredCaptainIds } = require('../dist/services/room/spin');
 
 // Test không cần MongoDB: chặn lần lưu phòng FINISHED duy nhất chạm DB.
 mongoStore.saveRoomWhenFinished = async () => {};
@@ -368,7 +369,32 @@ describe('quay số', () => {
     assert.equal(service.getRoom(code).spinResultPlayerIds.length, 4);
   });
 
-  it('RANDOM_SAME_TIER bốc đội trưởng từ nửa điểm thấp (Tier 1)', async () => {
+  it('RANDOM_SAME_TIER chọn captain đầu từ cả danh sách và captain thứ hai cùng tier', async () => {
+    const players = [4, 6, 10, 12, 18, 20].map((score, index) => ({
+      id: `player-${index}`,
+      displayName: `Player ${index}`,
+      score,
+    }));
+
+    // Fisher-Yates không đổi thứ tự: captain đầu thuộc nửa điểm thấp.
+    const lowTierCaptains = pickTieredCaptainIds(players, 2, (max) => max - 1);
+    assert.deepEqual(lowTierCaptains, ['player-0', 'player-1']);
+
+    // Đưa người cuối danh sách lên đầu lần xáo đầu tiên: captain đầu thuộc nửa điểm cao.
+    const highTierCaptains = pickTieredCaptainIds(players, 2, (max) => (max === 6 ? 0 : max - 1));
+    assert.deepEqual(highTierCaptains, ['player-5', 'player-3']);
+
+    // Nếu tier của captain đầu chỉ có một người, vẫn lấy captain khác từ tier đối diện.
+    const smallPool = players.slice(0, 3);
+    const singletonTierCaptains = pickTieredCaptainIds(
+      smallPool,
+      2,
+      (max) => (max === 3 ? 0 : max - 1)
+    );
+    assert.equal(new Set(singletonTierCaptains).size, 2);
+  });
+
+  it('RANDOM_SAME_TIER bốc captain từ cùng nửa điểm khi nhóm có đủ người', async () => {
     const { service, code, hostId } = createRoom({
       captainSelectionMethod: 'RANDOM_SAME_TIER',
       maxPlayers: 6,
@@ -383,13 +409,8 @@ describe('quay số', () => {
 
     assert.equal(room.status, 'CAPTAIN_PICK');
     assert.equal(room.captains.length, 2);
-    // 6 người: nửa điểm thấp là 3 người mạnh nhất (4, 6, 10 — Host 10).
-    room.captains.forEach((captain) => {
-      assert.ok(
-        captain.score <= 10,
-        `${captain.displayName} (${captain.score}) phải thuộc nửa điểm thấp`
-      );
-    });
+    const captainTiers = room.captains.map((captain) => (captain.score <= 10 ? 'low' : 'high'));
+    assert.equal(captainTiers[0], captainTiers[1]);
   });
 });
 
