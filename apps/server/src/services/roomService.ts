@@ -22,6 +22,7 @@ import {
 } from './room/players';
 import {
   applyCaptains as assignCaptainTeams,
+  assertCaptainTierCapacity,
   buildSpinResult,
   pickCaptainIds,
   selectTopPlayers,
@@ -443,6 +444,13 @@ export class RoomService {
     }
 
     const topPlayers = selectTopPlayers(candidatePlayers, Math.min(room.config.maxPlayers, candidatePlayers.length));
+    if (
+      room.config.captainSelectionMethod === 'RANDOM_SAME_TIER' &&
+      room.config.captainTierPickMode &&
+      room.config.captainTierPickMode !== 'RANDOM'
+    ) {
+      assertCaptainTierCapacity(topPlayers, room.config.numCaptains, room.config.captainTierPickMode);
+    }
     const topPlayerIds = topPlayers.map((p) => p.id);
     room.allPlayers.forEach((p) => {
       p.status = topPlayerIds.includes(p.id) ? 'IN_SPIN_RESULT' : 'BENCH';

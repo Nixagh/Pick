@@ -346,6 +346,14 @@ describe('cấu hình phòng', () => {
       /teamColors/
     );
     assert.throws(() => validateDto(UpdateRoomConfigSchema, { maxPlayers: '8' }), /maxPlayers/);
+    assert.deepEqual(
+      validateDto(UpdateRoomConfigSchema, { captainTierPickMode: 'TIER_2' }),
+      { captainTierPickMode: 'TIER_2' }
+    );
+    assert.throws(
+      () => validateDto(UpdateRoomConfigSchema, { captainTierPickMode: 'TIER_3' }),
+      /captainTierPickMode/
+    );
   });
 
   it('zod từ chối field lạ và object rỗng', () => {
@@ -377,11 +385,16 @@ describe('quay số', () => {
     }));
 
     // Fisher-Yates không đổi thứ tự: captain đầu thuộc nửa điểm thấp.
-    const lowTierCaptains = pickTieredCaptainIds(players, 2, (max) => max - 1);
+    const lowTierCaptains = pickTieredCaptainIds(players, 2, 'RANDOM', (max) => max - 1);
     assert.deepEqual(lowTierCaptains, ['player-0', 'player-1']);
 
     // Đưa người cuối danh sách lên đầu lần xáo đầu tiên: captain đầu thuộc nửa điểm cao.
-    const highTierCaptains = pickTieredCaptainIds(players, 2, (max) => (max === 6 ? 0 : max - 1));
+    const highTierCaptains = pickTieredCaptainIds(
+      players,
+      2,
+      'RANDOM',
+      (max) => (max === 6 ? 0 : max - 1)
+    );
     assert.deepEqual(highTierCaptains, ['player-5', 'player-3']);
 
     // Nếu tier của captain đầu chỉ có một người, vẫn lấy captain khác từ tier đối diện.
@@ -389,9 +402,39 @@ describe('quay số', () => {
     const singletonTierCaptains = pickTieredCaptainIds(
       smallPool,
       2,
+      'RANDOM',
       (max) => (max === 3 ? 0 : max - 1)
     );
     assert.equal(new Set(singletonTierCaptains).size, 2);
+  });
+
+  it('TIER_1 và TIER_2 chỉ chọn Captain từ đúng nhóm điểm', () => {
+    const players = [4, 6, 10, 12, 18, 20].map((score, index) => ({
+      id: `player-${index}`,
+      displayName: `Player ${index}`,
+      score,
+    }));
+
+    const tier1Captains = pickTieredCaptainIds(players, 2, 'TIER_1', (max) => max - 1);
+    const tier2Captains = pickTieredCaptainIds(players, 2, 'TIER_2', (max) => max - 1);
+
+    assert.deepEqual(tier1Captains, ['player-0', 'player-1']);
+    assert.deepEqual(tier2Captains, ['player-3', 'player-4']);
+    assert.throws(() => pickTieredCaptainIds(players.slice(0, 3), 2, 'TIER_2'), /Tier 2/);
+  });
+
+  it('không bắt đầu quay nếu tier đã chọn không đủ Captain', async () => {
+    const { service, code, hostId } = createRoom({
+      captainSelectionMethod: 'RANDOM_SAME_TIER',
+      captainTierPickMode: 'TIER_2',
+      maxPlayers: 6,
+    });
+    await joinPlayers(service, code, 2);
+
+    assert.throws(() => service.startSpin(code, hostId), /Tier 2/);
+    const room = service.getRoom(code);
+    assert.equal(room.status, 'WAITING');
+    assert.ok(room.allPlayers.every((player) => player.status === 'IN_WAITING'));
   });
 
   it('RANDOM_SAME_TIER bốc captain từ cùng nửa điểm khi nhóm có đủ người', async () => {

@@ -1,5 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose';
-import { RoomStatus, CaptainSelectionMethod } from '@banpick/shared';
+import { RoomStatus, CaptainSelectionMethod, CaptainTierPickMode } from '@banpick/shared';
 import { PlayerSchema, IPlayer } from './schemas/Player.schema';
 import { CaptainSchema, ICaptain } from './schemas/Captain.schema';
 import { TeamSchema, ITeam } from './schemas/Team.schema';
@@ -15,6 +15,7 @@ export interface IRoom extends Document {
     maxPlayers: number;
     numCaptains: number;
     captainSelectionMethod: CaptainSelectionMethod;
+    captainTierPickMode?: CaptainTierPickMode;
     teamAssignmentMode?: 'CAPTAIN_DRAFT' | 'AUTO_TIER';
     draftPattern: number[];
     turnTimeout: number;
@@ -60,6 +61,7 @@ const ConfigSchema = new Schema({
   maxPlayers: { type: Number, required: true, min: 2, max: 20 },
   numCaptains: { type: Number, required: true, min: 1, max: 10 },
   captainSelectionMethod: { type: String, enum: ['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER'], required: true },
+  captainTierPickMode: { type: String, enum: ['RANDOM', 'TIER_1', 'TIER_2'], default: 'RANDOM' },
   teamAssignmentMode: { type: String, enum: ['CAPTAIN_DRAFT', 'AUTO_TIER'], default: 'CAPTAIN_DRAFT' },
   draftPattern: { type: [Number], required: true },
   turnTimeout: { type: Number, required: true, min: 0 },

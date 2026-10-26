@@ -1,0 +1,1 @@
+- [Captain tier semantics](captain-tier-semantics.md) — lower scores are stronger; Tier 1 is lower-score and Tier 2 higher-score.

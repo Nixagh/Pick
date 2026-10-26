@@ -1,5 +1,6 @@
 import {
   CaptainInfo,
+  CaptainTierPickMode,
   ensureTeamColors,
   Player,
   resolveTeamName,
@@ -45,26 +46,51 @@ export const buildSpinResult = (
 const byScoreAsc = (a: Player, b: Player): number =>
   a.score !== b.score ? a.score - b.score : a.displayName.localeCompare(b.displayName);
 
+const splitCaptainTiers = (players: Player[]): { tier1: Player[]; tier2: Player[] } => {
+  const sorted = [...players].sort(byScoreAsc);
+  const tier1Size = Math.ceil(sorted.length / 2);
+  return {
+    tier1: sorted.slice(0, tier1Size),
+    tier2: sorted.slice(tier1Size),
+  };
+};
+
+/** Kiểm tra Tier được chọn có đủ người trước khi bắt đầu quay. */
+export const assertCaptainTierCapacity = (
+  topPlayers: Player[],
+  numCaptains: number,
+  mode: CaptainTierPickMode
+): void => {
+  if (mode === 'RANDOM') return;
+  const { tier1, tier2 } = splitCaptainTiers(topPlayers);
+  const selectedTier = mode === 'TIER_1' ? tier1 : tier2;
+  if (selectedTier.length < numCaptains) {
+    const tierLabel = mode === 'TIER_1' ? 'Tier 1 (nhóm điểm thấp)' : 'Tier 2 (nhóm điểm cao)';
+    throw new Error(
+      `${tierLabel} chỉ có ${selectedTier.length} người chơi; cần tối thiểu ${numCaptains} người để chọn đội trưởng`
+    );
+  }
+};
+
 /**
- * RANDOM_SAME_TIER: captain đầu được bốc từ toàn bộ Top; các captain tiếp theo ưu tiên
- * cùng nửa điểm với captain đầu. Điểm thấp là mạnh; nếu tier không đủ người thì dùng tier còn lại.
+ * RANDOM chọn Captain đầu tiên từ toàn bộ Top, các Captain sau cùng tier với người đầu.
+ * TIER_1/TIER_2 chọn toàn bộ Captain từ tier điểm thấp/cao tương ứng.
  */
 export const pickTieredCaptainIds = (
   topPlayers: Player[],
   numCaptains: number,
+  mode: CaptainTierPickMode = 'RANDOM',
   nextInt?: (maxExclusive: number) => number
 ): string[] => {
-  const sorted = [...topPlayers].sort(byScoreAsc);
   if (!Number.isInteger(numCaptains) || numCaptains < 1) {
     throw new Error('Số lượng đội trưởng phải lớn hơn 0');
   }
+  const { tier1, tier2 } = splitCaptainTiers(topPlayers);
+  const sorted = [...tier1, ...tier2];
   if (sorted.length < numCaptains) {
     throw new Error('Không đủ người chơi để chọn đội trưởng');
   }
 
-  // Điểm thấp là mạnh trong AutoChess; chia nhóm theo thứ hạng điểm như trước.
-  const strongHalf = sorted.slice(0, Math.ceil(sorted.length / 2));
-  const rest = sorted.slice(strongHalf.length);
   const takeRandom = (pool: Player[]): Player => {
     const randomized = nextInt ? shuffle(pool, nextInt) : shuffle(pool);
     const selected = randomized[0];
@@ -73,11 +99,17 @@ export const pickTieredCaptainIds = (
     return selected;
   };
 
+  if (mode !== 'RANDOM') {
+    assertCaptainTierCapacity(sorted, numCaptains, mode);
+    const selectedTier = mode === 'TIER_1' ? [...tier1] : [...tier2];
+    return Array.from({ length: numCaptains }, () => takeRandom(selectedTier).id);
+  }
+
   // Captain đầu tiên được bốc đều từ toàn bộ danh sách, không ưu tiên tier nào.
   const allPlayers = [...sorted];
   const firstCaptain = takeRandom(allPlayers);
-  const firstTier = strongHalf.some((player) => player.id === firstCaptain.id) ? strongHalf : rest;
-  const otherTier = firstTier === strongHalf ? rest : strongHalf;
+  const firstTier = tier1.some((player) => player.id === firstCaptain.id) ? tier1 : tier2;
+  const otherTier = firstTier === tier1 ? tier2 : tier1;
   const preferredPool = firstTier.filter((player) => player.id !== firstCaptain.id);
   const fallbackPool = [...otherTier];
   const captainIds = [firstCaptain.id];
@@ -94,7 +126,11 @@ export const pickTieredCaptainIds = (
 
 export const pickCaptainIds = (room: RoomState, topPlayers: Player[]): string[] => {
   if (room.config.captainSelectionMethod === 'RANDOM_SAME_TIER') {
-    return pickTieredCaptainIds(topPlayers, room.config.numCaptains);
+    return pickTieredCaptainIds(
+      topPlayers,
+      room.config.numCaptains,
+      room.config.captainTierPickMode ?? 'RANDOM'
+    );
   }
   return shuffle(room.spinResultPlayerIds).slice(0, room.config.numCaptains);
 };

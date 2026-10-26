@@ -1,8 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Crown, Disc, Play, Settings, Shuffle, Sparkles } from 'lucide-react';
-import { RoomState } from '@banpick/shared';
-import { notify } from '../../store/useToastStore';
-import { buildTeamViews } from '../../lib/teamUi';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CircleHelp,
+  ChevronRight,
+  Crown,
+  Disc,
+  Play,
+  Settings,
+  Shuffle,
+  Sparkles,
+} from "lucide-react";
+import { RoomState } from "@banpick/shared";
+import { notify } from "../../store/useToastStore";
+import { buildTeamViews } from "../../lib/teamUi";
 
 interface Props {
   room: RoomState;
@@ -15,76 +24,206 @@ interface Props {
 
 const TEAM_ASSIGNMENT_MODES = [
   {
-    value: 'CAPTAIN_DRAFT',
-    title: 'Đội trưởng chọn người',
-    description: 'Snake Draft: đội trưởng lần lượt chọn thành viên',
+    value: "CAPTAIN_DRAFT",
+    title: "Đội trưởng chọn người",
+    description: "Snake Draft: đội trưởng lần lượt chọn thành viên",
     icon: Crown,
-    iconClass: 'text-amber-400',
-    activeClass: 'bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10',
+    iconClass: "text-amber-400",
+    activeClass:
+      "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
   },
   {
-    value: 'AUTO_TIER',
-    title: 'Tự động chia đội',
-    description: 'Chia ngẫu nhiên, cân bằng Tier 1/Tier 2',
+    value: "AUTO_TIER",
+    title: "Tự động chia đội",
+    description:
+      "Chia ngẫu nhiên và cân bằng `Tier 1`/`Tier 2`. Server rải đều Tier 1 trước rồi tới Tier 2; đội trưởng là người điểm thấp nhất mỗi đội.",
     icon: Shuffle,
-    iconClass: 'text-emerald-400',
-    activeClass: 'bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10',
+    iconClass: "text-emerald-400",
+    activeClass:
+      "bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10",
   },
 ] as const;
 
 const CAPTAIN_METHODS = [
   {
-    value: 'HOST_SELECT',
-    title: 'Host chỉ định',
-    description: 'Host tự tay bấm chọn ai làm Captain',
+    value: "HOST_SELECT",
+    title: "Host chỉ định",
+    description: "Host tự tay bấm chọn ai làm Captain",
     icon: Crown,
-    iconClass: 'text-amber-400',
-    activeClass: 'bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10',
+    iconClass: "text-amber-400",
+    activeClass:
+      "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
   },
   {
-    value: 'RANDOM',
-    title: 'Ngẫu nhiên',
-    description: 'Hệ thống quay ngẫu nhiên đủ số Captain',
+    value: "RANDOM",
+    title: "Ngẫu nhiên",
+    description: "Hệ thống quay ngẫu nhiên đủ số Captain",
     icon: Sparkles,
-    iconClass: 'text-purple-400',
-    activeClass: 'bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10',
+    iconClass: "text-purple-400",
+    activeClass:
+      "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
   },
   {
-    value: 'RANDOM_SAME_TIER',
-    title: 'Ngẫu nhiên (Cùng Tier)',
-    description: 'Các Captain cùng Tier (cùng mức điểm)',
+    value: "RANDOM_SAME_TIER",
+    title: "Ngẫu nhiên (Cùng Tier)",
+    description: "Các Captain cùng Tier (cùng mức điểm)",
     icon: Sparkles,
-    iconClass: 'text-emerald-400',
-    activeClass: 'bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10',
+    iconClass: "text-emerald-400",
+    activeClass:
+      "bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10",
+  },
+] as const;
+
+const CAPTAIN_TIER_PICK_MODES = [
+  {
+    value: "RANDOM",
+    title: "Ngẫu nhiên",
+    description:
+      "Captain đầu tiên được chọn từ toàn bộ danh sách; các Captain sau cùng tier với người đầu.",
+  },
+  {
+    value: "TIER_1",
+    title: "Tier 1",
+    description: "Chọn tất cả Captain trong nhóm điểm thấp (nhóm mạnh).",
+  },
+  {
+    value: "TIER_2",
+    title: "Tier 2",
+    description: "Chọn tất cả Captain trong nhóm điểm cao.",
   },
 ] as const;
 
 const SPIN_MODES = [
   {
-    value: 'TRADITIONAL',
-    title: 'Truyền Thống',
-    description: 'Quay ngẫu nhiên nhanh, không có hiệu ứng hoạt hình',
+    value: "TRADITIONAL",
+    title: "Truyền Thống",
+    description: "Quay ngẫu nhiên nhanh, không có hiệu ứng hoạt hình",
     icon: Sparkles,
-    iconClass: 'text-purple-400',
+    iconClass: "text-purple-400",
     activeClass:
-      'bg-purple-500/15 border-purple-500 shadow-lg shadow-purple-500/10 ring-1 ring-purple-500/40',
+      "bg-purple-500/15 border-purple-500 shadow-lg shadow-purple-500/10 ring-1 ring-purple-500/40",
   },
   {
-    value: 'NEW_V2',
-    title: 'UFO & Events V2',
-    description: 'Công viên 2.5D, UFO, Sấm Sét, Lốc Xoáy, Cảnh Sát, Nhấp nhả',
+    value: "NEW_V2",
+    title: "UFO & Events V2",
+    description: "Công viên 2.5D, UFO, Sấm Sét, Lốc Xoáy, Cảnh Sát, Nhấp nhả",
     icon: Disc,
-    iconClass: 'text-emerald-400',
+    iconClass: "text-emerald-400",
     activeClass:
-      'bg-emerald-500/15 border-emerald-500 shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/40',
+      "bg-emerald-500/15 border-emerald-500 shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/40",
   },
 ] as const;
 
 const DRAFT_PATTERNS = [
-  { pattern: [1, 2, 1, 1, 1], label: '1-2-1-1-1 (Chuẩn)' },
-  { pattern: [1, 2, 2, 1], label: '1-2-2-1 (Rút gọn)' },
-  { pattern: [1, 1, 1, 1, 1, 1], label: '1-1-1-1-1-1 (1v1)' },
+  { pattern: [1, 2, 1, 1, 1], label: "1-2-1-1-1 (Chuẩn)" },
+  { pattern: [1, 2, 2, 1], label: "1-2-2-1 (Rút gọn)" },
+  { pattern: [1, 1, 1, 1, 1, 1], label: "1-1-1-1-1-1 (1v1)" },
 ] as const;
+
+const describeOptions = (
+  options: readonly { title: string; description: string }[],
+): string =>
+  options
+    .map(({ title, description }) => `**${title}**\n${description}`)
+    .join("\n\n");
+
+const TEAM_ASSIGNMENT_HELP = describeOptions(TEAM_ASSIGNMENT_MODES);
+const CAPTAIN_METHOD_HELP = describeOptions(CAPTAIN_METHODS);
+const CAPTAIN_TIER_PICK_HELP = describeOptions(CAPTAIN_TIER_PICK_MODES);
+const SPIN_MODE_HELP = describeOptions(SPIN_MODES);
+
+const OptionTooltip: React.FC<{ description: string }> = ({ description }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const lastPointerType = useRef("");
+  const plainDescription = description.replace(/[*`]/g, "");
+
+  const renderInlineMarkup = (text: string): React.ReactNode[] =>
+    text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => {
+      if (part.startsWith("**") && part.endsWith("**")) {
+        return (
+          <strong key={index} className="font-semibold text-slate-100">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
+      if (part.startsWith("`") && part.endsWith("`")) {
+        return (
+          <code
+            key={index}
+            className="rounded bg-slate-800 px-1 py-0.5 font-mono text-[10px] text-emerald-300"
+          >
+            {part.slice(1, -1)}
+          </code>
+        );
+      }
+      return <React.Fragment key={index}>{part}</React.Fragment>;
+    });
+
+  return (
+    <div
+      className="relative z-30 inline-flex shrink-0"
+      onMouseEnter={() => setIsOpen(true)}
+      onMouseLeave={() => setIsOpen(false)}
+    >
+      <button
+        type="button"
+        aria-label={`Xem mô tả: ${plainDescription}`}
+        aria-expanded={isOpen}
+        onPointerDown={(event) => {
+          lastPointerType.current = event.pointerType;
+        }}
+        onClick={(event) => {
+          if (event.detail === 0 || lastPointerType.current === "mouse") {
+            setIsOpen(true);
+          } else {
+            setIsOpen((open) => !open);
+          }
+        }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) setIsOpen(true);
+        }}
+        onBlur={() => setIsOpen(false)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setIsOpen(false);
+        }}
+        className="grid h-6 w-6 place-items-center rounded-full text-slate-400 transition-colors hover:bg-slate-700 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      >
+        <CircleHelp className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <div
+        role="tooltip"
+        aria-hidden={!isOpen}
+        className={`absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-left text-[11px] leading-relaxed text-slate-300 shadow-xl transition-opacity ${
+          isOpen ? "visible opacity-100" : "invisible opacity-0"
+        }`}
+      >
+        {description.split(/\n{2,}/).map((section, index) => {
+          const [heading, ...body] = section.split("\n");
+          return (
+            <div
+              key={index}
+              className={index > 0 ? "mt-2 border-t border-slate-800 pt-2" : ""}
+            >
+              <div className="font-semibold text-slate-100">
+                {renderInlineMarkup(heading)}
+              </div>
+              {body.length > 0 && (
+                <p className="mt-0.5 text-slate-300">
+                  {body.map((line, lineIndex) => (
+                    <React.Fragment key={lineIndex}>
+                      {lineIndex > 0 && <br />}
+                      {renderInlineMarkup(line)}
+                    </React.Fragment>
+                  ))}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 export const LobbyConfigPanel: React.FC<Props> = ({
   room,
@@ -95,30 +234,37 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   onStartSpin,
 }) => {
   const config = room.config;
-  const isAutoAssign = config.teamAssignmentMode === 'AUTO_TIER';
+  const isAutoAssign = config.teamAssignmentMode === "AUTO_TIER";
   const teamCount = Math.max(2, config.numCaptains || 2);
   const teamViews = useMemo(
     () => buildTeamViews(config, undefined, teamCount),
-    [config, teamCount]
+    [config, teamCount],
   );
 
   const [teamNameDrafts, setTeamNameDrafts] = useState<string[]>([]);
   const [patternCustomInput, setPatternCustomInput] = useState(
-    config.draftPattern?.join(', ') || '1, 2, 1, 1, 1',
+    config.draftPattern?.join(", ") || "1, 2, 1, 1, 1",
   );
   const lastServerTeamNamesRef = useRef<string | null>(null);
 
   const serverTeamNames = useMemo(
     () =>
-      Array.from({ length: teamCount }, (_, index) =>
-        config.teamNames?.[index] ?? (index === 0 ? config.team1Name : index === 1 ? config.team2Name : '')
+      Array.from(
+        { length: teamCount },
+        (_, index) =>
+          config.teamNames?.[index] ??
+          (index === 0
+            ? config.team1Name
+            : index === 1
+              ? config.team2Name
+              : ""),
       ),
-    [config.teamNames, config.team1Name, config.team2Name, teamCount]
+    [config.teamNames, config.team1Name, config.team2Name, teamCount],
   );
 
   // Chỉ đồng bộ khi server thay đổi tên đội, tránh ghi đè lúc host đang gõ
   useEffect(() => {
-    const signature = serverTeamNames.join('\u0000');
+    const signature = serverTeamNames.join("\u0000");
     if (lastServerTeamNamesRef.current === signature) return;
     lastServerTeamNamesRef.current = signature;
     setTeamNameDrafts(serverTeamNames);
@@ -127,48 +273,53 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   const commitTeamName = (index: number, raw: string) => {
     const value = raw.trim().slice(0, 30);
     const next = Array.from({ length: teamCount }, (_, i) =>
-      i === index ? value : serverTeamNames[i] ?? ''
+      i === index ? value : (serverTeamNames[i] ?? ""),
     );
     setTeamNameDrafts(next);
-    if (next.join('\u0000') !== serverTeamNames.join('\u0000')) {
-      onUpdateConfig('teamNames', next);
+    if (next.join("\u0000") !== serverTeamNames.join("\u0000")) {
+      onUpdateConfig("teamNames", next);
     }
   };
 
   const applyTeamPreset = (count: number) => {
     // Server từ chối numCaptains > maxPlayers nên nới maxPlayers trước.
     const nextMaxPlayers = Math.max(config.maxPlayers, count * 2);
-    if (nextMaxPlayers !== config.maxPlayers) onUpdateConfig('maxPlayers', nextMaxPlayers);
-    if (config.numCaptains !== count) onUpdateConfig('numCaptains', count);
+    if (nextMaxPlayers !== config.maxPlayers)
+      onUpdateConfig("maxPlayers", nextMaxPlayers);
+    if (config.numCaptains !== count) onUpdateConfig("numCaptains", count);
   };
 
   const draftSizeOptions = useMemo(() => {
     const options = [4, 6, 8, 9, 10, 12, 16, 20].filter(
-      (size) => size % teamCount === 0 && size >= teamCount * 2
+      (size) => size % teamCount === 0 && size >= teamCount * 2,
     );
     if (!options.includes(config.maxPlayers)) options.push(config.maxPlayers);
     return [...new Set(options)].sort((a, b) => a - b);
   }, [config.maxPlayers, teamCount]);
 
   const teamLabel = (size: number) =>
-    Array.from({ length: teamCount }, () => size / teamCount).join(' vs ');
+    Array.from({ length: teamCount }, () => size / teamCount).join(" vs ");
 
   const applyCustomPattern = () => {
     const parts = patternCustomInput
-      .split(',')
+      .split(",")
       .map((s) => parseInt(s.trim(), 10))
       .filter((n) => !isNaN(n) && n > 0);
     if (parts.length === 0) {
-      notify.warning('Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)');
+      notify.warning(
+        "Vui lòng nhập danh sách số hợp lệ (ví dụ: 1, 2, 1, 1, 1)",
+      );
       return;
     }
-    onUpdateConfig('draftPattern', parts);
+    onUpdateConfig("draftPattern", parts);
   };
 
   const optionButtonClass = (isActive: boolean, activeClass: string) =>
     `p-3 rounded-xl border text-left transition-all ${
-      isActive ? `${activeClass} text-white` : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-    } ${!isHost && 'opacity-70 cursor-not-allowed'}`;
+      isActive
+        ? `${activeClass} text-white`
+        : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+    } ${!isHost && "opacity-70 cursor-not-allowed"}`;
 
   return (
     <div className="lg:col-span-5 space-y-6">
@@ -179,7 +330,9 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           </div>
           <div>
             <h3 className="font-bold text-white text-lg">Cấu hình Vòng đấu</h3>
-            <p className="text-xs text-slate-400">Tùy chỉnh thể thức và quy tắc chia đội</p>
+            <p className="text-xs text-slate-400">
+              Tùy chỉnh thể thức và quy tắc chia đội
+            </p>
           </div>
         </div>
 
@@ -189,24 +342,32 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
               Thể thức chia đội ({teamCount} đội)
             </label>
+            <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
+              {teamCount === 2
+                ? "Đối kháng 2 bên."
+                : teamCount === 4
+                  ? "SanHai tranh bá."
+                  : `Thi đấu theo thể thức ${teamCount} đội.`}
+            </p>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { count: 2, title: '2 Đội', subtitle: 'Đối kháng 2 bên' },
-                // { count: 3, title: '3 Đội', subtitle: 'Tam hùng' },
-                { count: 4, title: '4 Đội', subtitle: 'SanHai tranh bá' },
-              ].map(({ count, title, subtitle }) => (
+                { count: 2, title: "2 Đội" },
+                { count: 3, title: "3 Đội" },
+                { count: 4, title: "4 Đội" },
+              ].map(({ count, title }) => (
                 <button
                   key={count}
                   type="button"
                   disabled={!isHost}
                   onClick={() => applyTeamPreset(count)}
-                  className={optionButtonClass(
+                  className={`w-full ${optionButtonClass(
                     teamCount === count,
-                    'bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10'
-                  )}
+                    "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
+                  )}`}
                 >
-                  <span className="block text-xs font-bold text-white">{title}</span>
-                  <span className="block text-[10px] text-slate-400 mt-0.5">{subtitle}</span>
+                  <span className="block text-xs font-bold text-white">
+                    {title}
+                  </span>
                 </button>
               ))}
             </div>
@@ -215,12 +376,16 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           {/* Max Players */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {isAutoAssign ? 'Số người vào trận (Top N)' : 'Số người lấy vào vòng Draft (Top N)'}
+              {isAutoAssign
+                ? "Số người vào trận (Top N)"
+                : "Số người lấy vào vòng Draft (Top N)"}
             </label>
             <select
               disabled={!isHost}
               value={config.maxPlayers}
-              onChange={(e) => onUpdateConfig('maxPlayers', parseInt(e.target.value, 10))}
+              onChange={(e) =>
+                onUpdateConfig("maxPlayers", parseInt(e.target.value, 10))
+              }
               className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
             >
               {draftSizeOptions.map((size) => (
@@ -233,124 +398,170 @@ export const LobbyConfigPanel: React.FC<Props> = ({
 
           {/* Team Assignment Mode */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Cách chia đội
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {TEAM_ASSIGNMENT_MODES.map(({ value, title, description, icon: Icon, iconClass, activeClass }) => (
-                <button
-                  key={value}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateConfig('teamAssignmentMode', value)}
-                  className={optionButtonClass(
-                    (config.teamAssignmentMode || 'CAPTAIN_DRAFT') === value,
-                    activeClass
-                  )}
-                >
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">{description}</p>
-                </button>
-              ))}
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-300">
+                Cách chia đội
+              </label>
+              <OptionTooltip description={TEAM_ASSIGNMENT_HELP} />
             </div>
-            {isAutoAssign && (
-              <p className="mt-2.5 px-2.5 py-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 text-[11px] leading-relaxed text-emerald-300/90">
-                Sau khi quay số, server rải đều Tier 1 trước rồi tới Tier 2, ngẫu nhiên
-                trong từng tier. Đội trưởng là người điểm thấp nhất ở mỗi đội.
-              </p>
-            )}
+            <div className="grid grid-cols-2 gap-2">
+              {TEAM_ASSIGNMENT_MODES.map(
+                ({ value, title, icon: Icon, iconClass, activeClass }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig("teamAssignmentMode", value)}
+                    className={`w-full ${optionButtonClass(
+                      (config.teamAssignmentMode || "CAPTAIN_DRAFT") === value,
+                      activeClass,
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+                    </div>
+                  </button>
+                ),
+              )}
+            </div>
           </div>
 
           {/* Captain Selection Mode */}
           {!isAutoAssign && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Hình thức chọn Đội trưởng (Captains)
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {CAPTAIN_METHODS.map(({ value, title, description, icon: Icon, iconClass, activeClass }) => (
-                <button
-                  key={value}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateConfig('captainSelectionMethod', value)}
-                  className={optionButtonClass(config.captainSelectionMethod === value, activeClass)}
-                >
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Hình thức chọn Đội trưởng (Captains)
+                </label>
+                <OptionTooltip description={CAPTAIN_METHOD_HELP} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {CAPTAIN_METHODS.map(
+                  ({ value, title, icon: Icon, iconClass, activeClass }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={!isHost}
+                      onClick={() =>
+                        onUpdateConfig("captainSelectionMethod", value)
+                      }
+                      className={`w-full ${optionButtonClass(config.captainSelectionMethod === value, activeClass)}`}
+                    >
+                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+                      </div>
+                    </button>
+                  ),
+                )}
+              </div>
+              {config.captainSelectionMethod === "RANDOM_SAME_TIER" && (
+                <div className="mt-3">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Cách chọn Captain cùng Tier
+                    </label>
+                    <OptionTooltip description={CAPTAIN_TIER_PICK_HELP} />
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">{description}</p>
-                </button>
-              ))}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {CAPTAIN_TIER_PICK_MODES.map(({ value, title }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        disabled={!isHost}
+                        onClick={() =>
+                          onUpdateConfig("captainTierPickMode", value)
+                        }
+                        className={`w-full ${optionButtonClass(
+                          (config.captainTierPickMode ?? "RANDOM") === value,
+                          "bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10",
+                        )}`}
+                      >
+                        <div className="text-xs font-bold text-white">
+                          {title}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
           )}
 
           {/* Turn Timeout */}
           {!isAutoAssign && (
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Thời gian đếm ngược mỗi lượt Pick (giây)
-            </label>
-            <select
-              disabled={!isHost}
-              value={config.turnTimeout}
-              onChange={(e) => onUpdateConfig('turnTimeout', parseInt(e.target.value, 10))}
-              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
-            >
-              <option value={0}>∞ Không giới hạn thời gian (Vô tận)</option>
-              <option value={15}>15 giây (Nhanh)</option>
-              <option value={30}>30 giây (Chuẩn)</option>
-              <option value={45}>45 giây (Thư thả)</option>
-              <option value={60}>60 giây (Chiến thuật)</option>
-            </select>
-          </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Thời gian đếm ngược mỗi lượt Pick (giây)
+              </label>
+              <select
+                disabled={!isHost}
+                value={config.turnTimeout}
+                onChange={(e) =>
+                  onUpdateConfig("turnTimeout", parseInt(e.target.value, 10))
+                }
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
+              >
+                <option value={0}>∞ Không giới hạn thời gian (Vô tận)</option>
+                <option value={15}>15 giây (Nhanh)</option>
+                <option value={30}>30 giây (Chuẩn)</option>
+                <option value={45}>45 giây (Thư thả)</option>
+                <option value={60}>60 giây (Chiến thuật)</option>
+              </select>
+            </div>
           )}
 
           {/* Spin Mode */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Chế độ quay người vào Top (Spin Mode)
-            </label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-300">
+                Chế độ quay người vào Top (Spin Mode)
+              </label>
+              <OptionTooltip description={SPIN_MODE_HELP} />
+            </div>
             <div className="grid grid-cols-2 gap-2">
-              {SPIN_MODES.map(({ value, title, description, icon: Icon, iconClass, activeClass }) => (
-                <button
-                  key={value}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateConfig('spinMode', value)}
-                  className={optionButtonClass(
-                    (config.spinMode || 'TRADITIONAL') === value,
-                    activeClass,
-                  )}
-                >
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
-                  </div>
-                  <p className="text-[11px] text-slate-400 mt-1">{description}</p>
-                </button>
-              ))}
+              {SPIN_MODES.map(
+                ({ value, title, icon: Icon, iconClass, activeClass }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig("spinMode", value)}
+                    className={`w-full ${optionButtonClass(
+                      (config.spinMode || "TRADITIONAL") === value,
+                      activeClass,
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+                    </div>
+                  </button>
+                ),
+              )}
             </div>
 
-            {config.spinMode === 'NEW_V2' && (
+            {config.spinMode === "NEW_V2" && (
               <div className="mt-2.5 p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-300">Giao diện (Theme):</span>
+                <span className="text-xs font-semibold text-slate-300">
+                  Giao diện (Theme):
+                </span>
                 <div className="flex items-center gap-1.5">
-                  {(['DAY', 'NIGHT', 'GLOOMY'] as const).map((thm) => (
+                  {(["DAY", "NIGHT", "GLOOMY"] as const).map((thm) => (
                     <button
                       key={thm}
                       type="button"
                       disabled={!isHost}
-                      onClick={() => onUpdateConfig('spinTheme', thm)}
+                      onClick={() => onUpdateConfig("spinTheme", thm)}
                       className={`px-2.5 py-1 text-xs rounded-lg font-bold border transition-all ${
-                        (config.spinTheme || 'GLOOMY') === thm
-                          ? 'bg-brand-500/20 border-brand-500 text-brand-300'
-                          : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                        (config.spinTheme || "GLOOMY") === thm
+                          ? "bg-brand-500/20 border-brand-500 text-brand-300"
+                          : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
                       }`}
                     >
-                      {thm === 'DAY' ? '☀️ Ngày' : thm === 'NIGHT' ? '🌙 Đêm' : '⛈️ Âm U'}
+                      {thm === "DAY"
+                        ? "☀️ Ngày"
+                        : thm === "NIGHT"
+                          ? "🌙 Đêm"
+                          : "⛈️ Âm U"}
                     </button>
                   ))}
                 </div>
@@ -370,7 +581,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   disabled={!isHost}
                   type="text"
                   placeholder={`Tên Đội ${index + 1}`}
-                  value={teamNameDrafts[index] ?? ''}
+                  value={teamNameDrafts[index] ?? ""}
                   maxLength={30}
                   onChange={(e) =>
                     setTeamNameDrafts((prev) => {
@@ -381,7 +592,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   }
                   onBlur={(e) => commitTeamName(index, e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key === "Enter") e.currentTarget.blur();
                   }}
                   className={`w-full px-3 py-2 bg-slate-950 border rounded-xl text-xs focus:outline-none disabled:opacity-60 font-semibold ${team.palette.border} ${team.palette.text} ${team.palette.hoverBorder}`}
                 />
@@ -391,80 +602,88 @@ export const LobbyConfigPanel: React.FC<Props> = ({
 
           {/* First Pick Captain */}
           {!isAutoAssign && (
-          <>
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Đội trưởng nào được quyền Pick trước
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {teamViews.map((team, index) => (
-                <button
-                  key={team.id}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateConfig('firstPickCaptainIndex', index)}
-                  className={`p-2.5 rounded-xl border text-left transition-all ${
-                    (config.firstPickCaptainIndex || 0) === index
-                      ? `${team.palette.bg} ${team.palette.borderStrong} shadow-lg ${team.palette.shadow} text-white`
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  } ${!isHost && 'opacity-70 cursor-not-allowed'}`}
-                >
-                  <span className={`text-xs font-bold flex items-center gap-1.5 ${team.palette.textStrong}`}>
-                    <span className={`w-2 h-2 rounded-full ${team.palette.solid}`} />
-                    {team.name}
-                  </span>
-                  <span className="text-[10px] text-slate-400">Pick trước lượt đầu</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Draft Pattern */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
-              <span>Quy tắc Snake Draft</span>
-              <span className="text-[11px] font-mono text-brand-400 font-bold">
-                [{config.draftPattern?.join(', ')}]
-              </span>
-            </label>
-            <div className="grid grid-cols-3 gap-1.5 mb-2">
-              {DRAFT_PATTERNS.map(({ pattern, label }) => (
-                <button
-                  key={label}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => onUpdateConfig('draftPattern', pattern)}
-                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
-                    config.draftPattern?.join(',') === pattern.join(',')
-                      ? 'bg-brand-500/20 border-brand-500 text-brand-300'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {isHost && (
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Tùy chỉnh: 1, 2, 1, 1, 1..."
-                  value={patternCustomInput}
-                  onChange={(e) => setPatternCustomInput(e.target.value)}
-                  className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
-                />
-                <button
-                  type="button"
-                  onClick={applyCustomPattern}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors"
-                >
-                  Lưu
-                </button>
+            <>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    Đội trưởng nào được quyền Pick trước
+                  </label>
+                  <OptionTooltip description="**Pick đầu tiên**: Đội trưởng được chọn sẽ có lượt pick đầu tiên trong draft." />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {teamViews.map((team, index) => (
+                    <button
+                      key={team.id}
+                      type="button"
+                      disabled={!isHost}
+                      onClick={() =>
+                        onUpdateConfig("firstPickCaptainIndex", index)
+                      }
+                      className={`w-full p-2.5 rounded-xl border text-left transition-all ${
+                        (config.firstPickCaptainIndex || 0) === index
+                          ? `${team.palette.bg} ${team.palette.borderStrong} shadow-lg ${team.palette.shadow} text-white`
+                          : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                      } ${!isHost && "opacity-70 cursor-not-allowed"}`}
+                    >
+                      <span
+                        className={`text-xs font-bold flex items-center gap-1.5 ${team.palette.textStrong}`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${team.palette.solid}`}
+                        />
+                        {team.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
-          </div>
-          </>
+
+              {/* Draft Pattern */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                  <span>Quy tắc Snake Draft</span>
+                  <span className="text-[11px] font-mono text-brand-400 font-bold">
+                    [{config.draftPattern?.join(", ")}]
+                  </span>
+                </label>
+                <div className="grid grid-cols-3 gap-1.5 mb-2">
+                  {DRAFT_PATTERNS.map(({ pattern, label }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={!isHost}
+                      onClick={() => onUpdateConfig("draftPattern", pattern)}
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition-all ${
+                        config.draftPattern?.join(",") === pattern.join(",")
+                          ? "bg-brand-500/20 border-brand-500 text-brand-300"
+                          : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {isHost && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Tùy chỉnh: 1, 2, 1, 1, 1..."
+                      value={patternCustomInput}
+                      onChange={(e) => setPatternCustomInput(e.target.value)}
+                      className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCustomPattern}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                    >
+                      Lưu
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
           {/* Start Spin */}
@@ -474,13 +693,17 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 onClick={onStartSpin}
                 disabled={!canStartSpin}
                 className={`w-full py-3.5 px-6 bg-gradient-to-r from-brand-500 to-emerald-400 hover:from-brand-600 hover:to-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-extrabold rounded-xl shadow-lg shadow-brand-500/25 transition-all flex items-center justify-center gap-2 group ${
-                  canStartSpin ? 'animate-start-pulse' : ''
+                  canStartSpin ? "animate-start-pulse" : ""
                 }`}
               >
                 <Play className="w-5 h-5 fill-slate-950 group-hover:scale-110 transition-transform" />
                 <span>
-                  {isAutoAssign ? 'Bắt đầu Quay & Chia Đội' : 'Bắt đầu Quay Danh Sách'}{' '}
-                  <span className="font-mono text-xs opacity-80">({participantCount} người)</span>
+                  {isAutoAssign
+                    ? "Bắt đầu Quay & Chia Đội"
+                    : "Bắt đầu Quay Danh Sách"}{" "}
+                  <span className="font-mono text-xs opacity-80">
+                    ({participantCount} người)
+                  </span>
                 </span>
                 <ChevronRight className="w-5 h-5" />
               </button>

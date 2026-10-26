@@ -6,6 +6,7 @@ export type RoomStatus =
   | 'FINISHED';
 
 export type CaptainSelectionMethod = 'HOST_SELECT' | 'RANDOM' | 'RANDOM_SAME_TIER';
+export type CaptainTierPickMode = 'RANDOM' | 'TIER_1' | 'TIER_2';
 
 /** CAPTAIN_DRAFT: đội trưởng chọn người; AUTO_TIER: server chia đều theo Tier ngay sau khi quay số. */
 export type TeamAssignmentMode = 'CAPTAIN_DRAFT' | 'AUTO_TIER';
@@ -54,6 +55,7 @@ export interface RoomConfig {
   maxPlayers: number;
   numCaptains: number;
   captainSelectionMethod: CaptainSelectionMethod;
+  captainTierPickMode?: CaptainTierPickMode;
   teamAssignmentMode?: TeamAssignmentMode;
   draftPattern: number[];
   turnTimeout: number; // In seconds, 0 = no timeout

@@ -9,6 +9,7 @@ export const RoomConfigPatchSchema = z.object({
   maxPlayers: z.number().int().min(2).max(20).optional(),
   numCaptains: z.number().int().min(2).max(10).optional(),
   captainSelectionMethod: z.enum(['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER']).optional(),
+  captainTierPickMode: z.enum(['RANDOM', 'TIER_1', 'TIER_2']).optional(),
   teamAssignmentMode: z.enum(['CAPTAIN_DRAFT', 'AUTO_TIER']).optional(),
   draftPattern: z.array(z.number().int().min(1).max(20)).min(1).max(20).optional(),
   turnTimeout: z.number().int().min(0).max(600).optional(),

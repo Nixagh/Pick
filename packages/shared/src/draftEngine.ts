@@ -4,6 +4,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
   numCaptains: 2,
   captainSelectionMethod: 'RANDOM',
+  captainTierPickMode: 'RANDOM',
   teamAssignmentMode: 'CAPTAIN_DRAFT',
   draftPattern: [1, 2, 1, 1, 1],
   turnTimeout: 30, // 30 seconds
