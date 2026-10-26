@@ -1,4 +1,9 @@
 import mongoose from 'mongoose';
+import {
+  clampPlayerSelectionWindow,
+  FullWindowParticipationPolicy,
+  PLAYER_SELECTION_WINDOW_DEFAULT,
+} from '@banpick/shared';
 import { SPIN_CONFIG_KEY, SpinConfigModel } from '../models/SpinConfig.model';
 
 export type SpinMode = 'TRADITIONAL' | 'NEW_V2';
@@ -14,6 +19,8 @@ export interface SpinConfig {
   };
   defaultSpinMode: SpinMode;
   defaultTheme: SpinTheme;
+  selectionHistoryWindow: number;
+  selectionFullWindowPolicy: FullWindowParticipationPolicy;
 }
 
 const EVENT_KEYS = ['ufo', 'lightning', 'sunbeam', 'police', 'tornado'] as const;
@@ -28,6 +35,8 @@ const DEFAULT_SPIN_CONFIG: SpinConfig = {
   },
   defaultSpinMode: 'TRADITIONAL',
   defaultTheme: 'GLOOMY',
+  selectionHistoryWindow: PLAYER_SELECTION_WINDOW_DEFAULT,
+  selectionFullWindowPolicy: 'ALLOW',
 };
 
 function cloneConfig(config: SpinConfig): SpinConfig {
@@ -35,6 +44,8 @@ function cloneConfig(config: SpinConfig): SpinConfig {
     eventProbabilities: { ...config.eventProbabilities },
     defaultSpinMode: config.defaultSpinMode,
     defaultTheme: config.defaultTheme,
+    selectionHistoryWindow: config.selectionHistoryWindow,
+    selectionFullWindowPolicy: config.selectionFullWindowPolicy,
   };
 }
 
@@ -46,6 +57,23 @@ const readProbability = (value: unknown, fallback: number): number => {
 
 const readTheme = (value: unknown): SpinTheme =>
   value === 'DAY' || value === 'NIGHT' || value === 'GLOOMY' ? value : DEFAULT_SPIN_CONFIG.defaultTheme;
+
+const readPolicy = (value: unknown): FullWindowParticipationPolicy =>
+  value === 'ALLOW' || value === 'REST' ? value : DEFAULT_SPIN_CONFIG.selectionFullWindowPolicy;
+
+const parseSelectionWindow = (value: unknown): number => {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 20) {
+    throw new Error('Cấu hình số trận gần nhất không hợp lệ: phải là số nguyên từ 1 đến 20');
+  }
+  return value;
+};
+
+const parseSelectionPolicy = (value: unknown): FullWindowParticipationPolicy => {
+  if (value !== 'ALLOW' && value !== 'REST') {
+    throw new Error('Chính sách nghỉ khi đủ N trận không hợp lệ');
+  }
+  return value;
+};
 
 // Cache in-memory để buildInitialConfig() và vòng quay đọc được đồng bộ theo từng phòng.
 let currentConfig = cloneConfig(DEFAULT_SPIN_CONFIG);
@@ -81,6 +109,10 @@ export const spinConfigService = {
         },
         defaultSpinMode: doc.defaultSpinMode === 'NEW_V2' ? 'NEW_V2' : 'TRADITIONAL',
         defaultTheme: readTheme(doc.defaultTheme),
+        selectionHistoryWindow: clampPlayerSelectionWindow(
+          doc.selectionHistoryWindow ?? DEFAULT_SPIN_CONFIG.selectionHistoryWindow,
+        ),
+        selectionFullWindowPolicy: readPolicy(doc.selectionFullWindowPolicy),
       };
     } catch (err) {
       console.error('Không đọc được cấu hình spin từ DB, dùng cấu hình mặc định:', err);
@@ -105,6 +137,8 @@ export const spinConfigService = {
       eventProbabilities?: Record<string, unknown>;
       defaultSpinMode?: unknown;
       defaultTheme?: unknown;
+      selectionHistoryWindow?: unknown;
+      selectionFullWindowPolicy?: unknown;
     };
     const next = cloneConfig(currentConfig);
 
@@ -138,6 +172,14 @@ export const spinConfigService = {
         throw new Error('Theme không hợp lệ');
       }
       next.defaultTheme = body.defaultTheme;
+    }
+
+    if (body.selectionHistoryWindow !== undefined) {
+      next.selectionHistoryWindow = parseSelectionWindow(body.selectionHistoryWindow);
+    }
+
+    if (body.selectionFullWindowPolicy !== undefined) {
+      next.selectionFullWindowPolicy = parseSelectionPolicy(body.selectionFullWindowPolicy);
     }
 
     currentConfig = next;

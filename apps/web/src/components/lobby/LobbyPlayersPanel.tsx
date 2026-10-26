@@ -12,7 +12,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { Player, RoomState } from '@banpick/shared';
+import { Player, PlayerSelectionPreview, RoomState } from '@banpick/shared';
 import { socket } from '../../socket';
 import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
@@ -28,6 +28,7 @@ interface Props {
   isHost: boolean;
   myPlayerId?: string | null;
   selectedParticipantIds: string[];
+  selectionPreview: PlayerSelectionPreview | null;
   onToggleParticipant: (playerId: string) => void;
   onSelectAllParticipants: () => void;
   onClearParticipants: () => void;
@@ -47,6 +48,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
   isHost,
   myPlayerId,
   selectedParticipantIds,
+  selectionPreview,
   onToggleParticipant,
   onSelectAllParticipants,
   onClearParticipants,
@@ -63,6 +65,10 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const displayedPlayers = sortPlayers(players, sortMode);
+  const selectionMode = config.playerSelectionMode ?? selectionPreview?.mode ?? 'UNIFORM';
+  const profileById = new Map(
+    (selectionPreview?.profiles ?? []).map((profile) => [profile.playerId, profile])
+  );
 
   const handleAddManualPlayer = (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,6 +306,8 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
               : !room.lobbyParticipantIds ||
                 room.lobbyParticipantIds.length === 0 ||
                 room.lobbyParticipantIds.includes(p.id);
+            const selectionProfile = profileById.get(p.id);
+            const showSelection = selectionMode === 'RECENT_WINDOW' && selectionProfile;
 
             return (
               <div
@@ -327,6 +335,8 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                   p.id === myPlayerId
                     ? 'bg-purple-950/60 border border-emerald-400 shadow-md shadow-purple-500/20 rounded-xl p-3'
                     : ''
+                } ${
+                  selectionProfile?.restRequired ? 'opacity-65 ring-1 ring-rose-500/50' : ''
                 }`}
                 style={{ animationDelay: `${Math.min(idx, 10) * 24}ms` }}
               >
@@ -381,6 +391,30 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                         Điểm: <strong className="text-brand-300 font-mono">{p.score}</strong>
                       </span>
                     </div>
+                    {showSelection && selectionProfile && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        <span
+                          title={`Hệ số quay ${selectionProfile.weight} dựa trên ${selectionProfile.recentCount}/${selectionProfile.windowSize} trận gần nhất`}
+                          className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
+                            selectionProfile.eligible
+                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                          }`}
+                        >
+                          {selectionProfile.eligible
+                            ? `${selectionProfile.recentCount}/${selectionProfile.windowSize} trận · x${selectionProfile.weight.toFixed(2)}`
+                            : `Đủ ${selectionProfile.windowSize}/${selectionProfile.windowSize} · nghỉ`}
+                        </span>
+                        {selectionProfile.ambiguousIdentity && (
+                          <span
+                            title="Không thể phân biệt danh tính xuyên lịch sử vì trùng tên"
+                            className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[9px] font-bold text-amber-300"
+                          >
+                            Trùng tên
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -389,14 +423,21 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        onToggleSurePick(p.id);
+                        if (!selectionProfile?.restRequired) onToggleSurePick(p.id);
                       }}
-                      className={`p-1.5 rounded-lg transition-all ${
+                      disabled={Boolean(selectionProfile?.restRequired)}
+                      className={`p-1.5 rounded-lg transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
                         p.isSurePick
                           ? 'text-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-500/40'
                           : 'text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10'
                       }`}
-                      title={p.isSurePick ? 'Hủy chọn chắc chắn vào Top' : 'Chọn chắc chắn vào Top'}
+                      title={
+                        selectionProfile?.restRequired
+                          ? 'Người này đang phải nghỉ theo cân bằng lượt chơi'
+                          : p.isSurePick
+                            ? 'Hủy chọn chắc chắn vào Top'
+                            : 'Chọn chắc chắn vào Top'
+                      }
                     >
                       <CircleCheck className={`w-4 h-4 ${p.isSurePick ? 'fill-emerald-500/20' : ''}`} />
                     </button>

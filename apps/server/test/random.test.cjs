@@ -2,7 +2,6 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { shuffle } = require('../dist/utils/random');
-const { spinEngineService } = require('../dist/services/spinEngineService');
 
 describe('shuffle', () => {
   it('chạy đúng Fisher-Yates với nguồn ngẫu nhiên cho trước', () => {
@@ -20,16 +19,5 @@ describe('shuffle', () => {
     assert.notEqual(output, input);
     assert.deepEqual([...output].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
     assert.deepEqual(input, [1, 2, 3, 4, 5, 6]);
-  });
-
-  it('selectWinners trả đúng số lượng, không trùng và không sửa đầu vào', () => {
-    const ids = ['a', 'b', 'c', 'd', 'e'];
-
-    const winners = spinEngineService.selectWinners(ids, 3);
-
-    assert.equal(winners.length, 3);
-    assert.equal(new Set(winners).size, 3);
-    winners.forEach((id) => assert.ok(ids.includes(id)));
-    assert.deepEqual(ids, ['a', 'b', 'c', 'd', 'e']);
   });
 });

@@ -5,11 +5,12 @@ import {
   Crown,
   Disc,
   Play,
+  Scale,
   Settings,
   Shuffle,
   Sparkles,
 } from "lucide-react";
-import { RoomState } from "@banpick/shared";
+import { PlayerSelectionPreview, RoomState } from "@banpick/shared";
 import { notify } from "../../store/useToastStore";
 import { buildTeamViews } from "../../lib/teamUi";
 
@@ -17,7 +18,9 @@ interface Props {
   room: RoomState;
   isHost: boolean;
   participantCount: number;
+  eligibleParticipantCount: number;
   canStartSpin: boolean;
+  selectionPreview: PlayerSelectionPreview | null;
   onUpdateConfig: (key: string, value: any) => void;
   onStartSpin: () => void;
 }
@@ -114,6 +117,28 @@ const SPIN_MODES = [
   },
 ] as const;
 
+const PLAYER_SELECTION_MODES = [
+  {
+    value: "UNIFORM",
+    title: "Ngẫu nhiên đồng đều",
+    description: "Mọi ứng viên có cơ hội vào Top như nhau.",
+    icon: Sparkles,
+    iconClass: "text-purple-400",
+    activeClass:
+      "bg-purple-500/10 border-purple-500 shadow-lg shadow-purple-500/10",
+  },
+  {
+    value: "RECENT_WINDOW",
+    title: "Ưu tiên người ít chơi",
+    description:
+      "Giảm trọng số theo số lần vào Top trong N trận FINISHED gần nhất. Sure-pick vẫn được ưu tiên nếu còn đủ điều kiện.",
+    icon: Scale,
+    iconClass: "text-emerald-400",
+    activeClass:
+      "bg-emerald-500/10 border-emerald-500 shadow-lg shadow-emerald-500/10",
+  },
+] as const;
+
 const DRAFT_PATTERNS = [
   { pattern: [1, 2, 1, 1, 1], label: "1-2-1-1-1 (Chuẩn)" },
   { pattern: [1, 2, 2, 1], label: "1-2-2-1 (Rút gọn)" },
@@ -131,6 +156,7 @@ const TEAM_ASSIGNMENT_HELP = describeOptions(TEAM_ASSIGNMENT_MODES);
 const CAPTAIN_METHOD_HELP = describeOptions(CAPTAIN_METHODS);
 const CAPTAIN_TIER_PICK_HELP = describeOptions(CAPTAIN_TIER_PICK_MODES);
 const SPIN_MODE_HELP = describeOptions(SPIN_MODES);
+const PLAYER_SELECTION_MODE_HELP = describeOptions(PLAYER_SELECTION_MODES);
 
 const OptionTooltip: React.FC<{ description: string }> = ({ description }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -229,7 +255,9 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   room,
   isHost,
   participantCount,
+  eligibleParticipantCount,
   canStartSpin,
+  selectionPreview,
   onUpdateConfig,
   onStartSpin,
 }) => {
@@ -240,6 +268,16 @@ export const LobbyConfigPanel: React.FC<Props> = ({
     () => buildTeamViews(config, undefined, teamCount),
     [config, teamCount],
   );
+  const playerSelectionMode =
+    config.playerSelectionMode ?? selectionPreview?.mode ?? "UNIFORM";
+  const selectionWindowSize =
+    config.playerSelectionWindowSize ?? selectionPreview?.windowSize ?? 5;
+  const selectionPolicy =
+    config.playerSelectionFullWindowPolicy ??
+    selectionPreview?.policy ??
+    "ALLOW";
+  const restingCount =
+    selectionPreview?.profiles.filter((profile) => profile.restRequired).length ?? 0;
 
   const [teamNameDrafts, setTeamNameDrafts] = useState<string[]>([]);
   const [patternCustomInput, setPatternCustomInput] = useState(
@@ -510,6 +548,59 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             </div>
           )}
 
+          {/* Player Balance / Selection Weighting */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-300">
+                Cân bằng lượt chơi
+              </label>
+              <OptionTooltip description={PLAYER_SELECTION_MODE_HELP} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {PLAYER_SELECTION_MODES.map(
+                ({ value, title, icon: Icon, iconClass, activeClass }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig("playerSelectionMode", value)}
+                    className={`w-full ${optionButtonClass(
+                      playerSelectionMode === value,
+                      activeClass,
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+                    </div>
+                  </button>
+                ),
+              )}
+            </div>
+            <div className="mt-2.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold text-slate-300">Admin:</span>
+                <span>{selectionWindowSize} trận gần nhất</span>
+                <span className="text-slate-600">·</span>
+                <span>
+                  Đủ {selectionWindowSize}/{selectionWindowSize}:{" "}
+                  {selectionPolicy === "REST" ? "bắt buộc nghỉ" : "vẫn cho chơi"}
+                </span>
+              </div>
+              {playerSelectionMode === "RECENT_WINDOW" && (
+                <p className="mt-1">
+                  Mỗi lần vào Top trong cửa sổ giảm cơ hội theo cấp số nhân;
+                  sure-pick không bị phạt trừ khi policy REST bắt buộc nghỉ.
+                </p>
+              )}
+              {selectionPreview?.unavailable && (
+                <p className="mt-1 text-amber-300">
+                  Chưa đọc được lịch sử cân bằng lượt chơi. Trận quay sẽ báo lỗi
+                  nếu không xác định được dữ liệu.
+                </p>
+              )}
+            </div>
+          </div>
+
           {/* Spin Mode */}
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -687,7 +778,13 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           )}
 
           {/* Start Spin */}
-          <div className="pt-2">
+          <div className="pt-2 space-y-2">
+            {playerSelectionMode === "RECENT_WINDOW" && restingCount > 0 && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+                {restingCount} người phải nghỉ vì đã vào Top đủ{" "}
+                {selectionWindowSize}/{selectionWindowSize} trận gần nhất.
+              </div>
+            )}
             {isHost ? (
               <button
                 onClick={onStartSpin}
@@ -702,7 +799,11 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                     ? "Bắt đầu Quay & Chia Đội"
                     : "Bắt đầu Quay Danh Sách"}{" "}
                   <span className="font-mono text-xs opacity-80">
-                    ({participantCount} người)
+                    (
+                    {playerSelectionMode === "RECENT_WINDOW" && selectionPreview
+                      ? `${eligibleParticipantCount}/${participantCount}`
+                      : participantCount}{" "}
+                    người)
                   </span>
                 </span>
                 <ChevronRight className="w-5 h-5" />

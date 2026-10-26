@@ -1,4 +1,46 @@
-import { BalanceTier, MatchSummary, RoomConfig, Team } from './types';
+import { BalanceTier, FullWindowParticipationPolicy, MatchSummary, PlayerSelectionMode, RoomConfig, Team } from './types';
+
+export const PLAYER_SELECTION_WINDOW_DEFAULT = 5;
+export const PLAYER_SELECTION_WINDOW_MIN = 1;
+export const PLAYER_SELECTION_WINDOW_MAX = 20;
+export const PLAYER_SELECTION_DECAY = 0.65;
+export const PLAYER_SELECTION_MIN_WEIGHT = 0.15;
+
+export const clampPlayerSelectionWindow = (value: number): number => {
+  if (!Number.isFinite(value)) return PLAYER_SELECTION_WINDOW_DEFAULT;
+  return Math.min(
+    PLAYER_SELECTION_WINDOW_MAX,
+    Math.max(PLAYER_SELECTION_WINDOW_MIN, Math.trunc(value)),
+  );
+};
+
+export const resolvePlayerSelectionWeight = (recentCount: number): number => {
+  const count = Math.max(0, Number.isFinite(recentCount) ? recentCount : 0);
+  return Math.max(
+    PLAYER_SELECTION_MIN_WEIGHT,
+    Math.round(PLAYER_SELECTION_DECAY ** count * 10000) / 10000,
+  );
+};
+
+export const isFullWindowRestRequired = (
+  recentCount: number,
+  windowSize: number,
+  policy: FullWindowParticipationPolicy,
+): boolean => policy === 'REST' && recentCount >= clampPlayerSelectionWindow(windowSize);
+
+export type PlayerSelectionConfig = Pick<
+  RoomConfig,
+  'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'
+>;
+
+export const resolvePlayerSelectionMode = (config: PlayerSelectionConfig): PlayerSelectionMode =>
+  config.playerSelectionMode ?? 'UNIFORM';
+
+export const resolvePlayerSelectionWindowSize = (config: PlayerSelectionConfig): number =>
+  clampPlayerSelectionWindow(config.playerSelectionWindowSize ?? PLAYER_SELECTION_WINDOW_DEFAULT);
+
+export const resolveFullWindowPolicy = (config: PlayerSelectionConfig): FullWindowParticipationPolicy =>
+  config.playerSelectionFullWindowPolicy ?? 'ALLOW';
 
 export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
@@ -22,7 +64,11 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
     sunbeam: 0.07,
     police: 0.07,
     tornado: 0.07
-  }
+  },
+
+  playerSelectionMode: 'RECENT_WINDOW',
+  playerSelectionWindowSize: PLAYER_SELECTION_WINDOW_DEFAULT,
+  playerSelectionFullWindowPolicy: 'ALLOW',
 };
 
 export interface NextTurnResult {

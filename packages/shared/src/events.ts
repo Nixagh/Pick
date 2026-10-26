@@ -1,4 +1,12 @@
-import { CaptainInfo, MatchSummary, Player, RoomConfig, RoomState, ChatMessage } from './types';
+import {
+  CaptainInfo,
+  MatchSummary,
+  Player,
+  PlayerSelectionPreview,
+  RoomConfig,
+  RoomState,
+  ChatMessage,
+} from './types';
 
 export interface ClientToServerEvents {
   JOIN_ROOM: (
@@ -135,6 +143,12 @@ export interface ClientToServerEvents {
       participantIds: string[]; // current host selection (empty = all)
     },
     callback?: (res: { success: boolean }) => void
+  ) => void;
+
+  // Feature: preview cân bằng lượt chơi cho các ứng viên đang được chọn
+  GET_PLAYER_SELECTION_PREVIEW: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; preview?: PlayerSelectionPreview; error?: string }) => void
   ) => void;
 
   // Feature: in-room draft chat

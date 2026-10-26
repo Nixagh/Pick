@@ -11,6 +11,7 @@ const { pickTieredCaptainIds } = require('../dist/services/room/spin');
 
 // Test không cần MongoDB: chặn lần lưu phòng FINISHED duy nhất chạm DB.
 mongoStore.saveRoomWhenFinished = async () => {};
+mongoStore.findRecentParticipationRooms = async () => [];
 
 const roomStore = RoomStore.getInstance();
 const timerManager = TimerManager.getInstance();
@@ -369,7 +370,7 @@ describe('quay số', () => {
     players[0].isSurePick = true;
     players[3].isSurePick = true;
 
-    const { topPlayers } = service.startSpin(code, hostId);
+    const { topPlayers } = await service.startSpin(code, hostId);
 
     assert.equal(topPlayers.length, 4);
     assert.ok(topPlayers.some((player) => player.id === players[0].id));
@@ -431,7 +432,7 @@ describe('quay số', () => {
     });
     await joinPlayers(service, code, 2);
 
-    assert.throws(() => service.startSpin(code, hostId), /Tier 2/);
+    await assert.rejects(() => service.startSpin(code, hostId), /Tier 2/);
     const room = service.getRoom(code);
     assert.equal(room.status, 'WAITING');
     assert.ok(room.allPlayers.every((player) => player.status === 'IN_WAITING'));
@@ -446,7 +447,7 @@ describe('quay số', () => {
     for (const [index, score] of scores.entries()) {
       await service.joinRoom(code, `Player ${index + 1}`, `socket-${index + 1}`, score);
     }
-    service.startSpin(code, hostId);
+    await service.startSpin(code, hostId);
 
     const room = service.completeSpin(code);
 

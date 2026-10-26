@@ -11,6 +11,30 @@ export type CaptainTierPickMode = 'RANDOM' | 'TIER_1' | 'TIER_2';
 /** CAPTAIN_DRAFT: đội trưởng chọn người; AUTO_TIER: server chia đều theo Tier ngay sau khi quay số. */
 export type TeamAssignmentMode = 'CAPTAIN_DRAFT' | 'AUTO_TIER';
 
+/** UNIFORM: quay đồng đều; RECENT_WINDOW: giảm trọng số theo số lần vào Top gần nhất. */
+export type PlayerSelectionMode = 'UNIFORM' | 'RECENT_WINDOW';
+
+/** ALLOW: đủ N/N vẫn được quay; REST: bắt buộc nghỉ một lượt khi k = N. */
+export type FullWindowParticipationPolicy = 'ALLOW' | 'REST';
+
+export interface PlayerSelectionProfile {
+  playerId: string;
+  recentCount: number;
+  windowSize: number;
+  weight: number;
+  eligible: boolean;
+  restRequired: boolean;
+  ambiguousIdentity: boolean;
+}
+
+export interface PlayerSelectionPreview {
+  mode: PlayerSelectionMode;
+  windowSize: number;
+  policy: FullWindowParticipationPolicy;
+  profiles: PlayerSelectionProfile[];
+  unavailable?: boolean;
+}
+
 export type PlayerStatus =
   | 'IN_WAITING'
   | 'IN_SPIN_RESULT'
@@ -76,6 +100,11 @@ export interface RoomConfig {
     police: number;
     tornado: number;
   };
+
+  /** Snapshot lựa chọn Top: mode host, còn N/policy do admin cấu hình khi tạo phòng. */
+  playerSelectionMode?: PlayerSelectionMode;
+  playerSelectionWindowSize?: number;
+  playerSelectionFullWindowPolicy?: FullWindowParticipationPolicy;
 }
 
 export interface CaptainInfo {

@@ -547,6 +547,18 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    // 16b. GET_PLAYER_SELECTION_PREVIEW — balance fairness preview for room members
+    safeOn(socket, 'GET_PLAYER_SELECTION_PREVIEW', async ({ roomCode }, callback) => {
+      try {
+        const { room } = resolveActingPlayer(socket, roomCode);
+        if (room.status !== 'WAITING') throw new Error('Chỉ xem trước cân bằng lượt chơi khi phòng đang chờ');
+        const preview = await roomService.getPlayerSelectionPreview(roomCode);
+        if (callback) callback({ success: true, preview });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+      }
+    });
+
     // 17. SEND_CHAT — broadcast a draft chat message
     safeOn(socket, 'SEND_CHAT', ({ roomCode, text }, callback) => {
       try {

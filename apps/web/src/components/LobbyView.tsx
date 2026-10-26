@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
-import { Player } from "@banpick/shared";
+import { Player, PlayerSelectionPreview } from "@banpick/shared";
 import { LobbyPlayersPanel } from "./lobby/LobbyPlayersPanel";
 import { LobbyConfigPanel } from "./lobby/LobbyConfigPanel";
 import { playSfx } from "../lib/sfx";
@@ -11,6 +11,8 @@ export const LobbyView: React.FC = () => {
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<
     string[]
   >([]);
+  const [selectionPreview, setSelectionPreview] =
+    useState<PlayerSelectionPreview | null>(null);
 
   const lobbyParticipantIds = roomState?.lobbyParticipantIds;
   const allPlayers = roomState?.allPlayers;
@@ -55,6 +57,41 @@ export const LobbyView: React.FC = () => {
     if (hasNewPlayer) playSfx("lobby.join");
   }, [playerIdsKey]);
 
+  const selectionMode = roomState?.config.playerSelectionMode ?? "UNIFORM";
+  const selectionConfigKey = roomState
+    ? [
+        roomState.code,
+        roomState.status,
+        selectionMode,
+        roomState.config.playerSelectionWindowSize ?? 5,
+        roomState.config.playerSelectionFullWindowPolicy ?? "ALLOW",
+        (lobbyParticipantIds ?? []).join("|"),
+        playerIdsKey,
+      ].join("|")
+    : "";
+
+  useEffect(() => {
+    if (!roomState || roomState.status !== "WAITING" || selectionMode !== "RECENT_WINDOW") {
+      setSelectionPreview(null);
+      return;
+    }
+
+    let cancelled = false;
+    const request = window.setTimeout(() => {
+      socket.emit("GET_PLAYER_SELECTION_PREVIEW", { roomCode: roomState.code }, (res) => {
+        if (cancelled) return;
+        if (res?.preview) setSelectionPreview(res.preview);
+        else setSelectionPreview(null);
+      });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(request);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionConfigKey]);
+
   if (!roomState) return null;
 
   const isHost = currentRole === "HOST";
@@ -67,7 +104,16 @@ export const LobbyView: React.FC = () => {
       ? room.allPlayers.filter((p) => selectedParticipantIds.includes(p.id))
       : room.allPlayers;
 
-  const canStartSpin = effectiveParticipants.length >= config.numCaptains;
+  const profileById = new Map(
+    (selectionPreview?.profiles ?? []).map((profile) => [profile.playerId, profile]),
+  );
+  const eligibleParticipants =
+    selectionMode === "RECENT_WINDOW" && selectionPreview
+      ? effectiveParticipants.filter(
+          (player) => profileById.get(player.id)?.eligible ?? true,
+        )
+      : effectiveParticipants;
+  const canStartSpin = eligibleParticipants.length >= config.numCaptains;
 
   const emitSelection = (participantIds: string[]) =>
     socket.emit("UPDATE_LOBBY_SELECTION", {
@@ -158,6 +204,7 @@ export const LobbyView: React.FC = () => {
         isHost={isHost}
         myPlayerId={myPlayerId}
         selectedParticipantIds={selectedParticipantIds}
+        selectionPreview={selectionPreview}
         onToggleParticipant={toggleParticipant}
         onSelectAllParticipants={selectAllParticipants}
         onClearParticipants={clearAllParticipants}
@@ -168,7 +215,9 @@ export const LobbyView: React.FC = () => {
         room={room}
         isHost={isHost}
         participantCount={effectiveParticipants.length}
+        eligibleParticipantCount={eligibleParticipants.length}
         canStartSpin={canStartSpin}
+        selectionPreview={selectionPreview}
         onUpdateConfig={handleUpdateConfig}
         onStartSpin={handleStartSpin}
       />

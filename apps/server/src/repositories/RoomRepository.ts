@@ -46,6 +46,21 @@ export class RoomRepository {
     return roomDocs.map(doc => this.mapToRoomState(doc));
   }
 
+  /** Chỉ lấy dữ liệu cần thiết để đếm số lần vào Top, tránh tải toàn bộ lịch sử. */
+  async findRecentParticipationRooms(windowSize: number, excludedCode?: string): Promise<any[]> {
+    const query: Record<string, any> = {
+      status: 'FINISHED',
+      'spinResultPlayerIds.0': { $exists: true },
+    };
+    if (excludedCode) query.code = { $ne: excludedCode.toUpperCase() };
+
+    return RoomModel.find(query)
+      .select('code createdAt players.id players.userId players.displayName spinResultPlayerIds matchSummary.finishedAt')
+      .sort({ 'matchSummary.finishedAt': -1, createdAt: -1, code: 1 })
+      .limit(Math.max(0, Math.trunc(windowSize)))
+      .lean();
+  }
+
   async findAllFinishedRankings(): Promise<any[]> {
     return RoomModel.find({ status: 'FINISHED' })
       .select('code matchSummary.finishedAt matchSummary.ranking')

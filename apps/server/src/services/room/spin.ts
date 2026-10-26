@@ -8,19 +8,73 @@ import {
   SpinResult,
   Team,
 } from '@banpick/shared';
+import { randomInt } from 'crypto';
 import { spinEngineService } from '../spinEngineService';
 import { shuffle } from '../../utils/random';
 
-/** Sure pick luôn vào Top trước, phần còn lại bốc ngẫu nhiên cho tới khi đủ maxPlayers. */
-export const selectTopPlayers = (candidatePlayers: Player[], maxPlayers: number): Player[] => {
-  const shuffledSure = shuffle(candidatePlayers.filter((p) => p.isSurePick));
-  const shuffledOthers = shuffle(candidatePlayers.filter((p) => !p.isSurePick));
+const WEIGHT_FLOAT_PRECISION = 1_000_000_000;
 
-  const topPlayers: Player[] = [];
-  for (const player of [...shuffledSure, ...shuffledOthers]) {
-    if (topPlayers.length < maxPlayers) topPlayers.push(player);
+export interface TopPlayerSelectionOptions {
+  weights?: ReadonlyMap<string, number>;
+  nextInt?: (maxExclusive: number) => number;
+}
+
+const randomIntInRange = (maxExclusive: number): number => randomInt(maxExclusive);
+
+const randomUnit = (nextInt?: (maxExclusive: number) => number): number => {
+  const generator = nextInt ?? randomIntInRange;
+  return (generator(WEIGHT_FLOAT_PRECISION) + 1) / WEIGHT_FLOAT_PRECISION;
+};
+
+/** Chọn không hoàn lại theo trọng số (Efraimidis–Spirakis). */
+export const sampleWeightedWithoutReplacement = <T extends { id: string }>(
+  players: readonly T[],
+  count: number,
+  weights: ReadonlyMap<string, number>,
+  nextInt?: (maxExclusive: number) => number
+): T[] => {
+  if (count <= 0 || players.length === 0) return [];
+  const keyed = players.map((player) => {
+    const weight = Math.max(0.01, weights.get(player.id) ?? 1);
+    const u = randomUnit(nextInt);
+    return { player, key: Math.pow(u, 1 / weight) };
+  });
+  return keyed
+    .sort((a, b) => b.key - a.key || a.player.id.localeCompare(b.player.id))
+    .slice(0, Math.min(count, keyed.length))
+    .map((entry) => entry.player);
+};
+
+/** Sure pick luôn vào Top trước, phần còn lại bốc ngẫu nhiên cho tới khi đủ maxPlayers. */
+export const selectTopPlayers = (
+  candidatePlayers: Player[],
+  maxPlayers: number,
+  options: TopPlayerSelectionOptions = {}
+): Player[] => {
+  const targetSize = Math.min(Math.max(0, maxPlayers), candidatePlayers.length);
+  const surePlayers = candidatePlayers.filter((p) => p.isSurePick);
+  const otherPlayers = candidatePlayers.filter((p) => !p.isSurePick);
+
+  if (!options.weights) {
+    const shuffledSure = shuffle(surePlayers, options.nextInt);
+    const shuffledOthers = shuffle(otherPlayers, options.nextInt);
+    const topPlayers: Player[] = [];
+    for (const player of [...shuffledSure, ...shuffledOthers]) {
+      if (topPlayers.length < targetSize) topPlayers.push(player);
+    }
+    return topPlayers;
   }
-  return topPlayers;
+
+  // Nếu sure-pick vượt số slot, vẫn cần ngẫu nhiên đều để chọn subset như cũ.
+  if (surePlayers.length >= targetSize) {
+    return shuffle(surePlayers, options.nextInt).slice(0, targetSize);
+  }
+
+  const selectedSure = shuffle(surePlayers, options.nextInt).slice(0, targetSize);
+  const selectedIds = new Set(selectedSure.map((p) => p.id));
+  const remaining = otherPlayers.filter((p) => !selectedIds.has(p.id));
+  const remainingCount = targetSize - selectedSure.length;
+  return [...selectedSure, ...sampleWeightedWithoutReplacement(remaining, remainingCount, options.weights, options.nextInt)];
 };
 
 /** Chế độ NEW_V2 cần soạn sự kiện + mồi quay trước khi phát animation. */
@@ -31,9 +85,7 @@ export const buildSpinResult = (
 ): SpinResult | undefined => {
   if (room.config.spinMode !== 'NEW_V2') return undefined;
 
-  const feints = topPlayerIds.flatMap((winnerId, index) =>
-    spinEngineService.generateFeints(winnerId, candidateIds, index)
-  );
+  const feints = spinEngineService.generateFeints(topPlayerIds, candidateIds);
 
   return {
     winnerIds: topPlayerIds,

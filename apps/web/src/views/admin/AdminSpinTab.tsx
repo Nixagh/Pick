@@ -7,6 +7,7 @@ const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
 type SpinMode = 'TRADITIONAL' | 'NEW_V2';
 type SpinTheme = 'DAY' | 'NIGHT' | 'GLOOMY';
+type FullWindowParticipationPolicy = 'ALLOW' | 'REST';
 
 const EVENT_LABELS = {
   ufo: 'UFO',
@@ -30,6 +31,9 @@ export const AdminSpinTab: React.FC = () => {
   const [spinProbs, setSpinProbs] = useState<Record<EventKey, number>>(DEFAULT_PROBABILITIES);
   const [defaultSpinMode, setDefaultSpinMode] = useState<SpinMode>('TRADITIONAL');
   const [defaultSpinTheme, setDefaultSpinTheme] = useState<SpinTheme>('GLOOMY');
+  const [selectionHistoryWindow, setSelectionHistoryWindow] = useState(5);
+  const [selectionFullWindowPolicy, setSelectionFullWindowPolicy] =
+    useState<FullWindowParticipationPolicy>('ALLOW');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -41,6 +45,12 @@ export const AdminSpinTab: React.FC = () => {
         if (data.config.eventProbabilities) setSpinProbs(data.config.eventProbabilities);
         if (data.config.defaultSpinMode) setDefaultSpinMode(data.config.defaultSpinMode);
         if (data.config.defaultTheme) setDefaultSpinTheme(data.config.defaultTheme);
+        if (Number.isInteger(data.config.selectionHistoryWindow)) {
+          setSelectionHistoryWindow(data.config.selectionHistoryWindow);
+        }
+        if (data.config.selectionFullWindowPolicy === 'ALLOW' || data.config.selectionFullWindowPolicy === 'REST') {
+          setSelectionFullWindowPolicy(data.config.selectionFullWindowPolicy);
+        }
       })
       .catch((err) => console.error('Failed to load spin config:', err));
     return () => {
@@ -55,6 +65,10 @@ export const AdminSpinTab: React.FC = () => {
       notify.warning(`Tổng xác suất các sự kiện phải bằng 1.0 (100%). Hiện tại: ${totalPercent.toFixed(1)}%`);
       return;
     }
+    if (!Number.isInteger(selectionHistoryWindow) || selectionHistoryWindow < 1 || selectionHistoryWindow > 20) {
+      notify.warning('Số trận gần nhất phải là số nguyên từ 1 đến 20');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -65,10 +79,12 @@ export const AdminSpinTab: React.FC = () => {
           eventProbabilities: spinProbs,
           defaultSpinMode,
           defaultTheme: defaultSpinTheme,
+          selectionHistoryWindow,
+          selectionFullWindowPolicy,
         }),
       });
       if (res.ok) {
-        notify.success('Đã lưu cấu hình Spin V2 thành công!');
+        notify.success('Đã lưu cấu hình Spin thành công!');
       } else {
         const data = await res.json().catch(() => ({}));
         notify.error(data.error || 'Lưu cấu hình thất bại');
@@ -145,6 +161,44 @@ export const AdminSpinTab: React.FC = () => {
           }`}
         >
           Tổng: {totalPercent.toFixed(1)}%
+        </p>
+      </div>
+
+      <div className="space-y-3 border-t border-slate-800 pt-4">
+        <div>
+          <h3 className="text-sm font-bold text-white">Cân bằng lượt chơi toàn hệ thống</h3>
+          <p className="text-xs text-slate-500 mt-1">
+            Áp dụng cho phòng tạo mới. Host trong lobby chỉ chọn bật/tắt chế độ, không đổi N hay policy.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
+          <label className="block text-xs font-semibold text-slate-300">
+            Số trận FINISHED gần nhất
+            <input
+              type="number"
+              min={1}
+              max={20}
+              step={1}
+              value={selectionHistoryWindow}
+              onChange={(e) => setSelectionHistoryWindow(Number(e.target.value))}
+              className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-300">
+            Khi đã vào Top đủ N/N
+            <select
+              value={selectionFullWindowPolicy}
+              onChange={(e) => setSelectionFullWindowPolicy(e.target.value as FullWindowParticipationPolicy)}
+              className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500"
+            >
+              <option value="ALLOW">Vẫn cho phép, chỉ giảm trọng số</option>
+              <option value="REST">Bắt buộc nghỉ lượt tiếp theo</option>
+            </select>
+          </label>
+        </div>
+        <p className="text-[11px] leading-relaxed text-slate-500">
+          Trọng số giảm theo cấp số nhân với mỗi lần vào Top trong cửa sổ; khi một trận cũ rời cửa sổ,
+          người nghỉ sẽ dần phục hồi cơ hội. Policy <code className="text-slate-300">REST</code> không cho sure-pick ghi đè.
         </p>
       </div>
 

@@ -25,8 +25,11 @@ import {
   assertCaptainTierCapacity,
   buildSpinResult,
   pickCaptainIds,
-  selectTopPlayers,
 } from './room/spin';
+import {
+  getPlayerSelectionPreview,
+  selectTopPlayersWithHistory,
+} from './room/playerSelection';
 import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/ranking';
 import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
@@ -35,6 +38,7 @@ const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
 
 export class RoomService {
   private roomStore = RoomStore.getInstance();
+  private readonly spinStarts = new Set<string>();
 
   private generateRoomCode(): string {
     let code = makeRoomCode();
@@ -423,49 +427,84 @@ export class RoomService {
     }
   }
 
-  public startSpin(
+  public getPlayerSelectionPreview(roomCode: string) {
+    const room = this.requireRoom(roomCode);
+    return getPlayerSelectionPreview(room);
+  }
+
+  public async startSpin(
     roomCode: string,
     hostPlayerId: string,
     participantIds?: string[]
-  ): { room: RoomState; topPlayers: Player[] } {
+  ): Promise<{ room: RoomState; topPlayers: Player[] }> {
     const room = this.requireRoom(roomCode);
     this.requireHost(room, hostPlayerId, 'kích hoạt quay danh sách');
     if (room.status !== 'WAITING') throw new Error('Chỉ có thể quay số khi phòng đang chờ');
 
-    const candidatePlayers =
-      participantIds && participantIds.length > 0
-        ? room.allPlayers.filter((p) => participantIds.includes(p.id))
-        : room.allPlayers;
-
-    if (candidatePlayers.length < room.config.numCaptains) {
-      throw new Error(
-        `Cần tối thiểu ${room.config.numCaptains} người chơi tham gia quay số để chọn đội trưởng`
-      );
+    if (this.spinStarts.has(room.code)) {
+      throw new Error('Đang chuẩn bị quay, vui lòng không bấm lại');
     }
+    this.spinStarts.add(room.code);
 
-    const topPlayers = selectTopPlayers(candidatePlayers, Math.min(room.config.maxPlayers, candidatePlayers.length));
-    if (
-      room.config.captainSelectionMethod === 'RANDOM_SAME_TIER' &&
-      room.config.captainTierPickMode &&
-      room.config.captainTierPickMode !== 'RANDOM'
-    ) {
-      assertCaptainTierCapacity(topPlayers, room.config.numCaptains, room.config.captainTierPickMode);
+    try {
+      const currentRoom = this.requireRoom(roomCode);
+      const requestedIds = participantIds?.length
+        ? new Set(participantIds)
+        : currentRoom.lobbyParticipantIds?.length
+          ? new Set(currentRoom.lobbyParticipantIds)
+          : null;
+      const candidatePlayers = requestedIds
+        ? currentRoom.allPlayers.filter((p) => requestedIds.has(p.id))
+        : [...currentRoom.allPlayers];
+
+      if (candidatePlayers.length < currentRoom.config.numCaptains) {
+        throw new Error(
+          `Cần tối thiểu ${currentRoom.config.numCaptains} người chơi tham gia quay số để chọn đội trưởng`
+        );
+      }
+
+      const { topPlayers, profiles } = await selectTopPlayersWithHistory(currentRoom, candidatePlayers);
+
+      if (
+        currentRoom.config.captainSelectionMethod === 'RANDOM_SAME_TIER' &&
+        currentRoom.config.captainTierPickMode &&
+        currentRoom.config.captainTierPickMode !== 'RANDOM'
+      ) {
+        assertCaptainTierCapacity(topPlayers, currentRoom.config.numCaptains, currentRoom.config.captainTierPickMode);
+      }
+
+      const topPlayerIds = topPlayers.map((p) => p.id);
+      currentRoom.allPlayers.forEach((p) => {
+        p.status = topPlayerIds.includes(p.id) ? 'IN_SPIN_RESULT' : 'BENCH';
+      });
+
+      currentRoom.spinResultPlayerIds = topPlayerIds;
+      currentRoom.status = 'SPINNING';
+
+      const spinResult = buildSpinResult(currentRoom, topPlayerIds, candidatePlayers.map((p) => p.id));
+      currentRoom.spinState = spinResult
+        ? { status: 'RUNNING', startTimeMs: Date.now(), spinResult }
+        : undefined;
+
+      this.roomStore.saveRoom(currentRoom);
+
+      if (profiles.length > 0) {
+        const eligibleCount = profiles.filter((profile) => profile.eligible).length;
+        const weightedCount = profiles.filter((profile) => profile.weight < 1).length;
+        const restCount = profiles.filter((profile) => profile.restRequired).length;
+        console.log(
+          `[SELECTION] room=${currentRoom.code} mode=${currentRoom.config.playerSelectionMode ?? 'UNIFORM'}`
+            + ` window=${currentRoom.config.playerSelectionWindowSize ?? 5}`
+            + ` policy=${currentRoom.config.playerSelectionFullWindowPolicy ?? 'ALLOW'}`
+            + ` candidates=${candidatePlayers.length} eligible=${eligibleCount}`
+            + ` weighted=${weightedCount} resting=${restCount} top=${topPlayerIds.length}`
+        );
+      }
+
+      return { room: currentRoom, topPlayers };
+    } finally {
+      this.spinStarts.delete(room.code);
     }
-    const topPlayerIds = topPlayers.map((p) => p.id);
-    room.allPlayers.forEach((p) => {
-      p.status = topPlayerIds.includes(p.id) ? 'IN_SPIN_RESULT' : 'BENCH';
-    });
-
-    room.spinResultPlayerIds = topPlayerIds;
-    room.status = 'SPINNING';
-
-    const spinResult = buildSpinResult(room, topPlayerIds, candidatePlayers.map((p) => p.id));
-    room.spinState = spinResult
-      ? { status: 'RUNNING', startTimeMs: Date.now(), spinResult }
-      : undefined;
-
-    this.roomStore.saveRoom(room);
-    return { room, topPlayers };
   }
 
   public completeSpin(roomCode: string): RoomState {

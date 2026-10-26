@@ -1,5 +1,5 @@
 import { Schema, model, Document } from 'mongoose';
-import type { SpinMode, SpinTheme } from '@banpick/shared';
+import type { FullWindowParticipationPolicy, SpinMode, SpinTheme } from '@banpick/shared';
 
 export const SPIN_CONFIG_KEY = 'default';
 
@@ -16,6 +16,8 @@ export interface ISpinConfig extends Document {
   eventProbabilities: ISpinEventProbabilities;
   defaultSpinMode: SpinMode;
   defaultTheme: SpinTheme;
+  selectionHistoryWindow: number;
+  selectionFullWindowPolicy: FullWindowParticipationPolicy;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,6 +39,13 @@ const SpinConfigSchema = new Schema<ISpinConfig>(
     eventProbabilities: { type: SpinEventProbabilitiesSchema, required: true },
     defaultSpinMode: { type: String, enum: ['TRADITIONAL', 'NEW_V2'], required: true },
     defaultTheme: { type: String, enum: ['DAY', 'NIGHT', 'GLOOMY'], required: true },
+    selectionHistoryWindow: { type: Number, required: true, default: 5, min: 1, max: 20 },
+    selectionFullWindowPolicy: {
+      type: String,
+      enum: ['ALLOW', 'REST'],
+      required: true,
+      default: 'ALLOW',
+    },
   },
   { timestamps: true, versionKey: false },
 );

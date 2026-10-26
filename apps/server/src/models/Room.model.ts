@@ -33,6 +33,9 @@ export interface IRoom extends Document {
       police: number;
       tornado: number;
     };
+    playerSelectionMode?: 'UNIFORM' | 'RECENT_WINDOW';
+    playerSelectionWindowSize?: number;
+    playerSelectionFullWindowPolicy?: 'ALLOW' | 'REST';
   };
   players: IPlayer[];
   spinResultPlayerIds: string[];
@@ -79,6 +82,9 @@ const ConfigSchema = new Schema({
     police: { type: Number, default: 0.07 },
     tornado: { type: Number, default: 0.07 },
   },
+  playerSelectionMode: { type: String, enum: ['UNIFORM', 'RECENT_WINDOW'], default: 'RECENT_WINDOW' },
+  playerSelectionWindowSize: { type: Number, default: 5, min: 1, max: 20 },
+  playerSelectionFullWindowPolicy: { type: String, enum: ['ALLOW', 'REST'], default: 'ALLOW' },
 });
 
 const BetSchema = new Schema({

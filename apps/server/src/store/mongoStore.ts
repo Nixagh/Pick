@@ -30,6 +30,10 @@ export class MongoStore {
     return await this.roomRepository.findFinishedRooms();
   }
 
+  public async findRecentParticipationRooms(windowSize: number, excludedCode?: string): Promise<any[]> {
+    return await this.roomRepository.findRecentParticipationRooms(windowSize, excludedCode);
+  }
+
   public async getAllFinishedRankings(): Promise<any[]> {
     return await this.roomRepository.findAllFinishedRankings();
   }

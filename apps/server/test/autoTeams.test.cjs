@@ -12,6 +12,7 @@ const { UpdateRoomConfigSchema } = require('../dist/dtos/room');
 const { validateDto, ValidationError } = require('../dist/dtos/validation');
 
 mongoStore.saveRoomWhenFinished = async () => {};
+mongoStore.findRecentParticipationRooms = async () => [];
 
 // Điểm thấp = mạnh; dải 1..N tương ứng Tier 1 (mạnh) và Tier 2 (yếu) đúng quy ước UI.
 const makePlayers = (scores) =>
@@ -161,7 +162,7 @@ describe('completeSpin với chế độ AUTO_TIER', () => {
       await service.joinRoom(room.code, `Guest ${index + 1}`, `socket-auto-${index + 1}`, index + 2);
     }
 
-    service.startSpin(room.code, hostPlayer.id);
+    await service.startSpin(room.code, hostPlayer.id);
     const finished = service.completeSpin(room.code);
 
     assert.equal(finished.status, 'FINISHED');

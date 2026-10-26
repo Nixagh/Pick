@@ -1,5 +1,13 @@
-import { DEFAULT_ROOM_CONFIG, ensureTeamColors, ensureTeamNames, RoomConfig } from '@banpick/shared';
-import { spinConfigService } from '../spinConfigService';
+import {
+  clampPlayerSelectionWindow,
+  DEFAULT_ROOM_CONFIG,
+  ensureTeamColors,
+  ensureTeamNames,
+  RoomConfig,
+} from '@banpick/shared';
+import { SpinConfig, spinConfigService } from '../spinConfigService';
+
+const normalizeSelectionWindow = clampPlayerSelectionWindow;
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -21,9 +29,25 @@ export const buildInitialConfig = (overrides?: Partial<RoomConfig>): RoomConfig 
     ...overrides,
     ...(overrides?.teamNames ? { teamNames: [...overrides.teamNames] } : {}),
   };
-  const withNames = { ...config, teamNames: ensureTeamNames(config) };
+  // N/policy là setting admin; chỉ override nội bộ được quyền ghi đè default phòng.
+  const selection = resolveSelectionSettings(spinDefaults, overrides ?? {});
+  const withSelection = { ...config, ...selection };
+  const withNames = { ...withSelection, teamNames: ensureTeamNames(withSelection) };
   return { ...withNames, teamColors: ensureTeamColors(withNames) };
 };
+
+/** N cửa sổ và chính sách nghỉ là setting admin; host chỉ được đổi mode. */
+export const resolveSelectionSettings = (
+  adminConfig: Pick<SpinConfig, 'selectionHistoryWindow' | 'selectionFullWindowPolicy'>,
+  config: Pick<RoomConfig, 'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'>
+): Pick<RoomConfig, 'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'> => ({
+  playerSelectionMode: config.playerSelectionMode ?? DEFAULT_ROOM_CONFIG.playerSelectionMode ?? 'RECENT_WINDOW',
+  playerSelectionWindowSize: normalizeSelectionWindow(
+    config.playerSelectionWindowSize ?? adminConfig.selectionHistoryWindow
+  ),
+  playerSelectionFullWindowPolicy:
+    config.playerSelectionFullWindowPolicy ?? adminConfig.selectionFullWindowPolicy ?? 'ALLOW',
+});
 
 export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): RoomConfig => {
   const nextConfig: RoomConfig = {
@@ -52,13 +76,17 @@ export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): 
   if (nextConfig.numCaptains > nextConfig.maxPlayers) {
     throw new Error('Số đội trưởng không được vượt quá số người vào vòng Draft');
   }
+
+  const resolvedSelection = resolveSelectionSettings(spinConfigService.get(), nextConfig);
+  const selectedConfig: RoomConfig = { ...nextConfig, ...resolvedSelection };
+
   // Tăng số đội thì bù ngay tên gợi ý để Lobby luôn có sẵn tên cho mọi đội.
-  const teamNames = ensureTeamNames(nextConfig);
+  const teamNames = ensureTeamNames(selectedConfig);
   const namedConfig: RoomConfig = {
-    ...nextConfig,
+    ...selectedConfig,
     teamNames,
-    team1Name: teamNames[0] ?? nextConfig.team1Name,
-    team2Name: teamNames[1] ?? nextConfig.team2Name,
+    team1Name: teamNames[0] ?? selectedConfig.team1Name,
+    team2Name: teamNames[1] ?? selectedConfig.team2Name,
   };
   return { ...namedConfig, teamColors: ensureTeamColors(namedConfig) };
 };
