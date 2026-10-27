@@ -6,6 +6,7 @@ import { RankingDetailModal } from './RankingDetailModal';
 import { useClans } from '../hooks/useClans';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { buildTeamViews } from '../lib/teamUi';
+import { resolveEffectiveMatchResult } from '@banpick/shared';
 
 
 interface RoomDetailModalProps {
@@ -26,9 +27,17 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
   const clanResults = summary?.clanResults || [];
   const bets: any[] = room.bets || [];
   const ranking = summary?.ranking;
-  // Kết quả series (sau 3 trận xếp hạng) hiển thị ở lịch sử khi admin chưa đặt kết quả
-  const effectiveWinner = summary?.winningTeamId
-    || (ranking?.finalizedAt ? ranking.winningTeamId || 'DRAW' : null);
+  // Ranking đã chốt là nguồn chuẩn; legacy chỉ fallback khi chưa từng có ranking.
+  const effectiveResult = resolveEffectiveMatchResult({
+    ranking,
+    winningTeamId: summary?.winningTeamId,
+  });
+  const effectiveWinner =
+    effectiveResult.state === 'WINNER'
+      ? effectiveResult.teamId
+      : effectiveResult.state === 'DRAW'
+        ? 'DRAW'
+        : null;
 
   const rankingMatches: any[] = ranking?.matches || [];
   const rankingLockedCount = rankingMatches.filter((match) => match.status === 'LOCKED').length;

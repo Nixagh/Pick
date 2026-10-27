@@ -25,7 +25,7 @@ interface BgmSettingsModalProps {
 }
 
 const EDITABLE_SLOTS: { slot: BgmEditableSlot; title: string; hint: string }[] = [
-  { slot: 'lobby', title: 'Nhạc Lobby', hint: 'Phát khi phòng đang chờ người chơi' },
+  { slot: 'lobby', title: 'Nhạc Lobby', hint: 'Phát ở sảnh, các trang ngoài phòng và Admin' },
   { slot: 'summary', title: 'Nhạc tổng kết', hint: 'Phát ở màn hình kết quả trận đấu' },
 ];
 

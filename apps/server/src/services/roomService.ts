@@ -210,7 +210,7 @@ export class RoomService {
     roomCode: string,
     socketId: string,
     targetPlayerId: string,
-    updates: { score?: number; avatarUrl?: string; displayName?: string; surePick?: boolean }
+    updates: { avatarUrl?: string; surePick?: boolean }
   ): RoomState {
     const room = this.requireRoom(roomCode);
 
@@ -234,32 +234,11 @@ export class RoomService {
       target.isSurePick = updates.surePick;
     }
 
-    if (updates.score !== undefined) {
-      if (room.status !== 'WAITING') throw new Error('Chỉ có thể sửa điểm khi phòng đang chờ');
-      if (!Number.isFinite(updates.score) || updates.score < 0 || updates.score > 30) {
-        throw new Error('Điểm phải nằm trong khoảng từ 0 đến 30');
-      }
-      target.score = updates.score;
-    }
-
     if (updates.avatarUrl !== undefined) {
       target.avatarUrl = validateAvatarUrl(updates.avatarUrl);
     }
 
-    if (updates.displayName !== undefined) {
-      const trimmedName = updates.displayName.trim().slice(0, 30);
-      if (trimmedName) {
-        target.displayName = trimmedName;
-        if (room.hostId === target.id) room.hostDisplayName = trimmedName;
-      }
-    }
-
-    if (
-      updates.score === undefined &&
-      updates.avatarUrl === undefined &&
-      updates.displayName === undefined &&
-      updates.surePick === undefined
-    ) {
+    if (updates.avatarUrl === undefined && updates.surePick === undefined) {
       throw new Error('Không có thông tin nào để cập nhật');
     }
 

@@ -17,7 +17,6 @@ import { socket } from '../../socket';
 import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import { PlayerAvatar } from '../PlayerAvatar';
-import { EditableName } from '../EditableName';
 import { PlayerTierBadge } from '../PlayerTierBadge';
 import { playSfx } from '../../lib/sfx';
 
@@ -32,7 +31,6 @@ interface Props {
   onToggleParticipant: (playerId: string) => void;
   onSelectAllParticipants: () => void;
   onClearParticipants: () => void;
-  onNameChange: (playerId: string, newName: string) => void;
   onToggleSurePick: (playerId: string) => void;
 }
 
@@ -52,7 +50,6 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
   onToggleParticipant,
   onSelectAllParticipants,
   onClearParticipants,
-  onNameChange,
   onToggleSurePick,
 }) => {
   const players = room.allPlayers || [];
@@ -368,11 +365,9 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <EditableName
-                        initialName={p.displayName}
-                        isHost={isHost}
-                        onNameChange={(newName) => onNameChange(p.id, newName)}
-                      />
+                      <span className="max-w-[130px] truncate text-sm font-semibold text-white">
+                        {p.displayName}
+                      </span>
                       <PlayerTierBadge displayName={p.displayName} allPlayers={displayedPlayers} />
                       {isThisHost && (
                         <span title="Chủ phòng" className="animate-crown-drop">

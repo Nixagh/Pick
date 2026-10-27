@@ -50,9 +50,6 @@ export class MongoStore {
     return await this.roomRepository.deleteFinishedRoomById(id);
   }
 
-  public async updateMatchResult(id: string, winningTeamId: string | null): Promise<boolean> {
-    return await this.roomRepository.updateMatchResult(id, winningTeamId);
-  }
 }
 
 export const mongoStore = MongoStore.getInstance();

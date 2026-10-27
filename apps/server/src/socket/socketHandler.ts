@@ -138,12 +138,10 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 2. UPDATE_PLAYER_PROFILE
-    safeOn(socket, 'UPDATE_PLAYER_PROFILE', async ({ roomCode, playerId, score, avatarUrl, displayName, surePick }, callback) => {
+    safeOn(socket, 'UPDATE_PLAYER_PROFILE', async ({ roomCode, playerId, avatarUrl, surePick }, callback) => {
       try {
         const updatedRoom = await roomService.updatePlayerProfile(roomCode, socket.id, playerId, {
-          ...(score !== undefined ? { score } : {}),
           ...(avatarUrl !== undefined ? { avatarUrl } : {}),
-          ...(displayName !== undefined ? { displayName } : {}),
           ...(surePick !== undefined ? { surePick } : {}),
         });
         io.to(updatedRoom.code.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });

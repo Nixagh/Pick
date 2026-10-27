@@ -181,6 +181,61 @@ describe('tên hiển thị khác hoa thường', () => {
   });
 });
 
+describe('cập nhật hồ sơ trong phòng', () => {
+  it('chỉ cập nhật avatar/sure-pick, không đổi tên hoặc điểm', async () => {
+    const { service, code, hostId } = createRoom();
+    const [target] = await joinPlayers(service, code, 1);
+    const before = service.getRoom(code).allPlayers.find((player) => player.id === target.id);
+
+    const updated = service.updatePlayerProfile(code, hostId, target.id, {
+      avatarUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      surePick: true,
+      // Legacy client fields phải bị bỏ qua ở runtime, không làm đổi dữ liệu.
+      score: 29,
+      displayName: 'Renamed by client',
+    });
+
+    const after = updated.allPlayers.find((player) => player.id === target.id);
+    assert.equal(after.score, before.score);
+    assert.equal(after.displayName, before.displayName);
+    assert.equal(after.avatarUrl, 'data:image/png;base64,iVBORw0KGgo=');
+    assert.equal(after.isSurePick, true);
+  });
+
+  it('từ chối payload chỉ có tên/điểm và thao tác của non-host lên người khác', async () => {
+    const { service, code, hostId } = createRoom();
+    const players = await joinPlayers(service, code, 2);
+
+    assert.throws(
+      () => service.updatePlayerProfile(code, hostId, players[0].id, {}),
+      /Không có thông tin nào để cập nhật/
+    );
+    assert.throws(
+      () => service.updatePlayerProfile(code, players[0].id, players[1].id, {
+        avatarUrl: 'https://example.com/other.png',
+      }),
+      /chính mình hoặc phải là Host/
+    );
+  });
+
+  it('chỉ Host được đổi sure-pick và chỉ khi phòng đang chờ', async () => {
+    const { service, code, hostId } = createRoom();
+    const [player] = await joinPlayers(service, code, 1);
+
+    assert.throws(
+      () => service.updatePlayerProfile(code, player.id, player.id, { surePick: true }),
+      /Chỉ có Host/
+    );
+
+    service.updatePlayerProfile(code, hostId, player.id, { surePick: true });
+    service.getRoom(code).status = 'DRAFTING';
+    assert.throws(
+      () => service.updatePlayerProfile(code, hostId, player.id, { surePick: false }),
+      /phòng đang chờ/
+    );
+  });
+});
+
 describe('giới hạn phòng', () => {
   it('từ chối người thứ 21 khi lobby đã đầy', async () => {
     const { service, code } = createRoom();

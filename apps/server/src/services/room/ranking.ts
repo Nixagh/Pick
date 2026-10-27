@@ -44,7 +44,12 @@ const rankTeams = <T extends { totalPoints: number; rank: number }>(teams: T[]):
 interface RankingOptions {
   /** Trận nhập offline có thể bỏ qua bước quay Tộc/Hệ. */
   requireClanReveal?: boolean;
+  /** Trận nhập tay ghi mốc kết thúc thật; trận live để trống để dùng now. */
+  timestamp?: number;
 }
+
+const rankingTimestampOrNow = (value?: number): number =>
+  Number.isFinite(value) && Number(value) > 0 ? Number(value) : Date.now();
 
 const buildRankedMatch = (
   room: RoomState,
@@ -126,6 +131,7 @@ const buildRankedMatch = (
   }
 
   const winners = teamResults.filter((team) => team.result === 'WIN');
+  const timestamp = rankingTimestampOrNow(options.timestamp);
   return {
     roundNumber,
     status,
@@ -133,13 +139,13 @@ const buildRankedMatch = (
     teamResults,
     winningTeamId: winners.length === 1 ? winners[0].teamId : null,
     enteredBy: actor,
-    updatedAt: Date.now(),
-    ...(status === 'LOCKED' ? { lockedAt: Date.now() } : {}),
+    updatedAt: timestamp,
+    ...(status === 'LOCKED' ? { lockedAt: timestamp } : {}),
   };
 };
 
 /** Đủ 3 đợt LOCKED thì chốt toàn series: tổng điểm, W/L/D và thứ hạng cho từng người/đội. */
-const finalizeRankingIfComplete = (room: RoomState): void => {
+const finalizeRankingIfComplete = (room: RoomState, options: RankingOptions = {}): void => {
   if (!room.matchSummary?.ranking) return;
   const ranking = room.matchSummary.ranking;
   const matches = [...ranking.matches].sort((a, b) => a.roundNumber - b.roundNumber);
@@ -209,7 +215,7 @@ const finalizeRankingIfComplete = (room: RoomState): void => {
   const minPoints = Math.min(...teamResults.map((team) => team.totalPoints));
   const winners = teamResults.filter((team) => team.totalPoints === minPoints);
 
-  ranking.finalizedAt = Date.now();
+  ranking.finalizedAt = rankingTimestampOrNow(options.timestamp);
   ranking.playerResults = playerResults;
   ranking.teamResults = teamResults;
   ranking.winningTeamId = winners.length === 1 ? winners[0].teamId : null;
@@ -253,7 +259,7 @@ export const lockRankingRound = (
     throw new Error('Trận này đã được khóa trước đó');
   }
   upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'LOCKED', options));
-  finalizeRankingIfComplete(room);
+  finalizeRankingIfComplete(room, options);
 };
 
 export const unlockRankingRound = (room: RoomState, roundNumber: number, actor: string): void => {

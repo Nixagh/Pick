@@ -81,6 +81,17 @@ export class AdminService {
     }
 
     const summary = room.matchSummary;
+    const previousRanking = summary.ranking;
+    const previousLockedMatch = previousRanking?.matches?.find(
+      (match: any) => match.roundNumber === roundNumber && match.status === 'LOCKED'
+    );
+    const finishedAt = Number(summary.finishedAt);
+    const baseTimestamp =
+      Number(previousLockedMatch?.lockedAt) > 0
+        ? Number(previousLockedMatch?.lockedAt)
+        : Number.isFinite(finishedAt) && finishedAt > 0
+          ? finishedAt
+          : Date.now();
     const teams: any[] = Array.isArray(summary.teams) ? summary.teams : [];
     const poolById = new Map<
       string,
@@ -172,12 +183,12 @@ export class AdminService {
       winningTeamId: winners.length === 1 ? winners[0].teamId : null,
       enteredBy: actor,
       updatedAt: now,
-      lockedAt: now,
+      lockedAt: baseTimestamp,
     };
 
     const ranking: SeriesRanking = { matches: [] };
-    if (summary.ranking && Array.isArray(summary.ranking.matches)) {
-      ranking.matches = [...summary.ranking.matches];
+    if (previousRanking && Array.isArray(previousRanking.matches)) {
+      ranking.matches = [...previousRanking.matches];
     }
     ranking.matches = [...ranking.matches.filter((item) => item.roundNumber !== roundNumber), match]
       .sort((a, b) => a.roundNumber - b.roundNumber);
@@ -259,7 +270,8 @@ export class AdminService {
       const minPoints = Math.min(...seriesTeamResults.map((team) => team.totalPoints));
       const seriesWinners = seriesTeamResults.filter((team) => team.totalPoints === minPoints);
 
-      ranking.finalizedAt = now;
+      const previousFinalizedAt = Number(previousRanking?.finalizedAt);
+      ranking.finalizedAt = previousFinalizedAt > 0 ? previousFinalizedAt : baseTimestamp;
       ranking.playerResults = playerResults;
       ranking.teamResults = seriesTeamResults;
       ranking.winningTeamId = seriesWinners.length === 1 ? seriesWinners[0].teamId : null;

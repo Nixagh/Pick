@@ -8,6 +8,7 @@ import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import { adminFetch } from '../../lib/adminApi';
 import { buildTeamViews, getTeamPalette } from '../../lib/teamUi';
+import { resolveEffectiveMatchResult } from '@banpick/shared';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 const PAGE_SIZE = 10;
@@ -25,7 +26,7 @@ interface RankingSummary {
   teamPoints: RankingTeamPoints[];
 }
 
-/** Nút đổi đội thắng cần biết tên các đội, lưu cả id lẫn code vì API nhận cả hai. */
+/** Tóm tắt ranking để render read-only; kết quả lấy từ ranking hoặc legacy fallback. */
 const roomIdOf = (room: any): string => room.id ?? room._id ?? room.code;
 
 const toRankingSummary = (ranking: any): RankingSummary => {
@@ -121,32 +122,6 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
     }
   };
 
-  const handleUpdateWinningTeam = async (roomId: string, winningTeamId: string | null) => {
-    try {
-      const res = await adminFetch(`${serverUrl}/api/rooms/history/${roomId}/result`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ winningTeamId }),
-      });
-
-      if (res.ok) {
-        setHistoryList((prev) =>
-          prev.map((r) => (matchesRoom(r, roomId) ? { ...r, winningTeamId } : r))
-        );
-        setSelectedRoom((prev: any) =>
-          prev && matchesRoom(prev, roomId)
-            ? { ...prev, matchSummary: { ...prev.matchSummary, winningTeamId } }
-            : prev
-        );
-      } else {
-        const data = await res.json();
-        notify.error(data.error || 'Lỗi khi cập nhật kết quả trận đấu');
-      }
-    } catch (err: any) {
-      notify.error('Lỗi cập nhật: ' + err.message);
-    }
-  };
-
   const loadRoom = async (roomId: string, failureMessage: string) => {
     const res = await fetch(`${serverUrl}/api/rooms/history/${roomId}`);
     if (!res.ok) {
@@ -239,7 +214,7 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
                   <th className="py-3 px-4">Mã phòng</th>
                   <th className="py-3 px-4">Chủ phòng</th>
                   <th className="py-3 px-4">Kèo đấu</th>
-                  <th className="py-3 px-4">Kết quả trận</th>
+                  <th className="py-3 px-4">Kết quả series</th>
                   <th className="py-3 px-4">Diff MMR</th>
                   <th className="py-3 px-4">Tộc / Hệ</th>
                   <th className="py-3 px-4">Xếp hạng</th>
@@ -252,8 +227,17 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
                   const roomId = roomIdOf(room);
                   const isDeleting = deletingRoomId === roomId;
                   const teamViews = buildTeamViews(undefined, room.teams);
-                  const winnerPalette = room.winningTeamId && room.winningTeamId !== 'DRAW'
-                    ? getTeamPalette(teamViews.find((team) => team.id === room.winningTeamId)?.color)
+                  const effectiveResult = resolveEffectiveMatchResult({
+                    ranking: room.ranking,
+                    winningTeamId: room.winningTeamId,
+                  });
+                  const winnerTeamId =
+                    effectiveResult.state === 'WINNER' ? effectiveResult.teamId : null;
+                  const winnerTeam = winnerTeamId
+                    ? teamViews.find((team) => team.id === winnerTeamId)
+                    : null;
+                  const winnerPalette = winnerTeam
+                    ? getTeamPalette(winnerTeam.color)
                     : null;
                   return (
                     <tr key={roomId} className="hover:bg-slate-950/40">
@@ -273,25 +257,35 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <select
-                          value={room.winningTeamId || ''}
-                          onChange={(e) => handleUpdateWinningTeam(roomId, e.target.value || null)}
-                          className={`px-2 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer outline-none max-w-[160px] ${
-                            winnerPalette
-                              ? `${winnerPalette.chip} border-opacity-60`
-                              : room.winningTeamId === 'DRAW'
-                                ? 'bg-amber-950/80 text-amber-300 border-amber-500/40'
-                                : 'bg-slate-900 text-slate-400 border-slate-700'
-                          }`}
-                        >
-                          <option value="">Chưa cập nhật</option>
-                          {teamViews.map((team) => (
-                            <option key={team.id} value={team.id}>
-                              {team.name} thắng 🏆
-                            </option>
-                          ))}
-                          <option value="DRAW">Hòa 🤝</option>
-                        </select>
+                        {effectiveResult.state === 'WINNER' && winnerTeam ? (
+                          <span
+                            title={
+                              effectiveResult.source === 'legacy'
+                                ? 'Kết quả cũ — trận chưa có xếp hạng chốt'
+                                : 'Kết quả tự tính từ xếp hạng'
+                            }
+                            className={`inline-flex max-w-[160px] items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold ${
+                              winnerPalette?.chip || 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                            }`}
+                          >
+                            <Trophy className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{winnerTeam.name}</span>
+                            {effectiveResult.source === 'legacy' && (
+                              <span className="text-[9px] font-normal opacity-75">(cũ)</span>
+                            )}
+                          </span>
+                        ) : effectiveResult.state === 'DRAW' ? (
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-950/80 px-2 py-1 text-[11px] font-bold text-amber-300">
+                            Hòa
+                            {effectiveResult.source === 'legacy' && (
+                              <span className="text-[9px] font-normal opacity-75">(cũ)</span>
+                            )}
+                          </span>
+                        ) : effectiveResult.state === 'PENDING' ? (
+                          <span className="text-[11px] font-semibold text-indigo-300">Chưa chốt</span>
+                        ) : (
+                          <span className="text-slate-500">—</span>
+                        )}
                       </td>
                       <td className="py-3 px-4 font-mono font-bold text-slate-200">{room.scoreDiff}</td>
                       <td className="py-3 px-4">

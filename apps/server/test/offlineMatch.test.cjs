@@ -2,6 +2,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildOfflineRoom } = require('../dist/services/offlineMatch');
+const { collectSeriesRecords } = require('../dist/services/leaderboard/seriesRecords');
+const { AdminService } = require('../dist/services/adminService');
 
 const accountsById = new Map([
   ['user-a', { id: 'user-a', displayName: 'Alpha', score: 10, gameId: 'GAAA' }],
@@ -62,7 +64,16 @@ describe('nhập trận offline', () => {
     assert.equal(room.matchSummary.winningTeamId, null);
     assert.equal(room.matchSummary.ranking.matches.length, 3);
     assert.ok(room.matchSummary.ranking.matches.every((match) => match.status === 'LOCKED'));
-    assert.ok(room.matchSummary.ranking.finalizedAt);
+    assert.equal(room.matchSummary.ranking.finalizedAt, 1_700_000_000_000);
+    assert.ok(
+      room.matchSummary.ranking.matches.every(
+        (match) =>
+          match.lockedAt === 1_700_000_000_000 && match.updatedAt === 1_700_000_000_000
+      )
+    );
+    const records = collectSeriesRecords([room]);
+    assert.equal(records.length, 4);
+    assert.ok(records.every((record) => record.lockedAt === 1_700_000_000_000));
     assert.equal(room.matchSummary.ranking.teamResults.length, 2);
     assert.equal(room.matchSummary.ranking.playerResults.length, 4);
 
@@ -171,5 +182,30 @@ describe('nhập trận offline', () => {
       () => buildOfflineRoom(buildInput({ teams: duplicated }), accountsById),
       /xuất hiện ở nhiều đội/
     );
+  });
+
+  it('admin sửa ranking không reset ngày trận đã chốt', async () => {
+    const room = buildOfflineRoom(buildInput(), accountsById);
+    room._id = 'offline-room-id';
+    const oldFinalizedAt = room.matchSummary.ranking.finalizedAt;
+    const oldLockedAt = room.matchSummary.ranking.matches[0].lockedAt;
+    const ids = room.allPlayers.map((player) => player.id);
+
+    const service = new AdminService();
+    let savedRanking = null;
+    service.roomRepository = {
+      findFinishedRoomById: async () => room,
+      updateRanking: async (_id, ranking) => {
+        savedRanking = ranking;
+        return true;
+      },
+    };
+
+    const ranking = await service.updateHistoricalRanking('offline-room-id', 1, [...ids].reverse());
+    const updatedRound = savedRanking.matches.find((match) => match.roundNumber === 1);
+
+    assert.equal(ranking.finalizedAt, oldFinalizedAt);
+    assert.equal(updatedRound.lockedAt, oldLockedAt);
+    assert.notEqual(updatedRound.updatedAt, oldLockedAt);
   });
 });

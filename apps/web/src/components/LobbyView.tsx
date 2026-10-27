@@ -163,15 +163,6 @@ export const LobbyView: React.FC = () => {
     setRoomState({ ...room, allPlayers: updatedPlayers });
   };
 
-  const handleNameChange = (playerId: string, newName: string) => {
-    patchLocalPlayer(playerId, { displayName: newName });
-    socket.emit("UPDATE_PLAYER_PROFILE", {
-      roomCode: room.code,
-      playerId,
-      displayName: newName,
-    });
-  };
-
   const handleToggleSurePick = (playerId: string) => {
     const player = room.allPlayers.find((p) => p.id === playerId);
     if (!player) return;
@@ -208,7 +199,6 @@ export const LobbyView: React.FC = () => {
         onToggleParticipant={toggleParticipant}
         onSelectAllParticipants={selectAllParticipants}
         onClearParticipants={clearAllParticipants}
-        onNameChange={handleNameChange}
         onToggleSurePick={handleToggleSurePick}
       />
       <LobbyConfigPanel

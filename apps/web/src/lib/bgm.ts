@@ -83,7 +83,7 @@ const TRACKS: Record<MusicTrack, TrackConfig> = {
   },
 };
 
-const LOOKAHEAD_SECONDS = 1;
+const LOOKAHEAD_SECONDS = 3;
 const SCHEDULER_INTERVAL_MS = 240;
 
 interface Voice {
@@ -125,6 +125,7 @@ let session: MusicSession | null = null;
 let playerInstalled = false;
 let suspended = false;
 let ducked = false;
+const suspensionReasons = new Set<string>();
 
 // Nhạc nền hạ còn 1/4 khi countdown nước cuối cần nhường chỗ cho tiếng đếm.
 const DUCK_RATIO = 0.25;
@@ -226,7 +227,13 @@ const scheduleAhead = (active: ProceduralSession) => {
 
   const config = TRACKS[active.slot];
   const beat = 60 / config.bpm;
-  const horizon = audio.ctx.currentTime + LOOKAHEAD_SECONDS;
+  const now = audio.ctx.currentTime;
+  const horizon = now + LOOKAHEAD_SECONDS;
+
+  // Tab bị throttle có thể khiến con trỏ lùi xa; kéo về hiện tại để tránh phát bù hàng loạt nốt.
+  const earliest = now + 0.05;
+  if (active.nextChordAt < earliest) active.nextChordAt = earliest;
+  if (active.nextMelodyAt < earliest) active.nextMelodyAt = earliest;
 
   while (active.nextChordAt < horizon) {
     const chord = config.chords[active.chordIndex % config.chords.length];
@@ -488,11 +495,17 @@ function startProcedural(slot: BgmSlot, signature: string) {
   active.schedulerId = window.setInterval(() => scheduleAhead(active), SCHEDULER_INTERVAL_MS);
 }
 
+const resumeCustomSession = () => {
+  if (!session || session.kind !== 'custom') return;
+  if (session.slot !== desiredSlot || session.failures > 0 || session.stopTimer) return;
+  if (!session.audio.paused || session.audio.ended) return;
+  void session.audio.play().catch(() => {});
+};
+
 const startDesired = () => {
   if (!desiredSlot) return;
   if (suspended) return;
   if (!getAudioPreferences().musicEnabled) return;
-  if (typeof document !== 'undefined' && document.hidden) return;
 
   const signature = slotSignature(desiredSlot);
   if (session?.slot === desiredSlot && session.signature === signature) return;
@@ -529,11 +542,15 @@ export const stopMusic = (fadeSeconds = 0.5): void => {
   if (session) stopSession(session, fadeSeconds);
 };
 
-/** Tắt tiếng tạm thời khi người dùng nghe thử một bài trong modal cài đặt nhạc. */
-export const setMusicSuspended = (value: boolean): void => {
-  if (suspended === value) return;
-  suspended = value;
-  if (value) {
+/** Tắt tiếng tạm thời theo reason để nhiều preview không giành trạng thái của nhau. */
+export const setMusicSuspended = (value: boolean, reason = 'default'): void => {
+  if (value) suspensionReasons.add(reason);
+  else suspensionReasons.delete(reason);
+
+  const next = suspensionReasons.size > 0;
+  if (suspended === next) return;
+  suspended = next;
+  if (suspended) {
     if (session) stopSession(session, 0.3);
     return;
   }
@@ -561,13 +578,12 @@ const installPlayerHooks = () => {
   subscribeBgmUserPrefs(() => startDesired());
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (session) stopSession(session, 0.2);
-    } else {
-      void unlockAudio().then((ready) => {
-        if (ready) startDesired();
-      });
-    }
+    if (document.hidden) return;
+    void unlockAudio().then((ready) => {
+      if (!ready) return;
+      resumeCustomSession();
+      startDesired();
+    });
   });
 };
 

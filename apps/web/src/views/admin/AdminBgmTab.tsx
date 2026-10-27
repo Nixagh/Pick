@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { adminFetch } from '../../lib/adminApi';
+import { setMusicSuspended } from '../../lib/bgm';
 import { syncBgmConfig } from '../../lib/bgmLibrary';
 import { confirmAction } from '../../store/useConfirmStore';
 import { notify } from '../../store/useToastStore';
@@ -59,7 +60,7 @@ const SLOTS: { slot: BgmSlot; title: string; hint: string; locked?: boolean }[] 
   {
     slot: 'lobby',
     title: 'Nhạc Lobby',
-    hint: 'Danh sách cho phép — người chơi tự chọn bài và chế độ phát.',
+    hint: 'Phát ở sảnh, các trang ngoài phòng và Admin — người chơi tự chọn bài và chế độ phát.',
   },
   {
     slot: 'draft',
@@ -143,35 +144,41 @@ export const AdminBgmTab: React.FC = () => {
     () => () => {
       previewRef.current?.pause();
       previewRef.current = null;
+      setMusicSuspended(false, 'admin-preview');
     },
     [],
   );
 
-  const stopPreview = () => {
+  const stopPreview = (restoreMusic = true) => {
     previewRef.current?.pause();
     previewRef.current = null;
     setPreviewId(null);
+    if (restoreMusic) setMusicSuspended(false, 'admin-preview');
   };
 
   const togglePreview = (track: AdminTrack) => {
     const url = absoluteTrackUrl(track.url);
     if (!url) return;
     if (previewId === track.id) {
-      stopPreview();
+      stopPreview(true);
       return;
     }
-    stopPreview();
+    stopPreview(false);
+    setMusicSuspended(true, 'admin-preview');
     const audio = new Audio(url);
     audio.volume = 0.7;
     let reported = false;
+    const isCurrentPreview = () => previewRef.current === audio;
     // onerror và play() cùng fail khi tệp hỏng/CORS chặn -> chỉ báo lỗi một lần
     const reportLoadError = () => {
-      if (reported) return;
+      if (reported || !isCurrentPreview()) return;
       reported = true;
       notify.error(`Không phát được "${track.name}". Kiểm tra tệp nhạc hoặc đường dẫn.`);
-      setPreviewId(null);
+      stopPreview(true);
     };
-    audio.onended = () => setPreviewId(null);
+    audio.onended = () => {
+      if (isCurrentPreview()) stopPreview(true);
+    };
     audio.onerror = reportLoadError;
     previewRef.current = audio;
     setPreviewId(track.id);
@@ -179,7 +186,7 @@ export const AdminBgmTab: React.FC = () => {
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
         reported = true;
         notify.warning('Trình duyệt chặn tự phát. Bấm lại nút nghe thử một lần nữa.');
-        setPreviewId(null);
+        stopPreview(true);
         return;
       }
       reportLoadError();

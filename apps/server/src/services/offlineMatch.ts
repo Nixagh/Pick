@@ -256,7 +256,10 @@ export const buildOfflineRoom = (
       if (!id) throw new Error('Có người chơi trong bảng xếp hạng không thuộc đội hình');
       return id;
     });
-    lockRankingRound(room, round.roundNumber, playerIds, 'ADMIN', { requireClanReveal: false });
+    lockRankingRound(room, round.roundNumber, playerIds, 'ADMIN', {
+      requireClanReveal: false,
+      timestamp: input.playedAt,
+    });
   });
 
   return room;

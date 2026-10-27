@@ -165,21 +165,6 @@ roomRouter.delete('/history/:roomId', requireAdmin, async (req, res) => {
   }
 });
 
-// Update match result (win/loss/draw)
-roomRouter.patch('/history/:roomId/result', requireAdmin, async (req, res) => {
-  try {
-    const { winningTeamId } = req.body;
-    // winningTeamId can be 'team_1', 'team_2', 'DRAW', or null
-    const success = await mongoStore.updateMatchResult(String(req.params.roomId), winningTeamId);
-    if (!success) {
-      return res.status(404).json({ error: 'Không tìm thấy trận đấu' });
-    }
-    return res.json({ success: true, winningTeamId });
-  } catch (err: any) {
-    return res.status(500).json({ error: err.message });
-  }
-});
-
 // Get room by code
 roomRouter.get('/:code', (req, res) => {
   const { code } = req.params;

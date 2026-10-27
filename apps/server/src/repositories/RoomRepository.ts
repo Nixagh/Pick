@@ -22,7 +22,7 @@ export class RoomRepository {
   async saveFinishedRoom(room: RoomState): Promise<void> {
     const doc = this.mapToMongoDoc(room);
 
-    // Không ghi đè kết quả thắng/thua admin đã cập nhật bằng giá trị null
+    // Legacy read-compat: field không còn UI/API ghi nhưng không xóa kết quả cũ khi lưu lại phòng.
     if (doc.matchSummary && doc.matchSummary.winningTeamId == null) {
       const existing = await RoomModel.findOne({ code: doc.code })
         .select('matchSummary.winningTeamId')
@@ -111,23 +111,6 @@ export class RoomRepository {
       }
       const res = await RoomModel.deleteOne(query);
       return res.deletedCount > 0;
-    } catch {
-      return false;
-    }
-  }
-
-  async updateMatchResult(id: string, winningTeamId: string | null): Promise<boolean> {
-    try {
-      let query: any;
-      if (Types.ObjectId.isValid(id)) {
-        query = { _id: id };
-      } else {
-        query = { code: id.toUpperCase() };
-      }
-      const res = await RoomModel.updateOne(query, {
-        $set: { 'matchSummary.winningTeamId': winningTeamId }
-      });
-      return res.matchedCount > 0;
     } catch {
       return false;
     }

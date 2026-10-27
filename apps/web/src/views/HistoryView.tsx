@@ -4,6 +4,7 @@ import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
 import { notify } from '../store/useToastStore';
 import { getTeamPalette } from '../lib/teamUi';
+import { resolveEffectiveMatchResult } from '@banpick/shared';
 
 export const HistoryView: React.FC = () => {
   const [history, setHistory] = useState<any[]>([]);
@@ -144,9 +145,17 @@ export const HistoryView: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {history.map((room) => {
               const dateStr = room.finishedAt ? new Date(room.finishedAt).toLocaleString('vi-VN') : '';
-              // Ưu tiên kết quả admin đặt; nếu chưa có thì lấy kết quả chốt series xếp hạng
-              const effectiveWinner = room.winningTeamId
-                || (room.ranking?.finalized ? room.ranking.winner || 'DRAW' : null);
+              // Ranking đã chốt là nguồn chuẩn; legacy chỉ fallback khi chưa có ranking.
+              const effectiveResult = resolveEffectiveMatchResult({
+                ranking: room.ranking,
+                winningTeamId: room.winningTeamId,
+              });
+              const effectiveWinner =
+                effectiveResult.state === 'WINNER'
+                  ? effectiveResult.teamId
+                  : effectiveResult.state === 'DRAW'
+                    ? 'DRAW'
+                    : null;
               const entryTeams = [...(room.teams || [])]
                 .sort((a: any, b: any) => (a.teamIndex || 0) - (b.teamIndex || 0))
                 .map((team: any, index: number) => ({

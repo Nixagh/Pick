@@ -107,10 +107,9 @@ export const App: React.FC = () => {
     else if (roomStatus === 'SPINNING') setMusicSlot(null);
     else if (roomStatus === 'FINISHED') setMusicSlot('summary');
     else if (roomStatus) setMusicSlot('draft');
-    // Sảnh tạo/gia nhập phòng cũng dùng nhạc lobby đã cấu hình
-    else if (activeTab === 'CREATE' || activeTab === 'JOIN') setMusicSlot('lobby');
-    else setMusicSlot(null);
-  }, [roomStatus, activeTab]);
+    // Mọi màn ngoài phòng, kể cả Admin/History/Leaderboard/Account, dùng nhạc Lobby.
+    else setMusicSlot('lobby');
+  }, [roomStatus]);
 
   // Danh tính trong phòng luôn lấy từ tài khoản đang đăng nhập
   useEffect(() => {

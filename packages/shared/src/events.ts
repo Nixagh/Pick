@@ -25,9 +25,7 @@ export interface ClientToServerEvents {
     payload: {
       roomCode: string;
       playerId: string;
-      score?: number;
       avatarUrl?: string;
-      displayName?: string;
       surePick?: boolean;
     },
     callback?: (res: { success: boolean; error?: string }) => void
