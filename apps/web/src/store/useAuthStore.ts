@@ -23,7 +23,6 @@ interface AuthState {
   logout: () => Promise<void>;
   updateProfile: (input: {
     displayName: string;
-    score?: number;
     avatarUrl?: string;
     gameId?: string;
   }) => Promise<AuthUser>;

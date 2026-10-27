@@ -85,15 +85,15 @@ authRouter.get('/me', optionalAuth, async (req, res) => {
 authRouter.patch('/profile', requireAuth, async (req, res) => {
   try {
     const user = (req as AuthedRequest).authUser!;
-    const { displayName, score, avatarUrl, gameId } = req.body || {};
+    if (Object.prototype.hasOwnProperty.call(req.body || {}, 'score')) {
+      return res.status(403).json({ error: 'Chỉ admin mới được phép chỉnh sửa điểm MMR' });
+    }
+    const { displayName, avatarUrl, gameId } = req.body || {};
     if (displayName !== undefined && typeof displayName !== 'string') {
       return res.status(400).json({ error: 'Tên hiển thị không hợp lệ' });
     }
     if (avatarUrl !== undefined && typeof avatarUrl !== 'string') {
       return res.status(400).json({ error: 'Ảnh đại diện không hợp lệ' });
-    }
-    if (score !== undefined && typeof score !== 'number') {
-      return res.status(400).json({ error: 'Điểm không hợp lệ' });
     }
     if (gameId !== undefined && typeof gameId !== 'string') {
       return res.status(400).json({ error: 'Game ID không hợp lệ' });
@@ -101,7 +101,6 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
 
     const updated = await authService.updateProfile(user.id, {
       ...(displayName !== undefined ? { displayName } : {}),
-      ...(score !== undefined ? { score } : {}),
       ...(avatarUrl !== undefined ? { avatarUrl } : {}),
       ...(gameId !== undefined ? { gameId } : {}),
     });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { splitPlayersByScoreTier } from '@banpick/shared';
 import { PlayerTier } from '../lib/leaderboardUi';
 
 interface TierPlayer {
@@ -13,8 +14,7 @@ interface PlayerTierBadgeProps {
 }
 
 interface TierLookup {
-  tier2Count: number;
-  bestRankByName: Map<string, number>;
+  tierByName: Map<string, PlayerTier>;
 }
 
 const tierCache = new WeakMap<readonly TierPlayer[], TierLookup>();
@@ -23,21 +23,20 @@ function getTierLookup(allPlayers: readonly TierPlayer[]): TierLookup {
   const cached = tierCache.get(allPlayers);
   if (cached) return cached;
 
-  const sorted = [...allPlayers].sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return a.displayName.localeCompare(b.displayName);
-  });
-
-  const bestRankByName = new Map<string, number>();
-  sorted.forEach((player, index) => {
-    if (!bestRankByName.has(player.displayName)) {
-      bestRankByName.set(player.displayName, index);
+  const { tier2 } = splitPlayersByScoreTier(allPlayers);
+  const tier2Players = new Set(tier2);
+  const sorted = [...allPlayers].sort(
+    (a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName),
+  );
+  const tierByName = new Map<string, PlayerTier>();
+  sorted.forEach((player) => {
+    if (!tierByName.has(player.displayName)) {
+      tierByName.set(player.displayName, tier2Players.has(player) ? 'TIER_2' : 'TIER_1');
     }
   });
 
   const lookup: TierLookup = {
-    tier2Count: Math.ceil(sorted.length / 2),
-    bestRankByName,
+    tierByName,
   };
   tierCache.set(allPlayers, lookup);
   return lookup;
@@ -71,9 +70,9 @@ export const PlayerTierBadge = React.memo(function PlayerTierBadge({
     return null;
   }
 
-  const { tier2Count, bestRankByName } = getTierLookup(allPlayers);
-  const rank = bestRankByName.get(displayName);
-  const tier = rank !== undefined && rank < tier2Count ? 'TIER_2' : 'TIER_1';
+  const { tierByName } = getTierLookup(allPlayers);
+  const tier = tierByName.get(displayName);
+  if (!tier) return null;
 
   return <TierBadge tier={tier} className={className} />;
 });

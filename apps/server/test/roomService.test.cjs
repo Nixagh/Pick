@@ -396,7 +396,7 @@ describe('quay số', () => {
       'RANDOM',
       (max) => (max === 6 ? 0 : max - 1)
     );
-    assert.deepEqual(highTierCaptains, ['player-5', 'player-3']);
+    assert.deepEqual(highTierCaptains, ['player-5', 'player-2']);
 
     // Nếu tier của captain đầu chỉ có một người, vẫn lấy captain khác từ tier đối diện.
     const smallPool = players.slice(0, 3);
@@ -420,7 +420,7 @@ describe('quay số', () => {
     const tier2Captains = pickTieredCaptainIds(players, 2, 'TIER_2', (max) => max - 1);
 
     assert.deepEqual(tier1Captains, ['player-0', 'player-1']);
-    assert.deepEqual(tier2Captains, ['player-3', 'player-4']);
+    assert.deepEqual(tier2Captains, ['player-2', 'player-3']);
     assert.throws(() => pickTieredCaptainIds(players.slice(0, 3), 2, 'TIER_2'), /Tier 2/);
   });
 
@@ -453,8 +453,15 @@ describe('quay số', () => {
 
     assert.equal(room.status, 'CAPTAIN_PICK');
     assert.equal(room.captains.length, 2);
-    const captainTiers = room.captains.map((captain) => (captain.score <= 10 ? 'low' : 'high'));
-    assert.equal(captainTiers[0], captainTiers[1]);
+    const { splitPlayersByTier } = require('../dist/services/room/autoTeams');
+    const selectedPlayers = room.allPlayers.filter((player) =>
+      room.spinResultPlayerIds.includes(player.id)
+    );
+    const { tier1, tier2 } = splitPlayersByTier(selectedPlayers);
+    const captainsShareTier = [tier1, tier2].some((tier) =>
+      room.captains.every((captain) => tier.some((player) => player.id === captain.playerId))
+    );
+    assert.equal(captainsShareTier, true);
   });
 });
 

@@ -83,6 +83,19 @@ export class UserRepository {
     return docs.map((doc) => this.mapToUser(doc));
   }
 
+  async findProfilesByIds(userIds: string[]): Promise<Array<{ id: string; displayName: string; avatarUrl?: string }>> {
+    const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
+    if (ids.length === 0) return [];
+    const docs = await UserModel.find({ _id: { $in: ids } })
+      .select('displayName avatarUrl')
+      .lean<IUser[]>();
+    return docs.map((doc) => ({
+      id: String(doc._id),
+      displayName: doc.displayName,
+      ...(doc.avatarUrl ? { avatarUrl: doc.avatarUrl } : {}),
+    }));
+  }
+
   async findAccounts(): Promise<any[]> {
     const userDocs = await UserModel.find({ username: { $exists: true, $ne: null } })
       .sort({ createdAt: -1 })

@@ -123,7 +123,6 @@ export const fetchMyStats = async (windowSize = 5): Promise<AccountStatsView> =>
 
 export const updateProfileRequest = async (input: {
   displayName: string;
-  score?: number;
   avatarUrl?: string;
   gameId?: string;
 }): Promise<AuthUser> => {

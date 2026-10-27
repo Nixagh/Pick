@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { History as HistoryIcon, Clock, ArrowRight, Loader2, Sparkles, Scale, RefreshCw, Trophy, Lock, TrendingUp, AlertTriangle } from 'lucide-react';
 import { RoomDetailModal } from '../components/RoomDetailModal';
 import { Pagination } from '../components/Pagination';
@@ -17,7 +17,7 @@ export const HistoryView: React.FC = () => {
   const historyRequestRef = useRef(0);
   const detailRequestRef = useRef(0);
 
-  const fetchHistory = async (page = currentPage) => {
+  const fetchHistory = useCallback(async (page = currentPage) => {
     const requestId = ++historyRequestRef.current;
     setLoading(true);
     setError(null);
@@ -46,11 +46,11 @@ export const HistoryView: React.FC = () => {
     } finally {
       if (requestId === historyRequestRef.current) setLoading(false);
     }
-  };
+  }, [currentPage]);
 
   useEffect(() => {
-    fetchHistory(currentPage);
-  }, [currentPage]);
+    void fetchHistory(currentPage);
+  }, [currentPage, fetchHistory]);
 
   const handleRoomClick = async (roomId: string) => {
     const requestId = ++detailRequestRef.current;
@@ -161,6 +161,16 @@ export const HistoryView: React.FC = () => {
                       { teamId: 'team_2', teamName: entryTeams[1]?.name || 'Đội 2', totalPoints: room.ranking.team2Points },
                     ]
                   : []);
+              const hasKnownWinner = effectiveWinner
+                && effectiveWinner !== 'DRAW'
+                && entryTeams.some((team) => team.id === effectiveWinner);
+              const teamGridColumns = entryTeams.length === 2
+                ? 'grid-cols-2'
+                : entryTeams.length === 3
+                  ? 'grid-cols-3'
+                  : entryTeams.length === 4
+                    ? 'grid-cols-2'
+                    : null;
               return (
                 <button
                   key={room.id}
@@ -181,51 +191,61 @@ export const HistoryView: React.FC = () => {
                   </div>
 
                   {/* Team Matchup */}
-                  <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex flex-wrap items-center gap-2 text-sm">
-                    {entryTeams.map((team) => (
-                      <span
-                        key={team.id}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold ${team.palette.chip} ${
-                          effectiveWinner === team.id ? 'ring-1 ring-white/25' : ''
-                        }`}
-                      >
-                        <span className={`h-2 w-2 rounded-full ${team.palette.solid}`} />
-                        <span className="truncate max-w-[140px]">{team.name}</span>
-                        {effectiveWinner === team.id && (
-                          <span className="flex items-center gap-0.5 text-[10px] font-black">
-                            <Trophy className="w-2.5 h-2.5" /> THẮNG
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                    {effectiveWinner === 'DRAW' && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30">
-                        HÒA
-                      </span>
-                    )}
+                  <div
+                    className={`p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-sm ${
+                      teamGridColumns
+                        ? `grid ${teamGridColumns} items-stretch gap-2`
+                        : 'flex flex-wrap items-center gap-2'
+                    }`}
+                  >
+                    {entryTeams.map((team) => {
+                      const isLosing = !!hasKnownWinner && effectiveWinner !== team.id;
+                      const isWinner = effectiveWinner === team.id;
+                      const chipClass = isLosing
+                        ? 'border-slate-700/90 bg-slate-800/60 text-slate-400'
+                        : team.palette.chip;
+                      return (
+                        <span
+                          key={team.id}
+                          className={`inline-flex min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold ${chipClass} ${
+                            teamGridColumns ? 'w-full justify-center' : ''
+                          } ${isWinner ? 'ring-1 ring-white/25' : ''}`}
+                        >
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${isLosing ? 'bg-slate-500' : team.palette.solid}`} />
+                          <span className={`min-w-0 truncate ${teamGridColumns ? 'flex-1 text-center' : 'max-w-[140px]'}`}>{team.name}</span>
+                          {effectiveWinner && (
+                            <span
+                              className={`flex shrink-0 items-center gap-0.5 text-[10px] font-black ${
+                                effectiveWinner === 'DRAW'
+                                  ? 'text-amber-300'
+                                  : isWinner
+                                    ? 'text-emerald-300'
+                                    : isLosing
+                                      ? 'text-slate-500'
+                                      : 'text-slate-400'
+                              }`}
+                            >
+                              {effectiveWinner === 'DRAW' ? (
+                                'HÒA'
+                              ) : isWinner ? (
+                                <><Trophy className="h-2.5 w-2.5" /> THẮNG</>
+                              ) : (
+                                'THUA'
+                              )}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
                   </div>
 
                   {/* Stats row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
-                    <div className="flex flex-wrap items-center gap-3">
+                  <div className="space-y-2 pt-1 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                       <span className="flex items-center gap-1 font-mono">
                         <Scale className="w-3.5 h-3.5 text-slate-400" />
                         <span>Diff: <strong className="text-white">{room.scoreDiff}</strong></span>
                       </span>
-                      {room.ranking?.finalized && rankingPoints.length > 0 && (
-                        <span className="flex items-center gap-1 text-indigo-300">
-                          <Trophy className="w-3.5 h-3.5" />
-                          <span>
-                            Tổng điểm hạng:{' '}
-                            {rankingPoints.map((team, index) => (
-                              <strong key={team.teamId} className="text-white">
-                                {index > 0 ? ' · ' : ''}
-                                {team.teamName} {team.totalPoints}
-                              </strong>
-                            ))}
-                          </span>
-                        </span>
-                      )}
                       {!room.ranking?.finalized && room.ranking?.lockedMatches > 0 && (
                         <span className="flex items-center gap-1 text-indigo-300/80">
                           <Lock className="w-3.5 h-3.5" />
@@ -247,9 +267,32 @@ export const HistoryView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className="text-brand-400 group-hover:translate-x-1 transition-transform flex items-center gap-1 font-semibold text-[11px]">
-                      Xem chi tiết <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
+
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                      {room.ranking?.finalized && rankingPoints.length > 0 ? (
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-indigo-500/15 bg-indigo-500/5 px-2.5 py-2">
+                          <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-indigo-300">
+                            <Trophy className="h-3.5 w-3.5" />
+                            Tổng điểm hạng
+                          </span>
+                          {rankingPoints.map((team) => {
+                            const palette = entryTeams.find((entry) => entry.id === team.teamId)?.palette;
+                            return (
+                              <span
+                                key={team.teamId}
+                                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] ${palette?.chip || 'border-slate-700 bg-slate-800 text-slate-200'}`}
+                              >
+                                <span className="max-w-[100px] truncate">{team.teamName}</span>
+                                <strong className="font-mono tabular-nums text-white">{team.totalPoints}</strong>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : <span />}
+                      <span className="ml-auto text-brand-400 group-hover:translate-x-1 transition-transform flex items-center gap-1 font-semibold text-[11px]">
+                        Xem chi tiết <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
                   </div>
                 </button>
               );

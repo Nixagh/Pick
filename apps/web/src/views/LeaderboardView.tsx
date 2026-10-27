@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Trophy,
   RefreshCw,
@@ -11,12 +11,12 @@ import {
   Crown,
   Medal,
   Flame,
-} from 'lucide-react';
-import { CheatSheetPanel } from '../components/CheatSheetPanel';
-import { PlayerAvatar } from '../components/PlayerAvatar';
-import { AccountStatsModal } from '../components/AccountStatsModal';
-import { TierBadge } from '../components/PlayerTierBadge';
-import { useAuthStore } from '../store/useAuthStore';
+} from "lucide-react";
+import { CheatSheetPanel } from "../components/CheatSheetPanel";
+import { PlayerAvatar } from "../components/PlayerAvatar";
+import { AccountStatsModal } from "../components/AccountStatsModal";
+import { TierBadge } from "../components/PlayerTierBadge";
+import { useAuthStore } from "../store/useAuthStore";
 import {
   AVERAGE_COLUMN_WIDTH,
   MATCHES_COLUMN_WIDTH,
@@ -26,7 +26,7 @@ import {
   TIER_COLUMN_WIDTH,
   computeTiers,
   scoreTone,
-} from '../lib/leaderboardUi';
+} from "../lib/leaderboardUi";
 
 interface LeaderboardEntry {
   rank: number;
@@ -46,18 +46,22 @@ interface LeaderboardEntry {
 }
 
 const rankBadgeClass = (rank: number): string => {
-  if (rank === 1) return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
-  if (rank === 2) return 'bg-slate-400/15 text-slate-200 border-slate-400/40';
-  if (rank === 3) return 'bg-orange-600/15 text-orange-300 border-orange-500/40';
-  return 'bg-slate-800 text-slate-300 border-slate-700';
+  if (rank === 1) return "bg-amber-500/15 text-amber-300 border-amber-500/40";
+  if (rank === 2) return "bg-slate-400/15 text-slate-200 border-slate-400/40";
+  if (rank === 3)
+    return "bg-orange-600/15 text-orange-300 border-orange-500/40";
+  return "bg-slate-800 text-slate-300 border-slate-700";
 };
 
 /** Ba vị trí đầu được đóng khung để nổi bật ngay khi nhìn vào bảng. */
 const rankRowClass = (rank: number): string => {
-  if (rank === 1) return 'bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent shadow-[inset_3px_0_0_0_rgba(251,191,36,0.8)]';
-  if (rank === 2) return 'bg-gradient-to-r from-slate-400/15 via-slate-400/5 to-transparent shadow-[inset_3px_0_0_0_rgba(148,163,184,0.8)]';
-  if (rank === 3) return 'bg-gradient-to-r from-orange-600/15 via-orange-600/5 to-transparent shadow-[inset_3px_0_0_0_rgba(234,88,12,0.8)]';
-  return '';
+  if (rank === 1)
+    return "bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent shadow-[inset_3px_0_0_0_rgba(251,191,36,0.8)]";
+  if (rank === 2)
+    return "bg-gradient-to-r from-slate-400/15 via-slate-400/5 to-transparent shadow-[inset_3px_0_0_0_rgba(148,163,184,0.8)]";
+  if (rank === 3)
+    return "bg-gradient-to-r from-orange-600/15 via-orange-600/5 to-transparent shadow-[inset_3px_0_0_0_rgba(234,88,12,0.8)]";
+  return "";
 };
 
 const RankIcon = ({ rank }: { rank: number }) => {
@@ -67,11 +71,11 @@ const RankIcon = ({ rank }: { rank: number }) => {
 };
 
 const averageClass = (avgPoints: number, hasMatches: boolean): string => {
-  if (!hasMatches) return 'text-slate-500';
+  if (!hasMatches) return "text-slate-500";
   const tone = scoreTone(avgPoints);
-  if (tone === 'ELITE') return 'text-amber-300 score-gold';
-  if (tone === 'STRONG') return 'text-emerald-300';
-  return 'text-white';
+  if (tone === "ELITE") return "text-amber-300 score-gold";
+  if (tone === "STRONG") return "text-emerald-300";
+  return "text-white";
 };
 
 export const LeaderboardView: React.FC = () => {
@@ -79,9 +83,11 @@ export const LeaderboardView: React.FC = () => {
   const [players, setPlayers] = useState<LeaderboardEntry[]>([]);
   const [windowSize, setWindowSize] = useState(5);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'average' | 'cheatsheet'>('average');
+  const [activeTab, setActiveTab] = useState<"average" | "cheatsheet">(
+    "average",
+  );
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -90,16 +96,18 @@ export const LeaderboardView: React.FC = () => {
 
   const fetchLeaderboard = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
-      const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
-      const res = await fetch(`${serverUrl}/api/leaderboard?window=5&limit=100`);
-      if (!res.ok) throw new Error('Không thể tải bảng xếp hạng');
+      const serverUrl = import.meta.env.VITE_BACKEND_URL || "";
+      const res = await fetch(
+        `${serverUrl}/api/leaderboard?window=5&limit=100`,
+      );
+      if (!res.ok) throw new Error("Không thể tải bảng xếp hạng");
       const data = await res.json();
       setPlayers(Array.isArray(data.players) ? data.players : []);
       setWindowSize(data.window || 5);
     } catch (err: any) {
-      setError(err.message || 'Không thể tải bảng xếp hạng');
+      setError(err.message || "Không thể tải bảng xếp hạng");
     } finally {
       setLoading(false);
     }
@@ -109,7 +117,7 @@ export const LeaderboardView: React.FC = () => {
     fetchLeaderboard();
   }, [refreshKey]);
 
-  const isAverageTab = activeTab === 'average';
+  const isAverageTab = activeTab === "average";
 
   const tiers = useMemo(
     () =>
@@ -118,27 +126,33 @@ export const LeaderboardView: React.FC = () => {
           key: player.userId,
           displayName: player.displayName,
           score: player.avgPoints,
-        }))
+        })),
       ),
-    [players]
+    [players],
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-[95%] px-4 py-8 space-y-6">
       <div className="flex items-center justify-between border-b border-slate-800 pb-4">
         <div>
           <div
             className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold mb-2 ${
               isAverageTab
-                ? 'bg-amber-500/10 border-amber-500/20 text-amber-300'
-                : 'bg-brand-500/10 border-brand-500/20 text-brand-300'
+                ? "bg-amber-500/10 border-amber-500/20 text-amber-300"
+                : "bg-brand-500/10 border-brand-500/20 text-brand-300"
             }`}
           >
-            {isAverageTab ? <Trophy className="w-3.5 h-3.5" /> : <Table2 className="w-3.5 h-3.5" />}
-            <span>{isAverageTab ? 'BẢNG XẾP HẠNG CÁ NHÂN' : 'SO SÁNH NHANH'}</span>
+            {isAverageTab ? (
+              <Trophy className="w-3.5 h-3.5" />
+            ) : (
+              <Table2 className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {isAverageTab ? "BẢNG XẾP HẠNG CÁ NHÂN" : "SO SÁNH NHANH"}
+            </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-white">
-            {isAverageTab ? 'Điểm Hạng Trung Bình' : 'Cheat Sheet'}
+            {isAverageTab ? "Điểm Hạng Trung Bình" : "Cheat Sheet"}
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             {isAverageTab
@@ -151,7 +165,9 @@ export const LeaderboardView: React.FC = () => {
           disabled={loading && isAverageTab}
           className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading && isAverageTab ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`w-4 h-4 ${loading && isAverageTab ? "animate-spin" : ""}`}
+          />
           <span className="hidden sm:inline">Làm mới</span>
         </button>
       </div>
@@ -159,11 +175,11 @@ export const LeaderboardView: React.FC = () => {
       <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
         <button
           type="button"
-          onClick={() => setActiveTab('average')}
+          onClick={() => setActiveTab("average")}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
             isAverageTab
-              ? 'bg-amber-500/15 text-amber-200'
-              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              ? "bg-amber-500/15 text-amber-200"
+              : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           }`}
         >
           <ListOrdered className="h-3.5 w-3.5" />
@@ -171,11 +187,11 @@ export const LeaderboardView: React.FC = () => {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('cheatsheet')}
+          onClick={() => setActiveTab("cheatsheet")}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
             !isAverageTab
-              ? 'bg-brand-500/15 text-brand-200'
-              : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+              ? "bg-brand-500/15 text-brand-200"
+              : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           }`}
         >
           <Table2 className="h-3.5 w-3.5" />
@@ -187,178 +203,205 @@ export const LeaderboardView: React.FC = () => {
 
       {isAverageTab && (
         <>
-      {loading ? (
-        <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
-          <span className="text-sm">Đang tải bảng xếp hạng...</span>
-        </div>
-      ) : error ? (
-        <div className="py-16 text-center border border-rose-500/30 bg-rose-500/5 rounded-2xl p-8 space-y-3">
-          <AlertTriangle className="w-8 h-8 mx-auto text-rose-400" />
-          <p className="text-sm text-rose-300">{error}</p>
-          <button
-            onClick={fetchLeaderboard}
-            className="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs font-bold hover:bg-rose-500/20 transition-colors"
-          >
-            Thử lại
-          </button>
-        </div>
-      ) : players.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-slate-800 rounded-2xl p-8 space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-full bg-slate-800/80 text-slate-500 flex items-center justify-center">
-            <Swords className="w-6 h-6" />
-          </div>
-          <h3 className="text-base font-bold text-white">Chưa có dữ liệu xếp hạng</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Bảng xếp hạng được tính từ các trận đã khóa trong lịch sử. Hoàn tất 3 đợt xếp hạng của một phòng để bắt đầu.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] table-fixed text-left text-sm">
-              <colgroup>
-                <col style={{ width: RANK_COLUMN_WIDTH }} />
-                <col style={{ width: PLAYER_COLUMN_WIDTH }} />
-                <col style={{ width: TIER_COLUMN_WIDTH }} />
-                {/* Cột giãn: khối hạng/tên bám trái, cụm số liệu bám phải như Cheat Sheet. */}
-                <col />
-                <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
-                <col style={{ width: RECORD_COLUMN_WIDTH }} className="hidden sm:table-cell" />
-                <col style={{ width: MATCHES_COLUMN_WIDTH }} />
-              </colgroup>
-              <thead>
-                <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-slate-950/60">
-                  <th className="py-3 pl-4 pr-2 font-bold">Hạng</th>
-                  <th className="py-3 px-2 font-bold">Người chơi</th>
-                  <th className="py-3 px-2 font-bold text-center">Tier</th>
-                  <th aria-hidden="true" className="py-3 px-2" />
-                  <th className="py-3 px-2 font-bold text-right">Điểm TB</th>
-                  <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">W - L - D</th>
-                  <th className="py-3 pr-4 pl-2 font-bold text-right">Số trận</th>
-                </tr>
-              </thead>
-              <tbody>
-                {players.map((player) => {
-                  const isMe = !!user?.id && player.userId === user.id;
-                  const tier = tiers.get(player.userId);
-                  return (
-                    <tr
-                      key={player.playerKey}
-                      tabIndex={0}
-                      onClick={() => setSelectedUserId(player.userId)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          setSelectedUserId(player.userId);
-                        }
-                      }}
-                      className={`border-b border-slate-800/60 last:border-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
-                        isMe ? 'bg-brand-500/10' : 'hover:bg-slate-950/40'
-                      } ${rankRowClass(player.rank)}`}
-                      title="Xem thống kê người chơi"
-                    >
-                      <td className="py-3 pl-4 pr-2">
-                        <span
-                          className={`inline-flex h-8 w-8 items-center justify-center gap-0.5 rounded-lg border text-xs font-black tabular-nums ${rankBadgeClass(player.rank)}`}
-                        >
-                          <RankIcon rank={player.rank} />
-                        </span>
-                      </td>
-                      <td className="py-3 px-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <PlayerAvatar
-                            displayName={player.displayName}
-                            avatarUrl={player.avatarUrl}
-                            className="h-8 w-8 border border-slate-700"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-white truncate">{player.displayName}</span>
-                              {isMe && (
-                                <span className="shrink-0 text-[10px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">
-                                  Bạn
-                                </span>
-                              )}
-                              {player.provisional && (
-                                <span className="shrink-0 text-[10px] font-bold text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded hidden sm:inline">
-                                  Tạm thời
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[10px] text-slate-500">
-                              Tổng {player.totalMatches} trận
-                              {player.manualMatches > 0
-                                ? ` · ${player.manualMatches} trận nhập tay`
-                                : ''}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-2 text-center">
-                        {tier ? (
-                          <TierBadge tier={tier} className="whitespace-nowrap" />
-                        ) : (
-                          <span className="text-slate-600">—</span>
-                        )}
-                      </td>
-                      <td aria-hidden="true" className="py-3 px-2" />
-                      <td className="py-3 px-2 text-right">
-                        <span className="inline-flex items-center justify-end gap-1">
-                          {scoreTone(player.avgPoints) === 'ELITE' && player.windowMatches > 0 && (
-                            <Flame className="h-3.5 w-3.5 text-amber-400" />
-                          )}
-                          <span
-                            className={`font-mono font-black tabular-nums text-base ${averageClass(
-                              player.avgPoints,
-                              player.windowMatches > 0
-                            )}`}
-                          >
-                            {player.avgPoints.toFixed(2)}
-                          </span>
-                        </span>
-                      </td>
-                      <td className="py-3 px-2 text-right hidden sm:table-cell">
-                        <span className="font-mono text-xs text-slate-300">
-                          <span className="text-emerald-300">{player.wins}</span>
-                          {' - '}
-                          <span className="text-rose-300">{player.losses}</span>
-                          {' - '}
-                          <span className="text-amber-300">{player.draws}</span>
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4 pl-2 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <span
-                            className={`font-mono text-xs font-bold ${
-                              player.provisional ? 'text-amber-300' : 'text-slate-300'
-                            }`}
-                          >
-                            {player.windowMatches}/{windowSize}
-                          </span>
-                          <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-                        </div>
-                      </td>
+          {loading ? (
+            <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
+              <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+              <span className="text-sm">Đang tải bảng xếp hạng...</span>
+            </div>
+          ) : error ? (
+            <div className="py-16 text-center border border-rose-500/30 bg-rose-500/5 rounded-2xl p-8 space-y-3">
+              <AlertTriangle className="w-8 h-8 mx-auto text-rose-400" />
+              <p className="text-sm text-rose-300">{error}</p>
+              <button
+                onClick={fetchLeaderboard}
+                className="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs font-bold hover:bg-rose-500/20 transition-colors"
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : players.length === 0 ? (
+            <div className="py-16 text-center border-2 border-dashed border-slate-800 rounded-2xl p-8 space-y-3">
+              <div className="w-12 h-12 mx-auto rounded-full bg-slate-800/80 text-slate-500 flex items-center justify-center">
+                <Swords className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-white">
+                Chưa có dữ liệu xếp hạng
+              </h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Bảng xếp hạng được tính từ các trận đã khóa trong lịch sử. Hoàn
+                tất 3 đợt xếp hạng của một phòng để bắt đầu.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[780px] table-fixed text-left text-sm">
+                  <colgroup>
+                    <col style={{ width: RANK_COLUMN_WIDTH }} />
+                    <col style={{ width: PLAYER_COLUMN_WIDTH }} />
+                    <col style={{ width: TIER_COLUMN_WIDTH }} />
+                    {/* Cột giãn: khối hạng/tên bám trái, cụm số liệu bám phải như Cheat Sheet. */}
+                    <col />
+                    <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
+                    <col
+                      style={{ width: RECORD_COLUMN_WIDTH }}
+                      className="hidden sm:table-cell"
+                    />
+                    <col style={{ width: MATCHES_COLUMN_WIDTH }} />
+                  </colgroup>
+                  <thead>
+                    <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-slate-950/60">
+                      <th className="py-3 pl-4 pr-2 font-bold">Hạng</th>
+                      <th className="py-3 px-2 font-bold">Người chơi</th>
+                      <th className="py-3 px-2 font-bold text-center">Tier</th>
+                      <th aria-hidden="true" className="py-3 px-2" />
+                      <th className="py-3 px-2 font-bold text-right">
+                        Điểm TB
+                      </th>
+                      <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">
+                        W - L - D
+                      </th>
+                      <th className="py-3 pr-4 pl-2 font-bold text-right">
+                        Số trận
+                      </th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                  </thead>
+                  <tbody>
+                    {players.map((player) => {
+                      const isMe = !!user?.id && player.userId === user.id;
+                      const tier = tiers.get(player.userId);
+                      return (
+                        <tr
+                          key={player.playerKey}
+                          tabIndex={0}
+                          onClick={() => setSelectedUserId(player.userId)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              setSelectedUserId(player.userId);
+                            }
+                          }}
+                          className={`border-b border-slate-800/60 last:border-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
+                            isMe ? "bg-brand-500/10" : "hover:bg-slate-950/40"
+                          } ${rankRowClass(player.rank)}`}
+                          title="Xem thống kê người chơi"
+                        >
+                          <td className="py-3 pl-4 pr-2">
+                            <span
+                              className={`inline-flex h-8 w-8 items-center justify-center gap-0.5 rounded-lg border text-xs font-black tabular-nums ${rankBadgeClass(player.rank)}`}
+                            >
+                              <RankIcon rank={player.rank} />
+                            </span>
+                          </td>
+                          <td className="py-3 px-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <PlayerAvatar
+                                displayName={player.displayName}
+                                avatarUrl={player.avatarUrl}
+                                className="h-8 w-8 border border-slate-700"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-white truncate">
+                                    {player.displayName}
+                                  </span>
+                                  {isMe && (
+                                    <span className="shrink-0 text-[10px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">
+                                      Bạn
+                                    </span>
+                                  )}
+                                  {player.provisional && (
+                                    <span className="shrink-0 text-[10px] font-bold text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded hidden sm:inline">
+                                      Tạm thời
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] text-slate-500">
+                                  Tổng {player.totalMatches} trận
+                                  {player.manualMatches > 0
+                                    ? ` · ${player.manualMatches} trận nhập tay`
+                                    : ""}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-2 text-center">
+                            {tier ? (
+                              <TierBadge
+                                tier={tier}
+                                className="whitespace-nowrap"
+                              />
+                            ) : (
+                              <span className="text-slate-600">—</span>
+                            )}
+                          </td>
+                          <td aria-hidden="true" className="py-3 px-2" />
+                          <td className="py-3 px-2 text-right">
+                            <span className="inline-flex items-center justify-end gap-1">
+                              {scoreTone(player.avgPoints) === "ELITE" &&
+                                player.windowMatches > 0 && (
+                                  <Flame className="h-3.5 w-3.5 text-amber-400" />
+                                )}
+                              <span
+                                className={`font-mono font-black tabular-nums text-base ${averageClass(
+                                  player.avgPoints,
+                                  player.windowMatches > 0,
+                                )}`}
+                              >
+                                {player.avgPoints.toFixed(2)}
+                              </span>
+                            </span>
+                          </td>
+                          <td className="py-3 px-2 text-right hidden sm:table-cell">
+                            <span className="font-mono text-xs text-slate-300">
+                              <span className="text-emerald-300">
+                                {player.wins}
+                              </span>
+                              {" - "}
+                              <span className="text-rose-300">
+                                {player.losses}
+                              </span>
+                              {" - "}
+                              <span className="text-amber-300">
+                                {player.draws}
+                              </span>
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4 pl-2 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <span
+                                className={`font-mono text-xs font-bold ${
+                                  player.provisional
+                                    ? "text-amber-300"
+                                    : "text-slate-300"
+                                }`}
+                              >
+                                {player.windowMatches}/{windowSize}
+                              </span>
+                              <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-      <p className="text-center text-[11px] text-slate-500">
-        Chỉ hiển thị tài khoản đã đăng ký. Mỗi phòng hoàn tất 3 đợt được tính là 1 trận; người chưa đủ{' '}
-        {windowSize} trận được đánh dấu "tạm thời".
-      </p>
+          <p className="text-center text-[11px] text-slate-500">
+            Chỉ hiển thị tài khoản đã đăng ký. Mỗi phòng hoàn tất 3 đợt được
+            tính là 1 trận; người chưa đủ {windowSize} trận được đánh dấu "tạm
+            thời".
+          </p>
 
-      {selectedUserId && (
-        <AccountStatsModal
-          userId={selectedUserId}
-          onClose={() => setSelectedUserId(null)}
-        />
-      )}
+          {selectedUserId && (
+            <AccountStatsModal
+              userId={selectedUserId}
+              onClose={() => setSelectedUserId(null)}
+            />
+          )}
         </>
       )}
     </div>

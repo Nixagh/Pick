@@ -49,6 +49,31 @@ describe('chia đội tự động theo Tier', () => {
     );
   });
 
+  it('giữ người bằng điểm cùng tier và ưu tiên số lượng Tier 1 chẵn', () => {
+    const participants = makePlayers([1, 2, 3, 4, 5, 6, 6, 8, 9, 10, 11, 12]);
+    const { tier1, tier2 } = splitPlayersByTier(participants);
+
+    assert.equal(tier1.length % 2, 0);
+    assert.equal(tier1.length, 4);
+    assert.ok(tier2.filter((player) => player.score === 6).length === 2);
+  });
+
+  it('chuyển trọn cụm bằng điểm vào Tier 1 nếu vẫn gần mức chia đều và chẵn', () => {
+    const participants = makePlayers([1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11]);
+    const { tier1 } = splitPlayersByTier(participants);
+
+    assert.equal(tier1.length, 6);
+    assert.equal(tier1.filter((player) => player.score === 5).length, 2);
+  });
+
+  it('nếu không có ranh giới chẵn ngoài cụm bằng điểm thì chia gần giữa nhất', () => {
+    const participants = makePlayers(Array(12).fill(5));
+    const { tier1, tier2 } = splitPlayersByTier(participants);
+
+    assert.equal(tier1.length, 6);
+    assert.equal(tier2.length, 6);
+  });
+
   it('4vs4: mỗi đội có 2 Tier 1 và 2 Tier 2', () => {
     const participants = makePlayers([1, 2, 3, 4, 5, 6, 7, 8]);
     const { tier1 } = splitPlayersByTier(participants);

@@ -4,24 +4,14 @@ import {
   resolveTeamColor,
   resolveTeamName,
   RoomState,
+  splitPlayersByScoreTier,
   Team,
 } from '@banpick/shared';
 import { shuffle } from '../../utils/random';
 
-const byScoreDesc = (a: Player, b: Player): number =>
-  b.score !== a.score ? b.score - a.score : a.displayName.localeCompare(b.displayName);
-
-/**
- * Tier theo đúng quy ước của PlayerTierBadge: nửa điểm cao là Tier 2,
- * nửa điểm thấp (mạnh hơn vì điểm thấp = mạnh) là Tier 1.
- */
 export const splitPlayersByTier = (
   participants: Player[]
-): { tier1: Player[]; tier2: Player[] } => {
-  const sorted = [...participants].sort(byScoreDesc);
-  const tier2Count = Math.ceil(sorted.length / 2);
-  return { tier2: sorted.slice(0, tier2Count), tier1: sorted.slice(tier2Count) };
-};
+): { tier1: Player[]; tier2: Player[] } => splitPlayersByScoreTier(participants);
 
 /**
  * Chia người chơi vào các đội, lệch sĩ số tối đa 1 người.

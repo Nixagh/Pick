@@ -9,13 +9,17 @@ import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/au
 
 export const AccountView: React.FC = () => {
   const { user, initialized, fetchMe, logout, updateProfile } = useAuthStore();
+  const userId = user?.id;
+  const userDisplayName = user?.displayName;
+  const userScore = user?.score;
+  const userAvatarUrl = user?.avatarUrl;
+  const userGameId = user?.gameId;
 
   const [myStats, setMyStats] = useState<AccountStatsView | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [selectedStatsUserId, setSelectedStatsUserId] = useState<string | null>(null);
 
   const [displayNameInput, setDisplayNameInput] = useState('');
-  const [scoreInput, setScoreInput] = useState('');
   const [avatarInput, setAvatarInput] = useState('');
   const [gameIdInput, setGameIdInput] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -32,21 +36,19 @@ export const AccountView: React.FC = () => {
   }, [fetchMe]);
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setDisplayNameInput('');
-      setScoreInput('');
       setAvatarInput('');
       setGameIdInput('');
       return;
     }
-    setDisplayNameInput(user.displayName);
-    setScoreInput(String(user.score));
-    setAvatarInput(user.avatarUrl || '');
-    setGameIdInput(user.gameId || '');
-  }, [user?.id, user?.displayName, user?.score, user?.avatarUrl, user?.gameId]);
+    setDisplayNameInput(userDisplayName || '');
+    setAvatarInput(userAvatarUrl || '');
+    setGameIdInput(userGameId || '');
+  }, [userId, userDisplayName, userAvatarUrl, userGameId]);
 
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setMyStats(null);
       return;
     }
@@ -65,7 +67,7 @@ export const AccountView: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, user?.displayName, user?.score, user?.avatarUrl]);
+  }, [userId, userDisplayName, userScore, userAvatarUrl]);
 
   if (!initialized) {
     return (
@@ -87,14 +89,11 @@ export const AccountView: React.FC = () => {
     );
   }
 
-  const parsedScore = scoreInput.trim() === '' ? NaN : Number(scoreInput);
-  const scoreValid = Number.isFinite(parsedScore) && parsedScore >= 0 && parsedScore <= 30;
   const normalizedGameId = gameIdInput.trim().toUpperCase();
   const gameIdValid = normalizedGameId === '' || /^[A-Za-z0-9_]{4,16}$/.test(normalizedGameId);
   const profileDirty =
     displayNameInput.trim() !== user.displayName ||
     avatarInput !== (user.avatarUrl || '') ||
-    parsedScore !== user.score ||
     normalizedGameId !== (user.gameId || '');
 
   const handleSaveProfile = async (event: React.FormEvent) => {
@@ -104,10 +103,6 @@ export const AccountView: React.FC = () => {
     const displayName = displayNameInput.trim();
     if (!displayName) {
       notify.error('Tên hiển thị không được để trống');
-      return;
-    }
-    if (!scoreValid) {
-      notify.error('Điểm phải nằm trong khoảng từ 0 đến 30');
       return;
     }
     if (!gameIdValid) {
@@ -120,7 +115,6 @@ export const AccountView: React.FC = () => {
       await updateProfile({
         displayName,
         avatarUrl: avatarInput,
-        score: parsedScore,
         gameId: normalizedGameId,
       });
       notify.success('Đã cập nhật hồ sơ');
@@ -241,7 +235,7 @@ export const AccountView: React.FC = () => {
           <h3 className="text-base font-bold text-white">Thông tin hiển thị</h3>
         </div>
         <p className="mt-1 text-xs text-slate-400">
-          Tên, ảnh đại diện, điểm và Game ID dùng khi vào phòng và hiển thị trên bảng xếp hạng.
+          Tên, ảnh đại diện và Game ID dùng khi vào phòng và hiển thị trên bảng xếp hạng.
         </p>
 
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
@@ -270,24 +264,6 @@ export const AccountView: React.FC = () => {
             </div>
             <div>
               <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                Điểm / MMR
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="30"
-                step="0.1"
-                value={scoreInput}
-                onChange={(event) => setScoreInput(event.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-brand-500 focus:outline-none"
-                required
-              />
-              <p className="mt-1 text-[11px] text-slate-500">
-                Điểm dùng khi xếp phòng, trong khoảng 0-30.
-              </p>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-300">
                 Game ID
               </label>
               <input
@@ -309,7 +285,7 @@ export const AccountView: React.FC = () => {
             </p>
             <button
               type="submit"
-              disabled={savingProfile || !profileDirty || !displayNameInput.trim() || !scoreValid || !gameIdValid}
+              disabled={savingProfile || !profileDirty || !displayNameInput.trim() || !gameIdValid}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-emerald-400 px-4 py-2.5 text-xs font-black text-slate-950 transition-all hover:from-brand-600 hover:to-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               {savingProfile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserRound className="h-3.5 w-3.5" />}

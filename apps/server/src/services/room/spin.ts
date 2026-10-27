@@ -5,6 +5,7 @@ import {
   Player,
   resolveTeamName,
   RoomState,
+  splitPlayersByScoreTier,
   SpinResult,
   Team,
 } from '@banpick/shared';
@@ -95,17 +96,8 @@ export const buildSpinResult = (
   };
 };
 
-const byScoreAsc = (a: Player, b: Player): number =>
-  a.score !== b.score ? a.score - b.score : a.displayName.localeCompare(b.displayName);
-
-const splitCaptainTiers = (players: Player[]): { tier1: Player[]; tier2: Player[] } => {
-  const sorted = [...players].sort(byScoreAsc);
-  const tier1Size = Math.ceil(sorted.length / 2);
-  return {
-    tier1: sorted.slice(0, tier1Size),
-    tier2: sorted.slice(tier1Size),
-  };
-};
+const splitCaptainTiers = (players: Player[]): { tier1: Player[]; tier2: Player[] } =>
+  splitPlayersByScoreTier(players);
 
 /** Kiểm tra Tier được chọn có đủ người trước khi bắt đầu quay. */
 export const assertCaptainTierCapacity = (

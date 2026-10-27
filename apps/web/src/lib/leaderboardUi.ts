@@ -1,3 +1,5 @@
+import { splitPlayersByScoreTier } from '@banpick/shared';
+
 export type PlayerTier = 'TIER_1' | 'TIER_2';
 
 /**
@@ -20,13 +22,11 @@ interface TierRow {
   score: number;
 }
 
-/** Cùng quy tắc với badge trong lobby: nửa điểm cao hơn của danh sách đang hiển thị là Tier 2. */
+/** Tier 1 luôn có số lượng chẵn; các trường hợp bằng điểm được giữ chung tier khi có thể. */
 export const computeTiers = (rows: TierRow[]): Map<string, PlayerTier> => {
-  const sorted = [...rows].sort(
-    (a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName, 'vi')
-  );
-  const tier2Count = Math.ceil(sorted.length / 2);
-  return new Map(sorted.map((row, index) => [row.key, index < tier2Count ? 'TIER_2' : 'TIER_1']));
+  const { tier2 } = splitPlayersByScoreTier(rows);
+  const tier2Keys = new Set(tier2.map((row) => row.key));
+  return new Map(rows.map((row) => [row.key, tier2Keys.has(row.key) ? 'TIER_2' : 'TIER_1']));
 };
 
 export type ScoreTone = 'ELITE' | 'STRONG' | 'NORMAL';

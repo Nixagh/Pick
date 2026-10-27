@@ -7,10 +7,13 @@ import { AuthedRequest, requireAuth } from '../middleware/auth';
 import { validateDto } from '../dtos/validation';
 import { RoomConfigPatchSchema } from '../dtos/room';
 import { syncMmrForPlayers } from '../services/leaderboard';
+import { UserRepository } from '../repositories/UserRepository';
+import { applyCurrentHistoryProfiles, collectHistoryProfileIds } from '../services/historyProfiles';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
 const roomStore = RoomStore.getInstance();
+const userRepository = new UserRepository();
 
 // Create new room (bắt buộc đăng nhập, danh tính lấy từ tài khoản)
 roomRouter.post('/', requireAuth, (req, res) => {
@@ -56,6 +59,11 @@ roomRouter.get('/history', async (req, res) => {
       total = rooms.length;
     }
 
+    const profiles = await userRepository.findProfilesByIds(
+      rooms.map((room) => String(room.hostId || ''))
+    );
+    const currentNameByUserId = new Map(profiles.map((profile) => [profile.id, profile.displayName]));
+
     const formatted = rooms.map((r) => {
       const teamList = r.teams ? Object.values(r.teams) as any[] : [];
       const teams = [...teamList]
@@ -73,7 +81,7 @@ roomRouter.get('/history', async (req, res) => {
       return {
         id: r._id || r.code,
         code: r.code,
-        hostDisplayName: r.hostDisplayName,
+        hostDisplayName: currentNameByUserId.get(String(r.hostId || '')) || r.hostDisplayName,
         finishedAt: r.matchSummary?.finishedAt || Date.now(),
         scoreDiff: r.matchSummary?.scoreDiff ?? 0,
         balanceTier: r.matchSummary?.balanceTier || 'BALANCED',
@@ -125,7 +133,8 @@ roomRouter.get('/history/:roomId', async (req, res) => {
     if (!room) {
       return res.status(404).json({ error: 'Không tìm thấy lịch sử trận đấu' });
     }
-    return res.json({ room });
+    const profiles = await userRepository.findProfilesByIds(collectHistoryProfileIds(room));
+    return res.json({ room: applyCurrentHistoryProfiles(room, profiles) });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }

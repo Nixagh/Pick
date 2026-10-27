@@ -1,1 +1,3 @@
 - [Captain tier semantics](captain-tier-semantics.md) — lower scores are stronger; Tier 1 is lower-score and Tier 2 higher-score.
+- [MMR edit permissions](mmr-edit-permissions.md) — players cannot edit account MMR; admins retain that control.
+- [History identity display](history-identity-display.md) — linked users' current name/avatar appear in past matches; match scores remain snapshots.

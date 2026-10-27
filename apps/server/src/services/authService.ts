@@ -186,18 +186,12 @@ export const authService = {
 
   async updateProfile(
     userId: string,
-    input: { displayName?: string; score?: number; avatarUrl?: string; gameId?: string }
+    input: { displayName?: string; avatarUrl?: string; gameId?: string }
   ): Promise<AuthUserView> {
     const current = await userRepository.findAuthById(userId);
     if (!current) throw new HttpError('Không tìm thấy tài khoản', 404);
 
     const displayName = input.displayName !== undefined ? assertDisplayName(input.displayName) : undefined;
-    if (input.score !== undefined) {
-      if (!Number.isFinite(input.score) || input.score < 0 || input.score > 30) {
-        throw new HttpError('Điểm phải nằm trong khoảng từ 0 đến 30', 400);
-      }
-    }
-
     const avatarChanged = input.avatarUrl !== undefined;
     const avatarUrl = avatarChanged ? normalizeAvatar(input.avatarUrl) : undefined;
     const gameIdChanged = input.gameId !== undefined;
@@ -207,7 +201,6 @@ export const authService = {
     try {
       updated = await userRepository.updateAuthProfile(userId, {
         ...(displayName !== undefined ? { displayName } : {}),
-        ...(input.score !== undefined ? { score: input.score } : {}),
         ...(avatarChanged ? { avatarUrl: avatarUrl ?? null } : {}),
         ...(gameIdChanged ? { gameId } : {}),
       });
