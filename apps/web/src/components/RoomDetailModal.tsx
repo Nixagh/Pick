@@ -6,7 +6,7 @@ import { RankingDetailModal } from './RankingDetailModal';
 import { useClans } from '../hooks/useClans';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { buildTeamViews } from '../lib/teamUi';
-import { resolveEffectiveMatchResult } from '@banpick/shared';
+import { resolveEffectiveMatchResult, calculateBetSettlement } from '@banpick/shared';
 
 
 interface RoomDetailModalProps {
@@ -38,6 +38,15 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
       : effectiveResult.state === 'DRAW'
         ? 'DRAW'
         : null;
+  const betSettlement = calculateBetSettlement({
+    finalizedAt: ranking?.finalizedAt,
+    teamResults: ranking?.teamResults,
+    teams: teams.map((team: any) => ({
+      id: team.id,
+      name: team.name,
+      totalScore: Number(team.totalScore) || 0,
+    })),
+  });
 
   const rankingMatches: any[] = ranking?.matches || [];
   const rankingLockedCount = rankingMatches.filter((match) => match.status === 'LOCKED').length;
@@ -258,6 +267,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
             <BetDetailList
               bets={bets}
               teams={teamViews}
+              settlement={betSettlement}
             />
           </div>
         )}

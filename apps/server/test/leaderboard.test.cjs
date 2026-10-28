@@ -6,7 +6,9 @@ const {
   buildAccountStats,
   buildCheatSheet,
   buildLeaderboard,
+  buildLeaderboardView,
   collectSeriesRecords,
+  computeAchievementBadges,
 } = require('../dist/services/leaderboard');
 
 const user = (id, displayName, extra = {}) => ({
@@ -495,5 +497,114 @@ describe('danh tính trận theo userId tài khoản', () => {
       50
     );
     assert.equal(leaderboard[0].avgPoints, 7);
+  });
+});
+
+describe('leaderboard: filter và huy hiệu', () => {
+  const badgeEntry = (overrides) => ({
+    playerKey: `account:${overrides.userId}`,
+    displayName: overrides.userId,
+    avgPoints: 10,
+    windowMatches: 5,
+    totalMatches: 5,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    manualMatches: 0,
+    provisional: false,
+    lastMatchAt: 0,
+    ...overrides,
+  });
+
+  it('một người có thể nhận nhiều badge và đồng hạng chia sẻ holder', () => {
+    const { banners, badgesByUser } = computeAchievementBadges(
+      [
+        badgeEntry({ userId: 'u1', wins: 5, totalMatches: 8, avgPoints: 5 }),
+        badgeEntry({ userId: 'u2', wins: 5, losses: 4, totalMatches: 6 }),
+        badgeEntry({ userId: 'u3', draws: 4 }),
+        badgeEntry({ userId: 'u4', losses: 4 }),
+      ],
+      5
+    );
+
+    assert.ok(badgesByUser.get('u1').includes('MOST_WINS'));
+    assert.ok(badgesByUser.get('u1').includes('LOWEST_AVG'));
+    assert.ok(badgesByUser.get('u1').includes('MOST_MATCHES'));
+    assert.ok(badgesByUser.get('u2').includes('MOST_WINS'));
+    assert.ok(badgesByUser.get('u3').includes('MOST_DRAWS'));
+    assert.ok(badgesByUser.get('u4').includes('MOST_LOSSES'));
+    const wins = banners.find((badge) => badge.id === 'MOST_WINS');
+    assert.deepEqual(wins.holders.map((holder) => holder.userId), ['u1', 'u2']);
+  });
+
+  it('badge không phụ thuộc sort và limit', () => {
+    const rooms = [
+      seriesRoom({
+        id: 'r1',
+        code: 'AAA111',
+        displayName: 'An',
+        userId: 'u1',
+        points: 1,
+        result: 'WIN',
+        lockedAt: 100,
+      }),
+      seriesRoom({
+        id: 'r2',
+        code: 'BBB222',
+        displayName: 'Bình',
+        userId: 'u2',
+        points: 9,
+        result: 'LOSS',
+        lockedAt: 200,
+      }),
+    ];
+    const accounts = buildAccountLookup([user('u1', 'An'), user('u2', 'Bình')]);
+
+    const result = buildLeaderboardView(rooms, accounts, {
+      windowSize: 5,
+      limit: 1,
+      sort: { key: 'losses', order: 'desc' },
+    });
+
+    assert.equal(result.players.length, 1);
+    assert.equal(result.players[0].displayName, 'Bình');
+    assert.ok(result.badges.some((badge) => badge.id === 'MOST_WINS'));
+    assert.equal(result.badges.find((badge) => badge.id === 'MOST_WINS').holders[0].displayName, 'An');
+  });
+
+  it('sort theo W-L-D/điểm/số trận nhưng rank vẫn theo điểm TB', () => {
+    const rooms = [
+      seriesRoom({
+        id: 'r1',
+        code: 'AAA111',
+        displayName: 'An',
+        userId: 'u1',
+        points: 1,
+        result: 'WIN',
+        lockedAt: 100,
+      }),
+      seriesRoom({
+        id: 'r2',
+        code: 'BBB222',
+        displayName: 'Bình',
+        userId: 'u2',
+        points: 9,
+        result: 'LOSS',
+        lockedAt: 200,
+      }),
+    ];
+    const accounts = buildAccountLookup([user('u1', 'An'), user('u2', 'Bình')]);
+
+    const byWins = buildLeaderboardView(rooms, accounts, {
+      sort: { key: 'wins', order: 'desc' },
+    });
+    assert.deepEqual(byWins.players.map((player) => player.displayName), ['An', 'Bình']);
+    assert.deepEqual(byWins.players.map((player) => player.rank), [1, 2]);
+
+    const byWinsAsc = buildLeaderboardView(rooms, accounts, {
+      sort: { key: 'wins', order: 'asc' },
+    });
+    assert.deepEqual(byWinsAsc.players.map((player) => player.displayName), ['Bình', 'An']);
+    assert.deepEqual(byWinsAsc.players.map((player) => player.rank), [2, 1]);
   });
 });

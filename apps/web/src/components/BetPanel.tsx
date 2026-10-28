@@ -3,10 +3,15 @@ import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { BetDetailList } from "./BetDetailList";
-import { TrendingUp, Ban, Lock, ChevronDown } from "lucide-react";
+import { TrendingUp, Ban, Lock, ChevronDown, Trophy } from "lucide-react";
 import { notify } from "../store/useToastStore";
 import { playSfx } from "../lib/sfx";
 import { buildTeamViews } from "../lib/teamUi";
+import {
+  calculateBetSettlement,
+  getPlayersAwaitingBet,
+  isPlayerEligibleToBet,
+} from "@banpick/shared";
 
 export const BetPanel: React.FC = () => {
   const { roomState, myPlayerId } = useRoomStore();
@@ -49,23 +54,25 @@ export const BetPanel: React.FC = () => {
     });
   };
 
-  // Check if current user is:
-  // 1. A captain
-  // 2. Already drafted into a team
-  // 3. In the available pool waiting to be picked (availablePlayerIds or spinResultPlayerIds)
-  const isCaptain = roomState.captains?.some((c) => c.playerId === myPlayerId);
+  // Khán giả vào phòng FINISHED chỉ có player tạm, không nằm trong allPlayers.
   const playerRecord = roomState.allPlayers?.find((p) => p.id === myPlayerId);
-  const isInTeam = playerRecord?.teamId != null;
-  const isInPool = myPlayerId ? (
-    roomState.availablePlayerIds?.includes(myPlayerId) ||
-    (roomState.spinResultPlayerIds?.includes(myPlayerId) && !isInTeam && !isCaptain)
-  ) : false;
-
-  const isParticipant = isCaptain || isInTeam || isInPool;
-  // Khán giả vào phòng FINISHED chỉ có player tạm, không nằm trong allPlayers
   const isSpectator = !!myPlayerId && !playerRecord;
-  const canBet = !isParticipant && !isLocked && !isSpectator;
+  const eligibleToBet = !!myPlayerId && isPlayerEligibleToBet(roomState, myPlayerId);
+  const canBet = eligibleToBet && !isLocked;
   const myBetTeamName = teamViews.find((t) => t.id === myBet?.teamId)?.name;
+  const awaitingBettors = getPlayersAwaitingBet(roomState);
+  const settlement = calculateBetSettlement({
+    finalizedAt: roomState.matchSummary?.ranking?.finalizedAt,
+    teamResults: roomState.matchSummary?.ranking?.teamResults,
+    teams: teamViews.map((team) => ({
+      id: team.id,
+      name: team.name,
+      totalScore: Number(team.team?.totalScore) || 0,
+    })),
+  });
+  const settlementTeamById = new Map(
+    settlement.teams.map((line) => [line.teamId, line] as const)
+  );
 
   return (
     <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-5 shadow-xl space-y-4">
@@ -107,19 +114,29 @@ export const BetPanel: React.FC = () => {
           const teamBets = bets.filter((b) => b.teamId === team.id);
           const isMyPick = myBet?.teamId === team.id;
           const { palette } = team;
+          const line = settlement.state === 'READY' ? settlementTeamById.get(team.id) : null;
+          const isBetLoss =
+            !!line && !settlement.isDraw && settlement.winningTeamId !== team.id;
+          const isBetWin = !!line && settlement.winningTeamId === team.id;
+          const detail = line
+            ? `Điểm gốc ${line.finalPoints}${line.handicap > 0 ? ` + handicap ${line.handicap}` : ''} = ${line.betPoints} điểm kèo`
+            : undefined;
           return (
             <button
               key={team.id}
               type="button"
+              title={detail}
               onClick={() => canBet && handleBet(team.id)}
               disabled={!canBet || pendingTeam !== null}
-              className={`relative p-4 rounded-xl border-2 text-left transition-all ${
+              className={`group relative p-4 rounded-xl border-2 text-left transition-all ${
+                isBetLoss ? 'opacity-45 grayscale ' : ''
+              }${
                 isMyPick
                   ? `${palette.bg} ${palette.borderStrong} shadow-lg ${palette.shadow}`
                   : canBet
                   ? `bg-slate-950 ${palette.border} ${palette.hoverBorder} ${palette.hoverBg} cursor-pointer`
                   : "bg-slate-950 border-slate-800 cursor-not-allowed opacity-50"
-              }`}
+              } ${isBetWin ? 'ring-1 ring-emerald-400/50' : ''}`}
             >
               {isMyPick && (
                 <span className={`absolute -top-2 -right-2 text-xs ${palette.solid} px-2 py-0.5 rounded-full font-bold shadow animate-pop-in`}>
@@ -131,6 +148,14 @@ export const BetPanel: React.FC = () => {
                   {String.fromCharCode(65 + index)}
                 </div>
                 <span className="font-bold text-white text-sm truncate">{team.name}</span>
+                {line && (
+                  <span className={`ml-auto shrink-0 font-mono text-[11px] font-bold ${
+                    isBetWin ? 'text-emerald-300' : isBetLoss ? 'text-slate-400' : palette.textStrong
+                  }`}>
+                    {line.betPoints}đ
+                    {isBetWin && <Trophy className="ml-1 inline h-3 w-3" />}
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1 flex-wrap mt-2 min-h-[24px]">
                 {teamBets.slice(0, 5).map((b) => (
@@ -149,19 +174,60 @@ export const BetPanel: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div className={`mt-2 text-xs font-bold ${palette.textStrong} font-mono`}>
-                {teamBets.length} người cược
+              <div className={`mt-2 flex items-center justify-between gap-2 text-xs font-bold ${palette.textStrong} font-mono`}>
+                <span>{teamBets.length} người cược</span>
+                {line && (
+                  <span className={isBetWin ? 'text-emerald-300' : isBetLoss ? 'text-slate-400' : 'text-amber-300'}>
+                    {settlement.isDraw ? 'Hòa kèo' : isBetWin ? 'Kèo thắng' : 'Kèo thua'}
+                  </span>
+                )}
               </div>
             </button>
           );
         })}
       </div>
 
+      {!isLocked && awaitingBettors.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2">
+          <span className="text-[11px] font-semibold text-slate-400">
+            Chưa đặt kèo ({awaitingBettors.length})
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {awaitingBettors.slice(0, 12).map((player) => (
+              <span
+                key={player.id}
+                tabIndex={0}
+                title={player.displayName}
+                className="group relative inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+              >
+                <PlayerAvatar
+                  displayName={player.displayName}
+                  avatarUrl={player.avatarUrl}
+                  className="h-7 w-7 border border-slate-700"
+                />
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-semibold text-white shadow-lg group-hover:block group-focus-within:block"
+                >
+                  {player.displayName}
+                </span>
+              </span>
+            ))}
+            {awaitingBettors.length > 12 && (
+              <span className="text-[10px] font-bold text-slate-500">
+                +{awaitingBettors.length - 12}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {showDetails && bets.length > 0 && (
         <BetDetailList
           bets={bets}
           teams={teamViews}
           highlightPlayerId={myPlayerId}
+          settlement={settlement}
         />
       )}
 
@@ -171,15 +237,15 @@ export const BetPanel: React.FC = () => {
           <span>Host đã chốt kèo — không thể đặt hoặc đổi kèo nữa.</span>
         </div>
       )}
-      {!isLocked && !canBet && (
+      {!isLocked && !eligibleToBet && (
         <div className="flex items-center justify-center gap-1.5 text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/20 p-2 rounded-xl text-center">
           <Ban className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>
-            {isSpectator
-              ? "Bạn đang xem với tư cách khán giả nên không thể đặt kèo."
-              : isInTeam || isCaptain
-                ? "Bạn đã là thành viên trong đội thi đấu nên không thể đặt kèo."
-                : "Bạn đang trong danh sách thi đấu (bể chọn) nên không thể đặt kèo."}
+            {!myPlayerId
+              ? "Bạn chưa được xác định là người chơi trong phòng nên không thể đặt kèo."
+              : isSpectator
+                ? "Bạn đang xem với tư cách khán giả nên không thể đặt kèo."
+                : "Bạn là đội trưởng, thành viên đội hoặc đang trong bể chọn nên không thể đặt kèo."}
           </span>
         </div>
       )}

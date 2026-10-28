@@ -3,14 +3,26 @@ import { mongoStore } from '../store/mongoStore';
 import {
   buildAccountLookup,
   buildCheatSheet,
-  buildLeaderboard,
+  buildLeaderboardView,
   clampLeaderboardWindow,
 } from '../services/leaderboard';
+import { LeaderboardSort } from '../services/leaderboard/types';
 import { UserRepository } from '../repositories/UserRepository';
 
 export const leaderboardRouter = Router();
 
 const userRepository = new UserRepository();
+
+const parseSort = (query: Record<string, unknown>): LeaderboardSort => {
+  const rawKey = String(query.sort || 'avg');
+  const key: LeaderboardSort['key'] =
+    rawKey === 'wins' || rawKey === 'losses' || rawKey === 'draws' || rawKey === 'matches'
+      ? rawKey
+      : 'avg';
+  const order: LeaderboardSort['order'] =
+    query.order === 'desc' ? 'desc' : query.order === 'asc' ? 'asc' : key === 'avg' ? 'asc' : 'desc';
+  return { key, order };
+};
 
 leaderboardRouter.get('/', async (req, res) => {
   try {
@@ -24,10 +36,18 @@ leaderboardRouter.get('/', async (req, res) => {
       userRepository.findAccounts(),
     ]);
     const accounts = buildAccountLookup(users);
+    const result = buildLeaderboardView(rooms, accounts, {
+      windowSize,
+      limit,
+      sort: parseSort(req.query as unknown as Record<string, unknown>),
+    });
 
     return res.json({
-      window: windowSize,
-      players: buildLeaderboard(rooms, accounts, windowSize, limit),
+      window: result.window,
+      players: result.players,
+      badges: result.badges,
+      total: result.total,
+      sort: result.sort,
       generatedAt: Date.now(),
     });
   } catch (err: any) {

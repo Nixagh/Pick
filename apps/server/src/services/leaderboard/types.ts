@@ -1,3 +1,5 @@
+import type { AchievementBadgeId, AchievementBadgeSummary } from '@banpick/shared';
+
 export interface ManualRankingData {
   wins: number;
   losses: number;
@@ -34,6 +36,20 @@ export interface LeaderboardEntry {
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
+  badges?: AchievementBadgeId[];
+}
+
+export interface LeaderboardSort {
+  key: 'avg' | 'wins' | 'losses' | 'draws' | 'matches';
+  order: 'asc' | 'desc';
+}
+
+export interface LeaderboardViewResult {
+  players: LeaderboardEntry[];
+  badges: AchievementBadgeSummary[];
+  total: number;
+  window: number;
+  sort: LeaderboardSort;
 }
 
 export interface RecentMatchRecord {

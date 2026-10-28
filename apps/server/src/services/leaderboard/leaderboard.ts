@@ -1,4 +1,5 @@
 import { resolveAccount } from './accounts';
+import { computeAchievementBadges } from './badges';
 import { collectAccountHistories } from './histories';
 import { collectSeriesRecords } from './seriesRecords';
 import {
@@ -13,6 +14,8 @@ import {
   AccountInfo,
   AccountLookup,
   LeaderboardEntry,
+  LeaderboardSort,
+  LeaderboardViewResult,
   PlayerWindowStats,
   RecentMatchRecord,
 } from './types';
@@ -34,24 +37,64 @@ const byLeaderboardRank = (a: Omit<LeaderboardEntry, 'rank'>, b: Omit<Leaderboar
   b.windowMatches - a.windowMatches ||
   a.displayName.localeCompare(b.displayName, 'vi');
 
-export const buildLeaderboard = (
+const sortValue = (entry: Omit<LeaderboardEntry, 'rank'>, key: LeaderboardSort['key']): number => {
+  if (key === 'wins') return entry.wins;
+  if (key === 'losses') return entry.losses;
+  if (key === 'draws') return entry.draws;
+  if (key === 'matches') return entry.totalMatches;
+  return entry.avgPoints;
+};
+
+export interface BuildLeaderboardOptions {
+  windowSize?: number;
+  limit?: number;
+  sort?: LeaderboardSort;
+}
+
+export const buildLeaderboardView = (
   rooms: any[],
   accounts: AccountLookup,
-  windowSize = 5,
-  limit = 50
-): LeaderboardEntry[] => {
-  const window = clampLeaderboardWindow(windowSize);
+  options: BuildLeaderboardOptions = {}
+): LeaderboardViewResult => {
+  const window = clampLeaderboardWindow(options.windowSize ?? 5);
+  const limit = Math.max(1, Math.trunc(options.limit ?? 50));
+  const sort = options.sort ?? { key: 'avg', order: 'asc' };
   const histories = collectAccountHistories(rooms, accounts);
 
   const entries = [...histories.values()].map((history) =>
     toEntry(history.account, history.matches, window)
   );
+  const { banners, badgesByUser } = computeAchievementBadges(entries, window);
+  const withBadges = entries.map((entry) => ({
+    ...entry,
+    badges: badgesByUser.get(entry.userId) || [],
+  }));
 
-  return entries
-    .sort(byLeaderboardRank)
-    .slice(0, limit)
-    .map((entry, index) => ({ ...entry, rank: index + 1 }));
+  const rankedByDefault = [...withBadges].sort(byLeaderboardRank);
+  const rankByUser = new Map(
+    rankedByDefault.map((entry, index) => [entry.userId, index + 1])
+  );
+  const sortDirection = sort.order === 'desc' ? -1 : 1;
+  const sorted = [...rankedByDefault].sort(
+    (a, b) =>
+      sortDirection * (sortValue(a, sort.key) - sortValue(b, sort.key)) ||
+      (rankByUser.get(a.userId) || 0) - (rankByUser.get(b.userId) || 0)
+  );
+
+  const players = sorted.slice(0, limit).map((entry) => ({
+    ...entry,
+    rank: rankByUser.get(entry.userId) || 0,
+  }));
+
+  return { players, badges: banners, total: withBadges.length, window, sort };
 };
+
+export const buildLeaderboard = (
+  rooms: any[],
+  accounts: AccountLookup,
+  windowSize = 5,
+  limit = 50
+): LeaderboardEntry[] => buildLeaderboardView(rooms, accounts, { windowSize, limit }).players;
 
 export const buildAccountStats = (
   rooms: any[],

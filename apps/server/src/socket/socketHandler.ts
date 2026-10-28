@@ -1,5 +1,10 @@
 import { Server, Socket } from 'socket.io';
-import { ClientToServerEvents, getSpinV2DurationMs, ServerToClientEvents } from '@banpick/shared';
+import {
+  ClientToServerEvents,
+  getSpinV2DurationMs,
+  isPlayerEligibleToBet,
+  ServerToClientEvents,
+} from '@banpick/shared';
 import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
@@ -609,12 +614,8 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         if (!player) throw new Error('Người chơi không ở trong phòng');
         if (!teamId || !room.teams?.[teamId]) throw new Error('Đội đặt kèo không hợp lệ');
 
-        // Disallow betting if player is captain, already drafted, or waiting in the available player pool
-        const isCaptain = room.captains?.some(c => c.playerId === player.id);
-        const isInTeam = player.teamId != null;
-        const isInPool = room.availablePlayerIds?.includes(player.id) ||
-                         (room.spinResultPlayerIds?.includes(player.id) && !isInTeam && !isCaptain);
-        if (isCaptain || isInTeam || isInPool) {
+        // Chỉ người ngoài đội, ngoài bể chọn và không phải captain mới được đặt kèo.
+        if (!isPlayerEligibleToBet(room, player.id)) {
           throw new Error('Người chơi trong đội hoặc đang trong bể chọn không được đặt kèo');
         }
 

@@ -10,6 +10,7 @@ export type PlayerTier = 'TIER_1' | 'TIER_2';
 export const RANK_COLUMN_WIDTH = 64;
 export const PLAYER_COLUMN_WIDTH = 240;
 export const TIER_COLUMN_WIDTH = 96;
+export const BADGE_COLUMN_WIDTH = 112;
 export const AVERAGE_COLUMN_WIDTH = 120;
 export const RECORD_COLUMN_WIDTH = 140;
 export const MATCHES_COLUMN_WIDTH = 120;

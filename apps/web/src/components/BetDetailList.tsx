@@ -1,6 +1,6 @@
 import React from 'react';
-import { BetEntry } from '@banpick/shared';
-import { Clock } from 'lucide-react';
+import { BetEntry, BetSettlement } from '@banpick/shared';
+import { Clock, Trophy } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { TeamView } from '../lib/teamUi';
 
@@ -8,6 +8,7 @@ interface BetDetailListProps {
   bets: BetEntry[];
   teams: TeamView[];
   highlightPlayerId?: string | null;
+  settlement?: BetSettlement | null;
 }
 
 const formatBetTime = (timestamp: number) =>
@@ -17,24 +18,44 @@ export const BetDetailList: React.FC<BetDetailListProps> = ({
   bets,
   teams,
   highlightPlayerId,
+  settlement,
 }) => {
   const groups = teams.map((team) => ({
     team,
     entries: bets.filter((b) => b.teamId === team.id),
+    line: settlement?.state === 'READY'
+      ? settlement.teams.find((item) => item.teamId === team.id)
+      : null,
   }));
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      {groups.map(({ team, entries }) => {
+      {groups.map(({ team, entries, line }) => {
         const { palette } = team;
+        const isBetLoser = !!settlement && settlement.state === 'READY' && !settlement.isDraw && settlement.winningTeamId !== team.id;
+        const isBetWinner = !!settlement && settlement.state === 'READY' && settlement.winningTeamId === team.id;
+        const detail = line
+          ? `Điểm gốc ${line.finalPoints}${line.handicap > 0 ? ` + handicap ${line.handicap}` : ''} = ${line.betPoints} điểm kèo`
+          : undefined;
         return (
           <div
             key={team.id}
-            className={`rounded-lg border p-3 space-y-2 ${palette.panel}`}
+            title={detail}
+            className={`rounded-lg border p-3 space-y-2 transition-all ${palette.panel} ${
+              isBetLoser ? 'opacity-45 grayscale border-slate-800' : ''
+            } ${isBetWinner ? 'ring-1 ring-emerald-400/40' : ''}`}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className={`text-xs font-bold ${palette.text}`}>{team.name}</span>
-              <span className={`text-[10px] font-mono ${palette.text}`}>{entries.length} người</span>
+              <span className="flex items-center gap-1.5">
+                {line && (
+                  <span className={`text-[10px] font-mono font-bold ${isBetWinner ? 'text-emerald-300' : isBetLoser ? 'text-slate-500' : palette.text}`}>
+                    {line.betPoints} điểm kèo
+                    {isBetWinner && <Trophy className="ml-0.5 inline h-3 w-3" />}
+                  </span>
+                )}
+                <span className={`text-[10px] font-mono ${palette.text}`}>{entries.length} người</span>
+              </span>
             </div>
             {entries.length === 0 ? (
               <p className="text-[11px] italic text-slate-500">Chưa có ai đặt kèo.</p>

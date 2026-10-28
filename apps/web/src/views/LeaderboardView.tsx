@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Trophy,
   RefreshCw,
@@ -11,14 +11,22 @@ import {
   Crown,
   Medal,
   Flame,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from "lucide-react";
+import {
+  AchievementBadgeId,
+} from "@banpick/shared";
 import { CheatSheetPanel } from "../components/CheatSheetPanel";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { AccountStatsModal } from "../components/AccountStatsModal";
 import { TierBadge } from "../components/PlayerTierBadge";
+import { AchievementBadge } from "../components/AchievementBadge";
 import { useAuthStore } from "../store/useAuthStore";
 import {
   AVERAGE_COLUMN_WIDTH,
+  BADGE_COLUMN_WIDTH,
   MATCHES_COLUMN_WIDTH,
   PLAYER_COLUMN_WIDTH,
   RANK_COLUMN_WIDTH,
@@ -43,7 +51,31 @@ interface LeaderboardEntry {
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
+  badges?: AchievementBadgeId[];
 }
+
+type SortKey = "avg" | "wins" | "losses" | "draws" | "matches";
+
+interface SortState {
+  key: SortKey;
+  order: "asc" | "desc";
+}
+
+const DEFAULT_SORT: SortState = { key: "avg", order: "asc" };
+
+const defaultOrderFor = (key: SortKey): SortState["order"] =>
+  key === "avg" ? "asc" : "desc";
+
+const nextSort = (current: SortState | null, key: SortKey): SortState | null => {
+  if (!current || current.key !== key) {
+    return { key, order: defaultOrderFor(key) };
+  }
+  const defaultOrder = defaultOrderFor(key);
+  if (current.order === defaultOrder) {
+    return { key, order: defaultOrder === "asc" ? "desc" : "asc" };
+  }
+  return null;
+};
 
 const rankBadgeClass = (rank: number): string => {
   if (rank === 1) return "bg-amber-500/15 text-amber-300 border-amber-500/40";
@@ -89,33 +121,52 @@ export const LeaderboardView: React.FC = () => {
     "average",
   );
   const [refreshKey, setRefreshKey] = useState(0);
+  const [sort, setSort] = useState<SortState | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!initialized) fetchMe();
   }, [initialized, fetchMe]);
 
-  const fetchLeaderboard = async () => {
+  const fetchLeaderboard = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     setError("");
     try {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || "";
-      const res = await fetch(
-        `${serverUrl}/api/leaderboard?window=5&limit=100`,
-      );
+      const activeSort = sort ?? DEFAULT_SORT;
+      const params = new URLSearchParams({
+        window: "5",
+        limit: "100",
+        sort: activeSort.key,
+        order: activeSort.order,
+      });
+      const res = await fetch(`${serverUrl}/api/leaderboard?${params.toString()}`, {
+        signal: controller.signal,
+      });
       if (!res.ok) throw new Error("Không thể tải bảng xếp hạng");
       const data = await res.json();
       setPlayers(Array.isArray(data.players) ? data.players : []);
       setWindowSize(data.window || 5);
     } catch (err: any) {
+      if (err?.name === "AbortError") return;
       setError(err.message || "Không thể tải bảng xếp hạng");
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) setLoading(false);
     }
-  };
+  }, [sort]);
 
   useEffect(() => {
-    fetchLeaderboard();
-  }, [refreshKey]);
+    const timer = window.setTimeout(() => {
+      void fetchLeaderboard();
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      abortRef.current?.abort();
+    };
+  }, [fetchLeaderboard, refreshKey]);
 
   const isAverageTab = activeTab === "average";
 
@@ -129,6 +180,29 @@ export const LeaderboardView: React.FC = () => {
         })),
       ),
     [players],
+  );
+
+  const SortIcon: React.FC<{ sortKey: SortKey }> = ({ sortKey }) => {
+    if (sort?.key !== sortKey) return <ArrowUpDown className="h-3 w-3 opacity-50" />;
+    return sort.order === "asc" ? (
+      <ArrowUp className="h-3 w-3 text-amber-300" />
+    ) : (
+      <ArrowDown className="h-3 w-3 text-amber-300" />
+    );
+  };
+
+  const sortHeader = (sortKey: SortKey, label: string) => (
+    <button
+      type="button"
+      onClick={() => setSort((current) => nextSort(current, sortKey))}
+      className={`inline-flex items-center gap-1 font-bold transition-colors hover:text-white ${
+        sort?.key === sortKey ? "text-amber-300" : ""
+      }`}
+      title={`Sắp xếp theo ${label}`}
+    >
+      {label}
+      <SortIcon sortKey={sortKey} />
+    </button>
   );
 
   return (
@@ -235,13 +309,17 @@ export const LeaderboardView: React.FC = () => {
           ) : (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[780px] table-fixed text-left text-sm">
+                <table className="w-full min-w-[892px] table-fixed text-left text-sm">
                   <colgroup>
                     <col style={{ width: RANK_COLUMN_WIDTH }} />
                     <col style={{ width: PLAYER_COLUMN_WIDTH }} />
                     <col style={{ width: TIER_COLUMN_WIDTH }} />
                     {/* Cột giãn: khối hạng/tên bám trái, cụm số liệu bám phải như Cheat Sheet. */}
                     <col />
+                    <col
+                      style={{ width: BADGE_COLUMN_WIDTH }}
+                      className="hidden sm:table-cell"
+                    />
                     <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
                     <col
                       style={{ width: RECORD_COLUMN_WIDTH }}
@@ -255,14 +333,23 @@ export const LeaderboardView: React.FC = () => {
                       <th className="py-3 px-2 font-bold">Người chơi</th>
                       <th className="py-3 px-2 font-bold text-center">Tier</th>
                       <th aria-hidden="true" className="py-3 px-2" />
+                      <th className="py-3 px-2 font-bold text-center hidden sm:table-cell">
+                        Huy hiệu
+                      </th>
                       <th className="py-3 px-2 font-bold text-right">
-                        Điểm TB
+                        {sortHeader("avg", "Điểm TB")}
                       </th>
                       <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">
-                        W - L - D
+                        <span className="inline-flex items-center justify-end gap-1">
+                          {sortHeader("wins", "W")}
+                          <span className="text-slate-600">-</span>
+                          {sortHeader("losses", "L")}
+                          <span className="text-slate-600">-</span>
+                          {sortHeader("draws", "D")}
+                        </span>
                       </th>
                       <th className="py-3 pr-4 pl-2 font-bold text-right">
-                        Số trận
+                        {sortHeader("matches", "Số trận")}
                       </th>
                     </tr>
                   </thead>
@@ -284,7 +371,7 @@ export const LeaderboardView: React.FC = () => {
                           className={`border-b border-slate-800/60 last:border-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${
                             isMe ? "bg-brand-500/10" : "hover:bg-slate-950/40"
                           } ${rankRowClass(player.rank)}`}
-                          title="Xem thống kê người chơi"
+                          aria-label={`Xem thống kê ${player.displayName}`}
                         >
                           <td className="py-3 pl-4 pr-2">
                             <span
@@ -336,6 +423,17 @@ export const LeaderboardView: React.FC = () => {
                             )}
                           </td>
                           <td aria-hidden="true" className="py-3 px-2" />
+                          <td className="py-3 px-2 hidden sm:table-cell">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {(player.badges || []).length > 0 ? (
+                                player.badges!.map((badgeId) => (
+                                  <AchievementBadge key={badgeId} id={badgeId} />
+                                ))
+                              ) : (
+                                <span className="text-slate-600">—</span>
+                              )}
+                            </div>
+                          </td>
                           <td className="py-3 px-2 text-right">
                             <span className="inline-flex items-center justify-end gap-1">
                               {scoreTone(player.avgPoints) === "ELITE" &&
@@ -393,7 +491,7 @@ export const LeaderboardView: React.FC = () => {
           <p className="text-center text-[11px] text-slate-500">
             Chỉ hiển thị tài khoản đã đăng ký. Mỗi phòng hoàn tất 3 đợt được
             tính là 1 trận; người chưa đủ {windowSize} trận được đánh dấu "tạm
-            thời".
+            thời". Huy hiệu được tính trên toàn bộ dữ liệu, không thay đổi theo bộ lọc.
           </p>
 
           {selectedUserId && (

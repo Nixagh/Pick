@@ -18,6 +18,7 @@ import { HistoryView } from './views/HistoryView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
+import { RoomChatDock } from './components/RoomChatDock';
 import { unlockAudio } from './lib/audioEngine';
 import { setMusicSlot } from './lib/bgm';
 import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
@@ -353,8 +354,9 @@ export const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col relative">
         <LiveDanmakuOverlay />
+        <RoomChatDock />
         <Header />
-        <main key={roomState.status} className="flex-1 pb-16 animate-phase-in">
+        <main key={roomState.status} className="flex-1 pb-24 animate-phase-in">
           {roomState.status === 'WAITING' && <LobbyView />}
           {roomState.status === 'SPINNING' && (
             roomState.config?.spinMode === 'NEW_V2' ? <SpinEventView /> : <SpinView />
