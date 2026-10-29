@@ -1,5 +1,5 @@
+import type { BadgeDefinitionView, BadgeView } from '@banpick/shared';
 import { resolveAccount } from './accounts';
-import { computeAchievementBadges } from './badges';
 import { collectAccountHistories } from './histories';
 import { collectSeriesRecords } from './seriesRecords';
 import {
@@ -49,6 +49,8 @@ export interface BuildLeaderboardOptions {
   windowSize?: number;
   limit?: number;
   sort?: LeaderboardSort;
+  badgesByUser?: Map<string, BadgeView[]>;
+  badgeCatalog?: BadgeDefinitionView[];
 }
 
 export const buildLeaderboardView = (
@@ -64,13 +66,8 @@ export const buildLeaderboardView = (
   const entries = [...histories.values()].map((history) =>
     toEntry(history.account, history.matches, window)
   );
-  const { banners, badgesByUser } = computeAchievementBadges(entries, window);
-  const withBadges = entries.map((entry) => ({
-    ...entry,
-    badges: badgesByUser.get(entry.userId) || [],
-  }));
 
-  const rankedByDefault = [...withBadges].sort(byLeaderboardRank);
+  const rankedByDefault = [...entries].sort(byLeaderboardRank);
   const rankByUser = new Map(
     rankedByDefault.map((entry, index) => [entry.userId, index + 1])
   );
@@ -84,9 +81,16 @@ export const buildLeaderboardView = (
   const players = sorted.slice(0, limit).map((entry) => ({
     ...entry,
     rank: rankByUser.get(entry.userId) || 0,
+    badges: options.badgesByUser?.get(entry.userId) || [],
   }));
 
-  return { players, badges: banners, total: withBadges.length, window, sort };
+  return {
+    players,
+    badges: options.badgeCatalog || [],
+    total: entries.length,
+    window,
+    sort,
+  };
 };
 
 export const buildLeaderboard = (

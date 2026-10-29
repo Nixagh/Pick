@@ -2,7 +2,7 @@ export * from './types';
 export * from './events';
 export * from './draftEngine';
 export * from './matchResult';
-export * from './achievements';
+export * from './badges';
 export * from './betEligibility';
 export * from './betSettlement';
 export * from './tiers';

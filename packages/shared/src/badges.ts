@@ -1,0 +1,153 @@
+export const BADGE_GLYPH_KEYS = [
+  'trophy',
+  'crown',
+  'shield',
+  'flame',
+  'star',
+  'sword',
+  'target',
+  'medal',
+  'bolt',
+  'heart',
+  'skull',
+  'handshake',
+  'gem',
+  'rocket',
+] as const;
+
+export type BadgeGlyphKey = (typeof BADGE_GLYPH_KEYS)[number];
+
+export type BadgeIconType = 'GLYPH' | 'EMOJI' | 'IMAGE';
+export type BadgeRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+export type BadgeAwardMode = 'AUTO' | 'MANUAL' | 'BOTH';
+export type BadgeTiePolicy = 'ALL_TIED' | 'CUT_AT_N';
+export type BadgeTieBreak = 'DISPLAY_NAME' | 'USER_ID';
+export type BadgeAwardSource = 'AUTO' | 'MANUAL';
+
+export type BadgeMetric =
+  | 'wins'
+  | 'losses'
+  | 'draws'
+  | 'matches'
+  | 'avgPoints'
+  | 'top1Count'
+  | 'bestWinStreak'
+  | 'mmr';
+
+export type BadgeWindow = { kind: 'ALL_TIME' } | { kind: 'LAST_N'; size: number };
+
+export interface TopMetricRule {
+  type: 'TOP_METRIC';
+  metric: BadgeMetric;
+  order: 'ASC' | 'DESC';
+  window: BadgeWindow;
+  minSample?: number;
+  excludeProvisional?: boolean;
+  includeManualMatches?: boolean;
+}
+
+export interface ThresholdRule {
+  type: 'THRESHOLD';
+  metric: BadgeMetric;
+  comparator: 'GTE' | 'LTE' | 'EQ';
+  value: number;
+  window?: BadgeWindow;
+  minSample?: number;
+  excludeProvisional?: boolean;
+  includeManualMatches?: boolean;
+}
+
+export interface StreakRule {
+  type: 'STREAK';
+  result: 'WIN' | 'LOSS' | 'DRAW';
+  count: number;
+  window?: BadgeWindow;
+  includeManualMatches?: boolean;
+}
+
+export interface Top1CountRule {
+  type: 'TOP1_COUNT';
+  count: number;
+  window?: BadgeWindow;
+  includeManualMatches?: boolean;
+}
+
+export type BadgeRule = TopMetricRule | ThresholdRule | StreakRule | Top1CountRule;
+
+export const BADGE_SEASON_ALL = 'ALL';
+
+export const BADGE_RARITY_WEIGHT: Record<BadgeRarity, number> = {
+  COMMON: 0,
+  RARE: 1,
+  EPIC: 2,
+  LEGENDARY: 3,
+};
+
+export interface BadgeDefinitionView {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  iconType: BadgeIconType;
+  iconValue: string;
+  color: string;
+  rarity: BadgeRarity;
+  awardMode: BadgeAwardMode;
+  rule: BadgeRule | null;
+  grantLimit: number | null;
+  tiePolicy: BadgeTiePolicy;
+  tieBreak: BadgeTieBreak;
+  active: boolean;
+  sortOrder: number;
+  seasonId: string;
+  holdersCount: number;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
+export interface BadgeView {
+  code: string;
+  name: string;
+  description: string;
+  iconType: BadgeIconType;
+  iconValue: string;
+  color: string;
+  rarity: BadgeRarity;
+  awardedAt?: number;
+  metricValue?: number;
+}
+
+export interface BadgeAwardView {
+  userId: string;
+  displayName?: string;
+  source: BadgeAwardSource;
+  metricValue?: number;
+  note?: string;
+  awardedAt: number;
+  revokedAt?: number;
+}
+
+export const BADGE_RULE_LABELS: Record<BadgeRule['type'], string> = {
+  TOP_METRIC: 'Cao nhất / thấp nhất',
+  THRESHOLD: 'Đạt ngưỡng',
+  STREAK: 'Chuỗi kết quả',
+  TOP1_COUNT: 'Số lần đứng nhất',
+};
+
+export const BADGE_METRIC_LABELS: Record<BadgeMetric, string> = {
+  wins: 'Số trận thắng',
+  losses: 'Số trận thua',
+  draws: 'Số trận hòa',
+  matches: 'Số trận tham gia',
+  avgPoints: 'Điểm trung bình',
+  top1Count: 'Số lần đứng nhất trận',
+  bestWinStreak: 'Chuỗi thắng dài nhất',
+  mmr: 'MMR hiện tại',
+};
+
+export const BADGE_RARITY_LABELS: Record<BadgeRarity, string> = {
+  COMMON: 'Thường',
+  RARE: 'Hiếm',
+  EPIC: 'Sử thi',
+  LEGENDARY: 'Huyền thoại',
+};

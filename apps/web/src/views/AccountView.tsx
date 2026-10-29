@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Loader2, LogOut, Trophy, UserRound } from 'lucide-react';
+import { Award, KeyRound, Loader2, LogOut, Trophy, UserRound } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { AvatarPicker, PlayerAvatar } from '../components/PlayerAvatar';
 import { AuthPanel } from '../components/AuthPanel';
 import { AccountStatsModal } from '../components/AccountStatsModal';
+import { BadgeCollection } from '../components/BadgeCollection';
 import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
 
 export const AccountView: React.FC = () => {
@@ -356,6 +357,33 @@ export const AccountView: React.FC = () => {
           <p className="rounded-xl border border-dashed border-slate-700 p-4 text-xs text-slate-500">
             Chưa tải được thống kê. Thống kê xuất hiện khi tên tài khoản của bạn tham gia các trận đã khóa.
           </p>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <Award className="h-4 w-4 text-amber-400" />
+          <h3 className="text-base font-bold text-white">Huy hiệu của tôi</h3>
+          {myStats && (
+            <span className="rounded-full border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+              {myStats.badges.length}
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-slate-400">
+          Toàn bộ huy hiệu tài khoản này đã đạt. Huy hiệu được trao tự động hoặc bởi admin và giữ vĩnh viễn.
+        </p>
+
+        {statsLoading ? (
+          <div className="flex items-center gap-2 py-6 justify-center text-xs text-slate-400">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Đang tải huy hiệu...
+          </div>
+        ) : (
+          <BadgeCollection
+            badges={myStats?.badges || []}
+            emptyText="Chưa có huy hiệu nào. Hãy thi đấu để nhận huy hiệu đầu tiên."
+          />
         )}
       </div>
 

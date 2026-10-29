@@ -1,0 +1,66 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { catalog } = require('../scripts/badge-catalog.cjs');
+const { CreateBadgeSchema } = require('../dist/dtos/badge');
+
+const LEGACY_CODES = new Set([
+  'MOST_WINS',
+  'MOST_LOSSES',
+  'MOST_DRAWS',
+  'LOWEST_AVG',
+  'MOST_MATCHES',
+]);
+
+describe('badge catalogue seed production', () => {
+  it('mọi definition hợp lệ với DTO và không dùng icon ảnh upload', () => {
+    for (const definition of catalog) {
+      const parsed = CreateBadgeSchema.parse(definition);
+      assert.equal(parsed.code, definition.code);
+      assert.notEqual(parsed.iconType, 'IMAGE');
+    }
+  });
+
+  it('code duy nhất, không trùng 5 huy hiệu legacy và đúng định dạng', () => {
+    const codes = new Set();
+    for (const definition of catalog) {
+      assert.match(definition.code, /^[A-Z0-9_]{3,40}$/);
+      assert.equal(codes.has(definition.code), false, `trùng code ${definition.code}`);
+      assert.equal(LEGACY_CODES.has(definition.code), false, `trùng legacy ${definition.code}`);
+      codes.add(definition.code);
+    }
+  });
+
+  it('có đủ nhóm rule, ít nhất 12 huy hiệu và có một huy hiệu trao tay', () => {
+    assert.ok(catalog.length >= 12);
+    const types = new Set(catalog.map((definition) => definition.rule?.type || 'MANUAL'));
+    for (const type of ['TOP_METRIC', 'THRESHOLD', 'STREAK', 'TOP1_COUNT', 'MANUAL']) {
+      assert.ok(types.has(type), `thiếu nhóm rule ${type}`);
+    }
+    assert.ok(catalog.some((definition) => definition.awardMode === 'MANUAL'));
+  });
+
+  it('có đủ các mốc tham gia 10/25/50/100 trận', () => {
+    const codes = new Set(catalog.map((definition) => definition.code));
+    for (const code of ['MATCHES_10', 'MATCHES_25', 'MATCHES_50', 'MATCHES_100']) {
+      assert.ok(codes.has(code), `thiếu ${code}`);
+    }
+    const milestone = catalog.find((definition) => definition.code === 'MATCHES_25');
+    assert.equal(milestone.rule.metric, 'matches');
+    assert.equal(milestone.rule.value, 25);
+  });
+
+  it('TOP_METRIC luôn có giới hạn người nhận', () => {
+    for (const definition of catalog) {
+      if (definition.rule?.type === 'TOP_METRIC') {
+        assert.ok(definition.grantLimit !== null && definition.grantLimit > 0);
+      }
+    }
+  });
+
+  it('sortOrder nằm sau 5 huy hiệu mặc định', () => {
+    for (const definition of catalog) {
+      assert.ok(definition.sortOrder >= 100);
+    }
+  });
+});

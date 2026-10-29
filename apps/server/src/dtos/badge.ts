@@ -1,0 +1,152 @@
+import { z } from 'zod';
+import { BADGE_GLYPH_KEYS } from '@banpick/shared';
+
+const BadgeWindowSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('ALL_TIME') }).strict(),
+  z.object({ kind: z.literal('LAST_N'), size: z.number().int().min(1).max(100) }).strict(),
+]);
+
+const BadgeMetricSchema = z.enum([
+  'wins',
+  'losses',
+  'draws',
+  'matches',
+  'avgPoints',
+  'top1Count',
+  'bestWinStreak',
+  'mmr',
+]);
+
+const OptionalRuleParams = {
+  minSample: z.number().int().min(0).max(10000).optional(),
+  excludeProvisional: z.boolean().optional(),
+  includeManualMatches: z.boolean().optional(),
+};
+
+const BadgeRuleSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('TOP_METRIC'),
+      metric: BadgeMetricSchema,
+      order: z.enum(['ASC', 'DESC']),
+      window: BadgeWindowSchema,
+      ...OptionalRuleParams,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('THRESHOLD'),
+      metric: BadgeMetricSchema,
+      comparator: z.enum(['GTE', 'LTE', 'EQ']),
+      value: z.number().min(0).max(100000),
+      window: BadgeWindowSchema.optional(),
+      ...OptionalRuleParams,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('STREAK'),
+      result: z.enum(['WIN', 'LOSS', 'DRAW']),
+      count: z.number().int().min(1).max(1000),
+      window: BadgeWindowSchema.optional(),
+      includeManualMatches: z.boolean().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('TOP1_COUNT'),
+      count: z.number().int().min(1).max(10000),
+      window: BadgeWindowSchema.optional(),
+      includeManualMatches: z.boolean().optional(),
+    })
+    .strict(),
+]);
+
+const BadgeBaseSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9_]{3,40}$/, 'Mã huy hiệu chỉ gồm A-Z, 0-9, _'),
+    name: z.string().trim().min(2).max(60),
+    description: z.string().trim().max(200).default(''),
+    iconType: z.enum(['GLYPH', 'EMOJI', 'IMAGE']),
+    iconValue: z.string().trim().min(1).max(300),
+    color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Màu phải dạng #RRGGBB'),
+    rarity: z.enum(['COMMON', 'RARE', 'EPIC', 'LEGENDARY']).default('COMMON'),
+    awardMode: z.enum(['AUTO', 'MANUAL', 'BOTH']).default('AUTO'),
+    rule: BadgeRuleSchema.nullable().default(null),
+    grantLimit: z.number().int().min(1).max(1000).nullable().default(null),
+    tiePolicy: z.enum(['ALL_TIED', 'CUT_AT_N']).default('ALL_TIED'),
+    tieBreak: z.enum(['DISPLAY_NAME', 'USER_ID']).default('DISPLAY_NAME'),
+    active: z.boolean().default(true),
+    sortOrder: z.number().int().min(0).max(10000).default(0),
+  })
+  .strict();
+
+const validateDefinition = (
+  value: z.infer<typeof BadgeBaseSchema>,
+  ctx: z.RefinementCtx
+): void => {
+  const needsRule = value.awardMode === 'AUTO' || value.awardMode === 'BOTH';
+  if (needsRule && !value.rule) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['rule'],
+      message: 'Huy hiệu tự động phải có điều kiện',
+    });
+  }
+  if (value.awardMode === 'MANUAL' && value.rule) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['rule'],
+      message: 'Huy hiệu trao tay không dùng điều kiện tự động',
+    });
+  }
+  if (value.rule?.type === 'TOP_METRIC' && value.grantLimit === null) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['grantLimit'],
+      message: 'Huy hiệu cao nhất/thấp nhất cần giới hạn số người nhận',
+    });
+  }
+
+  if (value.iconType === 'GLYPH' && !BADGE_GLYPH_KEYS.includes(value.iconValue as any)) {
+    ctx.addIssue({ code: 'custom', path: ['iconValue'], message: 'Glyph không hợp lệ' });
+  }
+  if (value.iconType === 'EMOJI' && Array.from(value.iconValue).length > 4) {
+    ctx.addIssue({ code: 'custom', path: ['iconValue'], message: 'Emoji quá dài' });
+  }
+  if (value.iconType === 'IMAGE' && !value.iconValue.startsWith('/media/badges/')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['iconValue'],
+      message: 'Ảnh huy hiệu phải được tải lên hệ thống',
+    });
+  }
+};
+
+export const CreateBadgeSchema = BadgeBaseSchema.superRefine(validateDefinition);
+
+export const UpdateBadgeSchema = BadgeBaseSchema.omit({ code: true }).superRefine(
+  (value, ctx) => validateDefinition({ ...value, code: 'UPDATE' }, ctx)
+);
+
+export const GrantBadgeSchema = z
+  .object({
+    userId: z.string().trim().min(1).max(64),
+    note: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
+export const RecalculateBadgeSchema = z
+  .object({
+    mode: z.enum(['ADD_ONLY', 'SYNC']).default('ADD_ONLY'),
+  })
+  .strict();
+
+export type CreateBadgeDto = z.infer<typeof CreateBadgeSchema>;
+export type UpdateBadgeDto = z.infer<typeof UpdateBadgeSchema>;
+export type GrantBadgeDto = z.infer<typeof GrantBadgeSchema>;
+export type RecalculateBadgeDto = z.infer<typeof RecalculateBadgeSchema>;

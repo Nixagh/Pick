@@ -33,6 +33,7 @@ import {
 import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/ranking';
 import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
+import { badgeService } from './badges/badgeService';
 
 const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
 
@@ -391,6 +392,9 @@ export class RoomService {
     this.roomStore.saveRoom(room);
     await mongoStore.saveRoomWhenFinished(room);
     await this.syncRankingMmr(room);
+    void badgeService.recalculateAll('ADD_ONLY', 'SYSTEM').catch((err) => {
+      console.error('Không tính lại được huy hiệu sau khi chốt ranking:', err);
+    });
     return room;
   }
 

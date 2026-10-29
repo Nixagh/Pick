@@ -15,14 +15,13 @@ import {
   ArrowDown,
   ArrowUpDown,
 } from "lucide-react";
-import {
-  AchievementBadgeId,
-} from "@banpick/shared";
+import type { BadgeView } from "@banpick/shared";
 import { CheatSheetPanel } from "../components/CheatSheetPanel";
 import { PlayerAvatar } from "../components/PlayerAvatar";
 import { AccountStatsModal } from "../components/AccountStatsModal";
 import { TierBadge } from "../components/PlayerTierBadge";
 import { AchievementBadge } from "../components/AchievementBadge";
+import { PlayerBadgesModal } from "../components/PlayerBadgesModal";
 import { useAuthStore } from "../store/useAuthStore";
 import {
   AVERAGE_COLUMN_WIDTH,
@@ -51,7 +50,7 @@ interface LeaderboardEntry {
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
-  badges?: AchievementBadgeId[];
+  badges?: BadgeView[];
 }
 
 type SortKey = "avg" | "wins" | "losses" | "draws" | "matches";
@@ -117,6 +116,7 @@ export const LeaderboardView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedBadgesPlayer, setSelectedBadgesPlayer] = useState<LeaderboardEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"average" | "cheatsheet">(
     "average",
   );
@@ -357,6 +357,9 @@ export const LeaderboardView: React.FC = () => {
                     {players.map((player) => {
                       const isMe = !!user?.id && player.userId === user.id;
                       const tier = tiers.get(player.userId);
+                      const badges = player.badges || [];
+                      const visibleBadges = badges.slice(0, 3);
+                      const hiddenBadgeCount = badges.length - visibleBadges.length;
                       return (
                         <tr
                           key={player.playerKey}
@@ -424,15 +427,29 @@ export const LeaderboardView: React.FC = () => {
                           </td>
                           <td aria-hidden="true" className="py-3 px-2" />
                           <td className="py-3 px-2 hidden sm:table-cell">
-                            <div className="flex flex-wrap items-center gap-1">
-                              {(player.badges || []).length > 0 ? (
-                                player.badges!.map((badgeId) => (
-                                  <AchievementBadge key={badgeId} id={badgeId} />
-                                ))
-                              ) : (
-                                <span className="text-slate-600">—</span>
-                              )}
-                            </div>
+                            {badges.length > 0 ? (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSelectedBadgesPlayer(player);
+                                }}
+                                onKeyDown={(event) => event.stopPropagation()}
+                                className="flex flex-wrap items-center gap-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+                                aria-label={`Xem toàn bộ ${badges.length} huy hiệu của ${player.displayName}`}
+                              >
+                                {visibleBadges.map((badge) => (
+                                  <AchievementBadge key={badge.code} badge={badge} />
+                                ))}
+                                {hiddenBadgeCount > 0 && (
+                                  <span className="inline-flex items-center rounded-full border border-slate-600 bg-slate-800/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                                    +{hiddenBadgeCount}
+                                  </span>
+                                )}
+                              </button>
+                            ) : (
+                              <span className="text-slate-600">—</span>
+                            )}
                           </td>
                           <td className="py-3 px-2 text-right">
                             <span className="inline-flex items-center justify-end gap-1">
@@ -498,6 +515,14 @@ export const LeaderboardView: React.FC = () => {
             <AccountStatsModal
               userId={selectedUserId}
               onClose={() => setSelectedUserId(null)}
+            />
+          )}
+
+          {selectedBadgesPlayer && (
+            <PlayerBadgesModal
+              displayName={selectedBadgesPlayer.displayName}
+              badges={selectedBadgesPlayer.badges || []}
+              onClose={() => setSelectedBadgesPlayer(null)}
             />
           )}
         </>

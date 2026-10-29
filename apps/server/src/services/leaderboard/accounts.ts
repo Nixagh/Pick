@@ -30,6 +30,7 @@ export const buildAccountLookup = (users: any[]): AccountLookup => {
       username: user.username,
       displayName: user.displayName || user.username,
       avatarUrl: user.avatarUrl,
+      score: Number(user.score) || 0,
       manualRanking: user.manualRanking,
     });
   }

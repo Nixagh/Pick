@@ -6,6 +6,7 @@ import { requireAdmin } from '../middleware/adminAuth';
 import { HttpError } from '../utils/httpError';
 import { normalizeGameId } from '../utils/gameId';
 import { adminBgmRouter } from './adminBgmRoutes';
+import { adminBadgeRouter } from './adminBadgeRoutes';
 import { validateDto, ValidationError } from '../dtos/validation';
 import { OfflineMatchSchema } from '../dtos/offlineMatch';
 
@@ -43,6 +44,7 @@ const parseManualRanking = (body: any): { wins: number; losses: number; draws: n
 
 adminRouter.use(requireAdmin);
 adminRouter.use('/bgm', adminBgmRouter);
+adminRouter.use('/badges', adminBadgeRouter);
 
 // List accounts with server-side pagination
 adminRouter.get('/users', async (req, res) => {

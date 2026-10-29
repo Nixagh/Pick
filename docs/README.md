@@ -8,10 +8,15 @@ docs/
 ├── dto-design.md                   # DTO và validation (zod)
 ├── New spin method.md              # Đặc tả method spin mới
 ├── SPIN_METHOD_V2_INTEGRATION.md   # Tích hợp spin method v2
+├── admin-managed-badges-plan.md    # Kế hoạch quản lý huy hiệu bởi admin
 └── Feedback.md                     # Ghi chú phản hồi
 ```
 
 Kiến trúc tổng quan, luồng nghiệp vụ và hiện trạng codebase: xem [PROJECT_REVIEW.md](../PROJECT_REVIEW.md). Hướng dẫn cài đặt nhanh: [README.md](../README.md).
+
+## Feature Plans
+
+- [Quản lý huy hiệu bởi Admin](admin-managed-badges-plan.md) — danh mục huy hiệu, trao tự động/thủ công, giới hạn số lượng, icon glyph/emoji/ảnh.
 
 ## Current Types & Services
 

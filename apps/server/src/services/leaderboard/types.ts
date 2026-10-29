@@ -1,4 +1,4 @@
-import type { AchievementBadgeId, AchievementBadgeSummary } from '@banpick/shared';
+import type { BadgeDefinitionView, BadgeView } from '@banpick/shared';
 
 export interface ManualRankingData {
   wins: number;
@@ -13,6 +13,7 @@ export interface AccountInfo {
   username?: string;
   displayName: string;
   avatarUrl?: string;
+  score?: number;
   manualRanking?: ManualRankingData;
 }
 
@@ -36,7 +37,7 @@ export interface LeaderboardEntry {
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
-  badges?: AchievementBadgeId[];
+  badges?: BadgeView[];
 }
 
 export interface LeaderboardSort {
@@ -46,7 +47,7 @@ export interface LeaderboardSort {
 
 export interface LeaderboardViewResult {
   players: LeaderboardEntry[];
-  badges: AchievementBadgeSummary[];
+  badges: BadgeDefinitionView[];
   total: number;
   window: number;
   sort: LeaderboardSort;

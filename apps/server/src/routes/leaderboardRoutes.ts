@@ -8,6 +8,7 @@ import {
 } from '../services/leaderboard';
 import { LeaderboardSort } from '../services/leaderboard/types';
 import { UserRepository } from '../repositories/UserRepository';
+import { badgeService } from '../services/badges/badgeService';
 
 export const leaderboardRouter = Router();
 
@@ -42,10 +43,20 @@ leaderboardRouter.get('/', async (req, res) => {
       sort: parseSort(req.query as unknown as Record<string, unknown>),
     });
 
+    const [badgeViewsByUser, badgeCatalog] = await Promise.all([
+      badgeService.getBadgeViewsForUsers(result.players.map((player) => player.userId)),
+      badgeService.listPublicDefinitions(),
+    ]);
+    const players = result.players.map((player) => ({
+      ...player,
+      badges: badgeViewsByUser.get(player.userId) || [],
+    }));
+
     return res.json({
       window: result.window,
-      players: result.players,
-      badges: result.badges,
+      players,
+      badges: badgeCatalog,
+      badgeCatalog,
       total: result.total,
       sort: result.sort,
       generatedAt: Date.now(),

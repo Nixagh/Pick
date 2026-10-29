@@ -2,6 +2,7 @@ import { RankedMatch, RankedTeamResult, SeriesPlayerResult, SeriesRanking, Serie
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
+import { badgeService } from './badges/badgeService';
 import { HttpError } from '../utils/httpError';
 import { GAME_ID_TAKEN_MESSAGE, isDuplicateGameIdError } from '../utils/gameId';
 import { OfflineMatchDto } from '../dtos/offlineMatch';
@@ -59,6 +60,13 @@ export class AdminService {
     } catch (err) {
       console.error('Không đồng bộ được MMR sau khi chỉnh điểm thủ công:', err);
     }
+    this.scheduleBadgeRecalc();
+  }
+
+  private scheduleBadgeRecalc(): void {
+    void badgeService.recalculateAll('ADD_ONLY', 'SYSTEM').catch((err) => {
+      console.error('Không tính lại được huy hiệu sau thao tác admin:', err);
+    });
   }
 
   public async updateHistoricalRanking(
@@ -290,6 +298,7 @@ export class AdminService {
     } catch (err) {
       console.error('Không đồng bộ được MMR sau khi chỉnh xếp hạng:', err);
     }
+    this.scheduleBadgeRecalc();
 
     return ranking;
   }
@@ -350,6 +359,7 @@ export class AdminService {
     } catch (err) {
       console.error('Không đồng bộ được MMR sau khi nhập trận offline:', err);
     }
+    this.scheduleBadgeRecalc();
 
     const saved = await this.roomRepository.findFinishedRoomById(code);
     return { room: saved || room, code };

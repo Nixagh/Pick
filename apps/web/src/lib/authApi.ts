@@ -1,3 +1,5 @@
+import type { BadgeView } from '@banpick/shared';
+
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
 export interface AuthUser {
@@ -39,6 +41,7 @@ export interface AccountStatsView {
   displayName: string;
   avatarUrl?: string;
   stats: AccountStats;
+  badges: BadgeView[];
 }
 
 export const authFetch = (path: string, init: RequestInit = {}): Promise<Response> => {

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Loader2, AlertTriangle, Trophy, Swords } from 'lucide-react';
+import { X, Loader2, AlertTriangle, Trophy, Swords, Award } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { RoomCodeLink } from './RoomCodeLink';
+import { BadgeCollection } from './BadgeCollection';
 import { fetchAccountStats, AccountStatsView } from '../lib/authApi';
 import { useModalA11y } from '../hooks/useModalA11y';
 
@@ -150,6 +151,20 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                   Chưa đủ 5 trận gần nhất — điểm trung bình chỉ mang tính tạm thời.
                 </p>
               )}
+
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Award className="h-4 w-4 text-amber-400" />
+                  <h4 className="text-sm font-bold text-white">Huy hiệu</h4>
+                  <span className="rounded-full border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                    {detail.badges.length}
+                  </span>
+                </div>
+                <BadgeCollection
+                  badges={detail.badges}
+                  emptyText="Người chơi này chưa có huy hiệu nào."
+                />
+              </div>
 
               <div>
                 <div className="flex items-center gap-2 mb-2">

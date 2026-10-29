@@ -49,4 +49,8 @@ export const config = {
   // Nhạc nền do admin tải lên được lưu trên đĩa của server và phát qua /media/bgm.
   bgmUploadDir: process.env.BGM_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/bgm'),
   bgmMaxFileBytes: parsePositiveInt(process.env.BGM_MAX_FILE_MB, 30) * 1024 * 1024,
+  // Ảnh icon huy hiệu do admin tải lên, phục vụ qua /media/badges.
+  badgeUploadDir:
+    process.env.BADGE_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/badges'),
+  badgeMaxFileBytes: parsePositiveInt(process.env.BADGE_MAX_FILE_MB, 1) * 1024 * 1024,
 };

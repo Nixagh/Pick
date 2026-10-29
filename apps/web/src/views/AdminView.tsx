@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Disc, History as HistoryIcon, Music2, Swords, Users } from 'lucide-react';
+import { Award, Disc, History as HistoryIcon, Music2, Swords, Users } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -10,8 +10,9 @@ import { AdminHistoryTab } from './admin/AdminHistoryTab';
 import { AdminSpinTab } from './admin/AdminSpinTab';
 import { AdminUsersTab } from './admin/AdminUsersTab';
 import { AdminBgmTab } from './admin/AdminBgmTab';
+import { AdminBadgesTab } from './admin/AdminBadgesTab';
 
-type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'BGM';
+type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'BGM' | 'BADGES';
 
 const TAB_LABEL: Record<AdminTab, string> = {
   USERS: 'Người dùng & Hồ sơ',
@@ -19,6 +20,7 @@ const TAB_LABEL: Record<AdminTab, string> = {
   CLANS: 'Tộc / Hệ',
   SPIN: 'Spin Method V2',
   BGM: 'Nhạc nền',
+  BADGES: 'Huy hiệu',
 };
 
 const TAB_ICON: Record<AdminTab, React.ReactNode> = {
@@ -27,9 +29,10 @@ const TAB_ICON: Record<AdminTab, React.ReactNode> = {
   CLANS: <Swords className="w-4 h-4" />,
   SPIN: <Disc className="w-4 h-4" />,
   BGM: <Music2 className="w-4 h-4" />,
+  BADGES: <Award className="w-4 h-4" />,
 };
 
-const TABS: AdminTab[] = ['USERS', 'HISTORY', 'CLANS', 'SPIN', 'BGM'];
+const TABS: AdminTab[] = ['USERS', 'HISTORY', 'CLANS', 'SPIN', 'BGM', 'BADGES'];
 
 export const AdminView: React.FC = () => {
   const { user } = useAuthStore();
@@ -138,6 +141,7 @@ export const AdminView: React.FC = () => {
         )}
         {activeTab === 'SPIN' && <AdminSpinTab />}
         {activeTab === 'BGM' && <AdminBgmTab />}
+        {activeTab === 'BADGES' && <AdminBadgesTab />}
       </div>
     </main>
   );

@@ -139,6 +139,10 @@ Khi cần triển khai trên server production:
    # BGM_UPLOAD_DIR=/var/lib/banpick/bgm
    # Giới hạn dung lượng mỗi tệp nhạc, tính bằng MB (mặc định 30).
    # BGM_MAX_FILE_MB=30
+   # Thư mục lưu ảnh icon huy hiệu admin tải lên (mặc định apps/server/uploads/badges).
+   # BADGE_UPLOAD_DIR=/var/lib/banpick/badges
+   # Giới hạn dung lượng mỗi ảnh huy hiệu, tính bằng MB (mặc định 1).
+   # BADGE_MAX_FILE_MB=1
    ```
 2. Build toàn bộ workspace:
    ```bash

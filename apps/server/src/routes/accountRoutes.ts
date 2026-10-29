@@ -8,6 +8,7 @@ import {
   buildAccountStats,
   clampLeaderboardWindow,
 } from '../services/leaderboard';
+import { badgeService } from '../services/badges/badgeService';
 
 export const accountRouter = Router();
 
@@ -21,9 +22,10 @@ const readWindow = (raw: unknown): number => {
 };
 
 const buildAccountStatsView = async (userId: string, windowSize: number) => {
-  const [rooms, users] = await Promise.all([
+  const [rooms, users, badges] = await Promise.all([
     mongoStore.getAllFinishedRankings(),
     userRepository.findAccounts(),
+    badgeService.getBadgeViewsForUser(userId),
   ]);
   const accounts = buildAccountLookup(users);
   const account = accounts.byId.get(userId);
@@ -35,6 +37,7 @@ const buildAccountStatsView = async (userId: string, windowSize: number) => {
     displayName: account.displayName,
     avatarUrl: account.avatarUrl,
     stats: buildAccountStats(rooms, account, accounts, windowSize),
+    badges,
   };
 };
 
