@@ -9,6 +9,7 @@ docs/
 ├── New spin method.md              # Đặc tả method spin mới
 ├── SPIN_METHOD_V2_INTEGRATION.md   # Tích hợp spin method v2
 ├── admin-managed-badges-plan.md    # Kế hoạch quản lý huy hiệu bởi admin
+├── list-screen-cache-plan.md       # Kế hoạch cache cho các màn hình danh sách
 └── Feedback.md                     # Ghi chú phản hồi
 ```
 

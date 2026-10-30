@@ -7,6 +7,7 @@ import {
   registerRequest,
   updateProfileRequest,
 } from '../lib/authApi';
+import { clearAllQueryCache } from '../lib/queryKeys';
 
 interface AuthState {
   user: AuthUser | null;
@@ -54,18 +55,22 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   login: async (username, password) => {
     const user = await loginRequest(username, password);
+    clearAllQueryCache();
     set({ user, initialized: true });
   },
   register: async (username, password, displayName, gameId) => {
     const user = await registerRequest(username, password, displayName, gameId);
+    clearAllQueryCache();
     set({ user, initialized: true });
   },
   logout: async () => {
     await logoutRequest();
+    clearAllQueryCache();
     set({ user: null });
   },
   updateProfile: async (input) => {
     const user = await updateProfileRequest(input);
+    clearAllQueryCache();
     set({ user });
     return user;
   },

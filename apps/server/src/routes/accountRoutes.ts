@@ -1,18 +1,15 @@
 import { Router } from 'express';
-import { mongoStore } from '../store/mongoStore';
 import { requireAuth, AuthedRequest } from '../middleware/auth';
-import { UserRepository } from '../repositories/UserRepository';
 import { HttpError } from '../utils/httpError';
 import {
   buildAccountLookup,
   buildAccountStats,
   clampLeaderboardWindow,
 } from '../services/leaderboard';
+import { getLeaderboardSource } from '../services/leaderboard/sourceCache';
 import { badgeService } from '../services/badges/badgeService';
 
 export const accountRouter = Router();
-
-const userRepository = new UserRepository();
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
@@ -22,12 +19,11 @@ const readWindow = (raw: unknown): number => {
 };
 
 const buildAccountStatsView = async (userId: string, windowSize: number) => {
-  const [rooms, users, badges] = await Promise.all([
-    mongoStore.getAllFinishedRankings(),
-    userRepository.findAccounts(),
+  const [source, badges] = await Promise.all([
+    getLeaderboardSource(),
     badgeService.getBadgeViewsForUser(userId),
   ]);
-  const accounts = buildAccountLookup(users);
+  const accounts = buildAccountLookup(source.users);
   const account = accounts.byId.get(userId);
   if (!account) throw new HttpError('Không tìm thấy tài khoản', 404);
 
@@ -36,7 +32,7 @@ const buildAccountStatsView = async (userId: string, windowSize: number) => {
     username: account.username,
     displayName: account.displayName,
     avatarUrl: account.avatarUrl,
-    stats: buildAccountStats(rooms, account, accounts, windowSize),
+    stats: buildAccountStats(source.rooms, account, accounts, windowSize),
     badges,
   };
 };

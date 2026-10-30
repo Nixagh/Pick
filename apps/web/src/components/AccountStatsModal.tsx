@@ -39,11 +39,11 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
   const [error, setError] = useState('');
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
-  const load = async () => {
+  const load = async (force = false) => {
     setLoading(true);
     setError('');
     try {
-      setDetail(await fetchAccountStats(userId));
+      setDetail(await fetchAccountStats(userId, 5, { force }));
     } catch (err: any) {
       setError(err.message || 'Không thể tải thống kê');
     } finally {
@@ -108,7 +108,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
               <AlertTriangle className="h-8 w-8 mx-auto text-rose-400" />
               <p className="text-sm text-rose-300">{error}</p>
               <button
-                onClick={load}
+                onClick={() => void load(true)}
                 className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/20 transition-colors"
               >
                 Thử lại

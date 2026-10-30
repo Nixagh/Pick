@@ -6,6 +6,12 @@ import { AdminManualRankingModal } from '../../components/AdminManualRankingModa
 import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import { adminFetch, ManualRankingView } from '../../lib/adminApi';
+import { queryCache } from '@banpick/shared';
+import {
+  CACHE_TTL,
+  invalidateAdminUsersQueries,
+  queryKeys,
+} from '../../lib/queryKeys';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 const PAGE_SIZE = 10;
@@ -29,22 +35,41 @@ export const AdminUsersTab: React.FC = () => {
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [manualRankingUser, setManualRankingUser] = useState<ManualRankingTarget | null>(null);
 
-  const fetchUsers = async (targetPage = page, term = search) => {
-    setLoading(true);
+  const fetchUsers = async (
+    targetPage = page,
+    term = search,
+    force = false
+  ) => {
+    const key = queryKeys.adminUsers(targetPage, term);
+    const cached = queryCache.get<{ users: any[]; total: number }>(key);
+    if (cached) {
+      setUsersList(cached.data.users);
+      setTotalUsers(cached.data.total);
+      setLoading(false);
+      if (!force && queryCache.isFresh(key, CACHE_TTL.adminList)) return;
+    } else {
+      setLoading(true);
+    }
     try {
-      const query = new URLSearchParams({
-        page: String(targetPage),
-        limit: String(PAGE_SIZE),
-        search: term.trim(),
+      const entry = await queryCache.fetch(key, async () => {
+        const query = new URLSearchParams({
+          page: String(targetPage),
+          limit: String(PAGE_SIZE),
+          search: term.trim(),
+        });
+        const res = await adminFetch(`${serverUrl}/api/admin/users?${query}`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Không thể tải danh sách người dùng');
+        }
+        const data = await res.json();
+        return {
+          users: Array.isArray(data.users) ? data.users : [],
+          total: data.total ?? (data.users?.length || 0),
+        };
       });
-      const res = await adminFetch(`${serverUrl}/api/admin/users?${query}`);
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Không thể tải danh sách người dùng');
-      }
-      const data = await res.json();
-      setUsersList(data.users || []);
-      setTotalUsers(data.total ?? (data.users?.length || 0));
+      setUsersList(entry.data.users);
+      setTotalUsers(entry.data.total);
     } catch (err) {
       console.error('Failed to fetch users:', err);
       notify.error(err instanceof Error ? err.message : 'Không thể tải danh sách người dùng');
@@ -80,6 +105,7 @@ export const AdminUsersTab: React.FC = () => {
       });
 
       if (res.ok) {
+        invalidateAdminUsersQueries();
         setUsersList((prev) =>
           prev.map((u) =>
             u.id === targetUserId ? { ...u, score: num, gameId: gameId || undefined } : u
@@ -111,6 +137,7 @@ export const AdminUsersTab: React.FC = () => {
       });
 
       if (res.ok) {
+        invalidateAdminUsersQueries();
         if (usersList.length === 1 && page > 1) {
           setPage((current) => current - 1);
         } else {
@@ -137,6 +164,7 @@ export const AdminUsersTab: React.FC = () => {
       )
     );
     // Server vừa tính lại MMR từ điểm trung bình nên tải lại để thấy số mới.
+    invalidateAdminUsersQueries();
     void fetchUsers(page, search);
   };
 
@@ -157,7 +185,7 @@ export const AdminUsersTab: React.FC = () => {
           />
         </div>
         <button
-          onClick={() => fetchUsers(page, search)}
+          onClick={() => fetchUsers(page, search, true)}
           disabled={loading}
           className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold flex items-center gap-1.5 cursor-pointer"
         >

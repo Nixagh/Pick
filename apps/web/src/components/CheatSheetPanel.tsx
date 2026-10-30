@@ -14,6 +14,8 @@ import { AccountStatsModal } from './AccountStatsModal';
 import { RoomCodeLink } from './RoomCodeLink';
 import { TierBadge } from './PlayerTierBadge';
 import { useAuthStore } from '../store/useAuthStore';
+import { useCachedQuery } from '../hooks/useCachedQuery';
+import { CACHE_TTL, queryKeys } from '../lib/queryKeys';
 import {
   AVERAGE_COLUMN_WIDTH,
   GAME_COLUMN_WIDTH,
@@ -98,53 +100,52 @@ const sumClass = (sum: number): string => {
 
 export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0 }) => {
   const { user } = useAuthStore();
-  const [data, setData] = useState<CheatSheetResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [limit, setLimit] = useState(5);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const lastRefreshKeyRef = useRef(refreshKey);
+
+  const cheatSheetQuery = useCachedQuery<CheatSheetResponse>({
+    key: queryKeys.cheatSheet(5, limit, fromDate, toDate),
+    ttlMs: CACHE_TTL.cheatSheet,
+    revalidateOnFocus: true,
+    focusMinAgeMs: 60_000,
+    fetcher: async () => {
+      const params = new URLSearchParams({ window: '5', limit: String(limit) });
+      if (fromDate) {
+        params.set('from', String(new Date(`${fromDate}T00:00:00`).getTime()));
+      }
+      if (toDate) {
+        params.set('to', String(new Date(`${toDate}T23:59:59.999`).getTime()));
+      }
+
+      const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
+      const res = await fetch(
+        `${serverUrl}/api/leaderboard/cheatsheet?${params.toString()}`,
+      );
+      if (!res.ok) throw new Error('Không thể tải cheat sheet');
+      const payload = await res.json();
+      return {
+        window: Number(payload.window) || 5,
+        players: Array.isArray(payload.players) ? payload.players : [],
+        matches: Array.isArray(payload.matches) ? payload.matches : [],
+      };
+    },
+  });
+
+  const data = cheatSheetQuery.data;
+  const loading = cheatSheetQuery.loading;
+  const error = cheatSheetQuery.error;
+  const refreshCheatSheet = cheatSheetQuery.refresh;
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    const load = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const params = new URLSearchParams({ window: '5', limit: String(limit) });
-        if (fromDate) {
-          params.set('from', String(new Date(`${fromDate}T00:00:00`).getTime()));
-        }
-        if (toDate) {
-          params.set('to', String(new Date(`${toDate}T23:59:59.999`).getTime()));
-        }
-
-        const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
-        const res = await fetch(`${serverUrl}/api/leaderboard/cheatsheet?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error('Không thể tải cheat sheet');
-        const payload = await res.json();
-        setData({
-          window: Number(payload.window) || 5,
-          players: Array.isArray(payload.players) ? payload.players : [],
-          matches: Array.isArray(payload.matches) ? payload.matches : [],
-        });
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return;
-        setError(err.message || 'Không thể tải cheat sheet');
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => controller.abort();
-  }, [limit, fromDate, toDate, refreshKey]);
+    if (refreshKey === lastRefreshKeyRef.current) return;
+    lastRefreshKeyRef.current = refreshKey;
+    void refreshCheatSheet(true);
+  }, [refreshKey, refreshCheatSheet]);
 
   useEffect(() => {
     if (loading) return;
@@ -267,7 +268,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
           <Loader2 className="h-8 w-8 animate-spin text-brand-400" />
           <span className="text-sm">Đang tải cheat sheet...</span>
         </div>
-      ) : error ? (
+      ) : error && !data ? (
         <div className="space-y-3 rounded-2xl border border-rose-500/30 bg-rose-500/5 p-8 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-rose-400" />
           <p className="text-sm text-rose-300">{error}</p>

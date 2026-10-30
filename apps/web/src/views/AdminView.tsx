@@ -6,6 +6,7 @@ import { PlayerAvatar } from '../components/PlayerAvatar';
 import { AdminClansTab } from '../components/AdminClansTab';
 import { useClans, invalidateClansCache } from '../hooks/useClans';
 import { getAdminToken, setAdminToken } from '../lib/adminApi';
+import { clearAllQueryCache } from '../lib/queryKeys';
 import { AdminHistoryTab } from './admin/AdminHistoryTab';
 import { AdminSpinTab } from './admin/AdminSpinTab';
 import { AdminUsersTab } from './admin/AdminUsersTab';
@@ -94,6 +95,7 @@ export const AdminView: React.FC = () => {
           <button
             onClick={() => {
               setAdminToken(adminTokenInput.trim());
+              clearAllQueryCache();
               notify.success('Đã lưu admin token');
             }}
             className="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-slate-950 text-xs font-bold rounded-xl transition-colors cursor-pointer"

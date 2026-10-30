@@ -3,6 +3,7 @@ export * from './events';
 export * from './draftEngine';
 export * from './matchResult';
 export * from './badges';
+export * from './queryCache';
 export * from './betEligibility';
 export * from './betSettlement';
 export * from './tiers';

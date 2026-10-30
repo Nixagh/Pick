@@ -8,7 +8,12 @@ import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import { adminFetch } from '../../lib/adminApi';
 import { buildTeamViews, getTeamPalette } from '../../lib/teamUi';
-import { resolveEffectiveMatchResult } from '@banpick/shared';
+import { queryCache, resolveEffectiveMatchResult } from '@banpick/shared';
+import {
+  CACHE_TTL,
+  invalidateAdminHistoryQueries,
+  queryKeys,
+} from '../../lib/queryKeys';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 const PAGE_SIZE = 10;
@@ -64,20 +69,34 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
   const [deletingRoomId, setDeletingRoomId] = useState<string | null>(null);
   const [showOfflineWizard, setShowOfflineWizard] = useState(false);
 
-  const fetchHistory = async (targetPage = page) => {
-    setLoading(true);
+  const fetchHistory = async (targetPage = page, force = false) => {
+    const key = queryKeys.adminHistory(targetPage);
+    const cached = queryCache.get<{ rooms: any[]; total: number }>(key);
+    if (cached) {
+      setHistoryList(cached.data.rooms);
+      setTotalHistory(cached.data.total);
+      onTotalChange?.(cached.data.total);
+      setLoading(false);
+      if (!force && queryCache.isFresh(key, CACHE_TTL.adminList)) return;
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch(`${serverUrl}/api/rooms/history?page=${targetPage}&limit=${PAGE_SIZE}`);
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Không thể tải lịch sử trận đấu');
-      }
-      const data = await res.json();
-      const rooms = data.rooms || [];
-      const total = data.total ?? rooms.length;
-      setHistoryList(rooms);
-      setTotalHistory(total);
-      onTotalChange?.(total);
+      const entry = await queryCache.fetch(key, async () => {
+        const res = await fetch(
+          `${serverUrl}/api/rooms/history?page=${targetPage}&limit=${PAGE_SIZE}`,
+        );
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Không thể tải lịch sử trận đấu');
+        }
+        const data = await res.json();
+        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+        return { rooms, total: data.total ?? rooms.length };
+      });
+      setHistoryList(entry.data.rooms);
+      setTotalHistory(entry.data.total);
+      onTotalChange?.(entry.data.total);
     } catch (err) {
       console.error('Failed to fetch history:', err);
       notify.error(err instanceof Error ? err.message : 'Không thể tải lịch sử trận đấu');
@@ -105,6 +124,7 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
       const res = await adminFetch(`${serverUrl}/api/rooms/history/${roomId}`, { method: 'DELETE' });
 
       if (res.ok) {
+        invalidateAdminHistoryQueries();
         if (historyList.length === 1 && page > 1) {
           setPage((current) => current - 1);
         } else {
@@ -155,6 +175,7 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
   };
 
   const handleRankingSaved = (roomId: string, ranking: any) => {
+    invalidateAdminHistoryQueries();
     const rankingSummary = toRankingSummary(ranking);
     setHistoryList((previous: any[]) =>
       previous.map((room) =>
@@ -191,7 +212,7 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
             <span>Nhập trận offline</span>
           </button>
           <button
-            onClick={() => fetchHistory(page)}
+            onClick={() => fetchHistory(page, true)}
             disabled={loading}
             className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold flex items-center gap-1.5 cursor-pointer"
           >
@@ -388,6 +409,7 @@ export const AdminHistoryTab: React.FC<{ onTotalChange?: (total: number) => void
         <AdminOfflineMatchWizard
           onClose={() => setShowOfflineWizard(false)}
           onCreated={() => {
+            invalidateAdminHistoryQueries();
             if (page === 1) {
               void fetchHistory(1);
             } else {

@@ -9,10 +9,11 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import type { BadgeDefinitionView } from '@banpick/shared';
+import { queryCache, type BadgeDefinitionView } from '@banpick/shared';
 import { BadgeIcon } from '../../components/BadgeIcon';
 import { Pagination } from '../../components/Pagination';
 import { adminFetch } from '../../lib/adminApi';
+import { CACHE_TTL, invalidateBadgeQueries, queryKeys } from '../../lib/queryKeys';
 import { confirmAction } from '../../store/useConfirmStore';
 import { notify } from '../../store/useToastStore';
 import { describeBadgeRule } from '../../lib/badgeUi';
@@ -38,27 +39,50 @@ export const AdminBadgesTab: React.FC = () => {
   const [editing, setEditing] = useState<BadgeDefinitionView | null>(null);
   const [recipientsBadge, setRecipientsBadge] = useState<BadgeDefinitionView | null>(null);
 
-  const fetchPage = useCallback(async (targetPage: number, showSpinner = true) => {
-    if (showSpinner) setLoading(true);
-    setError('');
-    try {
-      const params = new URLSearchParams({
-        page: String(targetPage),
-        limit: String(PAGE_SIZE),
-      });
-      const res = await adminFetch(`${SERVER_URL}/api/admin/badges?${params.toString()}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Không tải được danh sách huy hiệu');
-      setBadges(Array.isArray(data.badges) ? data.badges : []);
-      setTotal(Number(data.total) || 0);
-      const safePage = Number(data.page) || targetPage;
-      if (safePage !== targetPage) setPage(safePage);
-    } catch (err: any) {
-      setError(err.message || 'Không tải được danh sách huy hiệu');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchPage = useCallback(
+    async (targetPage: number, showSpinner = true, force = false) => {
+      const key = queryKeys.adminBadges(targetPage);
+      const cached = queryCache.get<{
+        badges: BadgeDefinitionView[];
+        total: number;
+        page: number;
+      }>(key);
+      if (cached) {
+        setBadges(cached.data.badges);
+        setTotal(cached.data.total);
+        if (cached.data.page !== targetPage) setPage(cached.data.page);
+        setLoading(false);
+        if (!force && queryCache.isFresh(key, CACHE_TTL.adminList)) return;
+      } else if (showSpinner) {
+        setLoading(true);
+      }
+      setError('');
+      try {
+        const entry = await queryCache.fetch(key, async () => {
+          const params = new URLSearchParams({
+            page: String(targetPage),
+            limit: String(PAGE_SIZE),
+          });
+          const res = await adminFetch(`${SERVER_URL}/api/admin/badges?${params.toString()}`);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Không tải được danh sách huy hiệu');
+          return {
+            badges: Array.isArray(data.badges) ? data.badges : [],
+            total: Number(data.total) || 0,
+            page: Number(data.page) || targetPage,
+          };
+        });
+        setBadges(entry.data.badges);
+        setTotal(entry.data.total);
+        if (entry.data.page !== targetPage) setPage(entry.data.page);
+      } catch (err: any) {
+        setError(err.message || 'Không tải được danh sách huy hiệu');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     void fetchPage(page);
@@ -85,6 +109,7 @@ export const AdminBadgesTab: React.FC = () => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Không cập nhật được trạng thái');
       notify.success(badge.active ? 'Đã tắt huy hiệu' : 'Đã bật huy hiệu');
+      invalidateBadgeQueries();
       await fetchPage(page, false);
     } catch (err: any) {
       notify.error(err.message || 'Không cập nhật được trạng thái');
@@ -110,6 +135,7 @@ export const AdminBadgesTab: React.FC = () => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Không xóa được huy hiệu');
       notify.success('Đã xóa huy hiệu');
+      invalidateBadgeQueries();
       await fetchPage(page, false);
     } catch (err: any) {
       notify.error(err.message || 'Không xóa được huy hiệu');
@@ -132,6 +158,7 @@ export const AdminBadgesTab: React.FC = () => {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Không tính lại được huy hiệu');
       notify.success(`Đã thêm ${data.added} huy hiệu`);
+      invalidateBadgeQueries();
       await fetchPage(page, false);
     } catch (err: any) {
       notify.error(err.message || 'Không tính lại được huy hiệu');
@@ -155,7 +182,7 @@ export const AdminBadgesTab: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => fetchPage(page)}
+            onClick={() => fetchPage(page, true, true)}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
           >
@@ -345,6 +372,7 @@ export const AdminBadgesTab: React.FC = () => {
           onClose={() => setFormOpen(false)}
           onSaved={() => {
             setFormOpen(false);
+            invalidateBadgeQueries();
             setPage(1);
             void fetchPage(1, false);
           }}
@@ -355,7 +383,10 @@ export const AdminBadgesTab: React.FC = () => {
         <BadgeRecipientsModal
           badge={recipientsBadge}
           onClose={() => setRecipientsBadge(null)}
-          onChanged={() => void fetchPage(page, false)}
+          onChanged={() => {
+            invalidateBadgeQueries();
+            void fetchPage(page, false);
+          }}
         />
       )}
     </div>

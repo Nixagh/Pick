@@ -2,6 +2,7 @@ import { RankedMatch, RankedTeamResult, SeriesPlayerResult, SeriesRanking, Serie
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
+import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
 import { badgeService } from './badges/badgeService';
 import { HttpError } from '../utils/httpError';
 import { GAME_ID_TAKEN_MESSAGE, isDuplicateGameIdError } from '../utils/gameId';
@@ -29,7 +30,9 @@ export class AdminService {
     updates: { score?: number; gameId?: string | null }
   ): Promise<any | null> {
     try {
-      return await this.userRepository.updateAuthProfile(userId, updates);
+      const result = await this.userRepository.updateAuthProfile(userId, updates);
+      if (result) invalidateLeaderboardSourceCache();
+      return result;
     } catch (err) {
       if (isDuplicateGameIdError(err)) {
         throw new HttpError(GAME_ID_TAKEN_MESSAGE, 409, 'GAME_ID_TAKEN');
@@ -60,6 +63,7 @@ export class AdminService {
     } catch (err) {
       console.error('Không đồng bộ được MMR sau khi chỉnh điểm thủ công:', err);
     }
+    invalidateLeaderboardSourceCache();
     this.scheduleBadgeRecalc();
   }
 
@@ -298,6 +302,7 @@ export class AdminService {
     } catch (err) {
       console.error('Không đồng bộ được MMR sau khi chỉnh xếp hạng:', err);
     }
+    invalidateLeaderboardSourceCache();
     this.scheduleBadgeRecalc();
 
     return ranking;
@@ -359,6 +364,7 @@ export class AdminService {
     } catch (err) {
       console.error('Không đồng bộ được MMR sau khi nhập trận offline:', err);
     }
+    invalidateLeaderboardSourceCache();
     this.scheduleBadgeRecalc();
 
     const saved = await this.roomRepository.findFinishedRoomById(code);
@@ -366,6 +372,8 @@ export class AdminService {
   }
 
   public async deleteUser(userId: string): Promise<boolean> {
-    return await this.userRepository.deleteUser(userId);
+    const deleted = await this.userRepository.deleteUser(userId);
+    if (deleted) invalidateLeaderboardSourceCache();
+    return deleted;
   }
 }

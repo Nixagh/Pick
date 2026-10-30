@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Trophy,
   RefreshCw,
@@ -23,6 +23,8 @@ import { TierBadge } from "../components/PlayerTierBadge";
 import { AchievementBadge } from "../components/AchievementBadge";
 import { PlayerBadgesModal } from "../components/PlayerBadgesModal";
 import { useAuthStore } from "../store/useAuthStore";
+import { useCachedQuery } from "../hooks/useCachedQuery";
+import { CACHE_TTL, queryKeys } from "../lib/queryKeys";
 import {
   AVERAGE_COLUMN_WIDTH,
   BADGE_COLUMN_WIDTH,
@@ -61,6 +63,7 @@ interface SortState {
 }
 
 const DEFAULT_SORT: SortState = { key: "avg", order: "asc" };
+const EMPTY_PLAYERS: LeaderboardEntry[] = [];
 
 const defaultOrderFor = (key: SortKey): SortState["order"] =>
   key === "avg" ? "asc" : "desc";
@@ -111,10 +114,6 @@ const averageClass = (avgPoints: number, hasMatches: boolean): string => {
 
 export const LeaderboardView: React.FC = () => {
   const { user, initialized, fetchMe } = useAuthStore();
-  const [players, setPlayers] = useState<LeaderboardEntry[]>([]);
-  const [windowSize, setWindowSize] = useState(5);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedBadgesPlayer, setSelectedBadgesPlayer] = useState<LeaderboardEntry | null>(null);
   const [activeTab, setActiveTab] = useState<"average" | "cheatsheet">(
@@ -122,52 +121,42 @@ export const LeaderboardView: React.FC = () => {
   );
   const [refreshKey, setRefreshKey] = useState(0);
   const [sort, setSort] = useState<SortState | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!initialized) fetchMe();
   }, [initialized, fetchMe]);
 
-  const fetchLeaderboard = useCallback(async () => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setLoading(true);
-    setError("");
-    try {
+  const activeSort = sort ?? DEFAULT_SORT;
+  const leaderboardQuery = useCachedQuery<{
+    players: LeaderboardEntry[];
+    window: number;
+  }>({
+    key: queryKeys.leaderboard(5, 100, activeSort.key, activeSort.order),
+    ttlMs: CACHE_TTL.leaderboard,
+    revalidateOnFocus: true,
+    focusMinAgeMs: 60_000,
+    fetcher: async () => {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || "";
-      const activeSort = sort ?? DEFAULT_SORT;
       const params = new URLSearchParams({
         window: "5",
         limit: "100",
         sort: activeSort.key,
         order: activeSort.order,
       });
-      const res = await fetch(`${serverUrl}/api/leaderboard?${params.toString()}`, {
-        signal: controller.signal,
-      });
+      const res = await fetch(`${serverUrl}/api/leaderboard?${params.toString()}`);
       if (!res.ok) throw new Error("Không thể tải bảng xếp hạng");
       const data = await res.json();
-      setPlayers(Array.isArray(data.players) ? data.players : []);
-      setWindowSize(data.window || 5);
-    } catch (err: any) {
-      if (err?.name === "AbortError") return;
-      setError(err.message || "Không thể tải bảng xếp hạng");
-    } finally {
-      if (abortRef.current === controller) setLoading(false);
-    }
-  }, [sort]);
+      return {
+        players: Array.isArray(data.players) ? data.players : [],
+        window: Number(data.window) || 5,
+      };
+    },
+  });
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void fetchLeaderboard();
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      abortRef.current?.abort();
-    };
-  }, [fetchLeaderboard, refreshKey]);
-
+  const players = leaderboardQuery.data?.players || EMPTY_PLAYERS;
+  const windowSize = leaderboardQuery.data?.window || 5;
+  const loading = leaderboardQuery.loading;
+  const error = leaderboardQuery.error;
   const isAverageTab = activeTab === "average";
 
   const tiers = useMemo(
@@ -235,12 +224,19 @@ export const LeaderboardView: React.FC = () => {
           </p>
         </div>
         <button
-          onClick={() => setRefreshKey((key) => key + 1)}
-          disabled={loading && isAverageTab}
+          onClick={() => {
+            if (isAverageTab) void leaderboardQuery.refresh(true);
+            else setRefreshKey((key) => key + 1);
+          }}
+          disabled={isAverageTab && (loading || leaderboardQuery.refreshing)}
           className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
         >
           <RefreshCw
-            className={`w-4 h-4 ${loading && isAverageTab ? "animate-spin" : ""}`}
+            className={`w-4 h-4 ${
+              isAverageTab && (loading || leaderboardQuery.refreshing)
+                ? "animate-spin"
+                : ""
+            }`}
           />
           <span className="hidden sm:inline">Làm mới</span>
         </button>
@@ -282,12 +278,12 @@ export const LeaderboardView: React.FC = () => {
               <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
               <span className="text-sm">Đang tải bảng xếp hạng...</span>
             </div>
-          ) : error ? (
+          ) : error && players.length === 0 ? (
             <div className="py-16 text-center border border-rose-500/30 bg-rose-500/5 rounded-2xl p-8 space-y-3">
               <AlertTriangle className="w-8 h-8 mx-auto text-rose-400" />
               <p className="text-sm text-rose-300">{error}</p>
               <button
-                onClick={fetchLeaderboard}
+                onClick={() => void leaderboardQuery.refresh(true)}
                 className="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs font-bold hover:bg-rose-500/20 transition-colors"
               >
                 Thử lại
