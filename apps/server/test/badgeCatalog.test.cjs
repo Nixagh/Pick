@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const { catalog } = require('../scripts/badge-catalog.cjs');
 const { CreateBadgeSchema } = require('../dist/dtos/badge');
+const { BADGE_RARITY_LABELS, BADGE_RARITY_WEIGHT } = require('@banpick/shared');
 
 const LEGACY_CODES = new Set([
   'MOST_WINS',
@@ -62,5 +63,21 @@ describe('badge catalogue seed production', () => {
     for (const definition of catalog) {
       assert.ok(definition.sortOrder >= 100);
     }
+  });
+
+  it('chấp nhận độ hiếm Thần thoại và Độc nhất, xếp trên Huyền thoại', () => {
+    for (const rarity of ['MYTHIC', 'UNIQUE']) {
+      const parsed = CreateBadgeSchema.parse({
+        ...catalog[0],
+        code: `RARITY_${rarity}`,
+        rarity,
+      });
+      assert.equal(parsed.rarity, rarity);
+    }
+
+    assert.equal(BADGE_RARITY_LABELS.MYTHIC, 'Thần thoại');
+    assert.equal(BADGE_RARITY_LABELS.UNIQUE, 'Độc nhất');
+    assert.ok(BADGE_RARITY_WEIGHT.MYTHIC > BADGE_RARITY_WEIGHT.LEGENDARY);
+    assert.ok(BADGE_RARITY_WEIGHT.UNIQUE > BADGE_RARITY_WEIGHT.MYTHIC);
   });
 });

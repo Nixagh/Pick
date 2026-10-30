@@ -8,6 +8,9 @@ export const BADGE_RARITY_STYLES: Record<BadgeRarity, string> = {
   RARE: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
   EPIC: 'border-violet-500/40 bg-violet-500/10 text-violet-300',
   LEGENDARY: 'border-amber-500/50 bg-amber-500/10 text-amber-300',
+  MYTHIC: 'border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-300',
+  UNIQUE:
+    'border-rose-400/60 bg-gradient-to-r from-rose-500/15 via-amber-500/15 to-cyan-500/15 text-rose-200',
 };
 
 export const BADGE_RARITY_LABELS: Record<BadgeRarity, string> = {
@@ -15,6 +18,8 @@ export const BADGE_RARITY_LABELS: Record<BadgeRarity, string> = {
   RARE: 'Hiếm',
   EPIC: 'Sử thi',
   LEGENDARY: 'Huyền thoại',
+  MYTHIC: 'Thần thoại',
+  UNIQUE: 'Độc nhất',
 };
 
 export const resolveBadgeIconUrl = (url: string): string => {

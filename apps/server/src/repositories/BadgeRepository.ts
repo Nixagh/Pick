@@ -160,6 +160,39 @@ export class BadgeRepository {
     return result.upsertedCount > 0;
   }
 
+  /** Huy hiệu đương kim: bật lại award đã thu hồi khi người chơi trở lại vị trí hiện tại. */
+  async activateAutoAward(
+    badgeCode: string,
+    userId: string,
+    seasonId: string,
+    metricValue?: number
+  ): Promise<boolean> {
+    const code = normalizeCode(badgeCode);
+    const active = await BadgeAwardModel.updateOne(
+      { badgeCode: code, userId, seasonId, revokedAt: null },
+      { $set: { ...(metricValue === undefined ? {} : { metricValue }) } }
+    );
+    if (active.matchedCount > 0) return false;
+
+    const result = await BadgeAwardModel.updateOne(
+      { badgeCode: code, userId, seasonId },
+      {
+        $set: {
+          badgeCode: code,
+          userId,
+          seasonId,
+          source: 'AUTO',
+          ...(metricValue === undefined ? {} : { metricValue }),
+          awardedAt: new Date(),
+          revokedAt: null,
+        },
+        $unset: { revokedBy: 1, revokeReason: 1 },
+      },
+      { upsert: true }
+    );
+    return result.upsertedCount > 0 || result.modifiedCount > 0;
+  }
+
   /** Trao tay: cập nhật hoặc bật lại award đã thu hồi. */
   async grantAward(input: {
     badgeCode: string;
@@ -226,6 +259,26 @@ export class BadgeRepository {
         seasonId,
         revokedAt: null,
         source: 'AUTO',
+        userId: { $nin: keepUserIds },
+      },
+      { $set: { revokedAt: new Date(), revokedBy, revokeReason: reason } }
+    );
+    return result.modifiedCount;
+  }
+
+  /** Huy hiệu đương kim: chỉ giữ đúng danh sách hiện tại, thu hồi cả award cũ. */
+  async revokeAllAwardsNotIn(
+    badgeCode: string,
+    seasonId: string,
+    keepUserIds: string[],
+    revokedBy: string,
+    reason: string
+  ): Promise<number> {
+    const result = await BadgeAwardModel.updateMany(
+      {
+        badgeCode: normalizeCode(badgeCode),
+        seasonId,
+        revokedAt: null,
         userId: { $nin: keepUserIds },
       },
       { $set: { revokedAt: new Date(), revokedBy, revokeReason: reason } }

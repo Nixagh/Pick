@@ -10,6 +10,7 @@ docs/
 ├── SPIN_METHOD_V2_INTEGRATION.md   # Tích hợp spin method v2
 ├── admin-managed-badges-plan.md    # Kế hoạch quản lý huy hiệu bởi admin
 ├── list-screen-cache-plan.md       # Kế hoạch cache cho các màn hình danh sách
+├── live-badges-plan.md             # Kế hoạch huy hiệu đương kim và cập nhật realtime
 └── Feedback.md                     # Ghi chú phản hồi
 ```
 
@@ -18,6 +19,7 @@ Kiến trúc tổng quan, luồng nghiệp vụ và hiện trạng codebase: xem
 ## Feature Plans
 
 - [Quản lý huy hiệu bởi Admin](admin-managed-badges-plan.md) — danh mục huy hiệu, trao tự động/thủ công, giới hạn số lượng, icon glyph/emoji/ảnh.
+- [Huy hiệu đương kim và cập nhật realtime](live-badges-plan.md) — `tracking` PERMANENT/LIVE, tự đồng bộ người giữ hiện tại, socket `DATA_CHANGED` xóa cache client.
 
 ## Current Types & Services
 

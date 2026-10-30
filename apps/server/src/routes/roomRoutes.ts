@@ -8,6 +8,7 @@ import { validateDto } from '../dtos/validation';
 import { RoomConfigPatchSchema } from '../dtos/room';
 import { syncMmrForPlayers } from '../services/leaderboard';
 import { invalidateLeaderboardSourceCache } from '../services/leaderboard/sourceCache';
+import { emitDataChanged } from '../services/dataEvents';
 import { UserRepository } from '../repositories/UserRepository';
 import { applyCurrentHistoryProfiles, collectHistoryProfileIds } from '../services/historyProfiles';
 
@@ -161,6 +162,7 @@ roomRouter.delete('/history/:roomId', requireAdmin, async (req, res) => {
       console.error('Không đồng bộ được MMR sau khi xóa trận:', err);
     }
     invalidateLeaderboardSourceCache();
+    emitDataChanged(['leaderboard', 'history', 'account']);
     return res.json({ success: true, message: 'Đã xóa trận đấu thành công' });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });

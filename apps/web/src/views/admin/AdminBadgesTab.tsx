@@ -257,7 +257,14 @@ export const AdminBadgesTab: React.FC = () => {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-bold text-white">{badge.name}</p>
-                        <p className="font-mono text-[10px] text-slate-500">{badge.code}</p>
+                        <p className="flex items-center gap-1.5 font-mono text-[10px] text-slate-500">
+                          <span>{badge.code}</span>
+                          {badge.tracking === 'LIVE' && (
+                            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-sans font-bold text-cyan-300">
+                              Đương kim
+                            </span>
+                          )}
+                        </p>
                       </div>
                     </div>
                   </td>

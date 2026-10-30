@@ -20,6 +20,8 @@ import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
 import { TimerManager } from "./services/timerManager";
 import { spinConfigService } from "./services/spinConfigService";
+import { dataEvents } from "./services/dataEvents";
+import type { DataScope } from "@banpick/shared";
 
 const app = express();
 const webDistPath = path.resolve(__dirname, "../../web/dist");
@@ -156,6 +158,10 @@ const io = new Server(server, {
 // Setup socket handlers
 setupSocketHandlers(io);
 app.set('io', io);
+
+dataEvents.on('changed', (scopes: DataScope[]) => {
+  io.emit('DATA_CHANGED', { scopes });
+});
 
 // Dọn phòng FINISHED cũ khỏi RAM (lịch sử vẫn còn trong MongoDB)
 const roomStore = RoomStore.getInstance();

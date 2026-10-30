@@ -21,6 +21,10 @@ import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { unlockAudio } from './lib/audioEngine';
 import { setMusicSlot } from './lib/bgm';
+import {
+  invalidateHistoryQueries,
+  invalidateLeaderboardQueries,
+} from './lib/queryKeys';
 import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -189,6 +193,18 @@ export const App: React.FC = () => {
       }
     });
 
+    socket.on('DATA_CHANGED', ({ scopes }) => {
+      if (
+        scopes.includes('leaderboard') ||
+        scopes.includes('account')
+      ) {
+        invalidateLeaderboardQueries();
+      }
+      if (scopes.includes('history')) {
+        invalidateHistoryQueries();
+      }
+    });
+
     socket.on('ERROR_NOTIFICATION', ({ message }) => {
       notify.error(message);
     });
@@ -236,6 +252,7 @@ export const App: React.FC = () => {
       socket.off('connect');
       socket.off('disconnect');
       socket.off('ROOM_STATE_UPDATE');
+      socket.off('DATA_CHANGED');
       socket.off('ERROR_NOTIFICATION');
       socket.off('ROOM_REMOVED');
       socket.off('ROOM_RESET');

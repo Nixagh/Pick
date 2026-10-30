@@ -123,7 +123,7 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
       if (!res.ok) throw new Error(data.error || 'Không tính lại được huy hiệu');
       notify.success(
         `Đã thêm ${data.added} huy hiệu${
-          mode === 'SYNC' ? `, thu hồi ${data.revoked}` : ''
+          mode === 'SYNC' || isLive ? `, thu hồi ${data.revoked}` : ''
         }`,
       );
       await load(false);
@@ -201,6 +201,7 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
     }
   };
 
+  const isLive = badge.tracking === 'LIVE';
   const activeAwards = awards.filter((award) => !award.revokedAt);
   const revokedAwards = awards.filter((award) => award.revokedAt);
   const limitLabel =
@@ -240,7 +241,8 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
             <div className="min-w-0">
               <h3 className="truncate text-lg font-bold text-white">{badge.name}</h3>
               <p className="text-xs text-slate-400">
-                {awardModeLabel(badge.awardMode)} · {activeAwards.length}/{limitLabel} người nhận
+                {awardModeLabel(badge.awardMode)}
+                {isLive ? ' · Đương kim' : ''} · {activeAwards.length}/{limitLabel} người nhận
               </p>
             </div>
           </div>
@@ -275,16 +277,18 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
                   ) : (
                     <RefreshCw className="h-3.5 w-3.5" />
                   )}
-                  Tính lại (chỉ thêm)
+                  {isLive ? 'Tính lại đương kim' : 'Tính lại (chỉ thêm)'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => recalculate('SYNC')}
-                  disabled={!!busy}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
-                >
-                  Đồng bộ & thu hồi
-                </button>
+                {!isLive && (
+                  <button
+                    type="button"
+                    onClick={() => recalculate('SYNC')}
+                    disabled={!!busy}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+                  >
+                    Đồng bộ & thu hồi
+                  </button>
+                )}
               </>
             )}
             <button
@@ -309,7 +313,8 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
                 <section className="space-y-2">
                   <h4 className="flex items-center gap-2 text-sm font-bold text-white">
                     <Award className="h-4 w-4 text-amber-400" />
-                    Ứng viên đủ điều kiện ({preview.candidates.length})
+                    {isLive ? 'Người đang đạt hiện tại' : 'Ứng viên đủ điều kiện'} (
+                    {preview.candidates.length})
                   </h4>
                   <div className="space-y-1.5">
                     {preview.candidates.map((candidate) => (
@@ -325,7 +330,11 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
                             giá trị {candidate.metricValue}
                           </span>
                         </div>
-                        {candidate.alreadyAwarded ? (
+                        {isLive ? (
+                          <span className="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+                            {candidate.alreadyAwarded ? 'Đang giữ' : 'Sẽ đồng bộ'}
+                          </span>
+                        ) : candidate.alreadyAwarded ? (
                           <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                             Đã nhận
                           </span>
@@ -348,7 +357,7 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
               <section className="space-y-2">
                 <h4 className="flex items-center gap-2 text-sm font-bold text-white">
                   <Award className="h-4 w-4 text-emerald-400" />
-                  Đang giữ huy hiệu ({activeAwards.length})
+                  {isLive ? 'Đương kim hiện tại' : 'Đang giữ huy hiệu'} ({activeAwards.length})
                 </h4>
                 {activeAwards.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-slate-700 p-4 text-center text-xs text-slate-500">
@@ -373,21 +382,30 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
                               : ''}
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => revoke(award)}
-                          disabled={!!busy}
-                          className="shrink-0 rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
-                          aria-label={`Thu hồi huy hiệu của ${award.displayName || award.userId}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {!isLive && (
+                          <button
+                            type="button"
+                            onClick={() => revoke(award)}
+                            disabled={!!busy}
+                            className="shrink-0 rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+                            aria-label={`Thu hồi huy hiệu của ${award.displayName || award.userId}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
                 )}
               </section>
 
+              {isLive && (
+                <p className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-3 py-2 text-[11px] text-cyan-200">
+                  Huy hiệu đương kim tự cập nhật theo dữ liệu; không hỗ trợ trao hoặc thu hồi tay.
+                </p>
+              )}
+
+              {!isLive && (
               <section className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
                 <h4 className="flex items-center gap-2 text-sm font-bold text-white">
                   <UserPlus className="h-4 w-4 text-sky-400" />
@@ -447,6 +465,7 @@ export const BadgeRecipientsModal: React.FC<BadgeRecipientsModalProps> = ({
                   </div>
                 )}
               </section>
+              )}
 
               {revokedAwards.length > 0 && (
                 <details className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">

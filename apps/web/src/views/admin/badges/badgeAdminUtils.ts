@@ -6,6 +6,7 @@ import type {
   BadgeRule,
   BadgeTieBreak,
   BadgeTiePolicy,
+  BadgeTracking,
 } from '@banpick/shared';
 
 export const SERVER_URL = import.meta.env.VITE_BACKEND_URL || '';
@@ -18,6 +19,7 @@ export interface BadgeWritePayload {
   color: string;
   rarity: BadgeRarity;
   awardMode: BadgeAwardMode;
+  tracking: BadgeTracking;
   rule: BadgeRule | null;
   grantLimit: number | null;
   tiePolicy: BadgeTiePolicy;
@@ -37,6 +39,7 @@ export const definitionToPayload = (
   color: badge.color,
   rarity: badge.rarity,
   awardMode: badge.awardMode,
+  tracking: badge.tracking || 'PERMANENT',
   rule: badge.rule,
   grantLimit: badge.grantLimit,
   tiePolicy: badge.tiePolicy,

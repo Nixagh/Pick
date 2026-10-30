@@ -7,6 +7,8 @@ import { AuthPanel } from '../components/AuthPanel';
 import { AccountStatsModal } from '../components/AccountStatsModal';
 import { BadgeCollection } from '../components/BadgeCollection';
 import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
+import { queryCache } from '@banpick/shared';
+import { queryKeys } from '../lib/queryKeys';
 
 export const AccountView: React.FC = () => {
   const { user, initialized, fetchMe, logout, updateProfile } = useAuthStore();
@@ -54,19 +56,28 @@ export const AccountView: React.FC = () => {
       return;
     }
     let cancelled = false;
-    setStatsLoading(true);
-    fetchMyStats()
-      .then((account) => {
-        if (!cancelled) setMyStats(account);
-      })
-      .catch((err: any) => {
-        if (!cancelled) notify.error(err.message || 'Không thể tải thống kê của bạn');
-      })
-      .finally(() => {
-        if (!cancelled) setStatsLoading(false);
-      });
+    const load = (force = false) => {
+      setStatsLoading(true);
+      fetchMyStats(5, { force })
+        .then((account) => {
+          if (!cancelled) setMyStats(account);
+        })
+        .catch((err: any) => {
+          if (!cancelled) notify.error(err.message || 'Không thể tải thống kê của bạn');
+        })
+        .finally(() => {
+          if (!cancelled) setStatsLoading(false);
+        });
+    };
+
+    load();
+    const accountKey = queryKeys.accountStats('me', 5);
+    const unsubscribe = queryCache.subscribe((prefix) => {
+      if (prefix && accountKey.startsWith(prefix)) load(true);
+    });
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [userId, userDisplayName, userScore, userAvatarUrl]);
 

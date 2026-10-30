@@ -14,6 +14,7 @@ import type { CreateBadgeDto, UpdateBadgeDto } from '../../dtos/badge';
 import { evaluateRule, type BadgeCandidate } from './evaluator';
 import { buildBadgeStats, type BadgeStatsEntry } from './stats';
 import { deleteBadgeIcon, saveBadgeIcon } from './iconStorage';
+import { emitDataChanged } from '../dataEvents';
 import type { IBadgeDefinition } from '../../models/BadgeDefinition.model';
 import type { IBadgeAward } from '../../models/BadgeAward.model';
 
@@ -33,6 +34,7 @@ const toDefinitionView = (
   color: definition.color,
   rarity: definition.rarity,
   awardMode: definition.awardMode,
+  tracking: definition.tracking || 'PERMANENT',
   rule: (definition.rule as BadgeDefinitionView['rule']) || null,
   grantLimit: definition.grantLimit ?? null,
   tiePolicy: definition.tiePolicy,
@@ -53,6 +55,7 @@ const toBadgeView = (definition: IBadgeDefinition, award: IBadgeAward): BadgeVie
   iconValue: definition.iconValue,
   color: definition.color,
   rarity: definition.rarity,
+  tracking: definition.tracking || 'PERMANENT',
   awardedAt: award.awardedAt?.getTime(),
   ...(typeof award.metricValue === 'number' ? { metricValue: award.metricValue } : {}),
 });
@@ -121,27 +124,60 @@ const applyCandidates = async (
 ): Promise<{ added: number; revoked: number; candidates: number }> => {
   let added = 0;
   for (const candidate of candidates) {
-    const inserted = await repository.insertAutoAwardIfMissing(
-      definition.code,
-      candidate.userId,
-      definition.seasonId,
-      candidate.metricValue
-    );
+    const inserted =
+      definition.tracking === 'LIVE'
+        ? await repository.activateAutoAward(
+            definition.code,
+            candidate.userId,
+            definition.seasonId,
+            candidate.metricValue
+          )
+        : await repository.insertAutoAwardIfMissing(
+            definition.code,
+            candidate.userId,
+            definition.seasonId,
+            candidate.metricValue
+          );
     if (inserted) added += 1;
   }
 
   let revoked = 0;
-  if (mode === 'SYNC') {
-    revoked = await repository.revokeAutoAwardsNotIn(
-      definition.code,
-      definition.seasonId,
-      candidates.map((candidate) => candidate.userId),
-      actor,
-      'Không còn đạt điều kiện khi tính lại'
-    );
+  const effectiveMode = definition.tracking === 'LIVE' ? 'SYNC' : mode;
+  if (effectiveMode === 'SYNC') {
+    const keepUserIds = candidates.map((candidate) => candidate.userId);
+    revoked =
+      definition.tracking === 'LIVE'
+        ? await repository.revokeAllAwardsNotIn(
+            definition.code,
+            definition.seasonId,
+            keepUserIds,
+            actor,
+            'Không còn là người giữ đương kim'
+          )
+        : await repository.revokeAutoAwardsNotIn(
+            definition.code,
+            definition.seasonId,
+            keepUserIds,
+            actor,
+            'Không còn đạt điều kiện khi tính lại'
+          );
   }
 
   return { added, revoked, candidates: candidates.length };
+};
+
+const syncLiveDefinition = async (
+  definition: IBadgeDefinition,
+  actor: string
+): Promise<{ added: number; revoked: number; candidates: number } | null> => {
+  if (definition.tracking !== 'LIVE' || !definition.rule) return null;
+  const stats = await loadStats();
+  return applyCandidates(
+    definition,
+    evaluateDefinition(definition, stats),
+    'SYNC',
+    actor
+  );
 };
 
 export const badgeService = {
@@ -197,7 +233,15 @@ export const badgeService = {
       seasonId: BADGE_SEASON_ALL,
       createdBy: actor,
     });
-    return toDefinitionView(definition, 0);
+    if (definition.tracking === 'LIVE') {
+      await syncLiveDefinition(definition, actor);
+    }
+    const holdersCount = await repository.countActiveAwards(
+      definition.code,
+      definition.seasonId
+    );
+    emitDataChanged(['leaderboard', 'account']);
+    return toDefinitionView(definition, holdersCount);
   },
 
   async updateDefinition(id: string, input: UpdateBadgeDto): Promise<BadgeDefinitionView> {
@@ -218,10 +262,15 @@ export const badgeService = {
       await deleteBadgeIcon(previousIcon);
     }
 
+    if (updated.tracking === 'LIVE') {
+      await syncLiveDefinition(updated, 'ADMIN');
+    }
+
     const holdersCount = await repository.countActiveAwards(
       updated.code,
       updated.seasonId
     );
+    emitDataChanged(['leaderboard', 'account']);
     return toDefinitionView(updated, holdersCount);
   },
 
@@ -237,6 +286,7 @@ export const badgeService = {
     if (definition.iconType === 'IMAGE') {
       await deleteBadgeIcon(definition.iconValue);
     }
+    emitDataChanged(['leaderboard', 'account']);
   },
 
   async preview(id: string): Promise<{
@@ -272,7 +322,9 @@ export const badgeService = {
     }
 
     const candidates = await previewCandidates(definition);
-    return applyCandidates(definition, candidates, mode, actor);
+    const result = await applyCandidates(definition, candidates, mode, actor);
+    emitDataChanged(['leaderboard', 'account']);
+    return result;
   },
 
   /** Đánh giá mọi huy hiệu tự động; lỗi từng huy hiệu không làm hỏng thao tác gọi. */
@@ -309,12 +361,52 @@ export const badgeService = {
     return { added, revoked, definitions: processed };
   },
 
+  /** Đánh giá riêng các huy hiệu đương kim, dùng cho migration/backfill. */
+  async recalculateLiveBadges(
+    actor = 'SYSTEM'
+  ): Promise<{ added: number; revoked: number; definitions: number }> {
+    const definitions = (await repository.listActiveDefinitions()).filter(
+      (definition) => definition.rule && definition.tracking === 'LIVE'
+    );
+    if (definitions.length === 0) return { added: 0, revoked: 0, definitions: 0 };
+
+    const stats = await loadStats();
+    let added = 0;
+    let revoked = 0;
+    let processed = 0;
+
+    for (const definition of definitions) {
+      try {
+        const result = await applyCandidates(
+          definition,
+          evaluateDefinition(definition, stats),
+          'SYNC',
+          actor
+        );
+        added += result.added;
+        revoked += result.revoked;
+        processed += 1;
+      } catch (error: any) {
+        console.error(
+          `Không tính lại được huy hiệu đương kim ${definition.code}:`,
+          error?.message || error
+        );
+      }
+    }
+
+    emitDataChanged(['leaderboard', 'account']);
+    return { added, revoked, definitions: processed };
+  },
+
   async grant(
     id: string,
     input: { userId: string; note?: string },
     actor = 'ADMIN'
   ): Promise<BadgeAwardView> {
     const definition = await requireDefinition(id);
+    if (definition.tracking === 'LIVE') {
+      throw new HttpError('Huy hiệu đương kim không hỗ trợ trao tay', 400);
+    }
     const user = await userRepository.findAuthById(input.userId);
     if (!user) throw new HttpError('Không tìm thấy người chơi', 404);
 
@@ -345,6 +437,7 @@ export const badgeService = {
       note: input.note,
       awardedBy: actor,
     });
+    emitDataChanged(['leaderboard', 'account']);
     return {
       userId: award.userId,
       displayName: user.displayName,
@@ -362,6 +455,9 @@ export const badgeService = {
     reason?: string
   ): Promise<void> {
     const definition = await requireDefinition(id);
+    if (definition.tracking === 'LIVE') {
+      throw new HttpError('Huy hiệu đương kim tự cập nhật, không thu hồi tay', 400);
+    }
     const revoked = await repository.revokeAward(
       definition.code,
       userId,
@@ -370,6 +466,7 @@ export const badgeService = {
       reason
     );
     if (!revoked) throw new HttpError('Người chơi không có huy hiệu đang hiệu lực', 404);
+    emitDataChanged(['leaderboard', 'account']);
   },
 
   async listAwards(

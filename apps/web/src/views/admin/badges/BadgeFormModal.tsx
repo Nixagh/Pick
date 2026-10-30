@@ -5,6 +5,7 @@ import {
   BADGE_GLYPH_KEYS,
   BADGE_METRIC_LABELS,
   BADGE_RARITY_LABELS,
+  BADGE_TRACKING_LABELS,
   type BadgeAwardMode,
   type BadgeDefinitionView,
   type BadgeGlyphKey,
@@ -14,6 +15,7 @@ import {
   type BadgeRule,
   type BadgeTieBreak,
   type BadgeTiePolicy,
+  type BadgeTracking,
   type BadgeWindow,
 } from '@banpick/shared';
 import { BadgeIcon } from '../../../components/BadgeIcon';
@@ -68,6 +70,9 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
   const [iconType, setIconType] = useState<BadgeIconType>(initial?.iconType || 'GLYPH');
   const [iconValue, setIconValue] = useState(initial?.iconValue || 'trophy');
   const [awardMode, setAwardMode] = useState<BadgeAwardMode>(initial?.awardMode || 'AUTO');
+  const [tracking, setTracking] = useState<BadgeTracking>(
+    initial?.tracking || 'PERMANENT',
+  );
   const [ruleType, setRuleType] = useState<BadgeRule['type']>(initialRuleType);
   const [metric, setMetric] = useState<BadgeMetric>(
     initialRule && 'metric' in initialRule ? initialRule.metric : 'wins',
@@ -220,6 +225,10 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
       setError('Huy hiệu cao nhất/thấp nhất cần giới hạn số người nhận');
       return;
     }
+    if (tracking === 'LIVE' && awardMode !== 'AUTO') {
+      setError('Huy hiệu đương kim chỉ dùng chế độ trao tự động');
+      return;
+    }
 
     const payload: BadgeWritePayload = {
       name: name.trim(),
@@ -229,6 +238,7 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
       color,
       rarity,
       awardMode,
+      tracking,
       rule: awardMode === 'MANUAL' ? null : buildRule(),
       grantLimit: limit ?? null,
       tiePolicy,
@@ -506,17 +516,44 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
           </div>
 
           <div className={sectionClass}>
-            <div>
-              <label className={labelClass}>Cách trao</label>
-              <select
-                value={awardMode}
-                onChange={(event) => setAwardMode(event.target.value as BadgeAwardMode)}
-                className={inputClass}
-              >
-                <option value="AUTO">Tự động</option>
-                <option value="MANUAL">Trao tay</option>
-                <option value="BOTH">Tự động + trao tay</option>
-              </select>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Cách hiển thị</label>
+                <select
+                  value={tracking}
+                  onChange={(event) => {
+                    const next = event.target.value as BadgeTracking;
+                    setTracking(next);
+                    if (next === 'LIVE') setAwardMode('AUTO');
+                  }}
+                  className={inputClass}
+                >
+                  {Object.entries(BADGE_TRACKING_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Đương kim: tự đổi người giữ theo dữ liệu hiện tại.
+                </p>
+              </div>
+              <div>
+                <label className={labelClass}>Cách trao</label>
+                <select
+                  value={awardMode}
+                  onChange={(event) => {
+                    const next = event.target.value as BadgeAwardMode;
+                    setAwardMode(next);
+                    if (next !== 'AUTO') setTracking('PERMANENT');
+                  }}
+                  className={inputClass}
+                >
+                  <option value="AUTO">Tự động</option>
+                  <option value="MANUAL">Trao tay</option>
+                  <option value="BOTH">Tự động + trao tay</option>
+                </select>
+              </div>
             </div>
 
             {awardMode !== 'MANUAL' && (

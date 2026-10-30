@@ -6,6 +6,7 @@ import type {
   BadgeRule,
   BadgeTieBreak,
   BadgeTiePolicy,
+  BadgeTracking,
 } from '@banpick/shared';
 
 export interface IBadgeDefinition extends Document {
@@ -17,6 +18,7 @@ export interface IBadgeDefinition extends Document {
   color: string;
   rarity: BadgeRarity;
   awardMode: BadgeAwardMode;
+  tracking: BadgeTracking;
   rule: BadgeRule | null;
   grantLimit: number | null;
   tiePolicy: BadgeTiePolicy;
@@ -44,7 +46,7 @@ const BadgeDefinitionSchema = new Schema<IBadgeDefinition>(
     color: { type: String, required: true, trim: true, default: '#f59e0b' },
     rarity: {
       type: String,
-      enum: ['COMMON', 'RARE', 'EPIC', 'LEGENDARY'],
+      enum: ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'UNIQUE'],
       required: true,
       default: 'COMMON',
     },
@@ -53,6 +55,11 @@ const BadgeDefinitionSchema = new Schema<IBadgeDefinition>(
       enum: ['AUTO', 'MANUAL', 'BOTH'],
       required: true,
       default: 'AUTO',
+    },
+    tracking: {
+      type: String,
+      enum: ['PERMANENT', 'LIVE'],
+      default: 'PERMANENT',
     },
     rule: { type: Schema.Types.Mixed, default: null },
     grantLimit: { type: Number, default: null, min: 1, max: 1000 },

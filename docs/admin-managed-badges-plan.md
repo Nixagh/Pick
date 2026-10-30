@@ -86,7 +86,7 @@ interface BadgeDefinitionDoc {
   iconType: 'GLYPH' | 'EMOJI' | 'IMAGE';
   iconValue: string;            // glyph key | emoji | đường dẫn /uploads/badges/...
   color: string;                // mã hex, dùng cho viền/nền nhẹ
-  rarity: 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+  rarity: 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'UNIQUE';
   awardMode: 'AUTO' | 'MANUAL' | 'BOTH';
   rule: BadgeRule | null;       // null nếu chỉ trao tay
   grantLimit: number | null;    // số người nhận tối đa, null = không giới hạn
@@ -560,3 +560,5 @@ Catalogue gồm 15 huy hiệu:
 | `SPECIAL_CUP` | Cúp đặc biệt | Admin trao tay | LEGENDARY |
 
 Có thể chỉnh catalogue trong `badge-catalog.cjs`; test `badgeCatalog.test.cjs` sẽ kiểm tra DTO, code duy nhất và không lẫn 5 huy hiệu legacy.
+
+Thứ tự độ hiếm dùng khi sắp xếp: `COMMON` < `RARE` < `EPIC` < `LEGENDARY` < `MYTHIC` (Thần thoại) < `UNIQUE` (Độc nhất).

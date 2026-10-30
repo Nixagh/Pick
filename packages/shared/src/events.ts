@@ -192,6 +192,8 @@ export interface ClientToServerEvents {
   ) => void;
 }
 
+export type DataScope = 'leaderboard' | 'history' | 'account' | 'admin';
+
 export interface ServerToClientEvents {
   ROOM_STATE_UPDATE: (payload: { state: RoomState; role?: 'HOST' | 'CAPTAIN' | 'PLAYER'; playerId?: string }) => void;
   SPIN_STARTED: (payload: { durationMs: number }) => void;
@@ -211,4 +213,6 @@ export interface ServerToClientEvents {
   ROOM_RESET: (payload: { code: string }) => void;
   // New: push a single chat message to all clients
   CHAT_MESSAGE: (payload: ChatMessage) => void;
+  // Dữ liệu danh sách/bảng xếp hạng vừa thay đổi; client xóa cache tương ứng.
+  DATA_CHANGED: (payload: { scopes: DataScope[] }) => void;
 }

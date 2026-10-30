@@ -4,6 +4,7 @@ import { requireAuth, AuthedRequest, optionalAuth } from '../middleware/auth';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie';
 import { HttpError } from '../utils/httpError';
 import { invalidateLeaderboardSourceCache } from '../services/leaderboard/sourceCache';
+import { emitDataChanged } from '../services/dataEvents';
 
 export const authRouter = Router();
 
@@ -49,6 +50,7 @@ authRouter.post('/register', async (req, res) => {
     const { username, password, displayName, gameId } = req.body || {};
     const { user, token } = await authService.register(username, password, displayName, gameId);
     invalidateLeaderboardSourceCache();
+    emitDataChanged(['leaderboard', 'account']);
     setAuthCookie(res, token);
     return res.status(201).json({ user });
   } catch (err: any) {
@@ -107,6 +109,7 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
       ...(gameId !== undefined ? { gameId } : {}),
     });
     invalidateLeaderboardSourceCache();
+    emitDataChanged(['leaderboard', 'history', 'account']);
     return res.json({ user: updated });
   } catch (err: any) {
     return sendError(res, err);

@@ -34,6 +34,7 @@ import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/r
 import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
+import { emitDataChanged } from './dataEvents';
 import { badgeService } from './badges/badgeService';
 
 const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
@@ -394,9 +395,12 @@ export class RoomService {
     await mongoStore.saveRoomWhenFinished(room);
     await this.syncRankingMmr(room);
     invalidateLeaderboardSourceCache();
-    void badgeService.recalculateAll('ADD_ONLY', 'SYSTEM').catch((err) => {
-      console.error('Không tính lại được huy hiệu sau khi chốt ranking:', err);
-    });
+    void badgeService
+      .recalculateAll('ADD_ONLY', 'SYSTEM')
+      .then(() => emitDataChanged(['leaderboard', 'history']))
+      .catch((err) => {
+        console.error('Không tính lại được huy hiệu sau khi chốt ranking:', err);
+      });
     return room;
   }
 

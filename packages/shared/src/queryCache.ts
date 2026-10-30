@@ -16,6 +16,7 @@ export interface QueryCacheOptions {
 export class QueryCache {
   private entries = new Map<string, CachedQueryEntry<unknown>>();
   private inflight = new Map<string, Promise<CachedQueryEntry<unknown>>>();
+  private listeners = new Set<(prefix: string) => void>();
   private epoch = 0;
   private readonly maxEntries: number;
 
@@ -76,12 +77,32 @@ export class QueryCache {
     for (const key of [...this.inflight.keys()]) {
       if (key.startsWith(prefix)) this.inflight.delete(key);
     }
+    this.notify(prefix);
   }
 
   clear(): void {
     this.epoch += 1;
     this.entries.clear();
     this.inflight.clear();
+    this.notify('');
+  }
+
+  /** Lắng nghe invalidate/clear; hook dùng để refetch dữ liệu đang hiển thị. */
+  subscribe(listener: (prefix: string) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify(prefix: string): void {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener(prefix);
+      } catch (error) {
+        console.error('queryCache listener error:', error);
+      }
+    }
   }
 
   size(): number {

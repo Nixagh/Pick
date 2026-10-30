@@ -4,6 +4,8 @@ import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
 import { badgeService } from './badges/badgeService';
+import { emitDataChanged } from './dataEvents';
+import type { DataScope } from '@banpick/shared';
 import { HttpError } from '../utils/httpError';
 import { GAME_ID_TAKEN_MESSAGE, isDuplicateGameIdError } from '../utils/gameId';
 import { OfflineMatchDto } from '../dtos/offlineMatch';
@@ -31,7 +33,10 @@ export class AdminService {
   ): Promise<any | null> {
     try {
       const result = await this.userRepository.updateAuthProfile(userId, updates);
-      if (result) invalidateLeaderboardSourceCache();
+      if (result) {
+        invalidateLeaderboardSourceCache();
+        this.scheduleBadgeRecalc();
+      }
       return result;
     } catch (err) {
       if (isDuplicateGameIdError(err)) {
@@ -67,10 +72,15 @@ export class AdminService {
     this.scheduleBadgeRecalc();
   }
 
-  private scheduleBadgeRecalc(): void {
-    void badgeService.recalculateAll('ADD_ONLY', 'SYSTEM').catch((err) => {
-      console.error('Không tính lại được huy hiệu sau thao tác admin:', err);
-    });
+  private scheduleBadgeRecalc(
+    scopes: DataScope[] = ['leaderboard', 'history', 'account']
+  ): void {
+    void badgeService
+      .recalculateAll('ADD_ONLY', 'SYSTEM')
+      .then(() => emitDataChanged(scopes))
+      .catch((err) => {
+        console.error('Không tính lại được huy hiệu sau thao tác admin:', err);
+      });
   }
 
   public async updateHistoricalRanking(
@@ -373,7 +383,10 @@ export class AdminService {
 
   public async deleteUser(userId: string): Promise<boolean> {
     const deleted = await this.userRepository.deleteUser(userId);
-    if (deleted) invalidateLeaderboardSourceCache();
+    if (deleted) {
+      invalidateLeaderboardSourceCache();
+      this.scheduleBadgeRecalc();
+    }
     return deleted;
   }
 }

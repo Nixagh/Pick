@@ -18,8 +18,9 @@ export const BADGE_GLYPH_KEYS = [
 export type BadgeGlyphKey = (typeof BADGE_GLYPH_KEYS)[number];
 
 export type BadgeIconType = 'GLYPH' | 'EMOJI' | 'IMAGE';
-export type BadgeRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+export type BadgeRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY' | 'MYTHIC' | 'UNIQUE';
 export type BadgeAwardMode = 'AUTO' | 'MANUAL' | 'BOTH';
+export type BadgeTracking = 'PERMANENT' | 'LIVE';
 export type BadgeTiePolicy = 'ALL_TIED' | 'CUT_AT_N';
 export type BadgeTieBreak = 'DISPLAY_NAME' | 'USER_ID';
 export type BadgeAwardSource = 'AUTO' | 'MANUAL';
@@ -81,6 +82,8 @@ export const BADGE_RARITY_WEIGHT: Record<BadgeRarity, number> = {
   RARE: 1,
   EPIC: 2,
   LEGENDARY: 3,
+  MYTHIC: 4,
+  UNIQUE: 5,
 };
 
 export interface BadgeDefinitionView {
@@ -93,6 +96,7 @@ export interface BadgeDefinitionView {
   color: string;
   rarity: BadgeRarity;
   awardMode: BadgeAwardMode;
+  tracking: BadgeTracking;
   rule: BadgeRule | null;
   grantLimit: number | null;
   tiePolicy: BadgeTiePolicy;
@@ -113,6 +117,7 @@ export interface BadgeView {
   iconValue: string;
   color: string;
   rarity: BadgeRarity;
+  tracking?: BadgeTracking;
   awardedAt?: number;
   metricValue?: number;
 }
@@ -145,9 +150,16 @@ export const BADGE_METRIC_LABELS: Record<BadgeMetric, string> = {
   mmr: 'MMR hiện tại',
 };
 
+export const BADGE_TRACKING_LABELS: Record<BadgeTracking, string> = {
+  PERMANENT: 'Thành tích vĩnh viễn',
+  LIVE: 'Đương kim (realtime)',
+};
+
 export const BADGE_RARITY_LABELS: Record<BadgeRarity, string> = {
   COMMON: 'Thường',
   RARE: 'Hiếm',
   EPIC: 'Sử thi',
   LEGENDARY: 'Huyền thoại',
+  MYTHIC: 'Thần thoại',
+  UNIQUE: 'Độc nhất',
 };

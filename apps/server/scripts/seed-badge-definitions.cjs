@@ -26,6 +26,7 @@ const definitions = [
     color: '#f59e0b',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'LIVE',
     rule: {
       type: 'TOP_METRIC',
       metric: 'wins',
@@ -50,6 +51,7 @@ const definitions = [
     color: '#10b981',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'LIVE',
     rule: {
       type: 'TOP_METRIC',
       metric: 'avgPoints',
@@ -75,6 +77,7 @@ const definitions = [
     color: '#8b5cf6',
     rarity: 'RARE',
     awardMode: 'AUTO',
+    tracking: 'LIVE',
     rule: {
       type: 'TOP_METRIC',
       metric: 'matches',
@@ -99,6 +102,7 @@ const definitions = [
     color: '#0ea5e9',
     rarity: 'COMMON',
     awardMode: 'AUTO',
+    tracking: 'LIVE',
     rule: {
       type: 'TOP_METRIC',
       metric: 'draws',
@@ -123,6 +127,7 @@ const definitions = [
     color: '#f43f5e',
     rarity: 'COMMON',
     awardMode: 'AUTO',
+    tracking: 'LIVE',
     rule: {
       type: 'TOP_METRIC',
       metric: 'losses',
@@ -179,7 +184,11 @@ const main = async () => {
   }
 };
 
-main().catch((error) => {
-  console.error('Seed huy hiệu thất bại:', error?.message || error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error('Seed huy hiệu thất bại:', error?.message || error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { definitions };

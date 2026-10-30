@@ -74,8 +74,11 @@ const BadgeBaseSchema = z
     iconType: z.enum(['GLYPH', 'EMOJI', 'IMAGE']),
     iconValue: z.string().trim().min(1).max(300),
     color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Màu phải dạng #RRGGBB'),
-    rarity: z.enum(['COMMON', 'RARE', 'EPIC', 'LEGENDARY']).default('COMMON'),
+    rarity: z
+      .enum(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'UNIQUE'])
+      .default('COMMON'),
     awardMode: z.enum(['AUTO', 'MANUAL', 'BOTH']).default('AUTO'),
+    tracking: z.enum(['PERMANENT', 'LIVE']).default('PERMANENT'),
     rule: BadgeRuleSchema.nullable().default(null),
     grantLimit: z.number().int().min(1).max(1000).nullable().default(null),
     tiePolicy: z.enum(['ALL_TIED', 'CUT_AT_N']).default('ALL_TIED'),
@@ -102,6 +105,20 @@ const validateDefinition = (
       code: 'custom',
       path: ['rule'],
       message: 'Huy hiệu trao tay không dùng điều kiện tự động',
+    });
+  }
+  if (value.tracking === 'LIVE' && value.awardMode !== 'AUTO') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['tracking'],
+      message: 'Huy hiệu đương kim chỉ dùng chế độ trao tự động',
+    });
+  }
+  if (value.tracking === 'LIVE' && !value.rule) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['rule'],
+      message: 'Huy hiệu đương kim phải có điều kiện',
     });
   }
   if (value.rule?.type === 'TOP_METRIC' && value.grantLimit === null) {

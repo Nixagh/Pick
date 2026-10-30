@@ -102,6 +102,15 @@ export const useCachedQuery = <T>({
   }, [enabled, key, run]);
 
   useEffect(() => {
+    if (!enabled) return;
+    const unsubscribe = queryCache.subscribe((prefix) => {
+      if (prefix && !key.startsWith(prefix)) return;
+      void run(true);
+    });
+    return unsubscribe;
+  }, [enabled, key, run]);
+
+  useEffect(() => {
     if (!enabled || !revalidateOnFocus) return;
 
     const revalidate = () => {

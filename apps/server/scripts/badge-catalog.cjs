@@ -13,6 +13,7 @@ const catalog = [
     color: '#38bdf8',
     rarity: 'COMMON',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'matches',
@@ -36,6 +37,7 @@ const catalog = [
     color: '#22c55e',
     rarity: 'COMMON',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'matches',
@@ -59,6 +61,7 @@ const catalog = [
     color: '#0ea5e9',
     rarity: 'RARE',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'STREAK',
       result: 'WIN',
@@ -81,6 +84,7 @@ const catalog = [
     color: '#f97316',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'STREAK',
       result: 'WIN',
@@ -103,6 +107,7 @@ const catalog = [
     color: '#f43f5e',
     rarity: 'COMMON',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'STREAK',
       result: 'LOSS',
@@ -125,6 +130,7 @@ const catalog = [
     color: '#f59e0b',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'TOP1_COUNT',
       count: 10,
@@ -146,6 +152,7 @@ const catalog = [
     color: '#eab308',
     rarity: 'LEGENDARY',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'TOP1_COUNT',
       count: 25,
@@ -167,6 +174,7 @@ const catalog = [
     color: '#10b981',
     rarity: 'RARE',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'matches',
@@ -190,6 +198,7 @@ const catalog = [
     color: '#8b5cf6',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'matches',
@@ -213,6 +222,7 @@ const catalog = [
     color: '#ef4444',
     rarity: 'RARE',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'wins',
@@ -236,6 +246,7 @@ const catalog = [
     color: '#14b8a6',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'LIVE',
     rule: {
       type: 'TOP_METRIC',
       metric: 'avgPoints',
@@ -260,6 +271,7 @@ const catalog = [
     color: '#06b6d4',
     rarity: 'RARE',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'avgPoints',
@@ -285,6 +297,7 @@ const catalog = [
     color: '#a855f7',
     rarity: 'EPIC',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'mmr',
@@ -308,6 +321,7 @@ const catalog = [
     color: '#0ea5e9',
     rarity: 'COMMON',
     awardMode: 'AUTO',
+    tracking: 'PERMANENT',
     rule: {
       type: 'THRESHOLD',
       metric: 'draws',
