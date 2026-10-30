@@ -124,7 +124,7 @@ export const RoomProfileManager: React.FC = () => {
               >
                 {players.map((player) => (
                   <option key={player.id} value={player.id}>
-                    {player.displayName}{player.isManual ? ' · Thủ công' : ''}
+                    {player.displayName}
                   </option>
                 ))}
               </select>

@@ -9,15 +9,14 @@ import {
   Square,
   Trash2,
   Award,
-  UserPlus,
   Users,
 } from 'lucide-react';
 import { Player, PlayerSelectionPreview, RoomState } from '@banpick/shared';
 import { socket } from '../../socket';
-import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerTierBadge } from '../PlayerTierBadge';
+import { RoomPlayerInfoButton } from '../room/RoomPlayerInfoButton';
 import { playSfx } from '../../lib/sfx';
 
 type SortMode = 'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC';
@@ -52,59 +51,16 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
   onClearParticipants,
   onToggleSurePick,
 }) => {
-  const players = room.allPlayers || [];
+  const players = room.allPlayers;
   const config = room.config;
 
-  const [manualName, setManualName] = useState('');
-  const [manualScore, setManualScore] = useState('15.0');
-  const [bulkInput, setBulkInput] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('DEFAULT');
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const displayedPlayers = sortPlayers(players, sortMode);
   const selectionMode = config.playerSelectionMode ?? selectionPreview?.mode ?? 'UNIFORM';
   const profileById = new Map(
     (selectionPreview?.profiles ?? []).map((profile) => [profile.playerId, profile])
   );
-
-  const handleAddManualPlayer = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualName.trim() || isSubmitting) return;
-
-    setIsSubmitting(true);
-    socket.emit(
-      'ADD_MANUAL_PLAYER',
-      {
-        roomCode: room.code,
-        displayName: manualName.trim(),
-        score: parseFloat(manualScore) || 15,
-      },
-      (res) => {
-        setIsSubmitting(false);
-        if (res?.success) {
-          setManualName('');
-          setManualScore('15.0');
-        } else if (res?.error) {
-          notify.error(res.error);
-        }
-      }
-    );
-  };
-
-  const handleAddManualPlayersBulk = () => {
-    if (!bulkInput.trim() || isSubmitting) return;
-
-    setIsSubmitting(true);
-    socket.emit('ADD_MANUAL_PLAYERS_BULK', { roomCode: room.code, input: bulkInput }, (res) => {
-      setIsSubmitting(false);
-      if (res?.success) {
-        setBulkInput('');
-        notify.success(`Đã thêm ${res.addedCount || 0} người chơi thành công!`);
-      } else if (res?.error) {
-        notify.error(res.error);
-      }
-    });
-  };
 
   const handleRemovePlayer = async (playerId: string) => {
     const confirmed = await confirmAction({
@@ -142,90 +98,9 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
           )}
         </div>
 
-        {isHost && (
-          <form
-            onSubmit={handleAddManualPlayer}
-            className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-              <UserPlus className="w-4 h-4 text-brand-400" />
-              <span>Thêm người chơi thủ công (dành cho người chưa vào web)</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <input
-                type="text"
-                placeholder="Tên người chơi..."
-                value={manualName}
-                onChange={(e) => setManualName(e.target.value)}
-                className="sm:col-span-7 px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
-                required
-              />
-              <input
-                type="number"
-                placeholder="Điểm / MMR"
-                value={manualScore}
-                onChange={(e) => setManualScore(e.target.value)}
-                className="sm:col-span-3 px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting || !manualName.trim()}
-                className="sm:col-span-2 px-3 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-slate-950 font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1"
-              >
-                Thêm
-              </button>
-            </div>
-          </form>
-        )}
-
-        {isHost && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAddManualPlayersBulk();
-            }}
-            className="mt-4 p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-                <Users className="w-4 h-4 text-purple-400" />
-                <span>Nhập danh sách hàng loạt</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBulkInput('')}
-                className="text-xs text-slate-500 hover:text-rose-400 transition-colors"
-              >
-                Clear
-              </button>
-            </div>
-            <div className="text-[10px] text-slate-500 mb-1.5">
-              <p>
-                Mỗi dòng: <code className="text-purple-300 font-mono">tên [điểm]</code>{' '}
-                (điểm không bắt buộc, mặc định 15)
-              </p>
-              <p>
-                Ví dụ: <code className="text-slate-400 font-mono">Hoàng Bách 1200</code>,{' '}
-                <code className="text-slate-400 font-mono">Nguyễn A 1050</code>
-              </p>
-            </div>
-            <textarea
-              placeholder="Nhập danh sách người chơi..."
-              value={bulkInput}
-              onChange={(e) => setBulkInput(e.target.value)}
-              rows={4}
-              className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 font-mono resize-none"
-            />
-            <button
-              type="submit"
-              disabled={isSubmitting || !bulkInput.trim()}
-              className="w-full px-3 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1"
-            >
-              <Users className="w-4 h-4" />
-              <span>Nhập hàng loạt (Tối đa 20 người)</span>
-            </button>
-          </form>
-        )}
+        <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/40 px-3.5 py-2.5 text-xs text-slate-400">
+          Chỉ người chơi đã đăng nhập và vào phòng bằng mã phòng mới có thể tham gia.
+        </div>
 
         {players.length > 0 && (
           <div className="mt-4 p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2.5">
@@ -368,15 +243,10 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                       <span className="max-w-[130px] truncate text-sm font-semibold text-white">
                         {p.displayName}
                       </span>
-                      <PlayerTierBadge displayName={p.displayName} allPlayers={displayedPlayers} />
+                      <PlayerTierBadge tier={room.tierByPlayerId?.[p.id]} compact />
                       {isThisHost && (
                         <span title="Chủ phòng" className="animate-crown-drop">
                           <Crown className="w-4 h-4 text-amber-400" />
-                        </span>
-                      )}
-                      {p.isManual && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-slate-700/30 text-slate-300 border-slate-600">
-                          Thủ công
                         </span>
                       )}
                     </div>
@@ -413,44 +283,47 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                   </div>
                 </div>
 
-                {isHost && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!selectionProfile?.restRequired) onToggleSurePick(p.id);
-                      }}
-                      disabled={Boolean(selectionProfile?.restRequired)}
-                      className={`p-1.5 rounded-lg transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
-                        p.isSurePick
-                          ? 'text-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-500/40'
-                          : 'text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10'
-                      }`}
-                      title={
-                        selectionProfile?.restRequired
-                          ? 'Người này đang phải nghỉ theo cân bằng lượt chơi'
-                          : p.isSurePick
-                            ? 'Hủy chọn chắc chắn vào Top'
-                            : 'Chọn chắc chắn vào Top'
-                      }
-                    >
-                      <CircleCheck className={`w-4 h-4 ${p.isSurePick ? 'fill-emerald-500/20' : ''}`} />
-                    </button>
-
-                    {!isThisHost && (
+                <div className="flex items-center gap-2">
+                  <RoomPlayerInfoButton player={p} />
+                  {isHost && (
+                    <>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleRemovePlayer(p.id);
+                          if (!selectionProfile?.restRequired) onToggleSurePick(p.id);
                         }}
-                        className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
-                        title="Xóa người chơi"
+                        disabled={Boolean(selectionProfile?.restRequired)}
+                        className={`p-1.5 rounded-lg transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
+                          p.isSurePick
+                            ? 'text-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-500/40'
+                            : 'text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10'
+                        }`}
+                        title={
+                          selectionProfile?.restRequired
+                            ? 'Người này đang phải nghỉ theo cân bằng lượt chơi'
+                            : p.isSurePick
+                              ? 'Hủy chọn chắc chắn vào Top'
+                              : 'Chọn chắc chắn vào Top'
+                        }
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <CircleCheck className={`w-4 h-4 ${p.isSurePick ? 'fill-emerald-500/20' : ''}`} />
                       </button>
-                    )}
-                  </div>
-                )}
+
+                      {!isThisHost && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemovePlayer(p.id);
+                          }}
+                          className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                          title="Xóa người chơi"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             );
           })}

@@ -100,17 +100,6 @@ describe('vòng đời phòng', () => {
     assert.equal(service.getRoom(code), undefined);
   });
 
-  it('giữ người chơi manual khi mất kết nối', async () => {
-    const { service, code, hostId } = createRoom();
-    const { player } = service.addManualPlayer(code, hostId, 'Manual', 10);
-
-    const result = service.handlePlayerDisconnect(code, player.id);
-
-    assert.equal(result.removed, false);
-    assert.equal(result.room.allPlayers.length, 2);
-    assert.ok(result.room.allPlayers.some((entry) => entry.id === player.id));
-  });
-
   it('không xóa người chơi đang draft khi mất kết nối', async (t) => {
     const { service, code, hostId } = createRoom();
     const players = await joinPlayers(service, code, 3);
@@ -122,31 +111,6 @@ describe('vòng đời phòng', () => {
 
     assert.equal(result.removed, false);
     assert.equal(result.room.allPlayers.length, 4);
-  });
-
-  it('bỏ qua người thủ công khi chuyển quyền host', async () => {
-    const { service, code, hostId } = createRoom();
-    service.addManualPlayer(code, hostId, 'Manual 1', 10);
-    service.addManualPlayer(code, hostId, 'Manual 2', 10);
-    const [realPlayer] = await joinPlayers(service, code, 1);
-
-    const result = service.handlePlayerDisconnect(code, hostId);
-
-    assert.equal(result.removed, true);
-    assert.equal(result.room.hostId, realPlayer.id);
-    assert.equal(result.room.hostDisplayName, realPlayer.displayName);
-  });
-
-  it('xóa phòng khi host rời mà chỉ còn người thủ công', () => {
-    const { service, code, hostId } = createRoom();
-    service.addManualPlayer(code, hostId, 'Manual', 10);
-
-    const result = service.leaveRoom(code, hostId);
-
-    assert.equal(result.removed, true);
-    assert.equal(result.room, null);
-    assert.equal(service.getRoom(code), undefined);
-    assert.equal(roomStore.getPlayerToken(hostId), undefined);
   });
 });
 
@@ -247,60 +211,6 @@ describe('giới hạn phòng', () => {
     );
   });
 
-  it('chặn thêm người manual khi lobby đã đầy', async () => {
-    const { service, code, hostId } = createRoom();
-    await joinPlayers(service, code, 19);
-
-    assert.throws(
-      () => service.addManualPlayer(code, hostId, 'Manual', 10),
-      /đủ 20 người/
-    );
-  });
-
-  it('nhập hàng loạt chỉ thêm trong số chỗ còn trống', async () => {
-    const { service, code, hostId } = createRoom();
-    await joinPlayers(service, code, 18);
-
-    assert.throws(
-      () => service.addManualPlayersBulk(code, hostId, 'A 10\nB 10'),
-      /còn 1 chỗ trống/
-    );
-    assert.equal(service.getRoom(code).allPlayers.length, 19);
-
-    const result = service.addManualPlayersBulk(code, hostId, 'A 10');
-    assert.equal(result.addedCount, 1);
-    assert.equal(service.getRoom(code).allPlayers.length, 20);
-  });
-
-  it('giữ nguyên tên nhiều từ và đọc điểm ở cuối dòng', () => {
-    const { service, code, hostId } = createRoom();
-
-    const result = service.addManualPlayersBulk(
-      code,
-      hostId,
-      'Nguyễn Văn A 10\nTrần Bích\nLê C 9.5'
-    );
-
-    assert.equal(result.addedCount, 3);
-    assert.deepEqual(
-      result.players.map((p) => [p.displayName, p.score]),
-      [
-        ['Nguyễn Văn A', 10],
-        ['Trần Bích', 15],
-        ['Lê C', 9.5],
-      ]
-    );
-  });
-
-  it('không thêm dòng nào nếu một dòng không hợp lệ', () => {
-    const { service, code, hostId } = createRoom();
-
-    assert.throws(
-      () => service.addManualPlayersBulk(code, hostId, `A 10\n${'X'.repeat(51)} 12`),
-      /Dòng 2: tên người chơi tối đa 50 ký tự/
-    );
-    assert.equal(service.getRoom(code).allPlayers.length, 1);
-  });
 });
 
 describe('cấu hình spin mặc định', () => {

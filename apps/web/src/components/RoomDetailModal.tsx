@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Trophy, Clock, Lock, TrendingUp, ChevronRight } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { RoomPlayerInfoButton } from './room/RoomPlayerInfoButton';
 import { BetDetailList } from './BetDetailList';
 import { RankingDetailModal } from './RankingDetailModal';
 import { useClans } from '../hooks/useClans';
@@ -153,7 +154,12 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-slate-400 font-bold">{p.score} MMR</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-right font-mono text-slate-400 font-bold tabular-nums">
+                          {p.score} MMR
+                        </span>
+                        <RoomPlayerInfoButton player={p} />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -284,8 +290,13 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                 className="p-2 rounded-lg bg-slate-950/40 border border-slate-800/80 flex items-center gap-2 text-xs"
               >
                 <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="w-6 h-6 rounded-md" />
-                <span className="text-slate-300 truncate">{p.displayName}</span>
-                <span className="ml-auto font-mono text-[10px] text-slate-500">{p.score}</span>
+                <span className="min-w-0 flex-1 truncate text-slate-300">{p.displayName}</span>
+                <span className="ml-auto flex shrink-0 items-center gap-1">
+                  <span className="text-right font-mono text-[10px] tabular-nums text-slate-500">
+                    {p.score}
+                  </span>
+                  <RoomPlayerInfoButton player={p} />
+                </span>
               </div>
             ))}
           </div>

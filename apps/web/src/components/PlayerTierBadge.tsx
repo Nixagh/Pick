@@ -1,51 +1,31 @@
 import React from 'react';
-import { splitPlayersByScoreTier } from '@banpick/shared';
-import { PlayerTier } from '../lib/leaderboardUi';
+import type { PlayerTier } from '@banpick/shared';
 
-interface TierPlayer {
-  score: number;
-  displayName: string;
-}
+const tierLabel = (tier: PlayerTier): string =>
+  tier === 'TIER_1' ? 'Tier 1 (nhóm điểm thấp)' : 'Tier 2 (nhóm điểm cao)';
 
-interface PlayerTierBadgeProps {
-  displayName: string;
-  allPlayers: readonly TierPlayer[];
+export const TierBadge: React.FC<{
+  tier: PlayerTier;
+  compact?: boolean;
   className?: string;
-}
+}> = ({ tier, compact = false, className = '' }) => {
+  if (compact) {
+    const isTier1 = tier === 'TIER_1';
+    return (
+      <span
+        title={tierLabel(tier)}
+        aria-label={tierLabel(tier)}
+        className={`inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full border px-1 text-[9px] font-black leading-none ${
+          isTier1
+            ? 'border-slate-500/60 bg-slate-700/40 text-slate-200'
+            : 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
+        } ${className}`}
+      >
+        {isTier1 ? '1' : '2'}
+      </span>
+    );
+  }
 
-interface TierLookup {
-  tierByName: Map<string, PlayerTier>;
-}
-
-const tierCache = new WeakMap<readonly TierPlayer[], TierLookup>();
-
-function getTierLookup(allPlayers: readonly TierPlayer[]): TierLookup {
-  const cached = tierCache.get(allPlayers);
-  if (cached) return cached;
-
-  const { tier2 } = splitPlayersByScoreTier(allPlayers);
-  const tier2Players = new Set(tier2);
-  const sorted = [...allPlayers].sort(
-    (a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName),
-  );
-  const tierByName = new Map<string, PlayerTier>();
-  sorted.forEach((player) => {
-    if (!tierByName.has(player.displayName)) {
-      tierByName.set(player.displayName, tier2Players.has(player) ? 'TIER_2' : 'TIER_1');
-    }
-  });
-
-  const lookup: TierLookup = {
-    tierByName,
-  };
-  tierCache.set(allPlayers, lookup);
-  return lookup;
-}
-
-export const TierBadge: React.FC<{ tier: PlayerTier; className?: string }> = ({
-  tier,
-  className = '',
-}) => {
   if (tier === 'TIER_1') {
     return (
       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border bg-slate-700/30 text-slate-300 border-slate-600 ${className}`}>
@@ -62,17 +42,14 @@ export const TierBadge: React.FC<{ tier: PlayerTier; className?: string }> = ({
 };
 
 export const PlayerTierBadge = React.memo(function PlayerTierBadge({
-  displayName,
-  allPlayers,
+  tier,
+  compact = false,
   className,
-}: PlayerTierBadgeProps) {
-  if (!allPlayers || allPlayers.length === 0) {
-    return null;
-  }
-
-  const { tierByName } = getTierLookup(allPlayers);
-  const tier = tierByName.get(displayName);
+}: {
+  tier?: PlayerTier;
+  compact?: boolean;
+  className?: string;
+}) {
   if (!tier) return null;
-
-  return <TierBadge tier={tier} className={className} />;
+  return <TierBadge tier={tier} compact={compact} className={className} />;
 });

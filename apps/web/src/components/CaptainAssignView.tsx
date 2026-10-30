@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { buildTeamViews } from "../lib/teamUi";
 
 export const CaptainAssignView: React.FC = () => {
@@ -218,10 +219,11 @@ export const CaptainAssignView: React.FC = () => {
                     {player.displayName}
                   </h4>
                   <PlayerTierBadge
-                    displayName={player.displayName}
-                    allPlayers={roomState.allPlayers}
+                    tier={roomState.tierByPlayerId?.[player.id]}
+                    compact
                     className="bg-amber-500/20 text-amber-400 border-amber-500/30"
                   />
+                  <RoomPlayerInfoButton player={player} />
                 </div>
                 <p className="text-xs text-brand-400 font-mono mt-0.5">
                   Điểm: {player.score}

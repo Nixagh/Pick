@@ -170,33 +170,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
-    // 4. ADD_MANUAL_PLAYER
-    safeOn(socket, 'ADD_MANUAL_PLAYER', async ({ roomCode, displayName, score }, callback) => {
-      try {
-        const { player } = requireHost(socket, roomCode);
-        const { room: updatedRoom } = await roomService.addManualPlayer(roomCode, player.id, displayName, score);
-        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
-        if (callback) callback({ success: true });
-      } catch (err: any) {
-        if (callback) callback({ success: false, error: err.message });
-        socket.emit('ERROR_NOTIFICATION', { message: err.message });
-      }
-    });
-
-    // 5. ADD_MANUAL_PLAYERS_BULK
-    safeOn(socket, 'ADD_MANUAL_PLAYERS_BULK', async ({ roomCode, input }, callback) => {
-      try {
-        const { player } = requireHost(socket, roomCode);
-        const { room: updatedRoom, addedCount } = await roomService.addManualPlayersBulk(roomCode, player.id, input);
-        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
-        if (callback) callback({ success: true, addedCount });
-      } catch (err: any) {
-        if (callback) callback({ success: false, error: err.message });
-        socket.emit('ERROR_NOTIFICATION', { message: err.message });
-      }
-    });
-
-    // 6. REMOVE_PLAYER
+    // 4. REMOVE_PLAYER
     safeOn(socket, 'REMOVE_PLAYER', async ({ roomCode, playerId }, callback) => {
       try {
         const { player } = requireHost(socket, roomCode);
@@ -535,14 +509,14 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     // 16. UPDATE_LOBBY_SELECTION — host broadcasts selected participant ids to all clients
     safeOn(socket, 'UPDATE_LOBBY_SELECTION', ({ roomCode, participantIds }, callback) => {
       try {
-        const { room } = requireHost(socket, roomCode);
-        if (room.status !== 'WAITING') throw new Error('Chỉ có thể chọn người tham gia khi phòng đang chờ');
+        const { player } = requireHost(socket, roomCode);
         if (!Array.isArray(participantIds)) throw new Error('Danh sách người tham gia không hợp lệ');
 
-        const validIds = participantIds.filter((id: unknown) =>
-          typeof id === 'string' && room.allPlayers.some((p) => p.id === id)
+        const room = roomService.updateLobbySelection(
+          roomCode,
+          player.id,
+          participantIds.filter((id: unknown): id is string => typeof id === 'string')
         );
-        room.lobbyParticipantIds = validIds;
         io.to(room.code).emit('ROOM_STATE_UPDATE', { state: room });
         if (callback) callback({ success: true });
       } catch (err: any) {

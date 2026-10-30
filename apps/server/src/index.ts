@@ -20,6 +20,8 @@ import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
 import { TimerManager } from "./services/timerManager";
 import { spinConfigService } from "./services/spinConfigService";
+import { refreshGlobalTierMap } from "./services/leaderboard/globalTiers";
+import { refreshRoomTiers } from "./services/room/tiers";
 import { dataEvents } from "./services/dataEvents";
 import type { DataScope } from "@banpick/shared";
 
@@ -161,6 +163,19 @@ app.set('io', io);
 
 dataEvents.on('changed', (scopes: DataScope[]) => {
   io.emit('DATA_CHANGED', { scopes });
+  if (scopes.includes('leaderboard') || scopes.includes('account')) {
+    refreshGlobalTierMap()
+      .then(() => {
+        const store = RoomStore.getInstance();
+        for (const room of store.getAllRooms()) {
+          refreshRoomTiers(room);
+          io.to(room.code).emit('ROOM_STATE_UPDATE', { state: room });
+        }
+      })
+      .catch((error) => {
+        console.error('Không tính lại được Tier toàn cục:', error?.message || error);
+      });
+  }
 });
 
 // Dọn phòng FINISHED cũ khỏi RAM (lịch sử vẫn còn trong MongoDB)
@@ -185,6 +200,12 @@ const startServer = async () => {
 
     // Cấu hình Spin method lưu trong DB, nạp vào cache trước khi nhận request
     await spinConfigService.hydrate();
+
+    try {
+      await refreshGlobalTierMap();
+    } catch (error: any) {
+      console.error('Không nạp được Tier toàn cục:', error?.message || error);
+    }
 
     const PORT = config.port;
     server.listen(PORT, "0.0.0.0", () => {

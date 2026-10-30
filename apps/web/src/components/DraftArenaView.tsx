@@ -9,9 +9,10 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import type { Player } from "@banpick/shared";
+import type { PlayerTier } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { BetPanel } from "./BetPanel";
 import { playSfx } from "../lib/sfx";
 import { setUrgentSfx } from "../lib/audioEngine";
@@ -24,8 +25,8 @@ const URGENT_SECONDS = 5;
 const TeamColumn: React.FC<{
   view: TeamView;
   myPlayerId?: string | null;
-  allPlayers: Player[];
-}> = ({ view, myPlayerId, allPlayers }) => {
+  tierByPlayerId?: Record<string, PlayerTier>;
+}> = ({ view, myPlayerId, tierByPlayerId }) => {
   const { palette } = view;
   const team = view.team;
   return (
@@ -80,10 +81,11 @@ const TeamColumn: React.FC<{
                       {p.displayName}
                     </span>
                     <PlayerTierBadge
-                      displayName={p.displayName}
-                      allPlayers={allPlayers}
+                      tier={tierByPlayerId?.[p.id]}
+                      compact
                       className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
                     />
+                    <RoomPlayerInfoButton player={p} />
                   </div>
                   {isCaptain && (
                     <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
@@ -388,7 +390,7 @@ export const DraftArenaView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {isTwoTeams && (
           <div className="lg:col-span-3">
-            <TeamColumn view={teamViews[0]} myPlayerId={myPlayerId} allPlayers={roomState.allPlayers} />
+            <TeamColumn view={teamViews[0]} myPlayerId={myPlayerId} tierByPlayerId={roomState.tierByPlayerId} />
           </div>
         )}
 
@@ -512,10 +514,11 @@ export const DraftArenaView: React.FC = () => {
                             {player.displayName}
                           </h5>
                           <PlayerTierBadge
-                            displayName={player.displayName}
-                            allPlayers={roomState.allPlayers}
+                            tier={roomState.tierByPlayerId?.[player.id]}
+                            compact
                             className="bg-slate-700/30 text-slate-400 border-slate-600"
                           />
+                          <RoomPlayerInfoButton player={player} />
                         </div>
                         <span
                           className={`text-xs font-mono ${
@@ -571,7 +574,7 @@ export const DraftArenaView: React.FC = () => {
 
         {isTwoTeams && (
           <div className="lg:col-span-3">
-            <TeamColumn view={teamViews[1]} myPlayerId={myPlayerId} allPlayers={roomState.allPlayers} />
+            <TeamColumn view={teamViews[1]} myPlayerId={myPlayerId} tierByPlayerId={roomState.tierByPlayerId} />
           </div>
         )}
       </div>
@@ -579,7 +582,7 @@ export const DraftArenaView: React.FC = () => {
       {!isTwoTeams && (
         <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${teamViews.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
           {teamViews.map((view) => (
-            <TeamColumn key={view.id} view={view} myPlayerId={myPlayerId} allPlayers={roomState.allPlayers} />
+            <TeamColumn key={view.id} view={view} myPlayerId={myPlayerId} tierByPlayerId={roomState.tierByPlayerId} />
           ))}
         </div>
       )}

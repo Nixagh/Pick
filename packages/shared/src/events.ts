@@ -39,23 +39,6 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
-  ADD_MANUAL_PLAYER: (
-    payload: {
-      roomCode: string;
-      displayName: string;
-      score: number;
-    },
-    callback?: (res: { success: boolean; error?: string }) => void
-  ) => void;
-
-  ADD_MANUAL_PLAYERS_BULK: (
-    payload: {
-      roomCode: string;
-      input: string; // "tên điểm" per line, space-separated
-    },
-    callback?: (res: { success: boolean; error?: string; addedCount?: number }) => void
-  ) => void;
-
   REMOVE_PLAYER: (
     payload: {
       roomCode: string;

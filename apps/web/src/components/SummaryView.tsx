@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { ClanRerollView } from "./ClanRerollView";
 import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
@@ -232,10 +233,11 @@ ${teamBlocks}
                         <div className="flex items-center gap-2">
                           {p.displayName}
                           <PlayerTierBadge
-                            displayName={p.displayName}
-                            allPlayers={roomState.allPlayers}
+                            tier={roomState.tierByPlayerId?.[p.id]}
+                            compact
                             className="bg-slate-700/30 text-slate-400 border-slate-600"
                           />
+                          <RoomPlayerInfoButton player={p} />
                         </div>
                       </span>
                       {p.isCaptain && (

@@ -3,6 +3,7 @@ import { useRoomStore } from "../store/useRoomStore";
 import { Sparkles, Dices } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
+import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { playSfx } from "../lib/sfx";
 
 const SpinningDots: React.FC = () => {
@@ -97,10 +98,11 @@ export const SpinView: React.FC = () => {
                     {player.displayName}
                   </p>
                   <PlayerTierBadge
-                    displayName={player.displayName}
-                    allPlayers={roomState.allPlayers}
+                    tier={roomState.tierByPlayerId?.[player.id]}
+                    compact
                     className="bg-purple-500/20 text-purple-400 border-purple-500/30"
                   />
+                  <RoomPlayerInfoButton player={player} />
                 </div>
                 <p className="text-xs text-purple-400 font-mono">
                   Điểm: {player.score}

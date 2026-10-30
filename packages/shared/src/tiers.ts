@@ -1,3 +1,5 @@
+export type PlayerTier = 'TIER_1' | 'TIER_2';
+
 export interface ScoreTierParticipant {
   score: number;
   displayName?: string;

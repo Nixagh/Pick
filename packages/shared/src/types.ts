@@ -1,3 +1,5 @@
+import type { PlayerTier } from './tiers';
+
 export type RoomStatus =
   | 'WAITING'
   | 'SPINNING'
@@ -276,6 +278,8 @@ export interface RoomState {
   serverTimeMs: number;
   // Lobby: ids host đã chọn để vào spin (undefined = tất cả)
   lobbyParticipantIds?: string[];
+  // Server tính trên toàn bộ người dùng (cùng nguồn bảng xếp hạng); chọn/bỏ chọn trong phòng không đổi Tier.
+  tierByPlayerId?: Record<string, PlayerTier>;
   // Draft in-room chat
   chatMessages?: ChatMessage[];
   // Team bets placed during DRAFTING / FINISHED

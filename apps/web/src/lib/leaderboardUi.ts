@@ -1,6 +1,6 @@
-import { splitPlayersByScoreTier } from '@banpick/shared';
+import { splitPlayersByScoreTier, type PlayerTier } from '@banpick/shared';
 
-export type PlayerTier = 'TIER_1' | 'TIER_2';
+export type { PlayerTier } from '@banpick/shared';
 
 /**
  * Bộ bề rộng cột dùng chung cho hai màn Xếp hạng trung bình / Cheat Sheet

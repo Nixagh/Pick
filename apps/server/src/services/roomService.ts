@@ -15,7 +15,6 @@ import { buildInitialConfig, cloneConfig, makeRoomCode, mergeConfig } from './ro
 import {
   detachPlayer as removePlayerFromRoom,
   normalizeScore,
-  parseBulkPlayerLines,
   syncPlayerSnapshot,
   validateAvatarUrl,
   MAX_ROOM_PLAYERS,
@@ -26,6 +25,7 @@ import {
   buildSpinResult,
   pickCaptainIds,
 } from './room/spin';
+import { refreshRoomTiers } from './room/tiers';
 import {
   getPlayerSelectionPreview,
   selectTopPlayersWithHistory,
@@ -95,6 +95,7 @@ export class RoomService {
       serverTimeMs: Date.now(),
     };
 
+    refreshRoomTiers(room);
     this.roomStore.saveRoom(room);
     return { room, hostPlayer, hostToken };
   }
@@ -139,6 +140,7 @@ export class RoomService {
         if (safeAvatarUrl) existingPlayer.avatarUrl = safeAvatarUrl;
         if (userId && gameId !== undefined) existingPlayer.gameId = gameId || undefined;
         if (room.hostId === existingPlayer.id) room.hostDisplayName = displayName;
+        refreshRoomTiers(room);
         this.roomStore.saveRoom(room);
         return { room, player: existingPlayer, playerToken: expectedToken || sessionToken || '' };
       }
@@ -180,6 +182,7 @@ export class RoomService {
     room.allPlayers.push(player);
     this.roomStore.setPlayerToken(player.id, playerToken);
 
+    refreshRoomTiers(room);
     this.roomStore.saveRoom(room);
     return { room, player, playerToken };
   }
@@ -250,32 +253,6 @@ export class RoomService {
     return room;
   }
 
-  public addManualPlayer(
-    roomCode: string,
-    hostPlayerId: string,
-    displayName: string,
-    score: number
-  ): { room: RoomState; player: Player } {
-    const room = this.requireRoom(roomCode);
-    this.requireHost(room, hostPlayerId, 'thêm người chơi');
-    if (room.status !== 'WAITING') throw new Error('Không thể thêm người chơi khi phòng đã bắt đầu');
-    if (room.allPlayers.length >= MAX_ROOM_PLAYERS) {
-      throw new Error(`Phòng đã đủ ${MAX_ROOM_PLAYERS} người chơi`);
-    }
-
-    const newPlayer: Player = {
-      id: uuidv4(),
-      displayName,
-      score: normalizeScore(score),
-      isManual: true,
-      status: 'IN_WAITING',
-    };
-
-    room.allPlayers.push(newPlayer);
-    this.roomStore.saveRoom(room);
-    return { room, player: newPlayer };
-  }
-
   public removePlayer(roomCode: string, hostPlayerId: string, playerId: string): RoomState {
     const room = this.requireRoom(roomCode);
     this.requireHost(room, hostPlayerId, 'xóa người chơi');
@@ -284,31 +261,28 @@ export class RoomService {
 
     room.allPlayers = room.allPlayers.filter((p) => p.id !== playerId);
     this.roomStore.clearPlayerToken(playerId);
+    refreshRoomTiers(room);
     this.roomStore.saveRoom(room);
     return room;
   }
 
-  public addManualPlayersBulk(
+  public updateLobbySelection(
     roomCode: string,
     hostPlayerId: string,
-    input: string
-  ): { room: RoomState; addedCount: number; players: Player[] } {
+    participantIds: string[]
+  ): RoomState {
     const room = this.requireRoom(roomCode);
-    this.requireHost(room, hostPlayerId, 'thêm người chơi');
-    if (room.status !== 'WAITING') throw new Error('Không thể thêm người chơi khi phòng đã bắt đầu');
+    this.requireHost(room, hostPlayerId, 'chọn người tham gia');
+    if (room.status !== 'WAITING') {
+      throw new Error('Chỉ có thể chọn người tham gia khi phòng đang chờ');
+    }
 
-    const parsed = parseBulkPlayerLines(input, MAX_ROOM_PLAYERS - room.allPlayers.length);
-    const newPlayers: Player[] = parsed.map(({ displayName, score }) => ({
-      id: uuidv4(),
-      displayName,
-      score,
-      isManual: true,
-      status: 'IN_WAITING',
-    }));
-
-    room.allPlayers.push(...newPlayers);
+    room.lobbyParticipantIds = participantIds.filter((id) =>
+      room.allPlayers.some((player) => player.id === id)
+    );
+    refreshRoomTiers(room);
     this.roomStore.saveRoom(room);
-    return { room, addedCount: newPlayers.length, players: newPlayers };
+    return room;
   }
 
   public updateConfig(roomCode: string, hostPlayerId: string, partialConfig: Partial<RoomConfig>): RoomState {
@@ -469,6 +443,7 @@ export class RoomService {
 
       currentRoom.spinResultPlayerIds = topPlayerIds;
       currentRoom.status = 'SPINNING';
+      refreshRoomTiers(currentRoom);
 
       const spinResult = buildSpinResult(currentRoom, topPlayerIds, candidatePlayers.map((p) => p.id));
       currentRoom.spinState = spinResult
@@ -823,6 +798,7 @@ export class RoomService {
 
     this.roomStore.deleteRoom(roomCode);
     TimerManager.getInstance().clearTurnTimer(roomCode);
+    refreshRoomTiers(newRoom);
     this.roomStore.saveRoom(newRoom);
     return newRoom;
   }
@@ -843,10 +819,10 @@ export class RoomService {
     if (!room) return { room: null, removed: false };
 
     if (!removePlayerFromRoom(room, playerId)) return { room, removed: false };
+    refreshRoomTiers(room);
 
     this.roomStore.clearPlayerToken(playerId);
-    // Chỉ còn người thêm thủ công thì phòng không còn ai điều khiển được nữa.
-    if (!room.allPlayers.some((player) => !player.isManual)) {
+    if (room.allPlayers.length === 0) {
       room.allPlayers.forEach((player) => this.roomStore.clearPlayerToken(player.id));
       TimerManager.getInstance().clearTurnTimer(roomCode);
       this.roomStore.deleteRoom(roomCode);
