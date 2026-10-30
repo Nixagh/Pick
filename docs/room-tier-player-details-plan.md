@@ -1,8 +1,8 @@
-# Kế hoạch: Tier theo giai đoạn và xem chi tiết người chơi trong phòng
+# Kế hoạch: Tier toàn cục và xem chi tiết người chơi trong phòng
 
 - Ngày lập: 2026-10-30
-- Nhánh: `feat/room-tier-player-details`
-- Trạng thái: **Đã triển khai trên nhánh (chưa commit/merge)**
+- Nhánh: `feat/room-tier-player-details` (đã merge và xóa)
+- Trạng thái: **Đã merge vào master và push (`5f6a4c7`)**
 - Phạm vi: sửa cách tính/hiển thị Tier trong phòng, thêm modal chi tiết người chơi, thu gọn badge Tier ở màn chọn người
 
 ## 1. Hiện trạng
