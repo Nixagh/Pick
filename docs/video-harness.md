@@ -62,6 +62,19 @@ Lưu ý:
 - `/api/auth/login` giới hạn 20 lần/15 phút theo IP; một take 6 người tốn 6 lần. Khởi động lại server là xoá được bộ đếm (nó nằm trong RAM).
 - Nút chính của app có `animate-start-pulse` nên Playwright không coi là "stable"; script bấm qua DOM khi cần.
 
+Cờ: `--start` `--end` `--duration` `--rate` `--fps` `--width` `--height` `--cover` `--color warm|cool|pop|flat` `--audio` `--copy` `--help`.
+
+### Nhạc nền
+
+Video Playwright không có tiếng, nên trộn BGM ở bước dựng:
+
+```bash
+node tools/video/edit.cjs --in recordings/trailer.mp4 \
+  --music tmp/bgm/<file>.mp3 --music-fade-out 3.5 --out recordings/trailer-bgm.mp4
+```
+
+`--music` tự đo LUFS của bản nhạc rồi cân về -16 (đổi bằng `--music-target`), lặp vô hạn nếu ngắn hơn video, fade mở 1s / fade kết 2s (`--music-fade-in`, `--music-fade-out`), và giới hạn peak -0.05 dBFS nên không vỡ tiếng. `--music-start <giây>` bỏ qua đoạn intro tĩnh. Nếu bản nhạc ngắn hơn video, chỉnh `--music-fade-out` dài hơn phần chênh để không nghe thấy điểm lặp.
+
 ## Ghi chú
 
 - `--audio` chỉ dùng cho footage có tiếng; áp vào video Playwright sẽ lỗi vì không có stream audio.

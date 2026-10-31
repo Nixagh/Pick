@@ -2,7 +2,7 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const {
-  parseArgs, value, list, bool, toSeconds, parseSize, ensureDir, runFfmpeg, probeMedia, probeDuration, formatSeconds,
+  parseArgs, value, list, bool, toSeconds, parseSize, ensureDir, runFfmpeg, runFfmpegCapture, probeMedia, probeDuration, formatSeconds,
 } = require('./util.cjs');
 
 const COLORS = {
@@ -33,6 +33,12 @@ Options:
   --cover <s>          Fade đậm/dần đầu-cuối, s = số giây (mặc định tắt)
   --color <preset>     Chỉnh màu nhẹ: warm / cool / pop / flat
   --audio              Giữ âm thanh (video Playwright quay ra vốn không có tiếng)
+  --music <file>       Nhạc nền: tự lặp nếu ngắn hơn video, cân về -16 LUFS, fade theo video
+  --music-start <t>    Bỏ qua đầu bản nhạc (vd 12 để qua intro tĩnh)
+  --music-volume <dB>  Tắt tự cân, chỉnh tay theo dB (vd -6)
+  --music-target <n>   Mục LUFS khi tự cân (mặc định -16)
+  --music-fade-in <s>  Fade mở nhạc (mặc định 1)
+  --music-fade-out <s> Fade kết (mặc định 2)
   --copy               Chỉ cắt, không đổi mã (nhanh, 1 input, bỏ qua các tuỳ chọn khác)
   --help               Xem hướng dẫn
 `.trim();
@@ -78,16 +84,67 @@ async function main() {
   plan.sources = await Promise.all(inputs.map(probeMedia));
   plan.target = targetFrame(flags, plan.sources);
 
+  const music = flags.music ? path.resolve(String(value(flags, 'music'))) : null;
+  const length = plannedSeconds(plan);
+
   const args = [];
   for (const file of inputs) args.push('-i', file);
-  args.push('-filter_complex', buildFilterGraph(inputs.length, plan));
+
+  let graph = buildFilterGraph(inputs.length, plan);
+  if (music) {
+    const gainDb = await musicGain(music, flags);
+    args.push('-stream_loop', '-1', '-i', music);
+    graph += `;${musicChain(inputs.length, plan, length, flags, gainDb)}`;
+    console.log(`[edit] nhạc nền ${path.basename(music)} (gain ${gainDb} dB, ${formatSeconds(length)})`);
+  }
+
+  args.push('-filter_complex', graph);
   args.push('-map', '[outv]', '-r', String(plan.fps), ...videoCodec(out));
-  if (plan.audio) args.push('-map', '[outa]', '-c:a', 'aac', '-b:a', '160k');
+  if (music) args.push('-map', '[music]', '-c:a', 'aac', '-b:a', '192k');
+  else if (plan.audio) args.push('-map', '[outa]', '-c:a', 'aac', '-b:a', '160k');
   else args.push('-an');
+  if (music || plan.audio) args.push('-t', String(num(length)));
   args.push(out);
 
   await runFfmpeg(args);
   await report(out, inputs.length);
+}
+
+function plannedSeconds(plan) {
+  return plan.sources.reduce((total, source) => {
+    const stop = plan.end ?? source.seconds ?? 0;
+    return total + Math.max(0, stop - plan.start) / plan.rate;
+  }, 0);
+}
+
+function musicChain(index, plan, length, flags, gainDb) {
+  const fadeIn = toSeconds(value(flags, 'music-fade-in', 1), 1);
+  const fadeOut = toSeconds(value(flags, 'music-fade-out', 2), 2);
+  const offset = toSeconds(value(flags, 'music-start', 0), 0);
+  const chain = [];
+  if (offset > 0) chain.push(`atrim=start=${num(offset)}`, 'asetpts=PTS-STARTPTS');
+  chain.push('aformat=sample_rates=44100:channel_layouts=stereo');
+  if (plan.rate !== 1) chain.push(...atempoChain(plan.rate));
+  chain.push(`volume=${num(gainDb)}dB`, `afade=t=in:st=0:d=${num(fadeIn)}`);
+  chain.push(`afade=t=out:st=${num(Math.max(fadeIn, length - fadeOut))}:d=${num(fadeOut)}`);
+  chain.push('alimiter=limit=0.95');
+  return `[${index}:a]${chain.join(',')}[music]`;
+}
+
+async function musicGain(file, flags) {
+  const manual = value(flags, 'music-volume');
+  if (manual !== undefined) return Number(manual);
+  const target = Number(value(flags, 'music-target', -16));
+  const measured = await measureLoudness(file);
+  return measured === null ? 0 : num(target - measured);
+}
+
+async function measureLoudness(file) {
+  const log = await runFfmpegCapture(['-i', file, '-af', 'ebur128', '-f', 'null', '-']).catch(() => '');
+  const match = /Summary:[\s\S]*?I:\s+(-?[\d.]+)\s+LUFS/.exec(log);
+  if (!match) return null;
+  const lufs = Number(match[1]);
+  return Number.isFinite(lufs) && lufs > -120 ? lufs : null;
 }
 
 async function copyTrim(inputs, out, start, end) {

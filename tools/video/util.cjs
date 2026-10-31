@@ -83,6 +83,19 @@ function runFfmpeg(args) {
   });
 }
 
+// bản có log để đọc số đo (loudness, stream) từ stderr
+function runFfmpegCapture(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(ffmpegPath, ['-hide_banner', ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => (code === 0 ? resolve(stderr) : reject(new Error(`ffmpeg thoát với mã ${code}`))));
+  });
+}
+
 async function probeMedia(file) {
   return new Promise((resolve) => {
     const child = spawn(ffmpegPath, ['-hide_banner', '-i', file], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -123,6 +136,7 @@ module.exports = {
   parseSize,
   ensureDir,
   runFfmpeg,
+  runFfmpegCapture,
   probeMedia,
   probeDuration,
   formatSeconds,
