@@ -2,6 +2,7 @@ export interface HistoryProfile {
   id: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: Record<string, string>;
 }
 
 export const collectHistoryProfileIds = (room: any): string[] => {
@@ -72,6 +73,7 @@ export const applyCurrentHistoryProfiles = (room: any, profiles: HistoryProfile[
       refreshed.displayName = profile.displayName;
       if (profile.avatarUrl) refreshed.avatarUrl = profile.avatarUrl;
       else delete refreshed.avatarUrl;
+      if (profile.cosmetics) refreshed.cosmetics = profile.cosmetics;
     }
 
     return refreshed;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { Sparkles, Dices } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerName } from "./PlayerName";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { playSfx } from "../lib/sfx";
@@ -77,6 +78,7 @@ export const SpinView: React.FC = () => {
                 <PlayerAvatar
                   displayName={player.displayName}
                   avatarUrl={player.avatarUrl}
+                  cosmetics={player.cosmetics}
                   className={`h-10 w-10 rounded-xl border ${
                     player.isSurePick 
                       ? 'border-emerald-500/40' 
@@ -94,9 +96,11 @@ export const SpinView: React.FC = () => {
               </div>
               <div className="text-left">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <p className={`font-bold text-sm ${player.isSurePick ? 'text-emerald-400' : 'text-white'}`}>
-                    {player.displayName}
-                  </p>
+                  <PlayerName
+                    displayName={player.displayName}
+                    cosmetics={player.cosmetics}
+                    className="text-sm font-bold"
+                  />
                   <PlayerTierBadge
                     tier={roomState.tierByPlayerId?.[player.id]}
                     compact

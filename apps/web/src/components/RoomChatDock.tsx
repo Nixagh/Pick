@@ -6,6 +6,7 @@ import { socket } from '../socket';
 import { useRoomStore } from '../store/useRoomStore';
 import { playSfx } from '../lib/sfx';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 
 const mergeMessages = (current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] => {
   const byId = new Map(incoming.map((message) => [message.id, message]));
@@ -110,7 +111,8 @@ export const RoomChatDock: React.FC = () => {
                   <PlayerAvatar
                     displayName={message.displayName}
                     avatarUrl={message.avatarUrl}
-                    className="h-6 w-6 border border-slate-700 shrink-0"
+                    cosmetics={message.cosmetics}
+                    className="h-6 w-6 rounded-full border border-slate-700 shrink-0"
                   />
                   <div
                     className={`max-w-[75%] ${
@@ -118,8 +120,12 @@ export const RoomChatDock: React.FC = () => {
                     } flex flex-col`}
                   >
                     {!isMe && (
-                      <span className="text-[10px] text-slate-400 mb-0.5 truncate max-w-[120px]">
-                        {message.displayName}
+                      <span className="mb-0.5 max-w-[120px] truncate text-[10px] text-slate-400">
+                        <PlayerName
+                          displayName={message.displayName}
+                          cosmetics={message.cosmetics}
+                          className="text-[10px]"
+                        />
                       </span>
                     )}
                     <div

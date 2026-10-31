@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Award, Disc, History as HistoryIcon, Music2, Swords, Users } from 'lucide-react';
+import { Award, Disc, History as HistoryIcon, Music2, Palette, Swords, Users } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
+import { PlayerName } from '../components/PlayerName';
 import { AdminClansTab } from '../components/AdminClansTab';
 import { useClans, invalidateClansCache } from '../hooks/useClans';
 import { getAdminToken, setAdminToken } from '../lib/adminApi';
@@ -12,8 +13,9 @@ import { AdminSpinTab } from './admin/AdminSpinTab';
 import { AdminUsersTab } from './admin/AdminUsersTab';
 import { AdminBgmTab } from './admin/AdminBgmTab';
 import { AdminBadgesTab } from './admin/AdminBadgesTab';
+import { AdminCosmeticsTab } from './admin/AdminCosmeticsTab';
 
-type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'BGM' | 'BADGES';
+type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'BGM' | 'BADGES' | 'COSMETICS';
 
 const TAB_LABEL: Record<AdminTab, string> = {
   USERS: 'Người dùng & Hồ sơ',
@@ -22,6 +24,7 @@ const TAB_LABEL: Record<AdminTab, string> = {
   SPIN: 'Spin Method V2',
   BGM: 'Nhạc nền',
   BADGES: 'Huy hiệu',
+  COSMETICS: 'Mỹ phẩm',
 };
 
 const TAB_ICON: Record<AdminTab, React.ReactNode> = {
@@ -31,9 +34,10 @@ const TAB_ICON: Record<AdminTab, React.ReactNode> = {
   SPIN: <Disc className="w-4 h-4" />,
   BGM: <Music2 className="w-4 h-4" />,
   BADGES: <Award className="w-4 h-4" />,
+  COSMETICS: <Palette className="w-4 h-4" />,
 };
 
-const TABS: AdminTab[] = ['USERS', 'HISTORY', 'CLANS', 'SPIN', 'BGM', 'BADGES'];
+const TABS: AdminTab[] = ['USERS', 'HISTORY', 'CLANS', 'SPIN', 'BGM', 'BADGES', 'COSMETICS'];
 
 export const AdminView: React.FC = () => {
   const { user } = useAuthStore();
@@ -59,14 +63,19 @@ export const AdminView: React.FC = () => {
         <PlayerAvatar
           displayName={user?.displayName || 'Admin'}
           avatarUrl={user?.avatarUrl}
-          className="h-12 w-12 border border-slate-700"
+          cosmetics={user?.cosmetics}
+          className="h-12 w-12 rounded-full border border-slate-700"
         />
         <div className="flex-1">
           <h2 className="text-sm font-semibold text-white">Thông tin Admin</h2>
           {user ? (
             <>
               <p className="text-sm text-white">
-                {user.displayName}
+                <PlayerName
+                  displayName={user.displayName}
+                  cosmetics={user.cosmetics}
+                  className="text-sm font-semibold"
+                />
                 {user.username && <span className="ml-2 text-xs text-slate-400">@{user.username}</span>}
               </p>
               <p className="text-xs text-slate-400">Điểm: {user.score}</p>
@@ -144,6 +153,7 @@ export const AdminView: React.FC = () => {
         {activeTab === 'SPIN' && <AdminSpinTab />}
         {activeTab === 'BGM' && <AdminBgmTab />}
         {activeTab === 'BADGES' && <AdminBadgesTab />}
+        {activeTab === 'COSMETICS' && <AdminCosmeticsTab />}
       </div>
     </main>
   );

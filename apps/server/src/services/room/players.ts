@@ -26,11 +26,18 @@ export const syncPlayerSnapshot = (room: RoomState, target: Player): void => {
     player.score = target.score;
     player.avatarUrl = target.avatarUrl;
     player.gameId = target.gameId;
+    player.cosmetics = target.cosmetics;
   };
 
   room.captains = room.captains.map((captain) =>
     captain.playerId === target.id
-      ? { ...captain, displayName: target.displayName, score: target.score, avatarUrl: target.avatarUrl }
+      ? {
+          ...captain,
+          displayName: target.displayName,
+          score: target.score,
+          avatarUrl: target.avatarUrl,
+          cosmetics: target.cosmetics,
+        }
       : captain
   );
   Object.values(room.teams).forEach((team) => team.players.forEach(apply));

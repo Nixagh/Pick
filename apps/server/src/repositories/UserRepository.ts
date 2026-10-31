@@ -78,21 +78,26 @@ export class UserRepository {
     const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
     if (ids.length === 0) return [];
     const docs = await UserModel.find({ _id: { $in: ids } })
-      .select('username role displayName score avatarUrl gameId manualRanking')
+      .select('username role displayName score avatarUrl gameId manualRanking equippedCosmetics')
       .lean<IUser[]>();
     return docs.map((doc) => this.mapToUser(doc));
   }
 
-  async findProfilesByIds(userIds: string[]): Promise<Array<{ id: string; displayName: string; avatarUrl?: string }>> {
+  async findProfilesByIds(
+    userIds: string[]
+  ): Promise<
+    Array<{ id: string; displayName: string; avatarUrl?: string; cosmetics?: Record<string, string> }>
+  > {
     const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
     if (ids.length === 0) return [];
     const docs = await UserModel.find({ _id: { $in: ids } })
-      .select('displayName avatarUrl')
+      .select('displayName avatarUrl equippedCosmetics')
       .lean<IUser[]>();
     return docs.map((doc) => ({
       id: String(doc._id),
       displayName: doc.displayName,
       ...(doc.avatarUrl ? { avatarUrl: doc.avatarUrl } : {}),
+      ...(doc.equippedCosmetics ? { cosmetics: { ...doc.equippedCosmetics } } : {}),
     }));
   }
 
@@ -173,6 +178,8 @@ export class UserRepository {
       score: doc.score,
       avatarUrl: doc.avatarUrl,
       gameId: doc.gameId,
+      gachaTokens: Number(doc.gachaTokens) || 0,
+      cosmetics: doc.equippedCosmetics ? { ...doc.equippedCosmetics } : undefined,
       manualRanking: doc.manualRanking
         ? {
             wins: doc.manualRanking.wins || 0,

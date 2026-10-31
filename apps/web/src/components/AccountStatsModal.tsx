@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Loader2, AlertTriangle, Trophy, Swords, Award } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { RoomCodeLink } from './RoomCodeLink';
 import { BadgeCollection } from './BadgeCollection';
 import { fetchAccountStats, AccountStatsView } from '../lib/authApi';
@@ -74,14 +75,23 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
               <PlayerAvatar
                 displayName={detail.displayName}
                 avatarUrl={detail.avatarUrl}
-                className="h-12 w-12 border-2 border-slate-700"
+                cosmetics={detail.cosmetics}
+                className="h-12 w-12 rounded-full border-2 border-slate-700"
               />
             ) : (
               <div className="h-12 w-12 rounded-full bg-slate-800 animate-pulse" />
             )}
             <div className="min-w-0">
-              <h3 className="text-lg font-bold text-white truncate">
-                {detail?.displayName || 'Người chơi'}
+              <h3 className="truncate text-lg font-bold text-white">
+                {detail ? (
+                  <PlayerName
+                    displayName={detail.displayName}
+                    cosmetics={detail.cosmetics}
+                    className="text-lg font-bold"
+                  />
+                ) : (
+                  'Người chơi'
+                )}
               </h3>
               {detail?.username && (
                 <p className="text-[11px] text-slate-400">@{detail.username}</p>

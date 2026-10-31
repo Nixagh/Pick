@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { PickEventType, SPIN_V2_TIMELINE, SpinTheme } from '@banpick/shared';
 import { useRoomStore } from '../store/useRoomStore';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { ParkFigure, ParkMood, ParkNameTag } from './spin/ParkCharacter';
 import { ParkScene, SCENE_PALETTES } from './spin/ParkScene';
 import { EventEffects, StagePoint } from './spin/EventEffects';
@@ -440,6 +441,7 @@ export const SpinEventView: React.FC = () => {
                 >
                   <ParkNameTag
                     name={player.displayName}
+                    cosmetics={player.cosmetics}
                     surePick={player.isSurePick}
                     isTarget={isTarget}
                     mood={mood}
@@ -538,13 +540,16 @@ export const SpinEventView: React.FC = () => {
                         <PlayerAvatar
                           displayName={winner.displayName}
                           avatarUrl={winner.avatarUrl}
-                          className="h-11 w-11 ring-2 ring-emerald-400/70 sm:h-12 sm:w-12"
+                          cosmetics={winner.cosmetics}
+                          className="h-11 w-11 rounded-full ring-2 ring-emerald-400/70 sm:h-12 sm:w-12"
                         />
                         <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-emerald-400 text-[9px] font-black text-slate-950 shadow">
                           {index + 1}
                         </span>
                       </div>
-                      <p className="w-full truncate text-center text-[11px] font-bold text-white">{winner.displayName}</p>
+                      <p className="flex w-full justify-center truncate text-center text-[11px] font-bold text-white">
+                        <PlayerName displayName={winner.displayName} cosmetics={winner.cosmetics} />
+                      </p>
                       <p className="text-[9px] font-semibold text-slate-400">{winner.score} điểm</p>
                     </div>
                   );

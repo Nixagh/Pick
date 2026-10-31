@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { PlayerTier } from "@banpick/shared";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerName } from "./PlayerName";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { BetPanel } from "./BetPanel";
@@ -72,14 +73,15 @@ const TeamColumn: React.FC<{
                   <PlayerAvatar
                     displayName={p.displayName}
                     avatarUrl={p.avatarUrl}
-                    className="h-8 w-8 border border-slate-700"
+                    cosmetics={p.cosmetics}
+                    className="h-8 w-8 rounded-full border border-slate-700"
                   />
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`text-sm font-semibold truncate max-w-[90px] ${isCaptain ? "text-amber-300" : "text-white"}`}
-                    >
-                      {p.displayName}
-                    </span>
+                    <PlayerName
+                      displayName={p.displayName}
+                      cosmetics={p.cosmetics}
+                      className="max-w-[90px] text-sm font-semibold"
+                    />
                     <PlayerTierBadge
                       tier={tierByPlayerId?.[p.id]}
                       compact
@@ -293,7 +295,8 @@ export const DraftArenaView: React.FC = () => {
               <PlayerAvatar
                 displayName={currentCaptain.displayName}
                 avatarUrl={currentCaptain.avatarUrl}
-                className={`h-10 w-10 border border-slate-700 ${
+                cosmetics={currentCaptain.cosmetics}
+                className={`h-10 w-10 rounded-full border border-slate-700 ${
                   currentCaptain.playerId === myPlayerId
                     ? "outline outline-2 outline-emerald-300 outline-offset-2"
                     : ""
@@ -315,8 +318,16 @@ export const DraftArenaView: React.FC = () => {
                   Còn {draftState.picksRemainingInStep} lượt
                 </span>
               </div>
-              <h3 className="text-lg font-extrabold text-white">
-                {currentCaptain ? currentCaptain.displayName : "Đang xử lý..."}
+              <h3 className="flex items-center gap-1 text-lg font-extrabold text-white">
+                {currentCaptain ? (
+                  <PlayerName
+                    displayName={currentCaptain.displayName}
+                    cosmetics={currentCaptain.cosmetics}
+                    className="text-lg font-extrabold"
+                  />
+                ) : (
+                  "Đang xử lý..."
+                )}
                 {isMyTurn && (
                   <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded bg-amber-500 text-slate-950">
                     LƯỢT CỦA BẠN!
@@ -508,7 +519,8 @@ export const DraftArenaView: React.FC = () => {
                       <PlayerAvatar
                         displayName={player.displayName}
                         avatarUrl={player.avatarUrl}
-                        className={`h-10 w-10 border ${
+                        cosmetics={player.cosmetics}
+                        className={`h-10 w-10 rounded-full border ${
                           isCaptain
                             ? "border-amber-300"
                             : playerTeam
@@ -518,17 +530,17 @@ export const DraftArenaView: React.FC = () => {
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <h5
-                            className={`font-bold text-sm truncate max-w-[100px] ${
+                          <PlayerName
+                            displayName={player.displayName}
+                            cosmetics={player.cosmetics}
+                            className={`max-w-[100px] text-sm font-bold ${
                               isCaptain
                                 ? "text-amber-400"
                                 : playerTeam
                                   ? playerTeam.palette.textStrong
                                   : "text-white"
                             }`}
-                          >
-                            {player.displayName}
-                          </h5>
+                          />
                           <PlayerTierBadge
                             tier={roomState.tierByPlayerId?.[player.id]}
                             compact

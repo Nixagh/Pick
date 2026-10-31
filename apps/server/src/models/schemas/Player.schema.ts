@@ -1,5 +1,6 @@
 import { Schema, Document } from 'mongoose';
-import { PlayerStatus } from '@banpick/shared';
+import { PlayerStatus, PlayerCosmetics } from '@banpick/shared';
+import { PlayerCosmeticsSchema } from './Cosmetics.schema';
 
 export interface IPlayer extends Document {
   id: string;
@@ -8,6 +9,7 @@ export interface IPlayer extends Document {
   score: number;
   gameId?: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   isManual: boolean;
   status: PlayerStatus;
   isCaptain?: boolean;
@@ -24,6 +26,7 @@ export const PlayerSchema = new Schema<IPlayer>({
   score: { type: Number, min: 0, max: 30, required: true },
   gameId: { type: String },
   avatarUrl: { type: String },
+  cosmetics: { type: PlayerCosmeticsSchema, default: undefined },
   isManual: { type: Boolean, default: false },
   status: { type: String, enum: ['IN_WAITING', 'IN_SPIN_RESULT', 'CAPTAIN', 'PICKED', 'BENCH'], required: true },
   isCaptain: { type: Boolean, default: false },

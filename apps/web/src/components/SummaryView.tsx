@@ -17,6 +17,7 @@ import {
   LockOpen,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerName } from "./PlayerName";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { ClanRerollView } from "./ClanRerollView";
@@ -228,11 +229,16 @@ ${teamBlocks}
                       <PlayerAvatar
                         displayName={p.displayName}
                         avatarUrl={p.avatarUrl}
-                        className="h-9 w-9 border border-slate-700"
+                        cosmetics={p.cosmetics}
+                        className="h-9 w-9 rounded-full border border-slate-700"
                       />
                       <span className="font-semibold text-white text-sm">
                         <div className="flex items-center gap-2">
-                          {p.displayName}
+                          <PlayerName
+                            displayName={p.displayName}
+                            cosmetics={p.cosmetics}
+                            className="font-semibold text-white"
+                          />
                           <PlayerTierBadge
                             tier={roomState.tierByPlayerId?.[p.id]}
                             compact
@@ -359,13 +365,16 @@ ${teamBlocks}
                         pickedPlayer?.displayName || entry.pickedPlayerName
                       }
                       avatarUrl={pickedPlayer?.avatarUrl}
-                      className="h-8 w-8 border border-slate-700"
+                      cosmetics={pickedPlayer?.cosmetics}
+                      className="h-8 w-8 rounded-full border border-slate-700"
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-white text-xs truncate">
-                          {entry.pickedPlayerName}
-                        </span>
+                        <PlayerName
+                          displayName={entry.pickedPlayerName}
+                          cosmetics={pickedPlayer?.cosmetics}
+                          className="text-xs font-bold text-white"
+                        />
                         {entry.isAutoPick && (
                           <span
                             title="Auto-pick do hết giờ"

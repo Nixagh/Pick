@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Trophy, Clock, Lock, TrendingUp, ChevronRight } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { RoomPlayerInfoButton } from './room/RoomPlayerInfoButton';
 import { BetDetailList } from './BetDetailList';
 import { RankingDetailModal } from './RankingDetailModal';
@@ -146,8 +147,8 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                       className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="w-6 h-6 rounded-md" />
-                        <span className="text-white font-medium">{p.displayName}</span>
+                        <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} cosmetics={p.cosmetics} className="w-6 h-6 rounded-full" />
+                        <PlayerName displayName={p.displayName} cosmetics={p.cosmetics} className="font-medium text-white" />
                         {p.isCaptain && (
                           <span className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1 rounded">
                             Captain
@@ -290,7 +291,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                 className="p-2 rounded-lg bg-slate-950/40 border border-slate-800/80 flex items-center gap-2 text-xs"
               >
                 <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} className="w-6 h-6 rounded-md" />
-                <span className="min-w-0 flex-1 truncate text-slate-300">{p.displayName}</span>
+                <span className="min-w-0 flex-1 truncate text-slate-300"><PlayerName displayName={p.displayName} cosmetics={p.cosmetics} className="text-slate-300" /></span>
                 <span className="ml-auto flex shrink-0 items-center gap-1">
                   <span className="text-right font-mono text-[10px] tabular-nums text-slate-500">
                     {p.score}

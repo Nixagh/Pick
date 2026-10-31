@@ -15,9 +15,10 @@ import {
   ArrowDown,
   ArrowUpDown,
 } from "lucide-react";
-import type { BadgeView } from "@banpick/shared";
+import type { BadgeView, PlayerCosmetics } from "@banpick/shared";
 import { CheatSheetPanel } from "../components/CheatSheetPanel";
 import { PlayerAvatar } from "../components/PlayerAvatar";
+import { PlayerName } from "../components/PlayerName";
 import { AccountStatsModal } from "../components/AccountStatsModal";
 import { TierBadge } from "../components/PlayerTierBadge";
 import { AchievementBadge } from "../components/AchievementBadge";
@@ -43,6 +44,7 @@ interface LeaderboardEntry {
   userId: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   avgPoints: number;
   windowMatches: number;
   totalMatches: number;
@@ -384,13 +386,16 @@ export const LeaderboardView: React.FC = () => {
                               <PlayerAvatar
                                 displayName={player.displayName}
                                 avatarUrl={player.avatarUrl}
-                                className="h-8 w-8 border border-slate-700"
+                                cosmetics={player.cosmetics}
+                                className="h-8 w-8 border border-slate-700 rounded-full"
                               />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-white truncate">
-                                    {player.displayName}
-                                  </span>
+                                  <PlayerName
+                                    displayName={player.displayName}
+                                    cosmetics={player.cosmetics}
+                                    className="font-semibold text-white"
+                                  />
                                   {isMe && (
                                     <span className="shrink-0 text-[10px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded">
                                       Bạn
@@ -431,7 +436,7 @@ export const LeaderboardView: React.FC = () => {
                                   setSelectedBadgesPlayer(player);
                                 }}
                                 onKeyDown={(event) => event.stopPropagation()}
-                                className="flex flex-wrap items-center gap-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+                                className="flex flex-nowrap items-center gap-1 whitespace-nowrap rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
                                 aria-label={`Xem toàn bộ ${badges.length} huy hiệu của ${player.displayName}`}
                               >
                                 {visibleBadges.map((badge) => (

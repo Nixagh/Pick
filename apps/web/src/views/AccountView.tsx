@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Award, KeyRound, Loader2, LogOut, Trophy, UserRound } from 'lucide-react';
+import { Award, KeyRound, Loader2, LogOut, Sparkles, Trophy, UserRound } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { AvatarPicker, PlayerAvatar } from '../components/PlayerAvatar';
+import { PlayerName } from '../components/PlayerName';
+import { CosmeticCollectionSection } from '../components/cosmetics/CosmeticCollectionSection';
 import { AuthPanel } from '../components/AuthPanel';
 import { AccountStatsModal } from '../components/AccountStatsModal';
 import { BadgeCollection } from '../components/BadgeCollection';
@@ -21,6 +23,7 @@ export const AccountView: React.FC = () => {
   const [myStats, setMyStats] = useState<AccountStatsView | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [selectedStatsUserId, setSelectedStatsUserId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'PROFILE' | 'OVERVIEW' | 'COLLECTION'>('PROFILE');
 
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [avatarInput, setAvatarInput] = useState('');
@@ -167,18 +170,27 @@ export const AccountView: React.FC = () => {
     }
   };
 
+  const accountTabs = [
+    { key: 'PROFILE' as const, label: 'Hồ sơ', icon: UserRound },
+    { key: 'OVERVIEW' as const, label: 'Tổng quan', icon: Trophy },
+    { key: 'COLLECTION' as const, label: 'Bộ sưu tập', icon: Sparkles },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <PlayerAvatar
               displayName={user.displayName}
               avatarUrl={user.avatarUrl}
-              className="h-14 w-14 border-2 border-slate-700"
+              cosmetics={user.cosmetics}
+              className="h-14 w-14 rounded-full border-2 border-slate-700"
             />
             <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold text-white">{user.displayName}</h2>
+              <h2 className="truncate text-lg font-bold text-white">
+                <PlayerName displayName={user.displayName} cosmetics={user.cosmetics} className="text-lg font-bold" />
+              </h2>
               <p className="truncate text-xs text-slate-400">
                 @{user.username}
                 {user.gameId ? ` · Game ID: ${user.gameId}` : ''}
@@ -241,6 +253,36 @@ export const AccountView: React.FC = () => {
         )}
       </div>
 
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <nav
+          aria-label="Mục tài khoản"
+          className="flex shrink-0 gap-1 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/90 p-2 lg:w-52 lg:flex-col lg:overflow-visible"
+        >
+          {accountTabs.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveTab(key)}
+              aria-current={activeTab === key ? 'page' : undefined}
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                activeTab === key
+                  ? 'bg-brand-500/15 text-brand-300'
+                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1 whitespace-nowrap text-left">{label}</span>
+              {key === 'OVERVIEW' && myStats && (
+                <span className="ml-auto shrink-0 rounded-full border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                  {myStats.badges.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="min-w-0 flex-1 space-y-6">
+      {activeTab === 'PROFILE' && (
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
         <div className="flex items-center gap-2">
           <UserRound className="h-4 w-4 text-brand-400" />
@@ -253,7 +295,11 @@ export const AccountView: React.FC = () => {
         <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
           <div>
             <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-300">Ảnh đại diện</p>
-            <AvatarPicker displayName={displayNameInput || user.displayName} avatarUrl={avatarInput} onAvatarChange={setAvatarInput} />
+            <AvatarPicker
+              displayName={displayNameInput || user.displayName}
+              avatarUrl={avatarInput}
+              onAvatarChange={setAvatarInput}
+            />
             <p className="mt-1 text-[11px] text-slate-500">Ảnh chỉ được lưu khi bấm “Lưu thay đổi”.</p>
           </div>
 
@@ -306,7 +352,10 @@ export const AccountView: React.FC = () => {
           </div>
         </form>
       </div>
+      )}
 
+      {activeTab === 'OVERVIEW' && (
+      <>
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -396,6 +445,12 @@ export const AccountView: React.FC = () => {
             emptyText="Chưa có huy hiệu nào. Hãy thi đấu để nhận huy hiệu đầu tiên."
           />
         )}
+      </div>
+      </>
+      )}
+
+      {activeTab === 'COLLECTION' && <CosmeticCollectionSection />}
+        </div>
       </div>
 
       {selectedStatsUserId && (

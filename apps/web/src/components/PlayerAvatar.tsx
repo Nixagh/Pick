@@ -1,38 +1,73 @@
 import React, { useEffect, useId, useState } from 'react';
-import { ImagePlus, UserRound } from 'lucide-react';
+import { ImagePlus } from 'lucide-react';
+import type { PlayerCosmetics } from '@banpick/shared';
 import { notify } from '../store/useToastStore';
+import { resolveCosmeticAssetUrl } from '../lib/cosmeticApi';
+import { useCosmeticMap } from '../lib/cosmeticCatalog';
 
 interface PlayerAvatarProps {
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   className?: string;
+  /** Ẩn khung khi không gian quá nhỏ (chip, admin table...). */
+  hideFrame?: boolean;
 }
 
 export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   displayName,
   avatarUrl,
+  cosmetics,
   className = '',
+  hideFrame = false,
 }) => {
   const [hasError, setHasError] = useState(false);
+  const catalog = useCosmeticMap();
+  const frame = cosmetics?.frameId ? catalog.get(cosmetics.frameId) : undefined;
 
   useEffect(() => setHasError(false), [avatarUrl]);
 
   return (
     <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-slate-300 ${className}`}
+      className={`relative flex shrink-0 items-center justify-center ${className}`}
       aria-label={`Ảnh đại diện của ${displayName}`}
     >
-      {avatarUrl && !hasError ? (
+      <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-800 text-slate-300">
+        {avatarUrl && !hasError ? (
+          <img
+            src={avatarUrl}
+            alt={`Ảnh đại diện của ${displayName}`}
+            className="h-full w-full object-cover"
+            onError={() => setHasError(true)}
+          />
+        ) : (
+          <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+            <rect width="100" height="100" fill="#1e293b" />
+            {displayName.trim() ? (
+              <text
+                x="50"
+                y="54"
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fontSize="46"
+                fontWeight="700"
+                fill="#e2e8f0"
+              >
+                {displayName.trim().charAt(0).toUpperCase()}
+              </text>
+            ) : (
+              <circle cx="50" cy="40" r="16" fill="#64748b" />
+            )}
+          </svg>
+        )}
+      </div>
+      {!hideFrame && frame?.assetUrl && (
         <img
-          src={avatarUrl}
-          alt={`Ảnh đại diện của ${displayName}`}
-          className="h-full w-full object-cover"
-          onError={() => setHasError(true)}
+          src={resolveCosmeticAssetUrl(frame.assetUrl)}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-[140%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
         />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center font-bold">
-          {displayName.trim().charAt(0).toUpperCase() || <UserRound className="h-1/2 w-1/2" />}
-        </span>
       )}
     </div>
   );
@@ -72,6 +107,7 @@ export async function imageFileToAvatarDataUrl(file: File): Promise<string> {
 interface AvatarPickerProps {
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   onAvatarChange: (avatarUrl: string) => void | Promise<void>;
   compact?: boolean;
 }
@@ -79,6 +115,7 @@ interface AvatarPickerProps {
 export const AvatarPicker: React.FC<AvatarPickerProps> = ({
   displayName,
   avatarUrl,
+  cosmetics,
   onAvatarChange,
   compact = false,
 }) => {
@@ -106,7 +143,8 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
       <PlayerAvatar
         displayName={displayName}
         avatarUrl={avatarUrl}
-        className={compact ? 'h-9 w-9 border border-slate-700' : 'h-14 w-14 border-2 border-slate-700'}
+        cosmetics={cosmetics}
+        className={compact ? 'h-9 w-9 border border-slate-700 rounded-full' : 'h-14 w-14 border-2 border-slate-700 rounded-full'}
       />
       <div className="min-w-0">
         <input

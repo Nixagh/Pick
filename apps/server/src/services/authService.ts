@@ -3,6 +3,7 @@ import { config } from '../config';
 import { UserRepository } from '../repositories/UserRepository';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { HttpError } from '../utils/httpError';
+import type { PlayerCosmetics } from '@banpick/shared';
 import {
   GAME_ID_TAKEN_MESSAGE,
   isDuplicateGameIdError,
@@ -26,6 +27,8 @@ export interface AuthUserView {
   score: number;
   avatarUrl?: string;
   gameId?: string;
+  gachaTokens: number;
+  cosmetics?: PlayerCosmetics;
 }
 
 interface TokenPayload {
@@ -91,6 +94,8 @@ const buildUserView = (user: any): AuthUserView => ({
   score: user.score,
   avatarUrl: user.avatarUrl,
   gameId: user.gameId,
+  gachaTokens: Number(user.gachaTokens) || 0,
+  cosmetics: user.cosmetics,
 });
 
 export const authService = {

@@ -200,6 +200,7 @@ export const applyCaptains = (room: RoomState, captainIds: string[]): void => {
       teamIndex: idx + 1,
       score: player.score,
       avatarUrl: player.avatarUrl,
+      cosmetics: player.cosmetics,
     });
 
     teamsRecord[`team_${idx + 1}`] = {

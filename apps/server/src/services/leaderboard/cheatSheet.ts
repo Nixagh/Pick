@@ -98,6 +98,7 @@ export const buildCheatSheet = (
       userId: account.id,
       displayName: account.displayName,
       avatarUrl: account.avatarUrl,
+      cosmetics: account.cosmetics,
       ...aggregatePlayerWindow(
         histories.get(account.id)?.matches || [],
         window,

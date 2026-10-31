@@ -9,6 +9,7 @@ import { RoomService } from '../services/roomService';
 import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
 import { authService } from '../services/authService';
+import { syncPlayerSnapshot } from '../services/room/players';
 import { AUTH_COOKIE, parseCookieHeader } from '../utils/authCookie';
 import { validateDto } from '../dtos/validation';
 import { UpdateRoomConfigSchema } from '../dtos/room';
@@ -148,7 +149,8 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           authUser.id,
           authUser.avatarUrl,
           sessionToken,
-          authUser.gameId
+          authUser.gameId,
+          authUser.cosmetics
         );
 
         roomStore.registerSocket(socket.id, cleanCode, player.id);
@@ -179,6 +181,25 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           ...(surePick !== undefined ? { surePick } : {}),
         });
         io.to(updatedRoom.code.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+      }
+    });
+
+    // 2b. SYNC_ROOM_COSMETICS — đọc mỹ phẩm đang trang bị từ tài khoản, không tin client
+    safeOn(socket, 'SYNC_ROOM_COSMETICS', async ({ roomCode }, callback) => {
+      try {
+        const { room, player } = resolveActingPlayer(socket, roomCode);
+        const authUser = await authService.resolveToken(
+          parseCookieHeader(socket.handshake.headers.cookie)[AUTH_COOKIE] || null
+        );
+        if (!authUser) throw new Error('Bạn cần đăng nhập để đồng bộ mỹ phẩm');
+        player.cosmetics = authUser.cosmetics;
+        syncPlayerSnapshot(room, player);
+        room.serverTimeMs = Date.now();
+        roomStore.saveRoom(room);
+        io.to(room.code.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: room });
         if (callback) callback({ success: true });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });
@@ -675,6 +696,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           playerId: player.id,
           displayName: player.displayName,
           avatarUrl: player.avatarUrl,
+          cosmetics: player.cosmetics,
           text: trimmed,
           timestamp: Date.now(),
         };
@@ -719,6 +741,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           playerId: player.id,
           displayName: player.displayName,
           avatarUrl: player.avatarUrl,
+          cosmetics: player.cosmetics,
           teamId,
           timestamp: Date.now(),
         });

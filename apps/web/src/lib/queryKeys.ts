@@ -34,6 +34,12 @@ export const invalidateHistoryQueries = (): void => {
   invalidateQueryCache('history');
 };
 
+export const invalidateProfileQueries = (): void => {
+  invalidateQueryCache('leaderboard');
+  invalidateQueryCache('cheatsheet');
+  invalidateQueryCache('history');
+};
+
 export const invalidateAdminUsersQueries = (): void => {
   invalidateQueryCache('adminUsers');
   invalidateLeaderboardQueries();

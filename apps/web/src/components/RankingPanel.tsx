@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { confirmAction } from '../store/useConfirmStore';
 import { notify } from '../store/useToastStore';
 import { applyRankingByGameId, syncRankFromGame } from '../lib/rankSyncApi';
@@ -687,7 +688,7 @@ export const RankingPanel: React.FC = () => {
                             avatarUrl={playerResult.avatarUrl}
                             className="h-7 w-7 border border-slate-700"
                           />
-                          <span className="font-semibold text-white">{playerResult.displayName}</span>
+                          <PlayerName displayName={playerResult.displayName} cosmetics={playerResult.cosmetics} className="font-semibold text-white" />
                         </div>
                       </td>
                       <td className="py-2 pr-3 text-slate-300">{team?.name || '—'}</td>

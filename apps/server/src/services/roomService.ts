@@ -2,6 +2,7 @@ import {
   calculateMatchBalance,
   type ClanRollResult,
   Player,
+  type PlayerCosmetics,
   resolveNextTurn,
   resolveTeamColor,
   resolveTeamName,
@@ -38,6 +39,7 @@ import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
 import { createMiniGameState, pickRandomMiniGame } from './room/minigame';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
+import { cosmeticRewardService } from './cosmetics/rewardService';
 import { emitDataChanged } from './dataEvents';
 import { badgeService } from './badges/badgeService';
 
@@ -65,7 +67,14 @@ export class RoomService {
   }
 
   public createRoom(
-    host: { id?: string; displayName: string; score?: number; avatarUrl?: string; gameId?: string },
+    host: {
+      id?: string;
+      displayName: string;
+      score?: number;
+      avatarUrl?: string;
+      gameId?: string;
+      cosmetics?: PlayerCosmetics;
+    },
     configOverrides?: Partial<RoomConfig>
   ): { room: RoomState; hostPlayer: Player; hostToken: string } {
     const code = this.generateRoomCode();
@@ -80,6 +89,7 @@ export class RoomService {
       score: normalizeScore(host.score),
       gameId: host.gameId,
       avatarUrl: host.avatarUrl ? validateAvatarUrl(host.avatarUrl) : undefined,
+      cosmetics: host.cosmetics,
       isManual: false,
       status: 'IN_WAITING',
     };
@@ -117,7 +127,8 @@ export class RoomService {
     userId?: string,
     avatarUrl?: string,
     sessionToken?: string,
-    gameId?: string
+    gameId?: string,
+    cosmetics?: PlayerCosmetics
   ): Promise<{ room: RoomState; player: Player; playerToken: string }> {
     const room = this.requireRoom(roomCode);
     const safeAvatarUrl = avatarUrl ? validateAvatarUrl(avatarUrl) : undefined;
@@ -144,6 +155,7 @@ export class RoomService {
           existingPlayer.score = score;
         if (safeAvatarUrl) existingPlayer.avatarUrl = safeAvatarUrl;
         if (userId && gameId !== undefined) existingPlayer.gameId = gameId || undefined;
+        if (cosmetics) existingPlayer.cosmetics = cosmetics;
         if (room.hostId === existingPlayer.id) room.hostDisplayName = displayName;
         refreshRoomTiers(room);
         this.roomStore.saveRoom(room);
@@ -177,6 +189,7 @@ export class RoomService {
       userId,
       displayName,
       avatarUrl: safeAvatarUrl,
+      cosmetics,
       score: normalizeScore(score),
       gameId: gameId || undefined,
       isManual: false,
@@ -524,6 +537,11 @@ export class RoomService {
     this.roomStore.saveRoom(room);
     await mongoStore.saveRoomWhenFinished(room);
     await this.syncRankingMmr(room);
+    if (room.matchSummary?.ranking?.finalizedAt) {
+      void cosmeticRewardService
+        .grantFinalizedRewards(room)
+        .catch((err) => console.error('Không cấp được token thắng/bet:', err));
+    }
     invalidateLeaderboardSourceCache();
     void badgeService
       .recalculateAll('ADD_ONLY', 'SYSTEM')
@@ -1085,6 +1103,10 @@ export class RoomService {
     mongoStore.saveRoomWhenFinished(room).catch((err) => {
       console.error('Failed to persist finished room to MongoDB:', err);
     });
+
+    void cosmeticRewardService
+      .grantParticipation(room)
+      .catch((err) => console.error('Không cấp được token tham gia trận:', err));
   }
 
   // Khi turnTimeout = 0 mà captain đang tới lượt mất kết nối, draft sẽ treo vô hạn.

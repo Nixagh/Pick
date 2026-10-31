@@ -1,5 +1,19 @@
 import { Schema, model, Document } from 'mongoose';
 
+export interface IEquippedCosmetics {
+  frameId?: string;
+  accessoryId?: string;
+  nameplateId?: string;
+  nameColorId?: string;
+  nameFontId?: string;
+}
+
+export interface IGachaPity {
+  sinceLegendary: number;
+  sinceMythic: number;
+  totalPulls: number;
+}
+
 export interface IManualRanking {
   wins: number;
   losses: number;
@@ -16,10 +30,33 @@ export interface IUser extends Document {
   score: number;
   avatarUrl?: string;
   gameId?: string;
+  gachaTokens: number;
+  equippedCosmetics?: IEquippedCosmetics;
+  gachaPity?: IGachaPity;
   manualRanking?: IManualRanking;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const EquippedCosmeticsSchema = new Schema<IEquippedCosmetics>(
+  {
+    frameId: { type: String, trim: true },
+    accessoryId: { type: String, trim: true },
+    nameplateId: { type: String, trim: true },
+    nameColorId: { type: String, trim: true },
+    nameFontId: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
+const GachaPitySchema = new Schema<IGachaPity>(
+  {
+    sinceLegendary: { type: Number, default: 0, min: 0 },
+    sinceMythic: { type: Number, default: 0, min: 0 },
+    totalPulls: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false },
+);
 
 const ManualRankingSchema = new Schema<IManualRanking>(
   {
@@ -41,6 +78,9 @@ export const UserSchema = new Schema<IUser>({
   avatarUrl: { type: String },
   // GameId dùng để đồng bộ thứ hạng từ lịch sử trận; unique sparse để tài khoản cũ không có vẫn hợp lệ.
   gameId: { type: String, unique: true, sparse: true, trim: true, uppercase: true },
+  gachaTokens: { type: Number, default: 0, min: 0 },
+  equippedCosmetics: { type: EquippedCosmeticsSchema, default: () => ({}) },
+  gachaPity: { type: GachaPitySchema, default: () => ({}) },
   // Điểm xếp hạng nhập tay để tạo dữ liệu ban đầu; trận thật sau này sẽ dần thay thế.
   manualRanking: { type: ManualRankingSchema },
   createdAt: { type: Date, default: Date.now },

@@ -29,6 +29,7 @@ const toEntry = (
   userId: account.id,
   displayName: account.displayName,
   avatarUrl: account.avatarUrl,
+  cosmetics: account.cosmetics,
   ...aggregatePlayerWindow(matches, window, account.manualRanking),
 });
 

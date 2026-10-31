@@ -1,0 +1,128 @@
+import type {
+  CosmeticConfig,
+  CosmeticDefinitionView,
+  CosmeticInventoryView,
+  GachaPullResponse,
+} from '@banpick/shared';
+import { authFetch, readApiError } from './authApi';
+
+const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
+
+export const resolveCosmeticAssetUrl = (url?: string): string => {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  if (url.startsWith('/')) return `${serverUrl.replace(/\/+$/, '')}${url}`;
+  return url;
+};
+
+export const fetchCosmeticCatalog = async (): Promise<CosmeticDefinitionView[]> => {
+  const res = await authFetch('/api/cosmetics/catalog');
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được danh mục mỹ phẩm'));
+  const data = await res.json();
+  return data.items || [];
+};
+
+export const fetchCosmeticConfig = async (): Promise<CosmeticConfig> => {
+  const res = await authFetch('/api/cosmetics/config');
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được cấu hình mỹ phẩm'));
+  const data = await res.json();
+  return data.config;
+};
+
+export const fetchCosmeticInventory = async (): Promise<CosmeticInventoryView> => {
+  const res = await authFetch('/api/cosmetics/me');
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được tủ đồ'));
+  const data = await res.json();
+  return data.inventory;
+};
+
+export const equipCosmetic = async (
+  slot: 'frame' | 'accessory' | 'nameplate' | 'nameColor' | 'nameFont',
+  itemId: string | null,
+): Promise<void> => {
+  const res = await authFetch('/api/cosmetics/equip', {
+    method: 'POST',
+    body: JSON.stringify({ slot, itemId }),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không trang bị được vật phẩm'));
+};
+
+export const pullGacha = async (
+  count: 1 | 10,
+  requestId: string,
+): Promise<GachaPullResponse> => {
+  const res = await authFetch('/api/cosmetics/gacha/pull', {
+    method: 'POST',
+    body: JSON.stringify({ count, requestId }),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không quay được gacha'));
+  const data = await res.json();
+  return data.result;
+};
+
+export const fetchAdminCosmeticCatalog = async (): Promise<CosmeticDefinitionView[]> => {
+  const res = await authFetch('/api/admin/cosmetics');
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được danh mục'));
+  const data = await res.json();
+  return data.items || [];
+};
+
+export const createAdminCosmetic = async (input: Record<string, unknown>) => {
+  const res = await authFetch('/api/admin/cosmetics', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tạo được vật phẩm'));
+  return res.json();
+};
+
+export const updateAdminCosmetic = async (itemId: string, input: Record<string, unknown>) => {
+  const res = await authFetch(`/api/admin/cosmetics/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không cập nhật được vật phẩm'));
+  return res.json();
+};
+
+export const deleteAdminCosmetic = async (itemId: string) => {
+  const res = await authFetch(`/api/admin/cosmetics/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không xoá được vật phẩm'));
+};
+
+export const fetchAdminCosmeticConfig = async (): Promise<CosmeticConfig> => {
+  const res = await authFetch('/api/admin/cosmetics/config');
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được config'));
+  const data = await res.json();
+  return data.config;
+};
+
+export const updateAdminCosmeticConfig = async (config: CosmeticConfig): Promise<CosmeticConfig> => {
+  const res = await authFetch('/api/admin/cosmetics/config', {
+    method: 'PATCH',
+    body: JSON.stringify(config),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không lưu được config'));
+  const data = await res.json();
+  return data.config;
+};
+
+export const grantAdminCosmetic = async (userRef: string, itemId: string) => {
+  const res = await authFetch('/api/admin/cosmetics/grant', {
+    method: 'POST',
+    body: JSON.stringify({ user: userRef, itemId }),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không cấp được vật phẩm'));
+  return res.json();
+};
+
+export const adjustAdminTokens = async (userRef: string, amount: number, note: string) => {
+  const res = await authFetch('/api/admin/cosmetics/tokens', {
+    method: 'POST',
+    body: JSON.stringify({ user: userRef, amount, note }),
+  });
+  if (!res.ok) throw new Error(await readApiError(res, 'Không điều chỉnh được token'));
+  return res.json();
+};

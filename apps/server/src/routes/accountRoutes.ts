@@ -32,6 +32,7 @@ const buildAccountStatsView = async (userId: string, windowSize: number) => {
     username: account.username,
     displayName: account.displayName,
     avatarUrl: account.avatarUrl,
+    cosmetics: account.cosmetics,
     stats: buildAccountStats(source.rooms, account, accounts, windowSize),
     badges,
   };

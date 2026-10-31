@@ -15,6 +15,7 @@ import { Player, PlayerSelectionPreview, RoomState } from '@banpick/shared';
 import { socket } from '../../socket';
 import { confirmAction } from '../../store/useConfirmStore';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { PlayerName } from '../PlayerName';
 import { PlayerTierBadge } from '../PlayerTierBadge';
 import { RoomPlayerInfoButton } from '../room/RoomPlayerInfoButton';
 import { playSfx } from '../../lib/sfx';
@@ -227,7 +228,8 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     <PlayerAvatar
                       displayName={p.displayName}
                       avatarUrl={p.avatarUrl}
-                      className="h-10 w-10 rounded-xl border border-slate-700"
+                      cosmetics={p.cosmetics}
+                      className="h-10 w-10 rounded-full border border-slate-700"
                     />
                     <span className="absolute -bottom-1 -right-1 rounded bg-slate-700 px-1 text-[9px] font-bold text-white">
                       {idx + 1}
@@ -240,9 +242,11 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="max-w-[130px] truncate text-sm font-semibold text-white">
-                        {p.displayName}
-                      </span>
+                      <PlayerName
+                        displayName={p.displayName}
+                        cosmetics={p.cosmetics}
+                        className="max-w-[130px] text-sm font-semibold text-white"
+                      />
                       <PlayerTierBadge tier={room.tierByPlayerId?.[p.id]} compact />
                       {isThisHost && (
                         <span title="Chủ phòng" className="animate-crown-drop">

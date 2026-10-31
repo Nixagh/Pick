@@ -1,5 +1,5 @@
 import { queryCache } from '@banpick/shared';
-import type { BadgeView } from '@banpick/shared';
+import type { BadgeView, PlayerCosmetics } from '@banpick/shared';
 import { CACHE_TTL, queryKeys } from './queryKeys';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
@@ -12,6 +12,8 @@ export interface AuthUser {
   score: number;
   avatarUrl?: string;
   gameId?: string;
+  gachaTokens: number;
+  cosmetics?: PlayerCosmetics;
 }
 
 export interface RecentMatchRecord {
@@ -42,6 +44,7 @@ export interface AccountStatsView {
   username?: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   stats: AccountStats;
   badges: BadgeView[];
 }

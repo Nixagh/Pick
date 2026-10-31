@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerName } from "./PlayerName";
 import { BetDetailList } from "./BetDetailList";
 import { TrendingUp, Ban, Lock, ChevronDown, Trophy } from "lucide-react";
 import { notify } from "../store/useToastStore";
@@ -163,6 +164,7 @@ export const BetPanel: React.FC = () => {
                     key={b.playerId}
                     displayName={b.displayName}
                     avatarUrl={b.avatarUrl}
+                    cosmetics={b.cosmetics}
                     className={`h-6 w-6 border ${
                       b.playerId === myPlayerId ? palette.borderStrong : "border-slate-700"
                     }`}
@@ -203,13 +205,14 @@ export const BetPanel: React.FC = () => {
                 <PlayerAvatar
                   displayName={player.displayName}
                   avatarUrl={player.avatarUrl}
-                  className="h-7 w-7 border border-slate-700"
+                  cosmetics={player.cosmetics}
+                  className="h-7 w-7 rounded-full border border-slate-700"
                 />
                 <span
                   role="tooltip"
                   className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-semibold text-white shadow-lg group-hover:block group-focus-within:block"
                 >
-                  {player.displayName}
+                  <PlayerName displayName={player.displayName} cosmetics={player.cosmetics} />
                 </span>
               </span>
             ))}

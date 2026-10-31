@@ -7,6 +7,7 @@ import { Header } from './components/Header';
 import { SiteHeader } from './components/SiteHeader';
 import { AuthPanel } from './components/AuthPanel';
 import { PlayerAvatar } from './components/PlayerAvatar';
+import { PlayerName } from './components/PlayerName';
 import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
 import { SpinEventView } from './components/SpinEventView';
@@ -22,9 +23,11 @@ import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { unlockAudio } from './lib/audioEngine';
 import { setMusicSlot } from './lib/bgm';
+import { invalidateCosmeticCache } from './lib/cosmeticCatalog';
 import {
   invalidateHistoryQueries,
   invalidateLeaderboardQueries,
+  invalidateProfileQueries,
 } from './lib/queryKeys';
 import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 
@@ -197,12 +200,22 @@ export const App: React.FC = () => {
     socket.on('DATA_CHANGED', ({ scopes }) => {
       if (
         scopes.includes('leaderboard') ||
-        scopes.includes('account')
+        scopes.includes('account') ||
+        scopes.includes('cosmetics')
       ) {
         invalidateLeaderboardQueries();
       }
       if (scopes.includes('history')) {
         invalidateHistoryQueries();
+      }
+      if (scopes.includes('profile')) {
+        invalidateProfileQueries();
+      }
+      if (scopes.includes('cosmetics')) {
+        invalidateCosmeticCache();
+      }
+      if (scopes.includes('account')) {
+        void useAuthStore.getState().fetchMe();
       }
     });
 
@@ -458,10 +471,15 @@ export const App: React.FC = () => {
                     <PlayerAvatar
                       displayName={user.displayName}
                       avatarUrl={user.avatarUrl}
-                      className="h-11 w-11 border border-slate-700"
+                      cosmetics={user.cosmetics}
+                      className="h-11 w-11 border border-slate-700 rounded-full"
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-white">{user.displayName}</p>
+                      <PlayerName
+                        displayName={user.displayName}
+                        cosmetics={user.cosmetics}
+                        className="font-bold text-white"
+                      />
                       <p className="text-[11px] text-slate-400">
                         @{user.username} · {user.score} điểm
                       </p>

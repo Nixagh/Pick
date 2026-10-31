@@ -1,0 +1,5292 @@
+[
+  {
+    "itemId": "ACC_102",
+    "category": "ACCESSORY",
+    "name": "Hon Hoan 1000 Nam",
+    "rarity": "COMMON",
+    "sourceName": "hon-hoan-1000-nam",
+    "assetUrl": "/media/cosmetics/accessories/accessory-102.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_104",
+    "category": "ACCESSORY",
+    "name": "Hon Phien Cao Cap 1",
+    "rarity": "COMMON",
+    "sourceName": "hon-phien-cao-cap-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-104.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_105",
+    "category": "ACCESSORY",
+    "name": "Hon Phien Thien Cap 1",
+    "rarity": "COMMON",
+    "sourceName": "hon-phien-thien-cap-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-105.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_106",
+    "category": "ACCESSORY",
+    "name": "Huyen Giai Dau Ky Phi Hanh",
+    "rarity": "COMMON",
+    "sourceName": "huyen-giai-dau-ky-phi-hanh",
+    "assetUrl": "/media/cosmetics/accessories/accessory-106.webp",
+    "width": 80,
+    "height": 35
+  },
+  {
+    "itemId": "ACC_107",
+    "category": "ACCESSORY",
+    "name": "Huyen Hoang Viem",
+    "rarity": "COMMON",
+    "sourceName": "huyen-hoang-viem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-107.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_108",
+    "category": "ACCESSORY",
+    "name": "Huyen Trong Xich",
+    "rarity": "COMMON",
+    "sourceName": "huyen-trong-xich",
+    "assetUrl": "/media/cosmetics/accessories/accessory-108.webp",
+    "width": 62,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_109",
+    "category": "ACCESSORY",
+    "name": "Huyet Kiem",
+    "rarity": "COMMON",
+    "sourceName": "huyet-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-109.webp",
+    "width": 80,
+    "height": 73
+  },
+  {
+    "itemId": "ACC_110",
+    "category": "ACCESSORY",
+    "name": "Khuyen Da Xoa 1",
+    "rarity": "RARE",
+    "sourceName": "khuyen-da-xoa-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-110.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_111",
+    "category": "ACCESSORY",
+    "name": "Kiem Han Lap",
+    "rarity": "RARE",
+    "sourceName": "kiem-han-lap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-111.webp",
+    "width": 62,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_112",
+    "category": "ACCESSORY",
+    "name": "Kiem Tien",
+    "rarity": "RARE",
+    "sourceName": "kiem-tien",
+    "assetUrl": "/media/cosmetics/accessories/accessory-112.webp",
+    "width": 78,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_114",
+    "category": "ACCESSORY",
+    "name": "Ky Lan 30 4",
+    "rarity": "RARE",
+    "sourceName": "ky-lan-30-4",
+    "assetUrl": "/media/cosmetics/accessories/accessory-114.webp",
+    "width": 80,
+    "height": 57
+  },
+  {
+    "itemId": "ACC_115",
+    "category": "ACCESSORY",
+    "name": "Ky Lan Xanh",
+    "rarity": "RARE",
+    "sourceName": "ky-lan-xanh",
+    "assetUrl": "/media/cosmetics/accessories/accessory-115.webp",
+    "width": 80,
+    "height": 53
+  },
+  {
+    "itemId": "ACC_116",
+    "category": "ACCESSORY",
+    "name": "Linh Quyet Dai Phu Do Quyet",
+    "rarity": "RARE",
+    "sourceName": "linh-quyet-dai-phu-do-quyet",
+    "assetUrl": "/media/cosmetics/accessories/accessory-116.webp",
+    "width": 79,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_117",
+    "category": "ACCESSORY",
+    "name": "Linh Tran Cap 4",
+    "rarity": "RARE",
+    "sourceName": "linh-tran-cap-4",
+    "assetUrl": "/media/cosmetics/accessories/accessory-117.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_118",
+    "category": "ACCESSORY",
+    "name": "Loi De Chien Kich 1",
+    "rarity": "RARE",
+    "sourceName": "loi-de-chien-kich-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-118.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_119",
+    "category": "ACCESSORY",
+    "name": "Luan Hoi Kiem",
+    "rarity": "RARE",
+    "sourceName": "luan-hoi-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-119.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_120",
+    "category": "ACCESSORY",
+    "name": "Luc Dao Luan Hoi Diem",
+    "rarity": "LEGENDARY",
+    "sourceName": "luc-dao-luan-hoi-diem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-120.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_121",
+    "category": "ACCESSORY",
+    "name": "Ma Van Dang Tien Hoa 3",
+    "rarity": "LEGENDARY",
+    "sourceName": "ma-van-dang-tien-hoa-3",
+    "assetUrl": "/media/cosmetics/accessories/accessory-121.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_122",
+    "category": "ACCESSORY",
+    "name": "Nam Cung Ngoc Tham",
+    "rarity": "LEGENDARY",
+    "sourceName": "nam-cung-ngoc-tham",
+    "assetUrl": "/media/cosmetics/accessories/accessory-122.webp",
+    "width": 80,
+    "height": 73
+  },
+  {
+    "itemId": "ACC_123",
+    "category": "ACCESSORY",
+    "name": "Nhi Oa",
+    "rarity": "LEGENDARY",
+    "sourceName": "nhi-oa",
+    "assetUrl": "/media/cosmetics/accessories/accessory-123.webp",
+    "width": 80,
+    "height": 66
+  },
+  {
+    "itemId": "ACC_124",
+    "category": "ACCESSORY",
+    "name": "Phap Tuong Than Tang",
+    "rarity": "MYTHIC",
+    "sourceName": "phap-tuong-than-tang",
+    "assetUrl": "/media/cosmetics/accessories/accessory-124.webp",
+    "width": 78,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_125",
+    "category": "ACCESSORY",
+    "name": "Phe Hon Dang",
+    "rarity": "MYTHIC",
+    "sourceName": "phe-hon-dang",
+    "assetUrl": "/media/cosmetics/accessories/accessory-125.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_126",
+    "category": "ACCESSORY",
+    "name": "Phong Hoa Luan",
+    "rarity": "COMMON",
+    "sourceName": "phong-hoa-luan",
+    "assetUrl": "/media/cosmetics/accessories/accessory-126.webp",
+    "width": 80,
+    "height": 79
+  },
+  {
+    "itemId": "ACC_127",
+    "category": "ACCESSORY",
+    "name": "Phuong Hoang Chi Duc",
+    "rarity": "COMMON",
+    "sourceName": "phuong-hoang-chi-duc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-127.webp",
+    "width": 80,
+    "height": 50
+  },
+  {
+    "itemId": "ACC_128",
+    "category": "ACCESSORY",
+    "name": "Sat Luc Kiem",
+    "rarity": "COMMON",
+    "sourceName": "sat-luc-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-128.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_129",
+    "category": "ACCESSORY",
+    "name": "Tai Loc Qua Lon",
+    "rarity": "COMMON",
+    "sourceName": "tai-loc-qua-lon",
+    "assetUrl": "/media/cosmetics/accessories/accessory-129.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_130",
+    "category": "ACCESSORY",
+    "name": "Tam Bao 1",
+    "rarity": "COMMON",
+    "sourceName": "tam-bao-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-130.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_131",
+    "category": "ACCESSORY",
+    "name": "Tam Thien Diem Viem Hoa",
+    "rarity": "COMMON",
+    "sourceName": "tam-thien-diem-viem-hoa",
+    "assetUrl": "/media/cosmetics/accessories/accessory-131.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_132",
+    "category": "ACCESSORY",
+    "name": "Thai Am Ngoc Tho 1",
+    "rarity": "COMMON",
+    "sourceName": "thai-am-ngoc-tho-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-132.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_133",
+    "category": "ACCESSORY",
+    "name": "Thai Tu Ngao At 1",
+    "rarity": "COMMON",
+    "sourceName": "thai-tu-ngao-at-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-133.webp",
+    "width": 79,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_134",
+    "category": "ACCESSORY",
+    "name": "Thanh Khau Ho Toc 1299",
+    "rarity": "COMMON",
+    "sourceName": "thanh-khau-ho-toc-1299",
+    "assetUrl": "/media/cosmetics/accessories/accessory-134.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_135",
+    "category": "ACCESSORY",
+    "name": "Thanh Lien Dia Tam Hoa 1",
+    "rarity": "COMMON",
+    "sourceName": "thanh-lien-dia-tam-hoa-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-135.webp",
+    "width": 80,
+    "height": 58
+  },
+  {
+    "itemId": "ACC_136",
+    "category": "ACCESSORY",
+    "name": "Thanh Lien Dia Tam Hoa",
+    "rarity": "COMMON",
+    "sourceName": "thanh-lien-dia-tam-hoa",
+    "assetUrl": "/media/cosmetics/accessories/accessory-136.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_137",
+    "category": "ACCESSORY",
+    "name": "Thanh Truc Phong Van Kiem",
+    "rarity": "COMMON",
+    "sourceName": "thanh-truc-phong-van-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-137.webp",
+    "width": 80,
+    "height": 78
+  },
+  {
+    "itemId": "ACC_138",
+    "category": "ACCESSORY",
+    "name": "Thien Lan Co Kich",
+    "rarity": "COMMON",
+    "sourceName": "thien-lan-co-kich",
+    "assetUrl": "/media/cosmetics/accessories/accessory-138.webp",
+    "width": 67,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_139",
+    "category": "ACCESSORY",
+    "name": "Thien Loi Kiem",
+    "rarity": "COMMON",
+    "sourceName": "thien-loi-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-139.webp",
+    "width": 73,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_140",
+    "category": "ACCESSORY",
+    "name": "Thien Phien",
+    "rarity": "RARE",
+    "sourceName": "thien-phien",
+    "assetUrl": "/media/cosmetics/accessories/accessory-140.webp",
+    "width": 80,
+    "height": 76
+  },
+  {
+    "itemId": "ACC_141",
+    "category": "ACCESSORY",
+    "name": "Thuy Nguyet Bao Dao",
+    "rarity": "RARE",
+    "sourceName": "thuy-nguyet-bao-dao",
+    "assetUrl": "/media/cosmetics/accessories/accessory-141.webp",
+    "width": 58,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_142",
+    "category": "ACCESSORY",
+    "name": "Tich Nhan",
+    "rarity": "RARE",
+    "sourceName": "tich-nhan",
+    "assetUrl": "/media/cosmetics/accessories/accessory-142.webp",
+    "width": 80,
+    "height": 59
+  },
+  {
+    "itemId": "ACC_143",
+    "category": "ACCESSORY",
+    "name": "Tien Chung",
+    "rarity": "RARE",
+    "sourceName": "tien-chung",
+    "assetUrl": "/media/cosmetics/accessories/accessory-143.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_144",
+    "category": "ACCESSORY",
+    "name": "Tieu Bach Long Fx",
+    "rarity": "RARE",
+    "sourceName": "tieu-bach-long-fx",
+    "assetUrl": "/media/cosmetics/accessories/accessory-144.webp",
+    "width": 80,
+    "height": 63
+  },
+  {
+    "itemId": "ACC_145",
+    "category": "ACCESSORY",
+    "name": "Tieu Vu Fix",
+    "rarity": "RARE",
+    "sourceName": "tieu-vu-fix",
+    "assetUrl": "/media/cosmetics/accessories/accessory-145.webp",
+    "width": 60,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_146",
+    "category": "ACCESSORY",
+    "name": "Tinh Thong Bi Phap So",
+    "rarity": "RARE",
+    "sourceName": "tinh-thong-bi-phap-so",
+    "assetUrl": "/media/cosmetics/accessories/accessory-146.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_147",
+    "category": "ACCESSORY",
+    "name": "Tong Cap 2",
+    "rarity": "RARE",
+    "sourceName": "tong-cap-2",
+    "assetUrl": "/media/cosmetics/accessories/accessory-147.webp",
+    "width": 65,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_148",
+    "category": "ACCESSORY",
+    "name": "Tong Cap 3",
+    "rarity": "RARE",
+    "sourceName": "tong-cap-3",
+    "assetUrl": "/media/cosmetics/accessories/accessory-148.webp",
+    "width": 56,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_149",
+    "category": "ACCESSORY",
+    "name": "Tram Long Kiem",
+    "rarity": "RARE",
+    "sourceName": "tram-long-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-149.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_150",
+    "category": "ACCESSORY",
+    "name": "Trung Dong Nang Cap",
+    "rarity": "LEGENDARY",
+    "sourceName": "trung-dong-nang-cap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-150.webp",
+    "width": 80,
+    "height": 76
+  },
+  {
+    "itemId": "ACC_151",
+    "category": "ACCESSORY",
+    "name": "Trung Dong",
+    "rarity": "LEGENDARY",
+    "sourceName": "trung-dong",
+    "assetUrl": "/media/cosmetics/accessories/accessory-151.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_152",
+    "category": "ACCESSORY",
+    "name": "Truyen Thua Ho Toc",
+    "rarity": "LEGENDARY",
+    "sourceName": "truyen-thua-ho-toc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-152.webp",
+    "width": 80,
+    "height": 75
+  },
+  {
+    "itemId": "ACC_153",
+    "category": "ACCESSORY",
+    "name": "Tt Huyet Toc",
+    "rarity": "LEGENDARY",
+    "sourceName": "tt-huyet-toc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-153.webp",
+    "width": 68,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_154",
+    "category": "ACCESSORY",
+    "name": "Van Thu Linh Hoa",
+    "rarity": "LEGENDARY",
+    "sourceName": "van-thu-linh-hoa",
+    "assetUrl": "/media/cosmetics/accessories/accessory-154.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_155",
+    "category": "ACCESSORY",
+    "name": "Vo Thien Tan",
+    "rarity": "MYTHIC",
+    "sourceName": "vo-thien-tan",
+    "assetUrl": "/media/cosmetics/accessories/accessory-155.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_156",
+    "category": "ACCESSORY",
+    "name": "1 Nam Hh3d",
+    "rarity": "MYTHIC",
+    "sourceName": "1-nam-hh3d",
+    "assetUrl": "/media/cosmetics/accessories/accessory-156.webp",
+    "width": 78,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_157",
+    "category": "ACCESSORY",
+    "name": "Ao Giap Nu De",
+    "rarity": "COMMON",
+    "sourceName": "ao-giap-nu-de",
+    "assetUrl": "/media/cosmetics/accessories/accessory-157.webp",
+    "width": 78,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_158",
+    "category": "ACCESSORY",
+    "name": "Bach Vo Thuong 1",
+    "rarity": "COMMON",
+    "sourceName": "bach-vo-thuong-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-158.webp",
+    "width": 71,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_159",
+    "category": "ACCESSORY",
+    "name": "Bang Hoa Long Quyet",
+    "rarity": "COMMON",
+    "sourceName": "bang-hoa-long-quyet",
+    "assetUrl": "/media/cosmetics/accessories/accessory-159.webp",
+    "width": 80,
+    "height": 66
+  },
+  {
+    "itemId": "ACC_160",
+    "category": "ACCESSORY",
+    "name": "Bang Hoa Luong Nghi Lien",
+    "rarity": "COMMON",
+    "sourceName": "bang-hoa-luong-nghi-lien",
+    "assetUrl": "/media/cosmetics/accessories/accessory-160.webp",
+    "width": 80,
+    "height": 75
+  },
+  {
+    "itemId": "ACC_161",
+    "category": "ACCESSORY",
+    "name": "Bang Linh Phuong Duc",
+    "rarity": "COMMON",
+    "sourceName": "bang-linh-phuong-duc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-161.webp",
+    "width": 80,
+    "height": 39
+  },
+  {
+    "itemId": "ACC_162",
+    "category": "ACCESSORY",
+    "name": "Bang Phach Han Dang",
+    "rarity": "COMMON",
+    "sourceName": "bang-phach-han-dang",
+    "assetUrl": "/media/cosmetics/accessories/accessory-162.webp",
+    "width": 80,
+    "height": 78
+  },
+  {
+    "itemId": "ACC_163",
+    "category": "ACCESSORY",
+    "name": "Bang Phong Than Duc",
+    "rarity": "COMMON",
+    "sourceName": "bang-phong-than-duc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-163.webp",
+    "width": 80,
+    "height": 53
+  },
+  {
+    "itemId": "ACC_164",
+    "category": "ACCESSORY",
+    "name": "Can Co Vung Chac Cap 7",
+    "rarity": "COMMON",
+    "sourceName": "can-co-vung-chac-cap-7",
+    "assetUrl": "/media/cosmetics/accessories/accessory-164.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_165",
+    "category": "ACCESSORY",
+    "name": "Co 4",
+    "rarity": "COMMON",
+    "sourceName": "co-4",
+    "assetUrl": "/media/cosmetics/accessories/accessory-165.webp",
+    "width": 80,
+    "height": 66
+  },
+  {
+    "itemId": "ACC_166",
+    "category": "ACCESSORY",
+    "name": "Cuu Vy Yeu Ho",
+    "rarity": "COMMON",
+    "sourceName": "cuu-vy-yeu-ho",
+    "assetUrl": "/media/cosmetics/accessories/accessory-166.webp",
+    "width": 80,
+    "height": 50
+  },
+  {
+    "itemId": "ACC_167",
+    "category": "ACCESSORY",
+    "name": "Dan To Long Hon",
+    "rarity": "COMMON",
+    "sourceName": "dan-to-long-hon",
+    "assetUrl": "/media/cosmetics/accessories/accessory-167.webp",
+    "width": 80,
+    "height": 67
+  },
+  {
+    "itemId": "ACC_168",
+    "category": "ACCESSORY",
+    "name": "Dao Hoa Phien",
+    "rarity": "COMMON",
+    "sourceName": "dao-hoa-phien",
+    "assetUrl": "/media/cosmetics/accessories/accessory-168.webp",
+    "width": 80,
+    "height": 56
+  },
+  {
+    "itemId": "ACC_169",
+    "category": "ACCESSORY",
+    "name": "Diem Vuong",
+    "rarity": "COMMON",
+    "sourceName": "diem-vuong",
+    "assetUrl": "/media/cosmetics/accessories/accessory-169.webp",
+    "width": 80,
+    "height": 70
+  },
+  {
+    "itemId": "ACC_170",
+    "category": "ACCESSORY",
+    "name": "Dong Hanh Na Tra Ma Dong",
+    "rarity": "RARE",
+    "sourceName": "dong-hanh-na-tra-ma-dong",
+    "assetUrl": "/media/cosmetics/accessories/accessory-170.webp",
+    "width": 80,
+    "height": 66
+  },
+  {
+    "itemId": "ACC_171",
+    "category": "ACCESSORY",
+    "name": "Dong Hanh Thac Sam",
+    "rarity": "RARE",
+    "sourceName": "dong-hanh-thac-sam",
+    "assetUrl": "/media/cosmetics/accessories/accessory-171.webp",
+    "width": 69,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_172",
+    "category": "ACCESSORY",
+    "name": "Hac Vo Thuong",
+    "rarity": "RARE",
+    "sourceName": "hac-vo-thuong",
+    "assetUrl": "/media/cosmetics/accessories/accessory-172.webp",
+    "width": 80,
+    "height": 69
+  },
+  {
+    "itemId": "ACC_173",
+    "category": "ACCESSORY",
+    "name": "Hang Nga",
+    "rarity": "RARE",
+    "sourceName": "hang-nga",
+    "assetUrl": "/media/cosmetics/accessories/accessory-173.webp",
+    "width": 72,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_174",
+    "category": "ACCESSORY",
+    "name": "Hoa Luan Phi Long Nhan",
+    "rarity": "RARE",
+    "sourceName": "hoa-luan-phi-long-nhan",
+    "assetUrl": "/media/cosmetics/accessories/accessory-174.webp",
+    "width": 80,
+    "height": 50
+  },
+  {
+    "itemId": "ACC_175",
+    "category": "ACCESSORY",
+    "name": "Hon Hoan 10 Van Nam",
+    "rarity": "RARE",
+    "sourceName": "hon-hoan-10-van-nam",
+    "assetUrl": "/media/cosmetics/accessories/accessory-175.webp",
+    "width": 80,
+    "height": 79
+  },
+  {
+    "itemId": "ACC_176",
+    "category": "ACCESSORY",
+    "name": "Huyen Duc Phuong Hoang",
+    "rarity": "RARE",
+    "sourceName": "huyen-duc-phuong-hoang",
+    "assetUrl": "/media/cosmetics/accessories/accessory-176.webp",
+    "width": 80,
+    "height": 46
+  },
+  {
+    "itemId": "ACC_177",
+    "category": "ACCESSORY",
+    "name": "Huyen Linh Dieu",
+    "rarity": "RARE",
+    "sourceName": "huyen-linh-dieu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-177.webp",
+    "width": 80,
+    "height": 55
+  },
+  {
+    "itemId": "ACC_178",
+    "category": "ACCESSORY",
+    "name": "Huyen Thien Long An",
+    "rarity": "RARE",
+    "sourceName": "huyen-thien-long-an",
+    "assetUrl": "/media/cosmetics/accessories/accessory-178.webp",
+    "width": 73,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_179",
+    "category": "ACCESSORY",
+    "name": "Huyet Kiem Nang Cap",
+    "rarity": "RARE",
+    "sourceName": "huyet-kiem-nang-cap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-179.webp",
+    "width": 80,
+    "height": 77
+  },
+  {
+    "itemId": "ACC_180",
+    "category": "ACCESSORY",
+    "name": "Huyet Ma Kiem",
+    "rarity": "LEGENDARY",
+    "sourceName": "huyet-ma-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-180.webp",
+    "width": 80,
+    "height": 66
+  },
+  {
+    "itemId": "ACC_181",
+    "category": "ACCESSORY",
+    "name": "Kho Moc Phung Xuan",
+    "rarity": "LEGENDARY",
+    "sourceName": "kho-moc-phung-xuan",
+    "assetUrl": "/media/cosmetics/accessories/accessory-181.webp",
+    "width": 80,
+    "height": 41
+  },
+  {
+    "itemId": "ACC_182",
+    "category": "ACCESSORY",
+    "name": "Kiem Vu Thien Phong",
+    "rarity": "LEGENDARY",
+    "sourceName": "kiem-vu-thien-phong",
+    "assetUrl": "/media/cosmetics/accessories/accessory-182.webp",
+    "width": 80,
+    "height": 53
+  },
+  {
+    "itemId": "ACC_183",
+    "category": "ACCESSORY",
+    "name": "Kim Diem Bao Duc",
+    "rarity": "LEGENDARY",
+    "sourceName": "kim-diem-bao-duc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-183.webp",
+    "width": 80,
+    "height": 60
+  },
+  {
+    "itemId": "ACC_184",
+    "category": "ACCESSORY",
+    "name": "Kim Long Phuong Hoang Gioi",
+    "rarity": "LEGENDARY",
+    "sourceName": "kim-long-phuong-hoang-gioi",
+    "assetUrl": "/media/cosmetics/accessories/accessory-184.webp",
+    "width": 80,
+    "height": 38
+  },
+  {
+    "itemId": "ACC_185",
+    "category": "ACCESSORY",
+    "name": "Linh Lung Bao Thap",
+    "rarity": "LEGENDARY",
+    "sourceName": "linh-lung-bao-thap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-185.webp",
+    "width": 49,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_186",
+    "category": "ACCESSORY",
+    "name": "Loi Hoa Than Duc Fx",
+    "rarity": "MYTHIC",
+    "sourceName": "loi-hoa-than-duc-fx",
+    "assetUrl": "/media/cosmetics/accessories/accessory-186.webp",
+    "width": 80,
+    "height": 45
+  },
+  {
+    "itemId": "ACC_187",
+    "category": "ACCESSORY",
+    "name": "Ly Ngu Hy Thuy",
+    "rarity": "MYTHIC",
+    "sourceName": "ly-ngu-hy-thuy",
+    "assetUrl": "/media/cosmetics/accessories/accessory-187.webp",
+    "width": 80,
+    "height": 56
+  },
+  {
+    "itemId": "ACC_188",
+    "category": "ACCESSORY",
+    "name": "Nghiep Hoa Hon Cu",
+    "rarity": "COMMON",
+    "sourceName": "nghiep-hoa-hon-cu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-188.webp",
+    "width": 77,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_189",
+    "category": "ACCESSORY",
+    "name": "Ngo Khong Nang Cap",
+    "rarity": "COMMON",
+    "sourceName": "ngo-khong-nang-cap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-189.webp",
+    "width": 64,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_190",
+    "category": "ACCESSORY",
+    "name": "Phdk Tu Van Duc Fx",
+    "rarity": "COMMON",
+    "sourceName": "phdk-tu-van-duc-fx",
+    "assetUrl": "/media/cosmetics/accessories/accessory-190.webp",
+    "width": 80,
+    "height": 46
+  },
+  {
+    "itemId": "ACC_191",
+    "category": "ACCESSORY",
+    "name": "Phuong Long Hoa Vu",
+    "rarity": "COMMON",
+    "sourceName": "phuong-long-hoa-vu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-191.webp",
+    "width": 80,
+    "height": 58
+  },
+  {
+    "itemId": "ACC_192",
+    "category": "ACCESSORY",
+    "name": "Quang Minh Nu Than Diep",
+    "rarity": "COMMON",
+    "sourceName": "quang-minh-nu-than-diep",
+    "assetUrl": "/media/cosmetics/accessories/accessory-192.webp",
+    "width": 80,
+    "height": 54
+  },
+  {
+    "itemId": "ACC_193",
+    "category": "ACCESSORY",
+    "name": "Ta Linh Ma Thu",
+    "rarity": "COMMON",
+    "sourceName": "ta-linh-ma-thu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-193.webp",
+    "width": 62,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_194",
+    "category": "ACCESSORY",
+    "name": "Tam Bao Su Bac 7",
+    "rarity": "COMMON",
+    "sourceName": "tam-bao-su-bac-7",
+    "assetUrl": "/media/cosmetics/accessories/accessory-194.webp",
+    "width": 80,
+    "height": 70
+  },
+  {
+    "itemId": "ACC_195",
+    "category": "ACCESSORY",
+    "name": "Tet Nguyen Dan 2025",
+    "rarity": "COMMON",
+    "sourceName": "tet-nguyen-dan-2025",
+    "assetUrl": "/media/cosmetics/accessories/accessory-195.webp",
+    "width": 60,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_196",
+    "category": "ACCESSORY",
+    "name": "That Sat Ho Lo Nangcap",
+    "rarity": "COMMON",
+    "sourceName": "that-sat-ho-lo-nangcap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-196.webp",
+    "width": 72,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_197",
+    "category": "ACCESSORY",
+    "name": "Thien Lam Kiem",
+    "rarity": "COMMON",
+    "sourceName": "thien-lam-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-197.webp",
+    "width": 79,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_198",
+    "category": "ACCESSORY",
+    "name": "Thien Nghich Chau",
+    "rarity": "COMMON",
+    "sourceName": "thien-nghich-chau",
+    "assetUrl": "/media/cosmetics/accessories/accessory-198.webp",
+    "width": 74,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_199",
+    "category": "ACCESSORY",
+    "name": "Thien Vu Bang Phach",
+    "rarity": "COMMON",
+    "sourceName": "thien-vu-bang-phach",
+    "assetUrl": "/media/cosmetics/accessories/accessory-199.webp",
+    "width": 80,
+    "height": 36
+  },
+  {
+    "itemId": "ACC_200",
+    "category": "ACCESSORY",
+    "name": "Thien Xu Luan Ban",
+    "rarity": "COMMON",
+    "sourceName": "thien-xu-luan-ban",
+    "assetUrl": "/media/cosmetics/accessories/accessory-200.webp",
+    "width": 80,
+    "height": 59
+  },
+  {
+    "itemId": "ACC_201",
+    "category": "ACCESSORY",
+    "name": "Tinh Thong Bi Phap Bac 6 89385",
+    "rarity": "COMMON",
+    "sourceName": "tinh-thong-bi-phap-bac-6-89385",
+    "assetUrl": "/media/cosmetics/accessories/accessory-201.webp",
+    "width": 80,
+    "height": 74
+  },
+  {
+    "itemId": "ACC_202",
+    "category": "ACCESSORY",
+    "name": "Tinh Tu Chi Duc",
+    "rarity": "COMMON",
+    "sourceName": "tinh-tu-chi-duc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-202.webp",
+    "width": 80,
+    "height": 58
+  },
+  {
+    "itemId": "ACC_203",
+    "category": "ACCESSORY",
+    "name": "Trung Thu 2024",
+    "rarity": "COMMON",
+    "sourceName": "trung-thu-2024",
+    "assetUrl": "/media/cosmetics/accessories/accessory-203.webp",
+    "width": 69,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_204",
+    "category": "ACCESSORY",
+    "name": "Tu La Kiem",
+    "rarity": "COMMON",
+    "sourceName": "tu-la-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-204.webp",
+    "width": 80,
+    "height": 77
+  },
+  {
+    "itemId": "ACC_205",
+    "category": "ACCESSORY",
+    "name": "Tu Linh Ma Duc",
+    "rarity": "COMMON",
+    "sourceName": "tu-linh-ma-duc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-205.webp",
+    "width": 80,
+    "height": 48
+  },
+  {
+    "itemId": "ACC_206",
+    "category": "ACCESSORY",
+    "name": "Xa Nhan Toc",
+    "rarity": "COMMON",
+    "sourceName": "xa-nhan-toc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-206.webp",
+    "width": 80,
+    "height": 76
+  },
+  {
+    "itemId": "ACC_208",
+    "category": "ACCESSORY",
+    "name": "2 Nam Dong Hanh",
+    "rarity": "COMMON",
+    "sourceName": "2-nam-dong-hanh",
+    "assetUrl": "/media/cosmetics/accessories/accessory-208.webp",
+    "width": 80,
+    "height": 50
+  },
+  {
+    "itemId": "ACC_209",
+    "category": "ACCESSORY",
+    "name": "Hang Vu",
+    "rarity": "COMMON",
+    "sourceName": "hang-vu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-209.webp",
+    "width": 80,
+    "height": 36
+  },
+  {
+    "itemId": "ACC_210",
+    "category": "ACCESSORY",
+    "name": "Ngu Co",
+    "rarity": "RARE",
+    "sourceName": "ngu-co",
+    "assetUrl": "/media/cosmetics/accessories/accessory-210.webp",
+    "width": 80,
+    "height": 36
+  },
+  {
+    "itemId": "ACC_211",
+    "category": "ACCESSORY",
+    "name": "Shiba Dai De 1",
+    "rarity": "RARE",
+    "sourceName": "shiba-dai-de-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-211.webp",
+    "width": 80,
+    "height": 56
+  },
+  {
+    "itemId": "ACC_212",
+    "category": "ACCESSORY",
+    "name": "Thien Nguyen But",
+    "rarity": "RARE",
+    "sourceName": "thien-nguyen-but",
+    "assetUrl": "/media/cosmetics/accessories/accessory-212.webp",
+    "width": 80,
+    "height": 78
+  },
+  {
+    "itemId": "ACC_213",
+    "category": "ACCESSORY",
+    "name": "Chuong Thien Binh",
+    "rarity": "RARE",
+    "sourceName": "chuong-thien-binh",
+    "assetUrl": "/media/cosmetics/accessories/accessory-213.webp",
+    "width": 70,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_214",
+    "category": "ACCESSORY",
+    "name": "Hon Cot Tay Yeu Thu",
+    "rarity": "RARE",
+    "sourceName": "hon-cot-tay-yeu-thu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-214.webp",
+    "width": 75,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_215",
+    "category": "ACCESSORY",
+    "name": "Hon Phien Cao Cap 2",
+    "rarity": "RARE",
+    "sourceName": "hon-phien-cao-cap-2",
+    "assetUrl": "/media/cosmetics/accessories/accessory-215.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_216",
+    "category": "ACCESSORY",
+    "name": "Hon Phien Thien Cap 2",
+    "rarity": "RARE",
+    "sourceName": "hon-phien-thien-cap-2",
+    "assetUrl": "/media/cosmetics/accessories/accessory-216.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_217",
+    "category": "ACCESSORY",
+    "name": "Hon Phien Trung Cap 1",
+    "rarity": "RARE",
+    "sourceName": "hon-phien-trung-cap-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-217.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_218",
+    "category": "ACCESSORY",
+    "name": "Hon Phien",
+    "rarity": "RARE",
+    "sourceName": "hon-phien",
+    "assetUrl": "/media/cosmetics/accessories/accessory-218.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_219",
+    "category": "ACCESSORY",
+    "name": "Lam Ngan Thao 69188",
+    "rarity": "RARE",
+    "sourceName": "lam-ngan-thao-69188",
+    "assetUrl": "/media/cosmetics/accessories/accessory-219.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_220",
+    "category": "ACCESSORY",
+    "name": "Minh Vuong Quyet Nang Cap",
+    "rarity": "EPIC",
+    "sourceName": "minh-vuong-quyet-nang-cap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-220.webp",
+    "width": 80,
+    "height": 40
+  },
+  {
+    "itemId": "ACC_221",
+    "category": "ACCESSORY",
+    "name": "Minh Vuong Quyet",
+    "rarity": "EPIC",
+    "sourceName": "minh-vuong-quyet",
+    "assetUrl": "/media/cosmetics/accessories/accessory-221.webp",
+    "width": 74,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_222",
+    "category": "ACCESSORY",
+    "name": "Nap Gioi",
+    "rarity": "EPIC",
+    "sourceName": "nap-gioi",
+    "assetUrl": "/media/cosmetics/accessories/accessory-222.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_223",
+    "category": "ACCESSORY",
+    "name": "Thuy Than",
+    "rarity": "EPIC",
+    "sourceName": "thuy-than",
+    "assetUrl": "/media/cosmetics/accessories/accessory-223.webp",
+    "width": 80,
+    "height": 73
+  },
+  {
+    "itemId": "ACC_224",
+    "category": "ACCESSORY",
+    "name": "Tieu Thap",
+    "rarity": "EPIC",
+    "sourceName": "tieu-thap",
+    "assetUrl": "/media/cosmetics/accessories/accessory-224.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_225",
+    "category": "ACCESSORY",
+    "name": "Tram Yeu Than Kiem",
+    "rarity": "EPIC",
+    "sourceName": "tram-yeu-than-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-225.webp",
+    "width": 56,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_79",
+    "category": "ACCESSORY",
+    "name": "Bang Hoa Dao",
+    "rarity": "COMMON",
+    "sourceName": "bang-hoa-dao",
+    "assetUrl": "/media/cosmetics/accessories/accessory-79.webp",
+    "width": 68,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_80",
+    "category": "ACCESSORY",
+    "name": "Bang Hoa Ma Tru",
+    "rarity": "COMMON",
+    "sourceName": "bang-hoa-ma-tru",
+    "assetUrl": "/media/cosmetics/accessories/accessory-80.webp",
+    "width": 80,
+    "height": 57
+  },
+  {
+    "itemId": "ACC_81",
+    "category": "ACCESSORY",
+    "name": "Bi Phap Loi De",
+    "rarity": "COMMON",
+    "sourceName": "bi-phap-loi-de",
+    "assetUrl": "/media/cosmetics/accessories/accessory-81.webp",
+    "width": 66,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_82",
+    "category": "ACCESSORY",
+    "name": "Chi Ton Kiem Than",
+    "rarity": "RARE",
+    "sourceName": "chi-ton-kiem-than",
+    "assetUrl": "/media/cosmetics/accessories/accessory-82.webp",
+    "width": 80,
+    "height": 63
+  },
+  {
+    "itemId": "ACC_83",
+    "category": "ACCESSORY",
+    "name": "Chu Tuoc",
+    "rarity": "RARE",
+    "sourceName": "chu-tuoc",
+    "assetUrl": "/media/cosmetics/accessories/accessory-83.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_84",
+    "category": "ACCESSORY",
+    "name": "Co 1",
+    "rarity": "RARE",
+    "sourceName": "co-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-84.webp",
+    "width": 80,
+    "height": 75
+  },
+  {
+    "itemId": "ACC_85",
+    "category": "ACCESSORY",
+    "name": "Co 2",
+    "rarity": "RARE",
+    "sourceName": "co-2",
+    "assetUrl": "/media/cosmetics/accessories/accessory-85.webp",
+    "width": 80,
+    "height": 73
+  },
+  {
+    "itemId": "ACC_86",
+    "category": "ACCESSORY",
+    "name": "Con Bang Phap New",
+    "rarity": "RARE",
+    "sourceName": "con-bang-phap-new",
+    "assetUrl": "/media/cosmetics/accessories/accessory-86.webp",
+    "width": 80,
+    "height": 70
+  },
+  {
+    "itemId": "ACC_87",
+    "category": "ACCESSORY",
+    "name": "Cot Linh Lanh Hoa",
+    "rarity": "RARE",
+    "sourceName": "cot-linh-lanh-hoa",
+    "assetUrl": "/media/cosmetics/accessories/accessory-87.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_88",
+    "category": "ACCESSORY",
+    "name": "Dao Tong",
+    "rarity": "RARE",
+    "sourceName": "dao-tong",
+    "assetUrl": "/media/cosmetics/accessories/accessory-88.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_89",
+    "category": "ACCESSORY",
+    "name": "Dong Hanh Phuong Nu",
+    "rarity": "RARE",
+    "sourceName": "dong-hanh-phuong-nu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-89.webp",
+    "width": 80,
+    "height": 65
+  },
+  {
+    "itemId": "ACC_90",
+    "category": "ACCESSORY",
+    "name": "Duong Tang",
+    "rarity": "EPIC",
+    "sourceName": "duong-tang",
+    "assetUrl": "/media/cosmetics/accessories/accessory-90.webp",
+    "width": 56,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_91",
+    "category": "ACCESSORY",
+    "name": "Giap Loi De",
+    "rarity": "EPIC",
+    "sourceName": "giap-loi-de",
+    "assetUrl": "/media/cosmetics/accessories/accessory-91.webp",
+    "width": 72,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_92",
+    "category": "ACCESSORY",
+    "name": "Guong Chieu Yeu",
+    "rarity": "EPIC",
+    "sourceName": "guong-chieu-yeu",
+    "assetUrl": "/media/cosmetics/accessories/accessory-92.webp",
+    "width": 80,
+    "height": 60
+  },
+  {
+    "itemId": "ACC_93",
+    "category": "ACCESSORY",
+    "name": "Hac Kim Ky Lan Fix",
+    "rarity": "EPIC",
+    "sourceName": "hac-kim-ky-lan-fix",
+    "assetUrl": "/media/cosmetics/accessories/accessory-93.webp",
+    "width": 80,
+    "height": 58
+  },
+  {
+    "itemId": "ACC_94",
+    "category": "ACCESSORY",
+    "name": "Hai Tam Diem",
+    "rarity": "EPIC",
+    "sourceName": "hai-tam-diem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-94.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_95",
+    "category": "ACCESSORY",
+    "name": "Han Bang Tien Kiem",
+    "rarity": "EPIC",
+    "sourceName": "han-bang-tien-kiem",
+    "assetUrl": "/media/cosmetics/accessories/accessory-95.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_96",
+    "category": "ACCESSORY",
+    "name": "Hao Thien Chuy Nang Cap 1",
+    "rarity": "EPIC",
+    "sourceName": "hao-thien-chuy-nang-cap-1",
+    "assetUrl": "/media/cosmetics/accessories/accessory-96.webp",
+    "width": 80,
+    "height": 80
+  },
+  {
+    "itemId": "ACC_97",
+    "category": "ACCESSORY",
+    "name": "Hao Thien Chuy",
+    "rarity": "EPIC",
+    "sourceName": "hao-thien-chuy",
+    "assetUrl": "/media/cosmetics/accessories/accessory-97.webp",
+    "width": 80,
+    "height": 78
+  },
+  {
+    "itemId": "ACC_98",
+    "category": "ACCESSORY",
+    "name": "Ho Lo Bien Dai Oa",
+    "rarity": "EPIC",
+    "sourceName": "ho-lo-bien-dai-oa",
+    "assetUrl": "/media/cosmetics/accessories/accessory-98.webp",
+    "width": 80,
+    "height": 66
+  },
+  {
+    "itemId": "ACC_99",
+    "category": "ACCESSORY",
+    "name": "Hoa Lien Phap Khi",
+    "rarity": "EPIC",
+    "sourceName": "hoa-lien-phap-khi",
+    "assetUrl": "/media/cosmetics/accessories/accessory-99.webp",
+    "width": 80,
+    "height": 76
+  },
+  {
+    "itemId": "FRAME_448",
+    "category": "FRAME",
+    "name": "Khung #448",
+    "rarity": "LEGENDARY",
+    "sourceName": "null",
+    "assetUrl": "/media/cosmetics/frames/frame-448.webp",
+    "width": 100,
+    "height": 100
+  },
+  {
+    "itemId": "FRAME_522",
+    "category": "FRAME",
+    "name": "Khung #522",
+    "rarity": "COMMON",
+    "sourceName": "basic avatar frame - mimo",
+    "assetUrl": "/media/cosmetics/frames/frame-522.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_523",
+    "category": "FRAME",
+    "name": "Khung #523",
+    "rarity": "COMMON",
+    "sourceName": "basic avatar frame - genshin impact",
+    "assetUrl": "/media/cosmetics/frames/frame-523.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_524",
+    "category": "FRAME",
+    "name": "Khung #524",
+    "rarity": "COMMON",
+    "sourceName": "basic avatar frame - honkai impact 3rd",
+    "assetUrl": "/media/cosmetics/frames/frame-524.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_525",
+    "category": "FRAME",
+    "name": "Khung #525",
+    "rarity": "COMMON",
+    "sourceName": "basic avatar frame - tears of themis",
+    "assetUrl": "/media/cosmetics/frames/frame-525.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_526",
+    "category": "FRAME",
+    "name": "Khung #526",
+    "rarity": "COMMON",
+    "sourceName": "anniversary hoyolab frame",
+    "assetUrl": "/media/cosmetics/frames/frame-526.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_527",
+    "category": "FRAME",
+    "name": "Khung #527",
+    "rarity": "COMMON",
+    "sourceName": "blazing radiance",
+    "assetUrl": "/media/cosmetics/frames/frame-527.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_528",
+    "category": "FRAME",
+    "name": "Khung #528",
+    "rarity": "COMMON",
+    "sourceName": "kitty pumpkin custom avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-528.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_529",
+    "category": "FRAME",
+    "name": "Khung #529",
+    "rarity": "COMMON",
+    "sourceName": "2022 new year avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-529.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_530",
+    "category": "FRAME",
+    "name": "Khung #530",
+    "rarity": "COMMON",
+    "sourceName": "christmas avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-530.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_531",
+    "category": "FRAME",
+    "name": "Khung #531",
+    "rarity": "COMMON",
+    "sourceName": "“hoyolab star project” exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-531.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_532",
+    "category": "FRAME",
+    "name": "Khung #532",
+    "rarity": "COMMON",
+    "sourceName": "_festive celebration of flowing hues_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-532.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_533",
+    "category": "FRAME",
+    "name": "Khung #533",
+    "rarity": "COMMON",
+    "sourceName": "「hoyolab magazine」exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-533.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_534",
+    "category": "FRAME",
+    "name": "Khung #534",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-534.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_535",
+    "category": "FRAME",
+    "name": "Khung #535",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact fan art contest-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-535.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_536",
+    "category": "FRAME",
+    "name": "Khung #536",
+    "rarity": "RARE",
+    "sourceName": "cecilia wreath",
+    "assetUrl": "/media/cosmetics/frames/frame-536.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_537",
+    "category": "FRAME",
+    "name": "Khung #537",
+    "rarity": "RARE",
+    "sourceName": "_mimo dash_ event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-537.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_538",
+    "category": "FRAME",
+    "name": "Khung #538",
+    "rarity": "RARE",
+    "sourceName": "exclusive novice creator avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-538.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_539",
+    "category": "FRAME",
+    "name": "Khung #539",
+    "rarity": "RARE",
+    "sourceName": "artem's birthday-limited avatar border",
+    "assetUrl": "/media/cosmetics/frames/frame-539.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_540",
+    "category": "FRAME",
+    "name": "Khung #540",
+    "rarity": "RARE",
+    "sourceName": "type ⅱ",
+    "assetUrl": "/media/cosmetics/frames/frame-540.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_541",
+    "category": "FRAME",
+    "name": "Khung #541",
+    "rarity": "RARE",
+    "sourceName": "hot topics challenge",
+    "assetUrl": "/media/cosmetics/frames/frame-541.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_542",
+    "category": "FRAME",
+    "name": "Khung #542",
+    "rarity": "RARE",
+    "sourceName": "yomusic music composition contest",
+    "assetUrl": "/media/cosmetics/frames/frame-542.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_543",
+    "category": "FRAME",
+    "name": "Khung #543",
+    "rarity": "EPIC",
+    "sourceName": "universe no.1",
+    "assetUrl": "/media/cosmetics/frames/frame-543.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_544",
+    "category": "FRAME",
+    "name": "Khung #544",
+    "rarity": "EPIC",
+    "sourceName": "_drumalong_ video submission event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-544.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_545",
+    "category": "FRAME",
+    "name": "Khung #545",
+    "rarity": "EPIC",
+    "sourceName": "_daily adventures_ event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-545.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_546",
+    "category": "FRAME",
+    "name": "Khung #546",
+    "rarity": "EPIC",
+    "sourceName": "the last train",
+    "assetUrl": "/media/cosmetics/frames/frame-546.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_547",
+    "category": "FRAME",
+    "name": "Khung #547",
+    "rarity": "EPIC",
+    "sourceName": "genshin impact echoes of the chasm-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-547.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_548",
+    "category": "FRAME",
+    "name": "Khung #548",
+    "rarity": "EPIC",
+    "sourceName": "hoyo quiz event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-548.webp",
+    "width": 294,
+    "height": 289
+  },
+  {
+    "itemId": "FRAME_549",
+    "category": "FRAME",
+    "name": "Khung #549",
+    "rarity": "EPIC",
+    "sourceName": "marius' birthday-limited avatar border _menagerie of lights_",
+    "assetUrl": "/media/cosmetics/frames/frame-549.webp",
+    "width": 318,
+    "height": 317
+  },
+  {
+    "itemId": "FRAME_550",
+    "category": "FRAME",
+    "name": "Khung #550",
+    "rarity": "COMMON",
+    "sourceName": "shy hilichurl avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-550.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_551",
+    "category": "FRAME",
+    "name": "Khung #551",
+    "rarity": "COMMON",
+    "sourceName": "hoyolab first anniversary event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-551.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_552",
+    "category": "FRAME",
+    "name": "Khung #552",
+    "rarity": "COMMON",
+    "sourceName": "hoyolab limited-time event avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-552.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_553",
+    "category": "FRAME",
+    "name": "Khung #553",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact ballads of the world-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-553.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_554",
+    "category": "FRAME",
+    "name": "Khung #554",
+    "rarity": "COMMON",
+    "sourceName": "hoyo quiz 2.0 event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-554.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_555",
+    "category": "FRAME",
+    "name": "Khung #555",
+    "rarity": "COMMON",
+    "sourceName": "hoyowiki editor-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-555.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_556",
+    "category": "FRAME",
+    "name": "Khung #556",
+    "rarity": "COMMON",
+    "sourceName": "_adventure in the forest_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-556.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_558",
+    "category": "FRAME",
+    "name": "Khung #558",
+    "rarity": "COMMON",
+    "sourceName": "hoyolab creator's diary 2 avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-558.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_559",
+    "category": "FRAME",
+    "name": "Khung #559",
+    "rarity": "COMMON",
+    "sourceName": "sumeru adventure diary avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-559.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_560",
+    "category": "FRAME",
+    "name": "Khung #560",
+    "rarity": "COMMON",
+    "sourceName": "bottlemi event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-560.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_561",
+    "category": "FRAME",
+    "name": "Khung #561",
+    "rarity": "COMMON",
+    "sourceName": "_hidden civilizations_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-561.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_563",
+    "category": "FRAME",
+    "name": "Khung #563",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact strategy guides contest-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-563.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_564",
+    "category": "FRAME",
+    "name": "Khung #564",
+    "rarity": "COMMON",
+    "sourceName": "final closed beta recruitment souvenir",
+    "assetUrl": "/media/cosmetics/frames/frame-564.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_565",
+    "category": "FRAME",
+    "name": "Khung #565",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact hoyofair 2022-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-565.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_566",
+    "category": "FRAME",
+    "name": "Khung #566",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact second anniversary event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-566.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_567",
+    "category": "FRAME",
+    "name": "Khung #567",
+    "rarity": "RARE",
+    "sourceName": "hoyolab season of creativity 2022 - event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-567.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_568",
+    "category": "FRAME",
+    "name": "Khung #568",
+    "rarity": "RARE",
+    "sourceName": "vyn's birthday exclusive avatar border _a wish in the light_",
+    "assetUrl": "/media/cosmetics/frames/frame-568.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_570",
+    "category": "FRAME",
+    "name": "Khung #570",
+    "rarity": "RARE",
+    "sourceName": "interstellar warp exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-570.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_571",
+    "category": "FRAME",
+    "name": "Khung #571",
+    "rarity": "RARE",
+    "sourceName": "realm of memory inception",
+    "assetUrl": "/media/cosmetics/frames/frame-571.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_572",
+    "category": "FRAME",
+    "name": "Khung #572",
+    "rarity": "RARE",
+    "sourceName": "halloween avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-572.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_573",
+    "category": "FRAME",
+    "name": "Khung #573",
+    "rarity": "RARE",
+    "sourceName": "_fun in the forest_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-573.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_575",
+    "category": "FRAME",
+    "name": "Khung #575",
+    "rarity": "EPIC",
+    "sourceName": "artist hilichurl avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-575.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_576",
+    "category": "FRAME",
+    "name": "Khung #576",
+    "rarity": "EPIC",
+    "sourceName": "genshin impact the timbre of timber-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-576.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_577",
+    "category": "FRAME",
+    "name": "Khung #577",
+    "rarity": "EPIC",
+    "sourceName": "final closed beta twitch drops avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-577.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_578",
+    "category": "FRAME",
+    "name": "Khung #578",
+    "rarity": "EPIC",
+    "sourceName": "akitsu yuugei avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-578.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_580",
+    "category": "FRAME",
+    "name": "Khung #580",
+    "rarity": "COMMON",
+    "sourceName": "weinlesefest preparation event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-580.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_581",
+    "category": "FRAME",
+    "name": "Khung #581",
+    "rarity": "COMMON",
+    "sourceName": "hoyofair 2023 new year avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-581.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_583",
+    "category": "FRAME",
+    "name": "Khung #583",
+    "rarity": "COMMON",
+    "sourceName": "character topic event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-583.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_584",
+    "category": "FRAME",
+    "name": "Khung #584",
+    "rarity": "COMMON",
+    "sourceName": "hoyolab christmas avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-584.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_585",
+    "category": "FRAME",
+    "name": "Khung #585",
+    "rarity": "COMMON",
+    "sourceName": "luke's birthday-limited avatar border _redolent nonage_",
+    "assetUrl": "/media/cosmetics/frames/frame-585.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_586",
+    "category": "FRAME",
+    "name": "Khung #586",
+    "rarity": "COMMON",
+    "sourceName": "_celebrating new languages_ themed avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-586.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_588",
+    "category": "FRAME",
+    "name": "Khung #588",
+    "rarity": "COMMON",
+    "sourceName": "genius invokation tcg themed avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-588.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_590",
+    "category": "FRAME",
+    "name": "Khung #590",
+    "rarity": "COMMON",
+    "sourceName": "ai's no.1 fan",
+    "assetUrl": "/media/cosmetics/frames/frame-590.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_591",
+    "category": "FRAME",
+    "name": "Khung #591",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact starglitter suite-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-591.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_592",
+    "category": "FRAME",
+    "name": "Khung #592",
+    "rarity": "COMMON",
+    "sourceName": "new year avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-592.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_593",
+    "category": "FRAME",
+    "name": "Khung #593",
+    "rarity": "COMMON",
+    "sourceName": "lantern rite avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-593.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_594",
+    "category": "FRAME",
+    "name": "Khung #594",
+    "rarity": "COMMON",
+    "sourceName": "valentine's day avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-594.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_595",
+    "category": "FRAME",
+    "name": "Khung #595",
+    "rarity": "COMMON",
+    "sourceName": "windwheel aster avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-595.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_596",
+    "category": "FRAME",
+    "name": "Khung #596",
+    "rarity": "COMMON",
+    "sourceName": "paimon avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-596.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_600",
+    "category": "FRAME",
+    "name": "Khung #600",
+    "rarity": "COMMON",
+    "sourceName": "galactic glory",
+    "assetUrl": "/media/cosmetics/frames/frame-600.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_601",
+    "category": "FRAME",
+    "name": "Khung #601",
+    "rarity": "COMMON",
+    "sourceName": "mimo sharing week event frame",
+    "assetUrl": "/media/cosmetics/frames/frame-601.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_602",
+    "category": "FRAME",
+    "name": "Khung #602",
+    "rarity": "COMMON",
+    "sourceName": "universe no.2",
+    "assetUrl": "/media/cosmetics/frames/frame-602.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_603",
+    "category": "FRAME",
+    "name": "Khung #603",
+    "rarity": "COMMON",
+    "sourceName": "hoyowiki exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-603.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_604",
+    "category": "FRAME",
+    "name": "Khung #604",
+    "rarity": "COMMON",
+    "sourceName": "hoyofair spring wonderland avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-604.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_606",
+    "category": "FRAME",
+    "name": "Khung #606",
+    "rarity": "COMMON",
+    "sourceName": "_wish support blessings_ event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-606.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_607",
+    "category": "FRAME",
+    "name": "Khung #607",
+    "rarity": "COMMON",
+    "sourceName": "hoyolab sumeru akademiya extravaganza avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-607.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_608",
+    "category": "FRAME",
+    "name": "Khung #608",
+    "rarity": "COMMON",
+    "sourceName": "artem's limited avatar frame _the heart's wishes_",
+    "assetUrl": "/media/cosmetics/frames/frame-608.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_609",
+    "category": "FRAME",
+    "name": "Khung #609",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact echoes of the sands-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-609.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_611",
+    "category": "FRAME",
+    "name": "Khung #611",
+    "rarity": "RARE",
+    "sourceName": "laid-back hilichurl avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-611.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_612",
+    "category": "FRAME",
+    "name": "Khung #612",
+    "rarity": "RARE",
+    "sourceName": "teyvat interactive map reviewer avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-612.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_613",
+    "category": "FRAME",
+    "name": "Khung #613",
+    "rarity": "RARE",
+    "sourceName": "hoyolab explorer",
+    "assetUrl": "/media/cosmetics/frames/frame-613.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_614",
+    "category": "FRAME",
+    "name": "Khung #614",
+    "rarity": "RARE",
+    "sourceName": "alhaitham avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-614.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_622",
+    "category": "FRAME",
+    "name": "Khung #622",
+    "rarity": "LEGENDARY",
+    "sourceName": "_arena of champions_ event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-622.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_623",
+    "category": "FRAME",
+    "name": "Khung #623",
+    "rarity": "MYTHIC",
+    "sourceName": "marius' birthday limited avatar frame _dreams rewoven_",
+    "assetUrl": "/media/cosmetics/frames/frame-623.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_624",
+    "category": "FRAME",
+    "name": "Khung #624",
+    "rarity": "MYTHIC",
+    "sourceName": "xianzhou cruise",
+    "assetUrl": "/media/cosmetics/frames/frame-624.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_625",
+    "category": "FRAME",
+    "name": "Khung #625",
+    "rarity": "COMMON",
+    "sourceName": "barbara's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-625.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_628",
+    "category": "FRAME",
+    "name": "Khung #628",
+    "rarity": "COMMON",
+    "sourceName": "summer drifting bottle avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-628.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_629",
+    "category": "FRAME",
+    "name": "Khung #629",
+    "rarity": "COMMON",
+    "sourceName": "summer avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-629.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_630",
+    "category": "FRAME",
+    "name": "Khung #630",
+    "rarity": "COMMON",
+    "sourceName": "hoyolab 2nd anniversary celebration exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-630.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_631",
+    "category": "FRAME",
+    "name": "Khung #631",
+    "rarity": "COMMON",
+    "sourceName": "genshin impact _pearls seeketh melody_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-631.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_632",
+    "category": "FRAME",
+    "name": "Khung #632",
+    "rarity": "COMMON",
+    "sourceName": "_akitsu yuugei_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-632.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_634",
+    "category": "FRAME",
+    "name": "Khung #634",
+    "rarity": "COMMON",
+    "sourceName": "_daily adventures_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-634.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_636",
+    "category": "FRAME",
+    "name": "Khung #636",
+    "rarity": "COMMON",
+    "sourceName": "_shy hilichurl_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-636.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_638",
+    "category": "FRAME",
+    "name": "Khung #638",
+    "rarity": "COMMON",
+    "sourceName": "2nd anniversary _to my beloved_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-638.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_639",
+    "category": "FRAME",
+    "name": "Khung #639",
+    "rarity": "COMMON",
+    "sourceName": "universe no.1 avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-639.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_641",
+    "category": "FRAME",
+    "name": "Khung #641",
+    "rarity": "RARE",
+    "sourceName": "universe no.2 avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-641.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_643",
+    "category": "FRAME",
+    "name": "Khung #643",
+    "rarity": "RARE",
+    "sourceName": "fontaine tour exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-643.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_646",
+    "category": "FRAME",
+    "name": "Khung #646",
+    "rarity": "RARE",
+    "sourceName": "mimo arcade avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-646.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_647",
+    "category": "FRAME",
+    "name": "Khung #647",
+    "rarity": "RARE",
+    "sourceName": "join the pigeons association to claim",
+    "assetUrl": "/media/cosmetics/frames/frame-647.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_648",
+    "category": "FRAME",
+    "name": "Khung #648",
+    "rarity": "RARE",
+    "sourceName": "crafty hilichurl avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-648.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_649",
+    "category": "FRAME",
+    "name": "Khung #649",
+    "rarity": "RARE",
+    "sourceName": "customized hoyolab avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-649.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_650",
+    "category": "FRAME",
+    "name": "Khung #650",
+    "rarity": "LEGENDARY",
+    "sourceName": "_windwheel aster_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-650.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_652",
+    "category": "FRAME",
+    "name": "Khung #652",
+    "rarity": "LEGENDARY",
+    "sourceName": "_laid-back hilichurl_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-652.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_654",
+    "category": "FRAME",
+    "name": "Khung #654",
+    "rarity": "MYTHIC",
+    "sourceName": "_mimo arcade_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-654.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_655",
+    "category": "FRAME",
+    "name": "Khung #655",
+    "rarity": "MYTHIC",
+    "sourceName": "_traveler's letter_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-655.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_656",
+    "category": "FRAME",
+    "name": "Khung #656",
+    "rarity": "COMMON",
+    "sourceName": "_final closed beta_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-656.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_657",
+    "category": "FRAME",
+    "name": "Khung #657",
+    "rarity": "COMMON",
+    "sourceName": "_xianzhou cruise_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-657.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_658",
+    "category": "FRAME",
+    "name": "Khung #658",
+    "rarity": "COMMON",
+    "sourceName": "hu tao's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-658.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_659",
+    "category": "FRAME",
+    "name": "Khung #659",
+    "rarity": "COMMON",
+    "sourceName": "shikanoin heizou's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-659.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_660",
+    "category": "FRAME",
+    "name": "Khung #660",
+    "rarity": "COMMON",
+    "sourceName": "kujou sara's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-660.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_661",
+    "category": "FRAME",
+    "name": "Khung #661",
+    "rarity": "COMMON",
+    "sourceName": "kuki shinobu's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-661.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_662",
+    "category": "FRAME",
+    "name": "Khung #662",
+    "rarity": "COMMON",
+    "sourceName": "kaveh's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-662.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_663",
+    "category": "FRAME",
+    "name": "Khung #663",
+    "rarity": "COMMON",
+    "sourceName": "tartaglia's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-663.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_664",
+    "category": "FRAME",
+    "name": "Khung #664",
+    "rarity": "COMMON",
+    "sourceName": "klee's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-664.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_665",
+    "category": "FRAME",
+    "name": "Khung #665",
+    "rarity": "COMMON",
+    "sourceName": "yanfei's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-665.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_666",
+    "category": "FRAME",
+    "name": "Khung #666",
+    "rarity": "COMMON",
+    "sourceName": "amber's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-666.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_669",
+    "category": "FRAME",
+    "name": "Khung #669",
+    "rarity": "COMMON",
+    "sourceName": "vyn's birthday limited avatar frame _oath to joy_",
+    "assetUrl": "/media/cosmetics/frames/frame-669.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_670",
+    "category": "FRAME",
+    "name": "Khung #670",
+    "rarity": "RARE",
+    "sourceName": "genshin impact 3rd anniversary exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-670.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_671",
+    "category": "FRAME",
+    "name": "Khung #671",
+    "rarity": "RARE",
+    "sourceName": "hoyolab 2023 commemorative avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-671.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_672",
+    "category": "FRAME",
+    "name": "Khung #672",
+    "rarity": "RARE",
+    "sourceName": "traveling mimo avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-672.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_673",
+    "category": "FRAME",
+    "name": "Khung #673",
+    "rarity": "RARE",
+    "sourceName": "mimo halloween avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-673.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_674",
+    "category": "FRAME",
+    "name": "Khung #674",
+    "rarity": "RARE",
+    "sourceName": "rookie program avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-674.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_676",
+    "category": "FRAME",
+    "name": "Khung #676",
+    "rarity": "RARE",
+    "sourceName": "_a sandwich-scented dream_ browser game limited avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-676.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_677",
+    "category": "FRAME",
+    "name": "Khung #677",
+    "rarity": "RARE",
+    "sourceName": "_veteran chatterbox_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-677.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_678",
+    "category": "FRAME",
+    "name": "Khung #678",
+    "rarity": "RARE",
+    "sourceName": "_ace chatterbox_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-678.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_679",
+    "category": "FRAME",
+    "name": "Khung #679",
+    "rarity": "RARE",
+    "sourceName": "_veteran reviewer_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-679.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_680",
+    "category": "FRAME",
+    "name": "Khung #680",
+    "rarity": "LEGENDARY",
+    "sourceName": "_ace reviewer_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-680.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_681",
+    "category": "FRAME",
+    "name": "Khung #681",
+    "rarity": "LEGENDARY",
+    "sourceName": "_veteran creator_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-681.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_682",
+    "category": "FRAME",
+    "name": "Khung #682",
+    "rarity": "LEGENDARY",
+    "sourceName": "_ace creator_ exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-682.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_683",
+    "category": "FRAME",
+    "name": "Khung #683",
+    "rarity": "LEGENDARY",
+    "sourceName": "luke's birthday avatar frame _sweet felicity_",
+    "assetUrl": "/media/cosmetics/frames/frame-683.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_685",
+    "category": "FRAME",
+    "name": "Khung #685",
+    "rarity": "MYTHIC",
+    "sourceName": "mimo arcade",
+    "assetUrl": "/media/cosmetics/frames/frame-685.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_686",
+    "category": "FRAME",
+    "name": "Khung #686",
+    "rarity": "MYTHIC",
+    "sourceName": "faruzan's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-686.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_687",
+    "category": "FRAME",
+    "name": "Khung #687",
+    "rarity": "COMMON",
+    "sourceName": "mona's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-687.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_688",
+    "category": "FRAME",
+    "name": "Khung #688",
+    "rarity": "COMMON",
+    "sourceName": "ningguang's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-688.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_689",
+    "category": "FRAME",
+    "name": "Khung #689",
+    "rarity": "COMMON",
+    "sourceName": "albedo's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-689.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_690",
+    "category": "FRAME",
+    "name": "Khung #690",
+    "rarity": "COMMON",
+    "sourceName": "mika's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-690.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_692",
+    "category": "FRAME",
+    "name": "Khung #692",
+    "rarity": "COMMON",
+    "sourceName": "kamisato ayaka avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-692.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_693",
+    "category": "FRAME",
+    "name": "Khung #693",
+    "rarity": "COMMON",
+    "sourceName": "navia avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-693.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_694",
+    "category": "FRAME",
+    "name": "Khung #694",
+    "rarity": "COMMON",
+    "sourceName": "_happy favonius messenger_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-694.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_695",
+    "category": "FRAME",
+    "name": "Khung #695",
+    "rarity": "COMMON",
+    "sourceName": "honkai_ star rail's lineup assistant event commemorative avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-695.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_696",
+    "category": "FRAME",
+    "name": "Khung #696",
+    "rarity": "COMMON",
+    "sourceName": "raiden shogun avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-696.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_697",
+    "category": "FRAME",
+    "name": "Khung #697",
+    "rarity": "COMMON",
+    "sourceName": "yoimiya avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-697.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_698",
+    "category": "FRAME",
+    "name": "Khung #698",
+    "rarity": "COMMON",
+    "sourceName": "_enduring light_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-698.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_699",
+    "category": "FRAME",
+    "name": "Khung #699",
+    "rarity": "COMMON",
+    "sourceName": "trail of shining star sand avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-699.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_702",
+    "category": "FRAME",
+    "name": "Khung #702",
+    "rarity": "COMMON",
+    "sourceName": "xianyun avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-702.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_703",
+    "category": "FRAME",
+    "name": "Khung #703",
+    "rarity": "COMMON",
+    "sourceName": "nahida avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-703.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_704",
+    "category": "FRAME",
+    "name": "Khung #704",
+    "rarity": "COMMON",
+    "sourceName": "_vibrant harriers aloft in spring breeze_ dynamic avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-704.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_705",
+    "category": "FRAME",
+    "name": "Khung #705",
+    "rarity": "COMMON",
+    "sourceName": "bennett (avatar frame)",
+    "assetUrl": "/media/cosmetics/frames/frame-705.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_706",
+    "category": "FRAME",
+    "name": "Khung #706",
+    "rarity": "COMMON",
+    "sourceName": "xiao avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-706.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_707",
+    "category": "FRAME",
+    "name": "Khung #707",
+    "rarity": "COMMON",
+    "sourceName": "yae miko avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-707.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_708",
+    "category": "FRAME",
+    "name": "Khung #708",
+    "rarity": "COMMON",
+    "sourceName": "chenyu vale avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-708.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_709",
+    "category": "FRAME",
+    "name": "Khung #709",
+    "rarity": "COMMON",
+    "sourceName": "_march 7th_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-709.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_710",
+    "category": "FRAME",
+    "name": "Khung #710",
+    "rarity": "RARE",
+    "sourceName": "_dan heng_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-710.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_711",
+    "category": "FRAME",
+    "name": "Khung #711",
+    "rarity": "RARE",
+    "sourceName": "_jing yuan_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-711.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_712",
+    "category": "FRAME",
+    "name": "Khung #712",
+    "rarity": "RARE",
+    "sourceName": "_black swan_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-712.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_713",
+    "category": "FRAME",
+    "name": "Khung #713",
+    "rarity": "RARE",
+    "sourceName": "_sparkle_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-713.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_714",
+    "category": "FRAME",
+    "name": "Khung #714",
+    "rarity": "RARE",
+    "sourceName": "_misha_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-714.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_715",
+    "category": "FRAME",
+    "name": "Khung #715",
+    "rarity": "RARE",
+    "sourceName": "_thanks for the company, trailblazer._ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-715.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_716",
+    "category": "FRAME",
+    "name": "Khung #716",
+    "rarity": "RARE",
+    "sourceName": "_chiori_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-716.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_717",
+    "category": "FRAME",
+    "name": "Khung #717",
+    "rarity": "RARE",
+    "sourceName": "volume amplification event-exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-717.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_718",
+    "category": "FRAME",
+    "name": "Khung #718",
+    "rarity": "RARE",
+    "sourceName": "_in the sandbox_ event-exclusive hoyolab avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-718.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_719",
+    "category": "FRAME",
+    "name": "Khung #719",
+    "rarity": "RARE",
+    "sourceName": "_arataki itto_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-719.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_720",
+    "category": "FRAME",
+    "name": "Khung #720",
+    "rarity": "EPIC",
+    "sourceName": "_xiao_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-720.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_721",
+    "category": "FRAME",
+    "name": "Khung #721",
+    "rarity": "EPIC",
+    "sourceName": "_yae miko_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-721.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_722",
+    "category": "FRAME",
+    "name": "Khung #722",
+    "rarity": "EPIC",
+    "sourceName": "_bennett_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-722.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_723",
+    "category": "FRAME",
+    "name": "Khung #723",
+    "rarity": "EPIC",
+    "sourceName": "_xianyun_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-723.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_724",
+    "category": "FRAME",
+    "name": "Khung #724",
+    "rarity": "EPIC",
+    "sourceName": "_raiden shogun_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-724.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_725",
+    "category": "FRAME",
+    "name": "Khung #725",
+    "rarity": "EPIC",
+    "sourceName": "_yoimiya_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-725.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_726",
+    "category": "FRAME",
+    "name": "Khung #726",
+    "rarity": "LEGENDARY",
+    "sourceName": "_nahida_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-726.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_727",
+    "category": "FRAME",
+    "name": "Khung #727",
+    "rarity": "LEGENDARY",
+    "sourceName": "_razor_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-727.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_728",
+    "category": "FRAME",
+    "name": "Khung #728",
+    "rarity": "LEGENDARY",
+    "sourceName": "_neuvillette_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-728.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_729",
+    "category": "FRAME",
+    "name": "Khung #729",
+    "rarity": "LEGENDARY",
+    "sourceName": "_kaedehara kazuha_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-729.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_731",
+    "category": "FRAME",
+    "name": "Khung #731",
+    "rarity": "COMMON",
+    "sourceName": "_chongyun_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-731.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_732",
+    "category": "FRAME",
+    "name": "Khung #732",
+    "rarity": "COMMON",
+    "sourceName": "_charlotte_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-732.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_733",
+    "category": "FRAME",
+    "name": "Khung #733",
+    "rarity": "COMMON",
+    "sourceName": "_dehya_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-733.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_734",
+    "category": "FRAME",
+    "name": "Khung #734",
+    "rarity": "COMMON",
+    "sourceName": "teyvat film festival_ aether",
+    "assetUrl": "/media/cosmetics/frames/frame-734.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_735",
+    "category": "FRAME",
+    "name": "Khung #735",
+    "rarity": "COMMON",
+    "sourceName": "teyvat film festival_ lumine",
+    "assetUrl": "/media/cosmetics/frames/frame-735.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_736",
+    "category": "FRAME",
+    "name": "Khung #736",
+    "rarity": "COMMON",
+    "sourceName": "kaedehara kazuha avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-736.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_737",
+    "category": "FRAME",
+    "name": "Khung #737",
+    "rarity": "COMMON",
+    "sourceName": "neuvillette avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-737.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_738",
+    "category": "FRAME",
+    "name": "Khung #738",
+    "rarity": "COMMON",
+    "sourceName": "meow meow meow avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-738.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_739",
+    "category": "FRAME",
+    "name": "Khung #739",
+    "rarity": "COMMON",
+    "sourceName": "amplifying test discussion avatar frame reward",
+    "assetUrl": "/media/cosmetics/frames/frame-739.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_740",
+    "category": "FRAME",
+    "name": "Khung #740",
+    "rarity": "RARE",
+    "sourceName": "clockie",
+    "assetUrl": "/media/cosmetics/frames/frame-740.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_741",
+    "category": "FRAME",
+    "name": "Khung #741",
+    "rarity": "RARE",
+    "sourceName": "_arlecchino_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-741.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_742",
+    "category": "FRAME",
+    "name": "Khung #742",
+    "rarity": "RARE",
+    "sourceName": "lyney avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-742.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_743",
+    "category": "FRAME",
+    "name": "Khung #743",
+    "rarity": "RARE",
+    "sourceName": "mimo × honkai_ star rail one-year exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-743.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_744",
+    "category": "FRAME",
+    "name": "Khung #744",
+    "rarity": "RARE",
+    "sourceName": "_eternity with you_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-744.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_745",
+    "category": "FRAME",
+    "name": "Khung #745",
+    "rarity": "RARE",
+    "sourceName": "myfavsinger",
+    "assetUrl": "/media/cosmetics/frames/frame-745.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_746",
+    "category": "FRAME",
+    "name": "Khung #746",
+    "rarity": "RARE",
+    "sourceName": "wanderer avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-746.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_747",
+    "category": "FRAME",
+    "name": "Khung #747",
+    "rarity": "RARE",
+    "sourceName": "baizhu avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-747.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_748",
+    "category": "FRAME",
+    "name": "Khung #748",
+    "rarity": "RARE",
+    "sourceName": "acheron character avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-748.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_749",
+    "category": "FRAME",
+    "name": "Khung #749",
+    "rarity": "RARE",
+    "sourceName": "aventurine character avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-749.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_750",
+    "category": "FRAME",
+    "name": "Khung #750",
+    "rarity": "EPIC",
+    "sourceName": "_clorinde_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-750.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_751",
+    "category": "FRAME",
+    "name": "Khung #751",
+    "rarity": "EPIC",
+    "sourceName": "robin character avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-751.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_752",
+    "category": "FRAME",
+    "name": "Khung #752",
+    "rarity": "EPIC",
+    "sourceName": "boothill character avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-752.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_753",
+    "category": "FRAME",
+    "name": "Khung #753",
+    "rarity": "EPIC",
+    "sourceName": "_alhaitham_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-753.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_754",
+    "category": "FRAME",
+    "name": "Khung #754",
+    "rarity": "EPIC",
+    "sourceName": "_yelan_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-754.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_755",
+    "category": "FRAME",
+    "name": "Khung #755",
+    "rarity": "EPIC",
+    "sourceName": "_sigewinne_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-755.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_756",
+    "category": "FRAME",
+    "name": "Khung #756",
+    "rarity": "EPIC",
+    "sourceName": "zenless zone zero traveling mimo exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-756.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_757",
+    "category": "FRAME",
+    "name": "Khung #757",
+    "rarity": "LEGENDARY",
+    "sourceName": "ellen avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-757.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_758",
+    "category": "FRAME",
+    "name": "Khung #758",
+    "rarity": "LEGENDARY",
+    "sourceName": "hoyolab [zenless zone zero official release celebration] avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-758.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_759",
+    "category": "FRAME",
+    "name": "Khung #759",
+    "rarity": "LEGENDARY",
+    "sourceName": "_robin_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-759.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_760",
+    "category": "FRAME",
+    "name": "Khung #760",
+    "rarity": "COMMON",
+    "sourceName": "_boothill_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-760.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_761",
+    "category": "FRAME",
+    "name": "Khung #761",
+    "rarity": "COMMON",
+    "sourceName": "_firefly_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-761.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_763",
+    "category": "FRAME",
+    "name": "Khung #763",
+    "rarity": "COMMON",
+    "sourceName": "furina avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-763.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_764",
+    "category": "FRAME",
+    "name": "Khung #764",
+    "rarity": "COMMON",
+    "sourceName": "_jade_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-764.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_765",
+    "category": "FRAME",
+    "name": "Khung #765",
+    "rarity": "COMMON",
+    "sourceName": "lil' miss head nurse avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-765.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_766",
+    "category": "FRAME",
+    "name": "Khung #766",
+    "rarity": "COMMON",
+    "sourceName": "zhu yuan avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-766.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_767",
+    "category": "FRAME",
+    "name": "Khung #767",
+    "rarity": "COMMON",
+    "sourceName": "nilou avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-767.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_768",
+    "category": "FRAME",
+    "name": "Khung #768",
+    "rarity": "COMMON",
+    "sourceName": "march 7th_ the hunt avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-768.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_769",
+    "category": "FRAME",
+    "name": "Khung #769",
+    "rarity": "COMMON",
+    "sourceName": "_yunli_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-769.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_770",
+    "category": "FRAME",
+    "name": "Khung #770",
+    "rarity": "RARE",
+    "sourceName": "genshin impact 4th anniversary avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-770.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_771",
+    "category": "FRAME",
+    "name": "Khung #771",
+    "rarity": "RARE",
+    "sourceName": "mualani avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-771.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_772",
+    "category": "FRAME",
+    "name": "Khung #772",
+    "rarity": "RARE",
+    "sourceName": "kachina avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-772.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_773",
+    "category": "FRAME",
+    "name": "Khung #773",
+    "rarity": "RARE",
+    "sourceName": "kinich avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-773.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_774",
+    "category": "FRAME",
+    "name": "Khung #774",
+    "rarity": "RARE",
+    "sourceName": "_children of echoes_ exclusive super dynamic avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-774.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_775",
+    "category": "FRAME",
+    "name": "Khung #775",
+    "rarity": "RARE",
+    "sourceName": "_scions of the canopy_ exclusive super dynamic avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-775.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_776",
+    "category": "FRAME",
+    "name": "Khung #776",
+    "rarity": "RARE",
+    "sourceName": "_people of the springs_ exclusive super dynamic avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-776.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_778",
+    "category": "FRAME",
+    "name": "Khung #778",
+    "rarity": "RARE",
+    "sourceName": "_emilie_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-778.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_779",
+    "category": "FRAME",
+    "name": "Khung #779",
+    "rarity": "RARE",
+    "sourceName": "3rd anniversary limited avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-779.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_780",
+    "category": "FRAME",
+    "name": "Khung #780",
+    "rarity": "EPIC",
+    "sourceName": "hoyolab 3rd anniversary avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-780.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_781",
+    "category": "FRAME",
+    "name": "Khung #781",
+    "rarity": "EPIC",
+    "sourceName": "_new proxies unite!_ limited avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-781.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_782",
+    "category": "FRAME",
+    "name": "Khung #782",
+    "rarity": "EPIC",
+    "sourceName": "_jiaoqiu_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-782.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_783",
+    "category": "FRAME",
+    "name": "Khung #783",
+    "rarity": "EPIC",
+    "sourceName": "strategy guide contest avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-783.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_784",
+    "category": "FRAME",
+    "name": "Khung #784",
+    "rarity": "EPIC",
+    "sourceName": "zenless zone zero fan art contest avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-784.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_785",
+    "category": "FRAME",
+    "name": "Khung #785",
+    "rarity": "EPIC",
+    "sourceName": "qingyi avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-785.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_786",
+    "category": "FRAME",
+    "name": "Khung #786",
+    "rarity": "EPIC",
+    "sourceName": "_feixiao_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-786.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_788",
+    "category": "FRAME",
+    "name": "Khung #788",
+    "rarity": "LEGENDARY",
+    "sourceName": "exclusive drip fest avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-788.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_789",
+    "category": "FRAME",
+    "name": "Khung #789",
+    "rarity": "LEGENDARY",
+    "sourceName": "xilonen avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-789.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_790",
+    "category": "FRAME",
+    "name": "Khung #790",
+    "rarity": "COMMON",
+    "sourceName": "jane doe avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-790.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_791",
+    "category": "FRAME",
+    "name": "Khung #791",
+    "rarity": "COMMON",
+    "sourceName": "_collei_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-791.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_792",
+    "category": "FRAME",
+    "name": "Khung #792",
+    "rarity": "COMMON",
+    "sourceName": "_yun jin_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-792.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_793",
+    "category": "FRAME",
+    "name": "Khung #793",
+    "rarity": "COMMON",
+    "sourceName": "_nilou_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-793.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_794",
+    "category": "FRAME",
+    "name": "Khung #794",
+    "rarity": "COMMON",
+    "sourceName": "_diluc_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-794.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_795",
+    "category": "FRAME",
+    "name": "Khung #795",
+    "rarity": "COMMON",
+    "sourceName": "_furina_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-795.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_796",
+    "category": "FRAME",
+    "name": "Khung #796",
+    "rarity": "COMMON",
+    "sourceName": "_gorou_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-796.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_797",
+    "category": "FRAME",
+    "name": "Khung #797",
+    "rarity": "COMMON",
+    "sourceName": "_moze_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-797.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_798",
+    "category": "FRAME",
+    "name": "Khung #798",
+    "rarity": "COMMON",
+    "sourceName": "_venti_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-798.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_799",
+    "category": "FRAME",
+    "name": "Khung #799",
+    "rarity": "COMMON",
+    "sourceName": "zhongli avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-799.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_800",
+    "category": "FRAME",
+    "name": "Khung #800",
+    "rarity": "COMMON",
+    "sourceName": "rina avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-800.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_801",
+    "category": "FRAME",
+    "name": "Khung #801",
+    "rarity": "COMMON",
+    "sourceName": "burnice",
+    "assetUrl": "/media/cosmetics/frames/frame-801.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_802",
+    "category": "FRAME",
+    "name": "Khung #802",
+    "rarity": "COMMON",
+    "sourceName": "caesar avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-802.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_803",
+    "category": "FRAME",
+    "name": "Khung #803",
+    "rarity": "COMMON",
+    "sourceName": "_rappa_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-803.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_804",
+    "category": "FRAME",
+    "name": "Khung #804",
+    "rarity": "COMMON",
+    "sourceName": "_lingsha_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-804.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_805",
+    "category": "FRAME",
+    "name": "Khung #805",
+    "rarity": "COMMON",
+    "sourceName": "ororon avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-805.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_806",
+    "category": "FRAME",
+    "name": "Khung #806",
+    "rarity": "COMMON",
+    "sourceName": "chasca avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-806.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_807",
+    "category": "FRAME",
+    "name": "Khung #807",
+    "rarity": "COMMON",
+    "sourceName": "the last dragonbreath avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-807.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_808",
+    "category": "FRAME",
+    "name": "Khung #808",
+    "rarity": "COMMON",
+    "sourceName": "_flower-feather clan_ exclusive super dynamic avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-808.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_809",
+    "category": "FRAME",
+    "name": "Khung #809",
+    "rarity": "COMMON",
+    "sourceName": "_masters of the night-wind_ exclusive super dynamic avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-809.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_810",
+    "category": "FRAME",
+    "name": "Khung #810",
+    "rarity": "COMMON",
+    "sourceName": "_ luke pearce_ avatar frame - rerun",
+    "assetUrl": "/media/cosmetics/frames/frame-810.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_811",
+    "category": "FRAME",
+    "name": "Khung #811",
+    "rarity": "COMMON",
+    "sourceName": "_artem wing_ avatar frame - rerun",
+    "assetUrl": "/media/cosmetics/frames/frame-811.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_812",
+    "category": "FRAME",
+    "name": "Khung #812",
+    "rarity": "COMMON",
+    "sourceName": "_vyn richter_ avatar frame - rerun",
+    "assetUrl": "/media/cosmetics/frames/frame-812.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_813",
+    "category": "FRAME",
+    "name": "Khung #813",
+    "rarity": "COMMON",
+    "sourceName": "_marius von hagen_ avatar frame - rerun",
+    "assetUrl": "/media/cosmetics/frames/frame-813.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_814",
+    "category": "FRAME",
+    "name": "Khung #814",
+    "rarity": "COMMON",
+    "sourceName": "_sam_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-814.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_815",
+    "category": "FRAME",
+    "name": "Khung #815",
+    "rarity": "RARE",
+    "sourceName": "rocking carriage avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-815.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_816",
+    "category": "FRAME",
+    "name": "Khung #816",
+    "rarity": "RARE",
+    "sourceName": "yanagi avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-816.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_817",
+    "category": "FRAME",
+    "name": "Khung #817",
+    "rarity": "RARE",
+    "sourceName": "_sunday_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-817.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_818",
+    "category": "FRAME",
+    "name": "Khung #818",
+    "rarity": "RARE",
+    "sourceName": "mavuika avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-818.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_819",
+    "category": "FRAME",
+    "name": "Khung #819",
+    "rarity": "RARE",
+    "sourceName": "citlali avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-819.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_821",
+    "category": "FRAME",
+    "name": "Khung #821",
+    "rarity": "RARE",
+    "sourceName": "v7.9 strategy guide special reward",
+    "assetUrl": "/media/cosmetics/frames/frame-821.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_822",
+    "category": "FRAME",
+    "name": "Khung #822",
+    "rarity": "EPIC",
+    "sourceName": "lan yan avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-822.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_824",
+    "category": "FRAME",
+    "name": "Khung #824",
+    "rarity": "EPIC",
+    "sourceName": "lighter avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-824.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_825",
+    "category": "FRAME",
+    "name": "Khung #825",
+    "rarity": "EPIC",
+    "sourceName": "lycaon fan art avatar frames - creator_ ha94no",
+    "assetUrl": "/media/cosmetics/frames/frame-825.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_826",
+    "category": "FRAME",
+    "name": "Khung #826",
+    "rarity": "EPIC",
+    "sourceName": "hoshimi miyabi fan art avatar frames - creator_ ぴよたま子",
+    "assetUrl": "/media/cosmetics/frames/frame-826.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_827",
+    "category": "FRAME",
+    "name": "Khung #827",
+    "rarity": "EPIC",
+    "sourceName": "the twin detectives",
+    "assetUrl": "/media/cosmetics/frames/frame-827.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_828",
+    "category": "FRAME",
+    "name": "Khung #828",
+    "rarity": "EPIC",
+    "sourceName": "pixel detective",
+    "assetUrl": "/media/cosmetics/frames/frame-828.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_829",
+    "category": "FRAME",
+    "name": "Khung #829",
+    "rarity": "EPIC",
+    "sourceName": "asaba harumasa avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-829.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_830",
+    "category": "FRAME",
+    "name": "Khung #830",
+    "rarity": "COMMON",
+    "sourceName": "hoshimi miyabi avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-830.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_831",
+    "category": "FRAME",
+    "name": "Khung #831",
+    "rarity": "COMMON",
+    "sourceName": "_fugue_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-831.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_832",
+    "category": "FRAME",
+    "name": "Khung #832",
+    "rarity": "COMMON",
+    "sourceName": "_fischl_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-832.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_833",
+    "category": "FRAME",
+    "name": "Khung #833",
+    "rarity": "COMMON",
+    "sourceName": "_cyno_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-833.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_834",
+    "category": "FRAME",
+    "name": "Khung #834",
+    "rarity": "COMMON",
+    "sourceName": "legend of celestial romance avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-834.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_835",
+    "category": "FRAME",
+    "name": "Khung #835",
+    "rarity": "COMMON",
+    "sourceName": "wriothesley avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-835.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_836",
+    "category": "FRAME",
+    "name": "Khung #836",
+    "rarity": "COMMON",
+    "sourceName": "yumemizuki mizuki avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-836.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_837",
+    "category": "FRAME",
+    "name": "Khung #837",
+    "rarity": "COMMON",
+    "sourceName": "the herta avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-837.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_838",
+    "category": "FRAME",
+    "name": "Khung #838",
+    "rarity": "COMMON",
+    "sourceName": "shenhe avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-838.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_839",
+    "category": "FRAME",
+    "name": "Khung #839",
+    "rarity": "COMMON",
+    "sourceName": "astra yao avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-839.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_840",
+    "category": "FRAME",
+    "name": "Khung #840",
+    "rarity": "COMMON",
+    "sourceName": "_aglaea_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-840.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_841",
+    "category": "FRAME",
+    "name": "Khung #841",
+    "rarity": "COMMON",
+    "sourceName": "kiana avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-841.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_842",
+    "category": "FRAME",
+    "name": "Khung #842",
+    "rarity": "COMMON",
+    "sourceName": "evelyn avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-842.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_843",
+    "category": "FRAME",
+    "name": "Khung #843",
+    "rarity": "COMMON",
+    "sourceName": "varesa avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-843.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_844",
+    "category": "FRAME",
+    "name": "Khung #844",
+    "rarity": "COMMON",
+    "sourceName": "soukaku fan art avatar frames - creator_ ぴよたま子",
+    "assetUrl": "/media/cosmetics/frames/frame-844.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_845",
+    "category": "FRAME",
+    "name": "Khung #845",
+    "rarity": "COMMON",
+    "sourceName": "iansan avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-845.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_846",
+    "category": "FRAME",
+    "name": "Khung #846",
+    "rarity": "RARE",
+    "sourceName": "_tribbie_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-846.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_847",
+    "category": "FRAME",
+    "name": "Khung #847",
+    "rarity": "RARE",
+    "sourceName": "ganyu avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-847.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_848",
+    "category": "FRAME",
+    "name": "Khung #848",
+    "rarity": "RARE",
+    "sourceName": "sangonomiya kokomi avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-848.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_849",
+    "category": "FRAME",
+    "name": "Khung #849",
+    "rarity": "RARE",
+    "sourceName": "_collective of plenty_ dynamic avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-849.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_850",
+    "category": "FRAME",
+    "name": "Khung #850",
+    "rarity": "RARE",
+    "sourceName": "_mydei_ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-850.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_851",
+    "category": "FRAME",
+    "name": "Khung #851",
+    "rarity": "RARE",
+    "sourceName": "castorice avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-851.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_852",
+    "category": "FRAME",
+    "name": "Khung #852",
+    "rarity": "RARE",
+    "sourceName": "anaxa avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-852.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_853",
+    "category": "FRAME",
+    "name": "Khung #853",
+    "rarity": "EPIC",
+    "sourceName": "mimo × honkai_ star rail two-year exclusive avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-853.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_854",
+    "category": "FRAME",
+    "name": "Khung #854",
+    "rarity": "EPIC",
+    "sourceName": "soldier 0 - anby avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-854.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_855",
+    "category": "FRAME",
+    "name": "Khung #855",
+    "rarity": "EPIC",
+    "sourceName": "hugo avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-855.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_856",
+    "category": "FRAME",
+    "name": "Khung #856",
+    "rarity": "EPIC",
+    "sourceName": "vivian avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-856.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_857",
+    "category": "FRAME",
+    "name": "Khung #857",
+    "rarity": "EPIC",
+    "sourceName": "kamisato ayato avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-857.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_858",
+    "category": "FRAME",
+    "name": "Khung #858",
+    "rarity": "EPIC",
+    "sourceName": "ifa avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-858.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_859",
+    "category": "FRAME",
+    "name": "Khung #859",
+    "rarity": "EPIC",
+    "sourceName": "escoffier avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-859.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_860",
+    "category": "FRAME",
+    "name": "Khung #860",
+    "rarity": "COMMON",
+    "sourceName": "trigger avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-860.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_861",
+    "category": "FRAME",
+    "name": "Khung #861",
+    "rarity": "COMMON",
+    "sourceName": "hyacine avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-861.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_862",
+    "category": "FRAME",
+    "name": "Khung #862",
+    "rarity": "COMMON",
+    "sourceName": "cipher avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-862.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_863",
+    "category": "FRAME",
+    "name": "Khung #863",
+    "rarity": "COMMON",
+    "sourceName": "skirk avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-863.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_864",
+    "category": "FRAME",
+    "name": "Khung #864",
+    "rarity": "COMMON",
+    "sourceName": "yixuan avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-864.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_865",
+    "category": "FRAME",
+    "name": "Khung #865",
+    "rarity": "COMMON",
+    "sourceName": "ju fufu avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-865.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_866",
+    "category": "FRAME",
+    "name": "Khung #866",
+    "rarity": "COMMON",
+    "sourceName": "forever young avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-866.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_867",
+    "category": "FRAME",
+    "name": "Khung #867",
+    "rarity": "COMMON",
+    "sourceName": "dahlia",
+    "assetUrl": "/media/cosmetics/frames/frame-867.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_868",
+    "category": "FRAME",
+    "name": "Khung #868",
+    "rarity": "COMMON",
+    "sourceName": "phainon avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-868.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_869",
+    "category": "FRAME",
+    "name": "Khung #869",
+    "rarity": "COMMON",
+    "sourceName": "alice avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-869.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_870",
+    "category": "FRAME",
+    "name": "Khung #870",
+    "rarity": "COMMON",
+    "sourceName": "ukinamiyuzuha avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-870.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_871",
+    "category": "FRAME",
+    "name": "Khung #871",
+    "rarity": "COMMON",
+    "sourceName": "ineffa avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-871.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_872",
+    "category": "FRAME",
+    "name": "Khung #872",
+    "rarity": "COMMON",
+    "sourceName": "hysilens's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-872.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_873",
+    "category": "FRAME",
+    "name": "Khung #873",
+    "rarity": "COMMON",
+    "sourceName": "cerydra's avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-873.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_874",
+    "category": "FRAME",
+    "name": "Khung #874",
+    "rarity": "COMMON",
+    "sourceName": "seed avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-874.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_875",
+    "category": "FRAME",
+    "name": "Khung #875",
+    "rarity": "COMMON",
+    "sourceName": "orphie & magus avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-875.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_876",
+    "category": "FRAME",
+    "name": "Khung #876",
+    "rarity": "COMMON",
+    "sourceName": "_lil' robot_ citlali avatar",
+    "assetUrl": "/media/cosmetics/frames/frame-876.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_877",
+    "category": "FRAME",
+    "name": "Khung #877",
+    "rarity": "RARE",
+    "sourceName": "robot avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-877.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_878",
+    "category": "FRAME",
+    "name": "Khung #878",
+    "rarity": "RARE",
+    "sourceName": "4th anniversary avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-878.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_879",
+    "category": "FRAME",
+    "name": "Khung #879",
+    "rarity": "RARE",
+    "sourceName": "lucia avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-879.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_880",
+    "category": "FRAME",
+    "name": "Khung #880",
+    "rarity": "RARE",
+    "sourceName": "evernight avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-880.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_881",
+    "category": "FRAME",
+    "name": "Khung #881",
+    "rarity": "RARE",
+    "sourceName": "dan heng • permansor terrae avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-881.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_882",
+    "category": "FRAME",
+    "name": "Khung #882",
+    "rarity": "RARE",
+    "sourceName": "lauma avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-882.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_883",
+    "category": "FRAME",
+    "name": "Khung #883",
+    "rarity": "RARE",
+    "sourceName": "yidhari avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-883.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_884",
+    "category": "FRAME",
+    "name": "Khung #884",
+    "rarity": "EPIC",
+    "sourceName": "genshin impact 5th anniversary dynamic avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-884.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_885",
+    "category": "FRAME",
+    "name": "Khung #885",
+    "rarity": "EPIC",
+    "sourceName": "flins avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-885.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_886",
+    "category": "FRAME",
+    "name": "Khung #886",
+    "rarity": "EPIC",
+    "sourceName": "aino avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-886.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_887",
+    "category": "FRAME",
+    "name": "Khung #887",
+    "rarity": "EPIC",
+    "sourceName": "crafter",
+    "assetUrl": "/media/cosmetics/frames/frame-887.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_888",
+    "category": "FRAME",
+    "name": "Khung #888",
+    "rarity": "EPIC",
+    "sourceName": "creation apprentice",
+    "assetUrl": "/media/cosmetics/frames/frame-888.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_889",
+    "category": "FRAME",
+    "name": "Khung #889",
+    "rarity": "EPIC",
+    "sourceName": "wonderpainter",
+    "assetUrl": "/media/cosmetics/frames/frame-889.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_890",
+    "category": "FRAME",
+    "name": "Khung #890",
+    "rarity": "COMMON",
+    "sourceName": "dreamweaver",
+    "assetUrl": "/media/cosmetics/frames/frame-890.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_891",
+    "category": "FRAME",
+    "name": "Khung #891",
+    "rarity": "COMMON",
+    "sourceName": "descender",
+    "assetUrl": "/media/cosmetics/frames/frame-891.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_892",
+    "category": "FRAME",
+    "name": "Khung #892",
+    "rarity": "COMMON",
+    "sourceName": "island suspense avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-892.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_893",
+    "category": "FRAME",
+    "name": "Khung #893",
+    "rarity": "COMMON",
+    "sourceName": "cyrene avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-893.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_894",
+    "category": "FRAME",
+    "name": "Khung #894",
+    "rarity": "COMMON",
+    "sourceName": "hi♪ love elf♥ avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-894.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_895",
+    "category": "FRAME",
+    "name": "Khung #895",
+    "rarity": "COMMON",
+    "sourceName": "nefer avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-895.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_896",
+    "category": "FRAME",
+    "name": "Khung #896",
+    "rarity": "COMMON",
+    "sourceName": "dialyn avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-896.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_897",
+    "category": "FRAME",
+    "name": "Khung #897",
+    "rarity": "COMMON",
+    "sourceName": "banyue avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-897.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_898",
+    "category": "FRAME",
+    "name": "Khung #898",
+    "rarity": "COMMON",
+    "sourceName": "jean avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-898.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_899",
+    "category": "FRAME",
+    "name": "Khung #899",
+    "rarity": "COMMON",
+    "sourceName": "lisa avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-899.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_900",
+    "category": "FRAME",
+    "name": "Khung #900",
+    "rarity": "LEGENDARY",
+    "sourceName": "kaeya avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-900.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_901",
+    "category": "FRAME",
+    "name": "Khung #901",
+    "rarity": "LEGENDARY",
+    "sourceName": "noelle avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-901.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_902",
+    "category": "FRAME",
+    "name": "Khung #902",
+    "rarity": "MYTHIC",
+    "sourceName": "diona avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-902.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_903",
+    "category": "FRAME",
+    "name": "Khung #903",
+    "rarity": "MYTHIC",
+    "sourceName": "sucrose avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-903.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_904",
+    "category": "FRAME",
+    "name": "Khung #904",
+    "rarity": "COMMON",
+    "sourceName": "rosaria avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-904.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_905",
+    "category": "FRAME",
+    "name": "Khung #905",
+    "rarity": "COMMON",
+    "sourceName": "eula avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-905.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_906",
+    "category": "FRAME",
+    "name": "Khung #906",
+    "rarity": "COMMON",
+    "sourceName": "durin avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-906.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_907",
+    "category": "FRAME",
+    "name": "Khung #907",
+    "rarity": "COMMON",
+    "sourceName": "jahoda avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-907.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_908",
+    "category": "FRAME",
+    "name": "Khung #908",
+    "rarity": "COMMON",
+    "sourceName": "miliastra wonderland avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-908.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_909",
+    "category": "FRAME",
+    "name": "Khung #909",
+    "rarity": "COMMON",
+    "sourceName": "the dahlia avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-909.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_910",
+    "category": "FRAME",
+    "name": "Khung #910",
+    "rarity": "COMMON",
+    "sourceName": "zhao avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-910.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_911",
+    "category": "FRAME",
+    "name": "Khung #911",
+    "rarity": "COMMON",
+    "sourceName": "ye shunguang avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-911.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_912",
+    "category": "FRAME",
+    "name": "Khung #912",
+    "rarity": "COMMON",
+    "sourceName": "xiangling avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-912.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_913",
+    "category": "FRAME",
+    "name": "Khung #913",
+    "rarity": "COMMON",
+    "sourceName": "xingqiu avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-913.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_914",
+    "category": "FRAME",
+    "name": "Khung #914",
+    "rarity": "COMMON",
+    "sourceName": "yaoyao avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-914.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_915",
+    "category": "FRAME",
+    "name": "Khung #915",
+    "rarity": "COMMON",
+    "sourceName": "keqing avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-915.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_916",
+    "category": "FRAME",
+    "name": "Khung #916",
+    "rarity": "COMMON",
+    "sourceName": "zibai avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-916.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_917",
+    "category": "FRAME",
+    "name": "Khung #917",
+    "rarity": "COMMON",
+    "sourceName": "columbina avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-917.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_918",
+    "category": "FRAME",
+    "name": "Khung #918",
+    "rarity": "COMMON",
+    "sourceName": "lantern rite 2026 avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-918.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_919",
+    "category": "FRAME",
+    "name": "Khung #919",
+    "rarity": "COMMON",
+    "sourceName": "illuga avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-919.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_920",
+    "category": "FRAME",
+    "name": "Khung #920",
+    "rarity": "RARE",
+    "sourceName": "sunna avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-920.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_921",
+    "category": "FRAME",
+    "name": "Khung #921",
+    "rarity": "RARE",
+    "sourceName": "aria avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-921.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_922",
+    "category": "FRAME",
+    "name": "Khung #922",
+    "rarity": "RARE",
+    "sourceName": "omni-spirits bureau avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-922.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_923",
+    "category": "FRAME",
+    "name": "Khung #923",
+    "rarity": "RARE",
+    "sourceName": "yao guang avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-923.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_924",
+    "category": "FRAME",
+    "name": "Khung #924",
+    "rarity": "RARE",
+    "sourceName": "sparxie avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-924.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_925",
+    "category": "FRAME",
+    "name": "Khung #925",
+    "rarity": "RARE",
+    "sourceName": "varka avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-925.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_926",
+    "category": "FRAME",
+    "name": "Khung #926",
+    "rarity": "RARE",
+    "sourceName": "nangong yu avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-926.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_927",
+    "category": "FRAME",
+    "name": "Khung #927",
+    "rarity": "RARE",
+    "sourceName": "cissia avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-927.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_928",
+    "category": "FRAME",
+    "name": "Khung #928",
+    "rarity": "RARE",
+    "sourceName": "ashveil avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-928.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_929",
+    "category": "FRAME",
+    "name": "Khung #929",
+    "rarity": "RARE",
+    "sourceName": "lynette avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-929.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_930",
+    "category": "FRAME",
+    "name": "Khung #930",
+    "rarity": "LEGENDARY",
+    "sourceName": "freminet avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-930.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_931",
+    "category": "FRAME",
+    "name": "Khung #931",
+    "rarity": "LEGENDARY",
+    "sourceName": "chevreuse avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-931.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_932",
+    "category": "FRAME",
+    "name": "Khung #932",
+    "rarity": "LEGENDARY",
+    "sourceName": "linnea avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-932.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_933",
+    "category": "FRAME",
+    "name": "Khung #933",
+    "rarity": "MYTHIC",
+    "sourceName": "miliastra wonderland avatar frame - lantern rite",
+    "assetUrl": "/media/cosmetics/frames/frame-933.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_934",
+    "category": "FRAME",
+    "name": "Khung #934",
+    "rarity": "MYTHIC",
+    "sourceName": "silver wolf lv.999 avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-934.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_935",
+    "category": "FRAME",
+    "name": "Khung #935",
+    "rarity": "COMMON",
+    "sourceName": "evanescia avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-935.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_936",
+    "category": "FRAME",
+    "name": "Khung #936",
+    "rarity": "COMMON",
+    "sourceName": "miliastra wonderland avatar frame _lucky gallop_",
+    "assetUrl": "/media/cosmetics/frames/frame-936.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_937",
+    "category": "FRAME",
+    "name": "Khung #937",
+    "rarity": "COMMON",
+    "sourceName": "miliastra wonderland avatar frame _witty gallop_",
+    "assetUrl": "/media/cosmetics/frames/frame-937.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_938",
+    "category": "FRAME",
+    "name": "Khung #938",
+    "rarity": "COMMON",
+    "sourceName": "promeia avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-938.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_939",
+    "category": "FRAME",
+    "name": "Khung #939",
+    "rarity": "COMMON",
+    "sourceName": "starlight - billy avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-939.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_940",
+    "category": "FRAME",
+    "name": "Khung #940",
+    "rarity": "COMMON",
+    "sourceName": "nicole avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-940.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_941",
+    "category": "FRAME",
+    "name": "Khung #941",
+    "rarity": "COMMON",
+    "sourceName": "lohen avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-941.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_942",
+    "category": "FRAME",
+    "name": "Khung #942",
+    "rarity": "COMMON",
+    "sourceName": "prune avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-942.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_943",
+    "category": "FRAME",
+    "name": "Khung #943",
+    "rarity": "COMMON",
+    "sourceName": "mortenax blade avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-943.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_944",
+    "category": "FRAME",
+    "name": "Khung #944",
+    "rarity": "COMMON",
+    "sourceName": "velina avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-944.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_945",
+    "category": "FRAME",
+    "name": "Khung #945",
+    "rarity": "COMMON",
+    "sourceName": "norma avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-945.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_946",
+    "category": "FRAME",
+    "name": "Khung #946",
+    "rarity": "COMMON",
+    "sourceName": "sandrone avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-946.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_947",
+    "category": "FRAME",
+    "name": "Khung #947",
+    "rarity": "COMMON",
+    "sourceName": "qiqi avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-947.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_948",
+    "category": "FRAME",
+    "name": "Khung #948",
+    "rarity": "COMMON",
+    "sourceName": "himeko • nova avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-948.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_949",
+    "category": "FRAME",
+    "name": "Khung #949",
+    "rarity": "COMMON",
+    "sourceName": "miliastra wonderland avatar frame_ flaming crown",
+    "assetUrl": "/media/cosmetics/frames/frame-949.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_950",
+    "category": "FRAME",
+    "name": "Khung #950",
+    "rarity": "RARE",
+    "sourceName": "remielle avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-950.webp",
+    "width": 318,
+    "height": 318
+  },
+  {
+    "itemId": "FRAME_951",
+    "category": "FRAME",
+    "name": "Khung #951",
+    "rarity": "RARE",
+    "sourceName": "sigrid avatar frame",
+    "assetUrl": "/media/cosmetics/frames/frame-951.webp",
+    "width": 318,
+    "height": 318
+  }
+]

@@ -10,9 +10,11 @@ import {
   Crown,
 } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { AccountStatsModal } from './AccountStatsModal';
 import { RoomCodeLink } from './RoomCodeLink';
 import { TierBadge } from './PlayerTierBadge';
+import type { PlayerCosmetics } from '@banpick/shared';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { CACHE_TTL, queryKeys } from '../lib/queryKeys';
@@ -31,6 +33,7 @@ interface CheatSheetPlayer {
   userId: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   avgPoints: number;
   windowMatches: number;
   totalMatches: number;
@@ -407,17 +410,18 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                             <PlayerAvatar
                               displayName={player.displayName}
                               avatarUrl={player.avatarUrl}
-                              className="h-7 w-7 border border-slate-700"
+                              cosmetics={player.cosmetics}
+                              className="h-7 w-7 rounded-full border border-slate-700"
                             />
                             <span className="min-w-0">
                               <span className="flex items-center gap-1.5">
-                                <span
-                                  className={`truncate font-semibold ${
+                                <PlayerName
+                                  displayName={player.displayName}
+                                  cosmetics={player.cosmetics}
+                                  className={`font-semibold ${
                                     player.windowMatches > 0 ? 'text-white' : 'text-slate-400'
                                   }`}
-                                >
-                                  {player.displayName}
-                                </span>
+                                />
                                 {me && (
                                   <span className="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1 py-0.5 text-[9px] font-bold text-emerald-300">
                                     Bạn

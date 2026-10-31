@@ -10,6 +10,7 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { PlayerName } from "./PlayerName";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { MinigameView } from "./MinigameView";
@@ -215,13 +216,14 @@ export const CaptainAssignView: React.FC = () => {
               <PlayerAvatar
                 displayName={player.displayName}
                 avatarUrl={player.avatarUrl}
+                cosmetics={player.cosmetics}
                 className="mx-auto mb-3 h-14 w-14 rounded-2xl border border-slate-700 text-lg"
               />
 
               <div className="text-center">
                 <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <h4 className="font-bold text-white text-base truncate">
-                    {player.displayName}
+                  <h4 className="max-w-full font-bold text-white text-base">
+                    <PlayerName displayName={player.displayName} cosmetics={player.cosmetics} />
                   </h4>
                   <PlayerTierBadge
                     tier={roomState.tierByPlayerId?.[player.id]}
@@ -301,9 +303,18 @@ export const CaptainAssignView: React.FC = () => {
                       <span className={`text-[10px] font-bold ${palette.textStrong} uppercase tracking-wider block`}>
                         {view.name}
                       </span>
-                      <span className="font-bold text-white text-sm truncate max-w-[140px] block">
-                        {captainPlayer?.displayName || "Chưa chọn"}
-                      </span>
+                      {captainPlayer ? (
+                        <PlayerName
+                          displayName={captainPlayer.displayName}
+                          cosmetics={captainPlayer.cosmetics}
+                          className="max-w-[140px] text-sm font-bold text-white"
+                          wrapperClassName="block"
+                        />
+                      ) : (
+                        <span className="block max-w-[140px] truncate text-sm font-bold text-white">
+                          Chưa chọn
+                        </span>
+                      )}
                     </div>
                   </div>
                   {captainPlayer && (
@@ -311,7 +322,8 @@ export const CaptainAssignView: React.FC = () => {
                       <PlayerAvatar
                         displayName={captainPlayer.displayName}
                         avatarUrl={captainPlayer.avatarUrl}
-                        className={`h-8 w-8 border ${palette.borderStrong}`}
+                        cosmetics={captainPlayer.cosmetics}
+                        className={`h-8 w-8 rounded-full border ${palette.borderStrong}`}
                       />
                       <span className={`font-mono text-xs font-bold ${palette.text}`}>
                         {captainPlayer.score} điểm

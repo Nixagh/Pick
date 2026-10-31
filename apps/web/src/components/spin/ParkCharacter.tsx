@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Player } from '@banpick/shared';
+import { Player, type PlayerCosmetics } from '@banpick/shared';
+import { PlayerName } from '../PlayerName';
 
 export type ParkMood = 'calm' | 'panic' | 'frozen';
 
@@ -11,6 +12,7 @@ interface ParkFigureProps {
 
 interface ParkNameTagProps {
   name: string;
+  cosmetics?: PlayerCosmetics;
   surePick?: boolean;
   isTarget?: boolean;
   mood: ParkMood;
@@ -239,10 +241,20 @@ const ParkFigureBase: React.FC<ParkFigureProps> = ({ player, index, mood }) => {
 
 export const ParkFigure = React.memo(ParkFigureBase);
 
-const ParkNameTagBase: React.FC<ParkNameTagProps> = ({ name, surePick, isTarget, mood }) => (
+const ParkNameTagBase: React.FC<ParkNameTagProps> = ({
+  name,
+  cosmetics,
+  surePick,
+  isTarget,
+  mood,
+}) => (
   <div className={`park-name-tag ${isTarget ? 'is-target' : ''}`}>
     {surePick && <span className="park-crown">♛</span>}
-    <span className="max-w-[94px] truncate">{name}</span>
+    <PlayerName
+      displayName={name}
+      cosmetics={{ ...cosmetics, nameplateId: undefined }}
+      className="max-w-[94px] text-xs font-bold"
+    />
     {mood === 'panic' && <span className="park-name-alert">!</span>}
     <span className="park-name-tail" />
   </div>

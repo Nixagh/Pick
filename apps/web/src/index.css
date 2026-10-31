@@ -1145,3 +1145,42 @@ code, .font-mono {
   85% { opacity: 0.4; }
   100% { transform: translateY(560%); opacity: 0; }
 }
+
+/* Nameplate animations */
+@keyframes cosmetic-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(34, 211, 238, 0.35); }
+  50% { box-shadow: 0 0 18px rgba(34, 211, 238, 0.75); }
+}
+
+@keyframes cosmetic-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes cosmetic-rainbow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.cosmetic-anim-pulse {
+  animation: cosmetic-pulse 2.4s ease-in-out infinite;
+}
+
+.cosmetic-anim-shimmer,
+.cosmetic-anim-rainbow {
+  background-size: 200% 100% !important;
+  animation: cosmetic-shimmer 3.2s linear infinite;
+}
+
+.cosmetic-anim-rainbow {
+  animation: cosmetic-rainbow 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmetic-anim-pulse,
+  .cosmetic-anim-shimmer,
+  .cosmetic-anim-rainbow {
+    animation: none;
+  }
+}

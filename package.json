@@ -14,6 +14,8 @@
     "dev:server": "npm run dev --workspace=@banpick/server",
     "dev:web": "npm run dev --workspace=@banpick/web",
     "build": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server && npm run build --workspace=@banpick/web",
+    "cosmetics:assets": "node apps/server/scripts/prepare-cosmetics.cjs",
+    "cosmetics:seed": "node apps/server/scripts/seed-cosmetics.cjs",
     "test": "node --test \"apps/server/test/*.test.cjs\"",
     "lint": "eslint apps packages",
     "lint:fix": "eslint apps packages --fix",
@@ -26,6 +28,7 @@
     "concurrently": "^9.2.5",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "sharp": "^0.35.5",
     "typescript-eslint": "^8.72.0"
   }
 }

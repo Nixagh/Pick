@@ -162,6 +162,7 @@ const finalizeRankingIfComplete = (room: RoomState, options: RankingOptions = {}
     userId: player.userId,
     displayName: player.displayName,
     avatarUrl: player.avatarUrl,
+    cosmetics: player.cosmetics,
     teamId: player.teamId,
     totalPoints: 0,
     wins: 0,

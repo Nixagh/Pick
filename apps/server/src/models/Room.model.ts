@@ -5,6 +5,8 @@ import { CaptainSchema, ICaptain } from './schemas/Captain.schema';
 import { TeamSchema, ITeam } from './schemas/Team.schema';
 import { DraftStateSchema, IDraftState } from './schemas/DraftState.schema';
 import { MatchSummarySchema, IMatchSummary } from './schemas/MatchSummary.schema';
+import { PlayerCosmeticsSchema } from './schemas/Cosmetics.schema';
+import type { PlayerCosmetics } from '@banpick/shared';
 
 export interface IRoom extends Document {
   code: string;
@@ -52,6 +54,7 @@ export interface IRoom extends Document {
     playerId: string;
     displayName: string;
     avatarUrl?: string;
+    cosmetics?: PlayerCosmetics;
     teamId: string;
     timestamp: number;
   }[];
@@ -97,6 +100,7 @@ const BetSchema = new Schema({
   playerId: { type: String, required: true },
   displayName: { type: String, required: true },
   avatarUrl: { type: String },
+  cosmetics: { type: PlayerCosmeticsSchema, default: undefined },
   teamId: { type: String, required: true },
   timestamp: { type: Number, required: true },
 }, { _id: false });

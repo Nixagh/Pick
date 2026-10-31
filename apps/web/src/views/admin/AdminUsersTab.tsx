@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Edit2, ListOrdered, RefreshCw, Save, Search, Trash2, X } from 'lucide-react';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { PlayerName } from '../../components/PlayerName';
 import { Pagination } from '../../components/Pagination';
 import { AdminManualRankingModal } from '../../components/AdminManualRankingModal';
 import { notify } from '../../store/useToastStore';
@@ -222,9 +223,10 @@ export const AdminUsersTab: React.FC = () => {
                         <PlayerAvatar
                           displayName={u.displayName}
                           avatarUrl={u.avatarUrl}
-                          className="w-7 h-7 rounded-lg"
+                          cosmetics={u.cosmetics}
+                          className="w-7 h-7 rounded-full"
                         />
-                        <span className="font-bold text-white text-sm">{u.displayName}</span>
+                        <PlayerName displayName={u.displayName} cosmetics={u.cosmetics} className="text-sm font-bold text-white" />
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-mono text-[11px] text-slate-400">@{u.username}</span>

@@ -8,9 +8,9 @@ export type { PlayerTier } from '@banpick/shared';
  * luôn chiếm hết bề rộng thẻ, kể cả khi Cheat Sheet phải cuộn ngang.
  */
 export const RANK_COLUMN_WIDTH = 64;
-export const PLAYER_COLUMN_WIDTH = 240;
-export const TIER_COLUMN_WIDTH = 96;
-export const BADGE_COLUMN_WIDTH = 112;
+export const PLAYER_COLUMN_WIDTH = 280;
+export const TIER_COLUMN_WIDTH = 76;
+export const BADGE_COLUMN_WIDTH = 148;
 export const AVERAGE_COLUMN_WIDTH = 120;
 export const RECORD_COLUMN_WIDTH = 140;
 export const MATCHES_COLUMN_WIDTH = 120;

@@ -3,6 +3,7 @@ import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { notify } from '../store/useToastStore';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { playSfx } from '../lib/sfx';
 
 const buildMathQuestions = (seed: number, count: number) => {
@@ -199,7 +200,7 @@ export const MinigameView: React.FC = () => {
                     className="h-9 w-9 border border-slate-700"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-white">{entry.displayName}</p>
+                    <div className="truncate text-sm font-bold text-white"><PlayerName displayName={entry.displayName} cosmetics={entry.cosmetics} className="text-sm font-bold" /></div>
                     <p className="text-[11px] text-slate-500">
                       {submission
                         ? game.game === 'REACTION'

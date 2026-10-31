@@ -15,6 +15,7 @@ import { accountRouter } from "./routes/accountRoutes";
 import { rankSyncRouter } from "./routes/rankSyncRoutes";
 import { bgmRouter } from "./routes/bgmRoutes";
 import { badgeRouter } from "./routes/badgeRoutes";
+import { cosmeticRouter } from "./routes/cosmeticRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -121,11 +122,26 @@ app.use(
 );
 app.use("/media/badges", (_req, res) => res.status(404).end());
 
+app.use("/media/cosmetics", (_req, res, next) => {
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
+app.use(
+  "/media/cosmetics",
+  express.static(config.cosmeticsDir, {
+    maxAge: "30d",
+    immutable: true,
+    index: false,
+  }),
+);
+app.use("/media/cosmetics", (_req, res) => res.status(404).end());
+
 // routes
 app.use("/api/rooms", roomRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/bgm", bgmRouter);
 app.use("/api/badges", badgeRouter);
+app.use("/api/cosmetics", cosmeticRouter);
 app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);

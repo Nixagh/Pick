@@ -1,4 +1,4 @@
-import type { BadgeDefinitionView, BadgeView } from '@banpick/shared';
+import type { BadgeDefinitionView, BadgeView, PlayerCosmetics } from '@banpick/shared';
 
 export interface ManualRankingData {
   wins: number;
@@ -13,6 +13,7 @@ export interface AccountInfo {
   username?: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   score?: number;
   manualRanking?: ManualRankingData;
 }
@@ -28,6 +29,7 @@ export interface LeaderboardEntry {
   userId: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   avgPoints: number;
   windowMatches: number;
   totalMatches: number;

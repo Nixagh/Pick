@@ -1,4 +1,6 @@
 import { Schema, Types } from 'mongoose';
+import type { PlayerCosmetics } from '@banpick/shared';
+import { PlayerCosmeticsSchema } from './Cosmetics.schema';
 
 export interface ICaptain {
   playerId: Types.ObjectId | string;
@@ -6,6 +8,7 @@ export interface ICaptain {
   teamIndex: number;
   score: number;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   teamId?: string;
 }
 
@@ -15,5 +18,6 @@ export const CaptainSchema = new Schema<ICaptain>({
   teamIndex: { type: Number, required: true },
   score: { type: Number, required: true },
   avatarUrl: { type: String },
+  cosmetics: { type: PlayerCosmeticsSchema, default: undefined },
   teamId: { type: String },
 });

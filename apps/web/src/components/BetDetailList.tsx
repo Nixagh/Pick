@@ -2,6 +2,7 @@ import React from 'react';
 import { BetEntry, BetSettlement } from '@banpick/shared';
 import { Clock, Trophy } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { TeamView } from '../lib/teamUi';
 
 interface BetDetailListProps {
@@ -75,10 +76,11 @@ export const BetDetailList: React.FC<BetDetailListProps> = ({
                       <PlayerAvatar
                         displayName={bet.displayName}
                         avatarUrl={bet.avatarUrl}
-                        className="h-6 w-6 border border-slate-700"
+                        cosmetics={bet.cosmetics}
+                        className="h-6 w-6 rounded-full border border-slate-700"
                       />
                       <span className="min-w-0 flex-1 truncate font-medium text-slate-200">
-                        {bet.displayName}
+                        <PlayerName displayName={bet.displayName} cosmetics={bet.cosmetics} className="font-medium" />
                       </span>
                       {isMe && (
                         <span className={`shrink-0 rounded px-1 text-[10px] font-bold ${palette.text}`}>Bạn</span>

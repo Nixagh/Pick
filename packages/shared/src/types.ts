@@ -1,4 +1,5 @@
 import type { PlayerTier } from './tiers';
+import type { PlayerCosmetics } from './cosmetics';
 
 export type RoomStatus =
   | 'WAITING'
@@ -50,6 +51,7 @@ export interface Player {
   userId?: string;
   displayName: string;
   score: number;
+  cosmetics?: PlayerCosmetics;
   /** GameId của tài khoản, dùng để map thứ hạng khi đồng bộ từ game server. */
   gameId?: string;
   avatarUrl?: string;
@@ -124,6 +126,7 @@ export interface CaptainInfo {
   teamIndex: number;
   score: number;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
 }
 
 export interface Team {
@@ -188,6 +191,7 @@ export interface RankedMatchEntry {
   userId?: string; // tài khoản đã đăng nhập, dùng làm khóa danh tính ổn định
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   teamId?: string;
   placement: number; // 1 = tốt nhất
 }
@@ -216,6 +220,7 @@ export interface SeriesPlayerResult {
   userId?: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   teamId?: string;
   totalPoints: number; // tổng điểm hạng qua các trận, càng thấp càng tốt
   wins: number;
@@ -304,6 +309,7 @@ export interface ChatMessage {
   playerId: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   text: string;
   timestamp: number;
 }
@@ -312,6 +318,7 @@ export interface BetEntry {
   playerId: string;
   displayName: string;
   avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
   teamId: string;
   timestamp: number;
 }

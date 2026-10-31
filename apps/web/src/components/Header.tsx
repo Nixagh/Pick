@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
-import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2, Sliders, Crown, Star } from 'lucide-react';
+import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2, Sliders, Crown, Star, Coins } from 'lucide-react';
 import { RoomProfileManager } from './RoomProfileManager';
 import { DanmakuSettingsModal } from './DanmakuSettingsModal';
 import { confirmAction } from '../store/useConfirmStore';
 import { SoundControl } from './SoundControl';
+import { useAuthStore } from '../store/useAuthStore';
+import { GachaModal } from './cosmetics/GachaModal';
 
 export const Header: React.FC = () => {
   const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isDanmakuModalOpen, setIsDanmakuModalOpen] = useState(false);
+  const [gachaOpen, setGachaOpen] = useState(false);
+  const authUser = useAuthStore((state) => state.user);
 
   const copyCode = () => {
     if (roomState?.code) {
@@ -72,6 +76,17 @@ export const Header: React.FC = () => {
         {roomState && (
           <div className="flex flex-wrap items-center gap-2">
             <RoomProfileManager />
+            {authUser && (
+              <button
+                type="button"
+                onClick={() => setGachaOpen(true)}
+                title="Mở gacha mỹ phẩm"
+                className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+              >
+                <Coins className="h-3.5 w-3.5" />
+                {authUser.gachaTokens || 0}
+              </button>
+            )}
 
             {/* Status Badge */}
             <div className={`px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${statusInfo.color}`}>
@@ -212,6 +227,7 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
+      <GachaModal open={gachaOpen} onClose={() => setGachaOpen(false)} />
     </header>
   );
 };

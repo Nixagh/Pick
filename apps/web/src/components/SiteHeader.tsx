@@ -1,6 +1,9 @@
-import React from 'react';
-import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home } from 'lucide-react';
+import React, { useState } from 'react';
+import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home, Coins } from 'lucide-react';
 import { SoundControl } from './SoundControl';
+import { useAuthStore } from '../store/useAuthStore';
+import { PlayerAvatar } from './PlayerAvatar';
+import { GachaModal } from './cosmetics/GachaModal';
 
 export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT';
 
@@ -18,6 +21,8 @@ const NAV_ITEMS: { tab: SiteTab; label: string; icon: React.ComponentType<{ clas
 ];
 
 export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate }) => {
+  const user = useAuthStore((state) => state.user);
+  const [gachaOpen, setGachaOpen] = useState(false);
   const isHome = activeTab === 'CREATE' || activeTab === 'JOIN';
 
   return (
@@ -42,6 +47,25 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate })
         </button>
 
         <div className="ml-auto flex items-center gap-2">
+          {user && (
+            <div className="flex items-center gap-2">
+              <PlayerAvatar
+                displayName={user.displayName}
+                avatarUrl={user.avatarUrl}
+                cosmetics={user.cosmetics}
+                className="h-8 w-8 rounded-full border border-slate-700"
+              />
+              <button
+                type="button"
+                onClick={() => setGachaOpen(true)}
+                title="Mở gacha mỹ phẩm"
+                className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+              >
+                <Coins className="h-3.5 w-3.5" />
+                {user.gachaTokens || 0}
+              </button>
+            </div>
+          )}
           <nav className="flex items-center gap-1.5 overflow-x-auto">
             {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
               const isActive = tab === 'CREATE' ? isHome : activeTab === tab;
@@ -66,6 +90,14 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate })
           <SoundControl />
         </div>
       </div>
+      <GachaModal
+        open={gachaOpen}
+        onClose={() => setGachaOpen(false)}
+        onOpenCollection={() => {
+          setGachaOpen(false);
+          onNavigate('ACCOUNT');
+        }}
+      />
     </header>
   );
 };

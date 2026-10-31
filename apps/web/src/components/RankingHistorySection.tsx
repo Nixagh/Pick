@@ -1,6 +1,7 @@
 import React from 'react';
 import { RankedMatch, SeriesRanking, TEAM_COLOR_PALETTE } from '@banpick/shared';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerName } from './PlayerName';
 import { Check, Lock, Trophy } from 'lucide-react';
 import { getTeamPalette } from '../lib/teamUi';
 
@@ -122,7 +123,7 @@ export const RankingHistorySection: React.FC<RankingHistorySectionProps> = ({
                         avatarUrl={playerResult.avatarUrl}
                         className="h-7 w-7 border border-slate-700"
                       />
-                      <span className="font-semibold text-white">{playerResult.displayName}</span>
+                      <PlayerName displayName={playerResult.displayName} cosmetics={playerResult.cosmetics} className="font-semibold text-white" />
                     </div>
                   </td>
                   <td className="py-2 pr-3 text-slate-300">
@@ -183,7 +184,7 @@ const MatchCard: React.FC<{ match: RankedMatch; teamNameById: Map<string, string
               avatarUrl={entry.avatarUrl}
               className="h-6 w-6 border border-slate-700"
             />
-            <span className="min-w-0 flex-1 truncate text-slate-200">{entry.displayName}</span>
+            <span className="min-w-0 flex-1 truncate text-slate-200"><PlayerName displayName={entry.displayName} cosmetics={entry.cosmetics} className="text-slate-200" /></span>
             <span className="shrink-0 text-[10px] text-slate-500">
               {(entry.teamId && teamNameById.get(entry.teamId)) || '—'}
             </span>

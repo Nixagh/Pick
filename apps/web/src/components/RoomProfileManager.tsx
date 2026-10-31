@@ -86,7 +86,8 @@ export const RoomProfileManager: React.FC = () => {
         <PlayerAvatar
           displayName={currentPlayer.displayName}
           avatarUrl={currentPlayer.avatarUrl}
-          className="h-9 w-9 border border-slate-700"
+          cosmetics={currentPlayer.cosmetics}
+          className="h-9 w-9 rounded-full border border-slate-700"
         />
         <span className="hidden max-w-24 truncate text-xs font-semibold text-slate-200 sm:inline">
           Hồ sơ
@@ -138,6 +139,7 @@ export const RoomProfileManager: React.FC = () => {
                 compact
                 displayName={targetPlayer.displayName}
                 avatarUrl={targetPlayer.avatarUrl}
+                cosmetics={targetPlayer.cosmetics}
                 onAvatarChange={(avatarUrl) => {
                   void sendProfileUpdate({ avatarUrl }).catch((error) =>
                     setMessage(error instanceof Error ? error.message : 'Không thể cập nhật ảnh đại diện')
