@@ -12,6 +12,7 @@ import {
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
+import { MinigameView } from "./MinigameView";
 import { buildTeamViews } from "../lib/teamUi";
 
 export const CaptainAssignView: React.FC = () => {
@@ -152,6 +153,10 @@ export const CaptainAssignView: React.FC = () => {
       );
     }
   };
+
+  if (roomState?.minigame) {
+    return <MinigameView />;
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10 space-y-8">
@@ -371,7 +376,9 @@ export const CaptainAssignView: React.FC = () => {
             <span>
               {isHostSelect
                 ? `Xác nhận & Bắt đầu Ban/Pick (${selectedCaptainIds.length}/${numCaptains})`
-                : "Bắt đầu Vòng Ban/Pick"}
+                : roomState.config.minigameEnabled
+                  ? "Bắt đầu Minigame"
+                  : "Bắt đầu Vòng Ban/Pick"}
             </span>
           </button>
         ) : (

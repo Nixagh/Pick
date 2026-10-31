@@ -11,6 +11,7 @@ import { LobbyView } from './components/LobbyView';
 import { SpinView } from './components/SpinView';
 import { SpinEventView } from './components/SpinEventView';
 import { CaptainAssignView } from './components/CaptainAssignView';
+import { MinigameView } from './components/MinigameView';
 import { DraftArenaView } from './components/DraftArenaView';
 import { SummaryView } from './components/SummaryView';
 import { AdminView } from './views/AdminView';
@@ -379,6 +380,7 @@ export const App: React.FC = () => {
             roomState.config?.spinMode === 'NEW_V2' ? <SpinEventView /> : <SpinView />
           )}
           {roomState.status === 'CAPTAIN_PICK' && <CaptainAssignView />}
+          {roomState.status === 'MINIGAME' && <MinigameView />}
           {roomState.status === 'DRAFTING' && <DraftArenaView />}
           {roomState.status === 'FINISHED' && <SummaryView />}
         </main>

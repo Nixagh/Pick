@@ -1,5 +1,6 @@
 import {
   calculateMatchBalance,
+  type ClanRollResult,
   Player,
   resolveNextTurn,
   resolveTeamColor,
@@ -7,9 +8,11 @@ import {
   RoomConfig,
   RoomState,
 } from '@banpick/shared';
+import { randomInt } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
+import { ClanRepository } from '../repositories/ClanRepository';
 import { TimerManager } from './timerManager';
 import { buildInitialConfig, cloneConfig, makeRoomCode, mergeConfig } from './room/config';
 import {
@@ -33,11 +36,13 @@ import {
 import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/ranking';
 import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
+import { createMiniGameState, pickRandomMiniGame } from './room/minigame';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
 import { emitDataChanged } from './dataEvents';
 import { badgeService } from './badges/badgeService';
 
 const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
+const clanRepository = new ClanRepository();
 
 export class RoomService {
   private roomStore = RoomStore.getInstance();
@@ -335,6 +340,157 @@ export class RoomService {
     return room;
   }
 
+  public async rollClanRound(roomCode: string, hostPlayerId: string): Promise<RoomState> {
+    const room = this.requireRoom(roomCode);
+    this.requireHost(room, hostPlayerId, 'quay Tộc/Hệ');
+    if (room.status !== 'FINISHED' || !room.matchSummary) {
+      throw new Error('Chỉ có thể chọn Tộc/Hệ sau khi trận kết thúc');
+    }
+    if (room.config.clanPickMode !== 'CAPTAIN_PICK') {
+      throw new Error('Chọn Tộc/Hệ bởi đội trưởng chưa được bật trong cấu hình phòng');
+    }
+    if (!room.betsLocked) {
+      throw new Error('Cần chốt kèo trước khi mở Tộc/Hệ');
+    }
+
+    const current =
+      room.clanDraft ||
+      ({
+        status: 'ROLLING',
+        rounds: [],
+        currentRound: 0,
+        currentTurnTeamIndex: this.resolveClanFirstTeamIndex(room),
+        firstTeamIndex: this.resolveClanFirstTeamIndex(room),
+      } as NonNullable<RoomState['clanDraft']>);
+
+    if (current.status === 'PICKING') {
+      throw new Error('Đang trong lượt chọn Tộc/Hệ');
+    }
+    if (current.rounds.length >= 3) {
+      room.clanDraft = { ...current, status: 'DONE' };
+      this.roomStore.saveRoom(room);
+      return room;
+    }
+
+    const clans = await clanRepository.findAll();
+    const usedIds = new Set(current.rounds.flatMap((round) => round.clanIds));
+    const available = clans
+      .map((clan: any) => String(clan.id))
+      .filter((id) => id && !usedIds.has(id));
+    const poolSize = 3;
+    if (available.length < poolSize) {
+      throw new Error('Không đủ Tộc/Hệ chưa sử dụng để quay đợt tiếp theo');
+    }
+    const pool: string[] = [];
+    for (let index = 0; index < poolSize; index += 1) {
+      pool.push(available.splice(randomInt(0, available.length), 1)[0]);
+    }
+
+    const nextRound = {
+      round: current.rounds.length + 1,
+      clanIds: pool,
+      picks: [],
+    };
+    room.clanDraft = {
+      ...current,
+      status: 'PICKING',
+      rounds: [...current.rounds, nextRound],
+      currentRound: current.rounds.length,
+      currentTurnTeamIndex: current.firstTeamIndex,
+    };
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  public async pickClan(
+    roomCode: string,
+    captainPlayerId: string,
+    clanId: string
+  ): Promise<RoomState> {
+    const room = this.requireRoom(roomCode);
+    const current = room.clanDraft;
+    if (!current || current.status !== 'PICKING') {
+      throw new Error('Chưa có lượt chọn Tộc/Hệ');
+    }
+    const round = current.rounds[current.currentRound];
+    if (!round) throw new Error('Không tìm thấy đợt chọn Tộc/Hệ');
+
+    const captain = room.captains.find((entry) => entry.playerId === captainPlayerId);
+    if (!captain) throw new Error('Chỉ đội trưởng mới được chọn Tộc/Hệ');
+    if (captain.teamIndex - 1 !== current.currentTurnTeamIndex) {
+      throw new Error('Chưa đến lượt chọn của đội bạn');
+    }
+    if (!round.clanIds.includes(clanId)) {
+      throw new Error('Tộc/Hệ không nằm trong pool của đợt này');
+    }
+    if (current.rounds.some((entry) => entry.picks.some((pick) => pick.clanId === clanId))) {
+      throw new Error('Tộc/Hệ này đã được chọn');
+    }
+
+    round.picks.push({
+      teamIndex: current.currentTurnTeamIndex,
+      clanId,
+      at: Date.now(),
+    });
+
+    if (round.picks.length >= room.captains.length) {
+      if (current.rounds.length >= 3) {
+        current.status = 'DONE';
+        current.finishedAt = Date.now();
+        room.matchSummary = {
+          ...room.matchSummary!,
+          clanResults: this.buildClanResults(room, current),
+        };
+      } else {
+        current.status = 'ROLLING';
+        current.currentTurnTeamIndex = current.firstTeamIndex;
+      }
+    } else {
+      const teamCount = room.captains.length;
+      for (let offset = 1; offset <= teamCount; offset += 1) {
+        const nextIndex = (current.currentTurnTeamIndex + offset) % teamCount;
+        if (!round.picks.some((pick) => pick.teamIndex === nextIndex)) {
+          current.currentTurnTeamIndex = nextIndex;
+          break;
+        }
+      }
+    }
+
+    room.clanDraft = current;
+    this.roomStore.saveRoom(room);
+    void mongoStore.saveRoomWhenFinished(room).catch((error) => {
+      console.error('Không lưu được kết quả chọn Tộc/Hệ:', error?.message || error);
+    });
+    return room;
+  }
+
+  private resolveClanFirstTeamIndex(room: RoomState): number {
+    const teams = room.matchSummary?.teams || [];
+    const sorted = [...teams].sort(
+      (a, b) => Number(a.totalScore || 0) - Number(b.totalScore || 0)
+    );
+    return Math.max(0, Number(sorted[0]?.teamIndex || 1) - 1);
+  }
+
+  private buildClanResults(
+    room: RoomState,
+    state: NonNullable<RoomState['clanDraft']>
+  ): ClanRollResult[] {
+    return state.rounds.map((round) => {
+      const teamClanIds = Array.from({ length: room.captains.length }, (_, index) =>
+        round.picks.find((pick) => pick.teamIndex === index)?.clanId || ''
+      );
+      return {
+        rollNumber: round.round,
+        clanIds: round.clanIds,
+        team1ClanId: teamClanIds[0] || '',
+        team2ClanId: teamClanIds[1] || '',
+        teamClanIds,
+        rolledAt: Date.now(),
+      };
+    });
+  }
+
   public async saveRankedMatch(
     roomCode: string,
     roundNumber: number,
@@ -572,6 +728,135 @@ export class RoomService {
   }
 
 
+  public startMinigame(roomCode: string, hostPlayerId: string): RoomState {
+    const room = this.requireRoom(roomCode);
+    this.requireHost(room, hostPlayerId, 'bắt đầu minigame');
+    if (room.status !== 'CAPTAIN_PICK') {
+      throw new Error('Chỉ có thể bắt đầu minigame sau khi đã chọn đội trưởng');
+    }
+    if (!room.config.minigameEnabled) {
+      throw new Error('Minigame chưa được bật trong cấu hình phòng');
+    }
+    if (room.minigame && room.minigame.status === 'RUNNING') {
+      throw new Error('Minigame đang diễn ra');
+    }
+
+    const definition = pickRandomMiniGame();
+    room.minigame = createMiniGameState(definition, 'FIRST_PICK');
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  private startPickMinigame(room: RoomState): RoomState {
+    const definition = pickRandomMiniGame();
+    room.minigame = createMiniGameState(definition, 'PICK');
+    room.status = 'MINIGAME';
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  public continuePickMinigame(roomCode: string, hostPlayerId: string): RoomState {
+    const room = this.requireRoom(roomCode);
+    this.requireHost(room, hostPlayerId, 'tiếp tục chọn người');
+    if (room.status !== 'MINIGAME' || !room.minigame) {
+      throw new Error('Không có minigame đang chờ');
+    }
+    if (room.minigame.context !== 'PICK' || room.minigame.status !== 'FINISHED') {
+      throw new Error('Minigame chưa kết thúc');
+    }
+    if (!room.draftState || room.draftState.mode !== 'MINIGAME_PICK') {
+      throw new Error('Draft chưa sẵn sàng');
+    }
+    room.status = 'DRAFTING';
+    room.draftState.turnDeadlineMs = 0;
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  public submitMinigame(
+    roomCode: string,
+    playerId: string,
+    input: { sessionId: string; elapsedMs: number; score: number }
+  ): { room: RoomState; finished: boolean } {
+    const room = this.requireRoom(roomCode);
+    const game = room.minigame;
+    if (!game || game.status !== 'RUNNING') throw new Error('Minigame không còn diễn ra');
+    if (game.id !== input.sessionId) throw new Error('Phiên minigame không hợp lệ');
+
+    const captain = room.captains.find((entry) => entry.playerId === playerId);
+    if (!captain) throw new Error('Chỉ đội trưởng mới tham gia minigame');
+    if (game.submissions.some((entry) => entry.playerId === playerId)) {
+      throw new Error('Bạn đã hoàn thành minigame');
+    }
+
+    const elapsedMs = Math.max(
+      0,
+      Math.min(Number(input.elapsedMs) || 0, game.durationMs + 2_000)
+    );
+    const score = Math.max(0, Math.min(Math.trunc(Number(input.score) || 0), 20));
+    const falseStart =
+      game.game === 'REACTION' &&
+      typeof game.greenDelayMs === 'number' &&
+      elapsedMs < game.greenDelayMs;
+
+    game.submissions.push({
+      playerId,
+      teamIndex: captain.teamIndex - 1,
+      elapsedMs: falseStart ? game.durationMs : elapsedMs,
+      score: falseStart ? 0 : score,
+      submittedAt: Date.now(),
+    });
+
+    const finished = room.captains.every((entry) =>
+      game.submissions.some((submission) => submission.playerId === entry.playerId)
+    );
+    if (finished) this.finishMinigame(roomCode);
+    else this.roomStore.saveRoom(room);
+    return { room, finished };
+  }
+
+  public finishMinigame(roomCode: string): RoomState {
+    const room = this.requireRoom(roomCode);
+    const game = room.minigame;
+    if (!game || game.status === 'FINISHED') return room;
+
+    const sorted = [...game.submissions].sort((a, b) =>
+      game.game === 'REACTION'
+        ? a.elapsedMs - b.elapsedMs
+        : b.score - a.score || a.elapsedMs - b.elapsedMs
+    );
+    const winner = sorted[0];
+    let winnerTeamIndex = winner?.teamIndex;
+    let winnerPlayerId = winner?.playerId;
+    if (winnerTeamIndex === undefined) {
+      const randomCaptain = room.captains[randomInt(0, room.captains.length)];
+      winnerTeamIndex = randomCaptain.teamIndex - 1;
+      winnerPlayerId = randomCaptain.playerId;
+    }
+    const winnerIndex = room.captains.findIndex(
+      (captain) => captain.playerId === winnerPlayerId
+    );
+    if (game.context === 'PICK') {
+      if (room.draftState && winnerIndex >= 0) {
+        room.draftState.currentCaptainIndex = winnerIndex;
+        room.draftState.currentTurnCaptainId = room.captains[winnerIndex].playerId;
+        room.draftState.picksRemainingInStep = 1;
+        room.draftState.turnDeadlineMs = 0;
+      }
+    } else if (winnerIndex >= 0) {
+      room.config.firstPickCaptainIndex = winnerIndex;
+    }
+
+    room.minigame = {
+      ...game,
+      status: 'FINISHED',
+      winnerTeamIndex,
+      finishedAt: Date.now(),
+    };
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
   public startDraft(
     roomCode: string,
     hostPlayerId: string,
@@ -593,6 +878,33 @@ export class RoomService {
     const firstPickIdx = (room.config.firstPickCaptainIndex || 0) % room.captains.length;
     const hasTimeout = room.config.turnTimeout && room.config.turnTimeout > 0;
 
+    if (room.config.minigameEnabled && room.config.minigameMode === 'EACH_PICK') {
+      if (room.captains.length !== 2) {
+        throw new Error('Minigame mỗi lượt chỉ hỗ trợ 2 đội');
+      }
+      const total = room.spinResultPlayerIds.length;
+      const base = Math.floor(total / 2);
+      const extra = total % 2;
+      room.status = 'DRAFTING';
+      room.draftState = {
+        currentStepIndex: 0,
+        currentCaptainIndex: 0,
+        currentTurnCaptainId: '',
+        picksRemainingInStep: 1,
+        turnDeadlineMs: 0,
+        firstPickCaptainIndex: firstPickIdx,
+        history: [],
+        mode: 'MINIGAME_PICK',
+        targetSizes: [base + extra, base],
+      };
+      this.roomStore.saveRoom(room);
+      if (room.availablePlayerIds.length === 0) {
+        this.finishDraft(roomCode, room);
+        return room;
+      }
+      return this.startPickMinigame(room);
+    }
+
     room.status = 'DRAFTING';
     room.draftState = {
       currentStepIndex: 0,
@@ -602,6 +914,7 @@ export class RoomService {
       turnDeadlineMs: hasTimeout ? Date.now() + room.config.turnTimeout * 1000 : 0,
       firstPickCaptainIndex: firstPickIdx,
       history: [],
+      mode: 'PATTERN',
     };
 
     this.armTurnTimer(room, onTimeout);
@@ -662,6 +975,22 @@ export class RoomService {
       isAutoPick,
     });
 
+    if (room.draftState.mode === 'MINIGAME_PICK') {
+      const teamIndex = currentCaptain.teamIndex - 1;
+      const target = room.draftState.targetSizes?.[teamIndex] ?? Number.POSITIVE_INFINITY;
+      if ((team?.players.length || 0) >= target) {
+        this.autoFillRemainingTeams(room);
+        this.finishDraft(roomCode, room);
+        return { room, pickedPlayer, isComplete: true };
+      }
+      if (room.availablePlayerIds.length === 0) {
+        this.finishDraft(roomCode, room);
+        return { room, pickedPlayer, isComplete: true };
+      }
+      this.startPickMinigame(room);
+      return { room, pickedPlayer, isComplete: false };
+    }
+
     const nextTurn = resolveNextTurn(
       room.config.draftPattern,
       room.draftState.currentStepIndex,
@@ -711,6 +1040,36 @@ export class RoomService {
       .sort((a, b) => (a.score ?? 0) - (b.score ?? 0));
 
     return this.makePick(roomCode, room.draftState.currentTurnCaptainId, availablePlayers[0].id, onTimeout, true);
+  }
+
+  private autoFillRemainingTeams(room: RoomState): void {
+    const targets = room.draftState?.targetSizes || [];
+    for (let teamIndex = 0; teamIndex < room.captains.length; teamIndex += 1) {
+      const captain = room.captains.find((entry) => entry.teamIndex - 1 === teamIndex);
+      const team = room.teams[`team_${teamIndex + 1}`];
+      if (!team || !captain) continue;
+      const target = targets[teamIndex] ?? Number.POSITIVE_INFINITY;
+      while (team.players.length < target && room.availablePlayerIds.length > 0) {
+        const playerId = room.availablePlayerIds.shift()!;
+        const pickedPlayer = room.allPlayers.find((entry) => entry.id === playerId);
+        if (!pickedPlayer) continue;
+        pickedPlayer.status = 'PICKED';
+        pickedPlayer.teamId = team.id;
+        pickedPlayer.teamColor = resolveTeamColor(room.config, teamIndex);
+        pickedPlayer.pickedAt = new Date();
+        team.players.push(pickedPlayer);
+        team.totalScore =
+          Math.round(team.players.reduce((sum, entry) => sum + entry.score, 0) * 10) / 10;
+        room.draftState?.history.push({
+          captainId: captain.playerId,
+          pickedPlayerId: pickedPlayer.id,
+          pickedPlayerName: pickedPlayer.displayName,
+          teamIndex: teamIndex + 1,
+          timestamp: Date.now(),
+          isAutoPick: true,
+        });
+      }
+    }
   }
 
   /** Kết thúc draft: chốt đội hình, lưu RAM và ghi Mongo (lỗi ghi không được làm sập lượt chơi). */

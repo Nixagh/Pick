@@ -157,6 +157,10 @@ const CAPTAIN_METHOD_HELP = describeOptions(CAPTAIN_METHODS);
 const CAPTAIN_TIER_PICK_HELP = describeOptions(CAPTAIN_TIER_PICK_MODES);
 const SPIN_MODE_HELP = describeOptions(SPIN_MODES);
 const PLAYER_SELECTION_MODE_HELP = describeOptions(PLAYER_SELECTION_MODES);
+const DRAFT_MODE_HELP =
+  "**Snake Draft**: đội trưởng lần lượt chọn người theo quy tắc snake hiện tại.\n\n**Minigame**: đội trưởng chơi minigame để giành quyền pick. Chỉ hỗ trợ khi phòng có đúng 2 đội.";
+const CLAN_PICK_MODE_HELP =
+  "**Host chọn**: host quay 3 đợt, mỗi đợt 3 Tộc/Hệ và công bố kết quả.\n\n**Đội trưởng chọn**: host quay pool từng đợt; đội có tổng MMR thấp hơn chọn trước. 3 đợt, mỗi đội chọn 1 Tộc/Hệ mỗi đợt, không trùng clan đã xuất hiện hoặc đã chọn.";
 
 const OptionTooltip: React.FC<{ description: string }> = ({ description }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -264,6 +268,11 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   const config = room.config;
   const isAutoAssign = config.teamAssignmentMode === "AUTO_TIER";
   const teamCount = Math.max(2, config.numCaptains || 2);
+  const isEachPick =
+    !isAutoAssign &&
+    teamCount === 2 &&
+    config.minigameEnabled === true &&
+    config.minigameMode === "EACH_PICK";
   const teamViews = useMemo(
     () => buildTeamViews(config, undefined, teamCount),
     [config, teamCount],
@@ -525,8 +534,80 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Turn Timeout */}
+          {/* Draft Mode */}
           {!isAutoAssign && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Cách Ban/Pick
+                </label>
+                <OptionTooltip description={DRAFT_MODE_HELP} />
+              </div>
+              <div className={`grid gap-2 ${teamCount === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+                <button
+                  type="button"
+                  disabled={!isHost}
+                  onClick={() => onUpdateConfig("minigameEnabled", false)}
+                  className={`w-full ${optionButtonClass(
+                    !config.minigameEnabled,
+                    "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
+                  )}`}
+                >
+                  <div className="text-xs font-bold text-white">Snake Draft</div>
+                </button>
+                {teamCount === 2 && (
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => {
+                      onUpdateConfig("minigameEnabled", true);
+                      if (!config.minigameMode) onUpdateConfig("minigameMode", "FIRST_PICK");
+                    }}
+                    className={`w-full ${optionButtonClass(
+                      config.minigameEnabled === true,
+                      "bg-purple-500/10 border-purple-500 shadow-lg shadow-purple-500/10",
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white">Minigame</div>
+                  </button>
+                )}
+              </div>
+              {teamCount !== 2 && (
+                <p className="mt-1.5 text-[10px] text-slate-500">
+                  Minigame chỉ khả dụng khi phòng có đúng 2 đội.
+                </p>
+              )}
+              {teamCount === 2 && config.minigameEnabled && (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig("minigameMode", "FIRST_PICK")}
+                    className={`w-full ${optionButtonClass(
+                      (config.minigameMode || "FIRST_PICK") === "FIRST_PICK",
+                      "bg-purple-500/10 border-purple-500",
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white">Chỉ đầu draft</div>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig("minigameMode", "EACH_PICK")}
+                    className={`w-full ${optionButtonClass(
+                      config.minigameMode === "EACH_PICK",
+                      "bg-purple-500/10 border-purple-500",
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white">Mỗi lượt pick</div>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Turn Timeout */}
+          {!isAutoAssign && !isEachPick && (
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 Thời gian đếm ngược mỗi lượt Pick (giây)
@@ -692,7 +773,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           </div>
 
           {/* First Pick Captain */}
-          {!isAutoAssign && (
+          {!isAutoAssign && !isEachPick && (
             <>
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -776,6 +857,39 @@ export const LobbyConfigPanel: React.FC<Props> = ({
               </div>
             </>
           )}
+
+          <div className="rounded-xl border border-slate-700/70 bg-slate-950/50 p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-200">Tộc/Hệ ở Summary</label>
+              <OptionTooltip description={CLAN_PICK_MODE_HELP} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={!isHost}
+                onClick={() => onUpdateConfig('clanPickMode', 'HOST_REROLL')}
+                className={`w-full ${optionButtonClass(
+                  (config.clanPickMode || 'HOST_REROLL') === 'HOST_REROLL',
+                  'bg-slate-700/30 border-slate-500',
+                )}`}
+              >
+                <div className="text-xs font-bold text-white">Host chọn</div>
+                <div className="mt-0.5 text-[10px] text-slate-400">3 đợt · mỗi đợt 3 Tộc/Hệ</div>
+              </button>
+              <button
+                type="button"
+                disabled={!isHost}
+                onClick={() => onUpdateConfig('clanPickMode', 'CAPTAIN_PICK')}
+                className={`w-full ${optionButtonClass(
+                  config.clanPickMode === 'CAPTAIN_PICK',
+                  'bg-indigo-500/10 border-indigo-500',
+                )}`}
+              >
+                <div className="text-xs font-bold text-white">Đội trưởng chọn</div>
+                <div className="mt-0.5 text-[10px] text-slate-400">3 đợt · mỗi đội 1 Tộc/Hệ</div>
+              </button>
+            </div>
+          </div>
 
           {/* Start Spin */}
           <div className="pt-2 space-y-2">

@@ -69,6 +69,9 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   playerSelectionMode: 'RECENT_WINDOW',
   playerSelectionWindowSize: PLAYER_SELECTION_WINDOW_DEFAULT,
   playerSelectionFullWindowPolicy: 'ALLOW',
+  minigameEnabled: false,
+  minigameMode: 'FIRST_PICK',
+  clanPickMode: 'HOST_REROLL',
 };
 
 export interface NextTurnResult {

@@ -17,6 +17,32 @@ import { v4 as uuidv4 } from 'uuid';
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
   const roomService = new RoomService();
   const roomStore = RoomStore.getInstance();
+  const minigameTimers = new Map<string, NodeJS.Timeout>();
+
+  const clearMinigameTimer = (roomCode: string) => {
+    const key = roomCode.toUpperCase();
+    const timer = minigameTimers.get(key);
+    if (timer) clearTimeout(timer);
+    minigameTimers.delete(key);
+  };
+
+  const scheduleMinigameFinish = (roomCode: string, delayMs: number) => {
+    clearMinigameTimer(roomCode);
+    const key = roomCode.toUpperCase();
+    const timer = setTimeout(() => {
+      minigameTimers.delete(key);
+      try {
+        const room = roomService.getRoom(key);
+        if (!room?.minigame || room.minigame.status !== 'RUNNING') return;
+        const updated = roomService.finishMinigame(key);
+        io.to(key).emit('ROOM_STATE_UPDATE', { state: updated });
+      } catch (err: any) {
+        console.error(`Minigame timeout error for room ${key}:`, err.message);
+      }
+    }, delayMs);
+    timer.unref?.();
+    minigameTimers.set(key, timer);
+  };
 
   // Xác định người chơi thật sự đứng sau socket, không tin dữ liệu client gửi lên
   const resolveActingPlayer = (socket: Socket<any, any>, roomCode: string) => {
@@ -73,6 +99,9 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     try {
       const actingCaptainId = roomService.getRoom(roomCode)?.draftState?.currentTurnCaptainId || '';
       const result = await roomService.autoPick(roomCode, handleTimeout);
+      if (result.room?.status === 'MINIGAME' && result.room.minigame?.status === 'RUNNING') {
+        scheduleMinigameFinish(roomCode, (result.room.minigame?.durationMs || 0) + 2_500);
+      }
       if (result.pickedPlayer) {
         io.to(roomCode).emit('PICK_SUCCESS', {
           captainId: actingCaptainId,
@@ -352,8 +381,38 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     safeOn(socket, 'START_DRAFT', async ({ roomCode, firstPickCaptainIndex }, callback) => {
       try {
         const { player } = requireHost(socket, roomCode);
+        const currentRoom = roomService.getRoom(roomCode);
+        if (
+          currentRoom?.config.minigameEnabled &&
+          currentRoom.config.minigameMode !== 'EACH_PICK'
+        ) {
+          if (!currentRoom.minigame) {
+            const startedRoom = roomService.startMinigame(roomCode, player.id);
+            scheduleMinigameFinish(
+              roomCode,
+              (startedRoom.minigame?.durationMs || 0) + 2_500
+            );
+            io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: startedRoom });
+            if (callback) callback({ success: true });
+            return;
+          }
+          if (currentRoom.minigame.status !== 'FINISHED') {
+            throw new Error('Minigame chưa kết thúc');
+          }
+        }
+        clearMinigameTimer(roomCode);
+
         const updatedRoom = await roomService.startDraft(roomCode, player.id, handleTimeout, firstPickCaptainIndex);
-        if (updatedRoom.draftState) {
+        if (updatedRoom.status === 'MINIGAME') {
+          scheduleMinigameFinish(
+            roomCode,
+            (updatedRoom.minigame?.durationMs || 0) + 2_500
+          );
+          io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+          if (callback) callback({ success: true });
+          return;
+        }
+        if (updatedRoom.status === 'DRAFTING' && updatedRoom.draftState) {
           const currentCaptain = updatedRoom.captains[updatedRoom.draftState.currentCaptainIndex];
           io.to(roomCode.toUpperCase()).emit('TURN_STARTED', {
             captainId: updatedRoom.draftState.currentTurnCaptainId,
@@ -362,6 +421,39 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
             deadlineMs: updatedRoom.draftState.turnDeadlineMs,
           });
         }
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    // 11b. MINIGAME_SUBMIT
+    safeOn(socket, 'MINIGAME_SUBMIT', async ({ roomCode, sessionId, elapsedMs, score }, callback) => {
+      try {
+        const { player } = resolveActingPlayer(socket, roomCode);
+        const result = roomService.submitMinigame(roomCode, player.id, {
+          sessionId,
+          elapsedMs,
+          score,
+        });
+        if (result.finished) clearMinigameTimer(roomCode);
+        if (result.room.status === 'MINIGAME' && result.room.minigame?.status === 'RUNNING') {
+          scheduleMinigameFinish(roomCode, (result.room.minigame?.durationMs || 0) + 2_500);
+        }
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: result.room });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    safeOn(socket, 'CONTINUE_MINIGAME', async ({ roomCode }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const updatedRoom = roomService.continuePickMinigame(roomCode, player.id);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
         if (callback) callback({ success: true });
       } catch (err: any) {
@@ -382,6 +474,9 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         }
 
         const result = await roomService.makePick(roomCode, player.id, selectedPlayerId, handleTimeout, false);
+        if (result.room.status === 'MINIGAME' && result.room.minigame?.status === 'RUNNING') {
+          scheduleMinigameFinish(roomCode, (result.room.minigame?.durationMs || 0) + 2_500);
+        }
 
         io.to(roomCode.toUpperCase()).emit('PICK_SUCCESS', {
           captainId,
@@ -396,7 +491,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
         if (result.isComplete && result.room.matchSummary) {
           io.to(roomCode.toUpperCase()).emit('DRAFT_COMPLETE', { summary: result.room.matchSummary });
-        } else if (result.room.draftState) {
+        } else if (result.room.status === 'DRAFTING' && result.room.draftState) {
           const currentCaptain = result.room.captains[result.room.draftState.currentCaptainIndex];
           io.to(roomCode.toUpperCase()).emit('TURN_STARTED', {
             captainId: result.room.draftState.currentTurnCaptainId,
@@ -469,7 +564,32 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
-    // 14c. Ranking: mỗi đợt quay tộc/hệ là một trận, host xếp hạng 1..N
+    // 14c. ROLL_CLAN_ROUND / PICK_CLAN — chọn Tộc/Hệ ở Summary
+    safeOn(socket, 'ROLL_CLAN_ROUND', async ({ roomCode }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const updatedRoom = await roomService.rollClanRound(roomCode, player.id);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    safeOn(socket, 'PICK_CLAN', async ({ roomCode, clanId }, callback) => {
+      try {
+        const { player } = resolveActingPlayer(socket, roomCode);
+        const updatedRoom = await roomService.pickClan(roomCode, player.id, clanId);
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    // 14d. Ranking: mỗi đợt quay tộc/hệ là một trận, host xếp hạng 1..N
     safeOn(socket, 'SAVE_RANKING', async ({ roomCode, roundNumber, playerIds }, callback) => {
       try {
         const { player } = requireHost(socket, roomCode);

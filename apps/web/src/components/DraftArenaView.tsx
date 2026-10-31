@@ -327,7 +327,22 @@ export const DraftArenaView: React.FC = () => {
           </div>
 
           {/* Snake Pattern Progression Bar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-3 bg-slate-950/60 rounded-xl border border-slate-800">
+          {draftState.mode === "MINIGAME_PICK" ? (
+            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3 text-xs text-indigo-200">
+              <p className="font-bold">Chế độ: mỗi lượt chơi minigame để giành quyền chọn</p>
+              <p className="mt-1 text-[11px] text-indigo-300/80">
+                Mục tiêu đội hình:{" "}
+                {teamViews
+                  .map(
+                    (team, index) =>
+                      `${team.name} ${draftState.targetSizes?.[index] ?? "?"} người`,
+                  )
+                  .join(" · ")}
+                . Đội đủ người trước, đội còn lại nhận các người chơi còn lại.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-3 bg-slate-950/60 rounded-xl border border-slate-800">
             {pattern.map((count, idx) => {
               const captainIdx =
                 ((draftState.firstPickCaptainIndex || 0) + idx) % teamViews.length;
@@ -355,7 +370,8 @@ export const DraftArenaView: React.FC = () => {
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
 
           {/* Turn Countdown Timer */}
           <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl">

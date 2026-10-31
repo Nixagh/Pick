@@ -4,6 +4,7 @@ export type RoomStatus =
   | 'WAITING'
   | 'SPINNING'
   | 'CAPTAIN_PICK'
+  | 'MINIGAME'
   | 'DRAFTING'
   | 'FINISHED';
 
@@ -74,6 +75,7 @@ export interface ClanRollResult {
   clanIds?: string[];  // 3 tộc/hệ của đợt này áp dụng cho cả 2 đội
   team1ClanId?: string;
   team2ClanId?: string;
+  teamClanIds?: string[]; // đủ cho N đội
   rolledAt: number;
 }
 
@@ -107,6 +109,13 @@ export interface RoomConfig {
   playerSelectionMode?: PlayerSelectionMode;
   playerSelectionWindowSize?: number;
   playerSelectionFullWindowPolicy?: FullWindowParticipationPolicy;
+
+  /** Minigame trước Ban/Pick; loại game/đối tượng/thời lượng do definition quy định. */
+  minigameEnabled?: boolean;
+  /** FIRST_PICK: một minigame đầu draft; EACH_PICK: mỗi lượt chọn chơi một minigame. */
+  minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
+  /** HOST_REROLL: host quay 3 đợt như hiện tại; CAPTAIN_PICK: đội trưởng chọn Tộc/Hệ. */
+  clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
 }
 
 export interface CaptainInfo {
@@ -143,6 +152,10 @@ export interface DraftState {
   turnDeadlineMs: number;
   firstPickCaptainIndex: number;
   history: DraftHistoryEntry[];
+  /** PATTERN: snake draft hiện tại; MINIGAME_PICK: mỗi lượt minigame quyết định đội chọn. */
+  mode?: 'PATTERN' | 'MINIGAME_PICK';
+  /** Số người mục tiêu mỗi đội khi dùng MINIGAME_PICK. */
+  targetSizes?: number[];
 }
 
 export type BalanceTier = 'FAIR' | 'BALANCED' | 'SKILL_GAP';
@@ -242,6 +255,48 @@ export interface MatchSummary {
   ranking?: SeriesRanking;
 }
 
+export type MiniGameId = 'REACTION' | 'MATH';
+
+export interface MiniGameSubmission {
+  playerId: string;
+  teamIndex: number;
+  elapsedMs: number;
+  score: number;
+  submittedAt: number;
+}
+
+/** Phiên minigame trước Ban/Pick; client tự render từ seed/startAt, server chỉ nhận submit. */
+export interface MiniGameState {
+  id: string;
+  game: MiniGameId;
+  participants: 'CAPTAINS';
+  context: 'FIRST_PICK' | 'PICK';
+  seed: number;
+  startAtMs: number;
+  durationMs: number;
+  status: 'RUNNING' | 'FINISHED';
+  greenDelayMs?: number;
+  submissions: MiniGameSubmission[];
+  winnerTeamIndex?: number;
+  finishedAt?: number;
+}
+
+export interface ClanPickRound {
+  round: number;
+  clanIds: string[];
+  picks: { teamIndex: number; clanId: string; at: number }[];
+}
+
+/** Chọn Tộc/Hệ ở Summary, thay ClanRerollView khi bật config. */
+export interface ClanPickState {
+  status: 'ROLLING' | 'PICKING' | 'DONE';
+  rounds: ClanPickRound[];
+  currentRound: number;
+  currentTurnTeamIndex: number;
+  firstTeamIndex: number;
+  finishedAt?: number;
+}
+
 // ── New types for new features ──────────────────────────────────────────────
 
 export interface ChatMessage {
@@ -280,6 +335,10 @@ export interface RoomState {
   lobbyParticipantIds?: string[];
   // Server tính trên toàn bộ người dùng (cùng nguồn bảng xếp hạng); chọn/bỏ chọn trong phòng không đổi Tier.
   tierByPlayerId?: Record<string, PlayerTier>;
+  // Minigame trước Ban/Pick (chỉ khi config.minigameEnabled)
+  minigame?: MiniGameState;
+  // Chọn Tộc/Hệ ở Summary (chỉ khi config.clanPickMode = CAPTAIN_PICK)
+  clanDraft?: ClanPickState;
   // Draft in-room chat
   chatMessages?: ChatMessage[];
   // Team bets placed during DRAFTING / FINISHED

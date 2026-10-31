@@ -20,6 +20,7 @@ import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerTierBadge } from "./PlayerTierBadge";
 import { RoomPlayerInfoButton } from "./room/RoomPlayerInfoButton";
 import { ClanRerollView } from "./ClanRerollView";
+import { ClanPickView } from "./ClanPickView";
 import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
 import { playSfx } from "../lib/sfx";
@@ -396,8 +397,8 @@ ${teamBlocks}
         </div>
       )}
 
-      {/* Clan Reroll & Results Section */}
-      <ClanRerollView />
+      {/* Clan Pick (thay ClanRerollView khi bật trong cấu hình phòng) */}
+      {roomState.config.clanPickMode === 'CAPTAIN_PICK' ? <ClanPickView /> : <ClanRerollView />}
 
       {/* Ranking Section: mỗi đợt quay là một trận */}
       <RankingPanel />

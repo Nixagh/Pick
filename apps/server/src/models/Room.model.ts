@@ -36,6 +36,9 @@ export interface IRoom extends Document {
     playerSelectionMode?: 'UNIFORM' | 'RECENT_WINDOW';
     playerSelectionWindowSize?: number;
     playerSelectionFullWindowPolicy?: 'ALLOW' | 'REST';
+    minigameEnabled?: boolean;
+    minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
+    clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
   };
   players: IPlayer[];
   spinResultPlayerIds: string[];
@@ -85,6 +88,9 @@ const ConfigSchema = new Schema({
   playerSelectionMode: { type: String, enum: ['UNIFORM', 'RECENT_WINDOW'], default: 'RECENT_WINDOW' },
   playerSelectionWindowSize: { type: Number, default: 5, min: 1, max: 20 },
   playerSelectionFullWindowPolicy: { type: String, enum: ['ALLOW', 'REST'], default: 'ALLOW' },
+  minigameEnabled: { type: Boolean, default: false },
+  minigameMode: { type: String, enum: ['FIRST_PICK', 'EACH_PICK'], default: 'FIRST_PICK' },
+  clanPickMode: { type: String, enum: ['HOST_REROLL', 'CAPTAIN_PICK'], default: 'HOST_REROLL' },
 });
 
 const BetSchema = new Schema({
@@ -99,7 +105,7 @@ export const RoomSchema = new Schema<IRoom>({
   code: { type: String, required: true, unique: true, uppercase: true, trim: true },
   hostId: { type: Schema.Types.Mixed, required: true },
   hostDisplayName: { type: String, required: true, trim: true },
-  status: { type: String, enum: ['WAITING', 'SPINNING', 'CAPTAIN_PICK', 'DRAFTING', 'FINISHED'], required: true },
+  status: { type: String, enum: ['WAITING', 'SPINNING', 'CAPTAIN_PICK', 'MINIGAME', 'DRAFTING', 'FINISHED'], required: true },
   config: { type: ConfigSchema, required: true },
   players: { type: [PlayerSchema], required: true },
   spinResultPlayerIds: { type: [String], required: true },

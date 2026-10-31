@@ -77,6 +77,12 @@ export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): 
     throw new Error('Số đội trưởng không được vượt quá số người vào vòng Draft');
   }
 
+  // Minigame chỉ hỗ trợ 2 đội; đổi sang 3-4 đội thì tự tắt để UI không hiện lựa chọn không hợp lệ.
+  if (nextConfig.numCaptains !== 2) {
+    nextConfig.minigameEnabled = false;
+    nextConfig.minigameMode = 'FIRST_PICK';
+  }
+
   const resolvedSelection = resolveSelectionSettings(spinConfigService.get(), nextConfig);
   const selectedConfig: RoomConfig = { ...nextConfig, ...resolvedSelection };
 

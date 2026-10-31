@@ -1,0 +1,291 @@
+# Kế hoạch: Chọn Tộc/Hệ ở Summary và minigame giành quyền pick
+
+- Ngày lập: 2026-10-30
+- Nhánh: `feat/clan-draft-minigame`
+- Trạng thái: **Đã triển khai MVP**
+- Phạm vi: chọn Tộc/Hệ sau trận ở Summary (thay `ClanRerollView`) và minigame trước player draft
+
+## 1. Mục tiêu
+
+1. Thêm pha **chọn Tộc/Hệ** giữa các đội trưởng ở cuối màn Summary, thay thế `ClanRerollView`; đội có tổng MMR thấp hơn được chọn trước.
+2. Cấu hình được việc Tộc/Hệ có được trùng với đợt roll/lượt chọn trước hay không, áp dụng cho cả host roll và đội trưởng chọn.
+3. Thêm minigame trước khi player draft để quyết định quyền pick trước; hỗ trợ chế độ chỉ đội trưởng chơi hoặc cả thành viên đội chơi.
+4. Thêm option **mỗi lượt pick chơi một minigame**: đội thắng lượt đó được chọn 1 người; một đội đủ đội hình trước thì đội còn lại nhận toàn bộ người còn lại.
+5. Đồng bộ minigame trên mọi màn hình người chơi dù độ trễ mạng hiện tại 1–2 giây.
+6. **Không triển khai** tùy chọn chọn người cho đội đối phương.
+
+## 2. Hiện trạng liên quan
+
+- Luồng hiện tại: `WAITING → SPINNING → CAPTAIN_PICK → DRAFTING → FINISHED`.
+- Pick người do server xử lý trong `makePick`: luôn gán người được chọn vào đội của captain đang tới lượt.
+- `firstPickCaptainIndex` do host chọn tay trước khi bắt đầu draft.
+- Tộc/Hệ hiện chỉ xuất hiện **sau trận** ở `ClanRerollView`: host quay 3 đợt, mỗi đợt 3 clan, lưu vào `matchSummary.clanResults`; chưa có pha chọn trước trận.
+- `ClanRerollView` đang random ở client rồi gửi kết quả lên server; server chỉ lưu, không kiểm chứng và không có đội trưởng chọn.
+- Phản hồi thao tác phòng chậm 1–2 giây: cần đo RTT và tách nguyên nhân mạng/server trước khi tối ưu.
+
+## 3. Luồng đề xuất
+
+```
+WAITING
+  → SPINNING
+  → CAPTAIN_PICK
+  → MINIGAME (tùy chọn: giành quyền pick trước)
+  → DRAFTING
+  → FINISHED / Summary
+  → CLAN_PICK (thay ClanRerollView, diễn ra trong màn Summary)
+```
+
+- `CLAN_PICK` không phải trạng thái trận mới; là sub-state trong Summary sau khi trận kết thúc, giống vị trí `ClanRerollView` hiện tại.
+- Host roll từng đợt (server-authoritative), đội trưởng chọn clan; người khác theo dõi.
+- Minigame diễn ra trước player draft và chỉ quyết định quyền pick trước.
+
+### 3.1 Cấu hình trong phòng
+
+Cả 2 tính năng đều là setting của phòng, host chỉnh ở `LobbyConfigPanel` trước khi bắt đầu:
+
+- **Cách Ban/Pick** (nhóm "Cấu hình Vòng đấu", đặt ngay trên Thời gian đếm ngược):
+  - `Snake Draft`: giữ nguyên luồng hiện tại.
+  - `Minigame` → hiện thêm 2 lựa chọn `Chỉ đầu draft` (`FIRST_PICK`) / `Mỗi lượt pick` (`EACH_PICK`).
+  - `EACH_PICK` ẩn Thời gian đếm ngược mỗi lượt Pick, Đội trưởng nào Pick trước và Quy tắc Snake Draft.
+  - Minigame chỉ hỗ trợ đúng 2 đội: khi chọn 3/4 đội, nút Minigame biến mất và hiện ghi chú "Minigame chỉ khả dụng khi phòng có đúng 2 đội."; server tự tắt `minigameEnabled`/đưa `minigameMode` về `FIRST_PICK` khi `numCaptains !== 2`.
+  - Label có tooltip `?` mô tả cả hai chế độ, cùng kiểu tooltip "Ngẫu nhiên (Cùng Tier)".
+- **Tộc/Hệ ở Summary**: khối riêng với label + tooltip chi tiết, 2 lựa chọn:
+  - `Host chọn` (`HOST_REROLL`): host quay 3 đợt × 3 Tộc/Hệ như `ClanRerollView` hiện tại.
+  - `Đội trưởng chọn` (`CAPTAIN_PICK`): host quay pool, đội trưởng chọn (3 đợt, mỗi đội 1 Tộc/Hệ/đợt).
+- Mặc định: Snake Draft + Host chọn Tộc/Hệ để không đổi hành vi hiện tại.
+- Nếu tắt minigame: giữ `firstPickCaptainIndex` host chọn tay như hiện tại.
+- Nếu chọn Tộc/Hệ bởi host: Summary tiếp tục dùng `ClanRerollView` cũ.
+- Field nằm trong `RoomConfig`, gửi qua `UPDATE_CONFIG`, validate ở `RoomConfigPatchSchema` + `Room.model`, chỉ cho sửa khi phòng `WAITING`; khóa sau khi phase tương ứng bắt đầu.
+
+## 4. Chọn Tộc/Hệ ở Summary
+
+### 4.1 Config đề xuất
+
+Thêm vào `RoomConfig`:
+
+```ts
+clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK'; // mặc định HOST_REROLL
+```
+
+`CAPTAIN_PICK` dùng quy tắc cố định: 3 đợt, mỗi đợt host roll 3 clan, mỗi đội chọn 1 clan; không trùng giữa các đợt/lượt. Không cần thêm field nâng cao trong MVP.
+
+**Quy tắc không trùng (đã chốt):**
+
+- Clan đã xuất hiện trong pool một đợt không được host roll lại ở các đợt sau.
+- Clan đã được một đội chọn không được đội khác chọn lại; server loại khỏi pool và chặn request chọn lại.
+- Tổng clan cần dùng = `rounds × poolSize`. Nếu catalogue không đủ, chặn bật cấu hình và báo lỗi rõ.
+- Roll không hoàn lại: server thực hiện draw-without-replacement từ pool toàn cục.
+
+### 4.2 Quy tắc không trùng (đã chốt)
+
+- **Host roll**: mỗi clan chỉ xuất hiện tối đa một lần trong toàn bộ các đợt của trận.
+- **Captain pick**: mỗi clan chỉ được chọn tối đa một lần; clan đã chọn bị loại khỏi pool của các đợt sau.
+- Server roll bằng draw-without-replacement; nếu catalogue không đủ `rounds × poolSize`, chặn bật tính năng và báo lỗi.
+- Không cần cờ cấu hình trùng; quy tắc này cố định để đơn giản và dễ hiểu.
+
+### 4.3 Thứ tự lượt
+
+- Đội có **tổng MMR thấp hơn** (tổng score các thành viên trong `matchSummary.teams`) được chọn trước ở đợt 1.
+- Hòa tổng MMR: server random có seed, công bố đội đi trước.
+- Trong một đợt, các đội chọn xen kẽ; mỗi đội chọn `picksPerTeam` clan.
+- Các đợt sau: đề xuất đảo lượt mỗi đợt (đợt 1 đội MMR thấp, đợt 2 đội còn lại, đợt 3 đội MMR thấp); cần chốt.
+
+### 4.4 State đề xuất
+
+Thêm `RoomState.clanDraft` (sub-state của Summary):
+
+```ts
+clanDraft?: {
+  status: 'ROLLING' | 'PICKING' | 'DONE';
+  rounds: {
+    round: number;
+    clanIds: string[];
+    picks: { teamIndex: number; clanId: string; at: number }[];
+  }[];
+  currentRound: number;
+  currentTurnTeamIndex: number;
+  turnDeadlineMs: number;
+  firstTeamIndex: number;
+};
+```
+
+- Server roll bằng seed/RNG server; không nhận kết quả random từ client.
+- Mỗi clan chỉ được chọn tối đa một lần; clan đã chọn không xuất hiện lại trong pool các đợt sau.
+- Khi xong, `matchSummary.clanDraft` lưu kết quả để xem lại; `clanResults` cũ có thể map sang để tương thích lịch sử.
+
+### 4.5 UI
+
+- Thay `ClanRerollView` bằng `ClanPickView` trong Summary:
+  - Host thấy nút roll/mở từng đợt; captain thấy nút chọn.
+  - Hiển thị pool, lượt hiện tại, clan đã chọn, đội được chọn trước và lý do “Tổng MMR thấp hơn”.
+  - Người không phải captain/host theo dõi realtime.
+- Sau khi xong, hiển thị clan từng đội nhận, giống phần kết quả hiện tại.
+- Vẫn yêu cầu chốt kèo trước khi mở clan pick như `ClanRerollView` hiện tại.
+
+### 4.6 Thay thế ClanRerollView
+
+- Khi `clanPickMode='CAPTAIN_PICK'`, Summary render `ClanPickView` thay vì `ClanRerollView`; `HOST_REROLL` giữ nguyên flow cũ.
+- Khi tắt, giữ `ClanRerollView` cũ để không phá dữ liệu/luồng hiện tại.
+- Không chạy song song hai flow trong cùng một trận.
+
+## 5. Chọn người cho đội đối phương
+
+**Không triển khai** theo quyết định của user. Bỏ khỏi phạm vi, không thêm config/UI/server target. Giữ nguyên hành vi hiện tại: captain luôn chọn người cho đội mình.
+
+## 6. Minigame giành quyền pick
+
+### 6.1 Config
+
+```ts
+minigame?: {
+  enabled: boolean; // bật/tắt trong cấu hình phòng
+};
+```
+
+UI phòng: toggle “Minigame trước Ban/Pick”. Khi bật hiện lựa chọn chế độ `Chỉ đầu draft` / `Mỗi lượt pick`. Loại game, đối tượng và thời lượng do definition quy định. Nếu tắt, host tiếp tục chọn `firstPickCaptainIndex` như hiện tại.
+
+Định nghĩa minigame (server/shared), ví dụ:
+
+```ts
+interface MiniGameDefinition {
+  id: 'REACTION' | 'MEMORY' | 'MATH' | 'TIMING' | 'COLOR_MATCH';
+  participants: 'CAPTAINS' | 'TEAM';
+  durationMs: number;
+  rulesVersion: number;
+}
+```
+
+### 6.2 Kiến trúc server-authoritative, client-render
+
+Đây là phần quan trọng để đồng bộ dù mạng chậm:
+
+1. Server chọn một `MiniGameDefinition` từ catalogue (seed/global setting), rồi tạo `MiniGameSession`:
+   - `id`, `definitionId`, `participants`, `seed`, `startAtMs = now + 1.5s`, `durationMs`, `status` — các field này lấy từ definition, không lấy từ room config.
+   - Ghi session vào `RoomState.minigame` để reconnect/spectator đọc được.
+2. Server broadcast **một event nhỏ** `MINIGAME_STARTED` kèm seed/startAtMs/luật; không gửi full RoomState liên tục.
+3. Client:
+   - Đồng bộ offset bằng `serverTimeMs` (hoặc PING/PONG median RTT).
+   - Chờ đến `startAtMs`, chạy game local deterministic từ seed bằng `performance.now()`.
+   - Không gửi từng input/frame lên server. Chỉ gửi `MINIGAME_SUBMIT` khi xong: `{ sessionId, elapsedMs, score, answerHash? }`.
+4. Server:
+   - Xác thực session/participant/thời gian hợp lệ; lưu kết quả đầu tiên.
+   - Xếp hạng theo `elapsedMs` (đã bù theo startAt server) hoặc score rồi elapsed.
+   - Với team mode, điểm đội = **trung bình điểm các thành viên đã hoàn thành**; thành viên offline/không hoàn thành bị loại khỏi mẫu (nếu không còn ai, lấy kết quả captain).
+   - Broadcast `MINIGAME_RESULT`, set `firstPickCaptainIndex` hoặc quyền pick trước; sau đó chuyển draft.
+5. Reconnect: client vào lại đọc `RoomState.minigame`, nếu đang chạy thì resume theo thời gian còn lại; nếu đã xong thì xem kết quả.
+
+### 6.3 Công bằng khi mạng lệch
+
+- Dùng `startAtMs` trong tương lai (1–1.5s) để mọi client nhận kịp.
+- Xếp hạng theo **thời gian chơi thực tế client** (từ startAt) thay vì thời điểm server nhận submit, tránh phạt người mạng chậm.
+- Server chặn `elapsedMs` bất thường (âm, nhỏ hơn thời gian tối thiểu, lớn hơn duration + grace).
+- Với game có đáp án (memory/math/color), client gửi chuỗi đáp án/hash để server kiểm tra; reaction/timing chỉ kiểm tra biên độ.
+- Nếu cần công bằng tuyệt đối, dùng game “cùng puzzle, chấm điểm + thời gian” thay vì race thuần.
+
+### 6.4 Minigame đề xuất
+
+Ưu tiên 2 game đầu vì đơn giản, không cần asset, chạy tốt mobile:
+
+1. **Reaction Gate (đội trưởng)** — màn hình chờ đèn xanh rồi bấm; ai phản xạ nhanh hơn thắng. Dễ hiểu, nhưng nhạy với mạng nên phải dùng elapsed client.
+2. **Memory Sequence (đội trưởng hoặc cả đội)** — lặp lại chuỗi 4–6 màu; đúng và nhanh nhất thắng.
+3. **Quick Math (cả đội)** — giải 5 phép tính; tổng điểm đúng + thời gian.
+4. **Timing Stop (đội trưởng)** — dừng thanh chạy gần tâm nhất.
+5. **Color Match / Odd One Out (cả đội)** — tìm ô khác màu/hình trong 5 vòng.
+6. **Rhythm Tap (cả đội)** — gõ đúng nhịp trong cửa sổ thời gian; tổng điểm.
+
+Team mode:
+- **Chưa triển khai ở MVP**: trước Ban/Pick mỗi đội chỉ có captain nên chưa có thành viên để chơi team mode. Cần chốt một pha sau khi đã có thành viên (ví dụ sau draft hoặc ở Summary) trước khi bổ sung.
+- Khi triển khai: mỗi thành viên chơi một lượt ngắn 10–15s.
+- Điểm đội = trung bình điểm của các thành viên đã hoàn thành; loại offline/không hoàn thành khỏi mẫu.
+- Nếu không thành viên nào hoàn thành, dùng kết quả captain; nếu captain cũng không có, đội xếp cuối.
+- Hòa điểm trung bình: so tổng thời gian hoàn thành, sau đó random có seed.
+
+### 6.5 Mỗi lượt pick chơi một minigame (`EACH_PICK`)
+
+- Chỉ hỗ trợ 2 đội. Mục tiêu đội hình = chia đều Top N (lệch tối đa 1; đội 1 nhận phần dư).
+- Trước mỗi lượt pick, server random một minigame captain-only; đội thắng được chọn 1 người cho đội mình.
+- Lặp lại đến khi một đội đủ target; toàn bộ người còn lại tự động vào đội còn lại, ghi `isAutoPick` trong lịch sử.
+- Game mỗi lượt random lại từ catalogue; `draftPattern` không dùng trong chế độ này.
+- UI draft hiển thị mục tiêu đội hình thay cho thanh Snake Pattern.
+
+## 7. Kiến trúc realtime và giảm độ trễ 1–2 giây
+
+### 7.1 Đo trước khi tối ưu
+
+- Thêm log thời gian xử lý server cho từng socket handler (`performance.now()` trước/sau).
+- Client đo `performance.mark` từ lúc bấm đến ack và đến `ROOM_STATE_UPDATE`.
+- Tách RTT mạng (ping/pong) khỏi thời gian xử lý/payload.
+
+### 7.2 Nguyên nhân tiềm năng trong code hiện tại
+
+- `MAKE_PICK`/`START_DRAFT` phát cả event nghiệp vụ (`PICK_SUCCESS`, `TURN_STARTED`, `ROOM_STATE_UPDATE`) với **toàn bộ RoomState** (players, teams, chat, bets, tier...), làm payload lớn và xử lý client nặng.
+- `finishClanReroll` đang `await mongoStore.saveRoomWhenFinished` trước khi ack → chậm 1–2s nếu Mongo xa.
+- `SAVE_RANKING`/`LOCK_RANKING` await Mongo + sync MMR + invalidate cache trước khi trả ack.
+- `startSpin` await đọc lịch sử Mongo; có thể chậm tùy Atlas.
+- Global tier cập nhật đang broadcast lại toàn bộ state cho mọi phòng khi dữ liệu xếp hạng đổi.
+- Client giữ nút “ĐANG CHỌN” đến khi ack, nên cảm giác chờ dù board đã cập nhật.
+
+### 7.3 Đề xuất tối ưu
+
+1. **Ack sớm sau mutation trong RAM**, đẩy Mongo/MMR/badge sang background; không để ack phụ thuộc DB.
+2. **Bỏ full `ROOM_STATE_UPDATE` sau mỗi pick**; dùng event delta:
+   - `PICK_SUCCESS` + `TURN_STARTED` đã đủ.
+   - Full state chỉ gửi khi join/reconnect hoặc đổi pha.
+3. **Giảm payload**: không kèm chat/bets vào mọi room state; chat đã có `CHAT_MESSAGE`. Có thể thêm `stateVersion` và delta sau này.
+4. **Optimistic UI** cho captain: highlight người vừa chọn ngay, khóa nút; reconcile khi server trả.
+5. **Minigame không gửi input/frame**: chỉ start/submit/result; client local render.
+6. **Clock sync**: PING/PONG hoặc dùng `serverTimeMs`; startAt tương lai cho minigame.
+7. **Hạ tầng**: WebSocket-only, bật compression hợp lý, server gần người chơi, kiểm tra proxy/HTTP idle timeout; tránh payload quá lớn.
+8. **Tier global**: chỉ broadcast khi tier thực sự đổi; không phát toàn bộ phòng nếu không cần.
+
+Mục tiêu: thao tác draft < 300ms trong cùng khu vực; minigame bắt đầu đồng bộ ±100ms; không phụ thuộc ack cho animation.
+
+## 8. Lộ trình triển khai đề xuất
+
+- **P0 — Đo và tối ưu nền**: instrument latency; ack sớm; bỏ full state sau pick; kiểm tra Mongo await. **(chưa làm trong MVP)**
+- **P1 — Minigame khung**: đã làm MVP captain-only, random `REACTION`/`MATH`, server-authoritative startAt/seed/submit/result, timeout, winner first pick.
+- **P2 — Clan pick ở Summary**: đã làm MVP toggle phòng, server roll không trùng, captain pick, thay `ClanRerollView` khi bật.
+- **P3 — Team minigame & mở rộng**: chưa làm; cần chốt thời điểm có thành viên đội.
+
+## 9. Kiểm thử
+
+- Đã thêm test server cho minigame (random game, submit, winner first pick) và clan pick (roll không trùng, đúng lượt đội MMR thấp).
+- Config/UI đã kiểm tra toggle trong Lobby; minigame UI đã chạy end-to-end với 2 đội trưởng (toán nhanh, hết giờ, random winner, chuyển draft đúng first pick).
+- Còn cần test UI clan pick end-to-end trên một trận QA hoàn tất (server test đã phủ logic).
+- Hồi quy: toàn bộ draft hiện tại, ClanRerollView khi tắt tính năng mới, history, bets.
+
+## 10. Quyết định đã chốt và còn mở
+
+Đã chốt:
+
+- Minigame bật/tắt ở cấu hình phòng; loại game/đối tượng/thời lượng theo definition; server random game.
+- Không cho trùng clan ở cả host roll và captain pick.
+- Minigame đội (khi làm) tính điểm trung bình, loại offline khỏi mẫu.
+
+Còn mở:
+
+1. **Thứ tự các đợt clan**: đội MMR thấp luôn chọn trước cả 3 đợt, hay đảo lượt mỗi đợt?
+2. **Minigame team mode**: chạy ở pha nào để có thành viên đội?
+3. **Chống gian lận**: chỉ validate biên độ thời gian/đáp án (MVP hiện tại), hay server mô phỏng lại game?
+
+## 11. Rủi ro
+
+| Rủi ro | Giảm thiểu |
+|---|---|
+| Clan pick thay đổi dữ liệu lịch sử cũ | Giữ `clanResults` cũ; chỉ bật flow mới khi config `enabled` |
+| Captain offline khi tới lượt chọn | Timeout + auto-pick ngẫu nhiên/ưu tiên clan còn lại; host có thể bỏ qua |
+| Minigame không công bằng do mạng | startAt tương lai + xếp hạng theo elapsed client + validate server |
+| Payload/full state gây trễ | Delta event, bỏ full state sau pick, ack sớm, đo trước/sau |
+| Reconnect giữa minigame | Lưu session trong RoomState, resume theo startAt/duration |
+| Admin đổi config giữa trận | Khóa config sau khi phase bắt đầu; validate server |
+
+## 12. MVP đã triển khai
+
+- Config phòng: `minigameEnabled`, `minigameMode` (`FIRST_PICK`/`EACH_PICK`), `clanPickMode` (`HOST_REROLL`/`CAPTAIN_PICK`), có radio/select trong `LobbyConfigPanel`; lưu qua `UPDATE_CONFIG` và Room schema.
+- Minigame: `MINIGAME_DEFINITIONS` gồm `REACTION` và `MATH`, server random; session `startAtMs`/`seed`, client render local, submit `MINIGAME_SUBMIT`, server chấm và set first pick hoặc turn pick; UI `MinigameView`.
+- `EACH_PICK`: mỗi lượt chọn random minigame, winner pick 1 người; chia đều Top N; đội đủ target trước thì auto-fill đội còn lại.
+- Clan pick: server roll pool 3 clan/đợt, không trùng; đội tổng MMR thấp chọn trước; 3 đợt, mỗi đội 1 clan/đợt; UI `ClanPickView` thay `ClanRerollView` khi bật.
+- Giới hạn MVP: minigame chỉ captain tham gia; team mode chưa làm vì trước draft đội chỉ có captain.
+- Kiểm chứng: build web thành công, 178 test pass, lint 0 error (16 warning cũ); minigame UI chạy end-to-end với 2 captain.
+- Kiểm chứng config UI trên trình duyệt: Cách Ban/Pick nằm trên Thời gian đếm ngược; chọn Minigame hiện 2 lựa chọn; `EACH_PICK` ẩn đếm ngược/Pick trước/Snake Pattern; đổi sang 3 đội ẩn nút Minigame kèm ghi chú và server trả `minigameEnabled=false`, `minigameMode=FIRST_PICK`; chọn lại 2 đội + `EACH_PICK` thì server lưu đúng `EACH_PICK`.
+- Clan pick UI đã build và server test phủ logic roll/không trùng/thứ tự chọn; chưa chạy hết một trận QA thật để tránh tạo dữ liệu lịch sử.

@@ -86,6 +86,31 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  MINIGAME_SUBMIT: (
+    payload: {
+      roomCode: string;
+      sessionId: string;
+      elapsedMs: number;
+      score: number;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  CONTINUE_MINIGAME: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  ROLL_CLAN_ROUND: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  PICK_CLAN: (
+    payload: { roomCode: string; clanId: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
   RESET_ROOM: (
     payload: { roomCode: string },
     callback?: (res: { success: boolean; error?: string }) => void
