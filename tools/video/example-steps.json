@@ -1,0 +1,15 @@
+[
+  { "label": "Chờ trang chủ render" },
+  { "wait": 4000 },
+  { "label": "Nhập tài khoản QA" },
+  { "fill": "input[placeholder*='ký tự']", "text": "qa.badge" },
+  { "fill": "input[type='password']", "text": "mat-khau-demo" },
+  { "label": "Bấm nút đăng nhập" },
+  { "click": "button:has-text('Đăng nhập')" },
+  { "wait": 1500 },
+  { "label": "Mở bảng tạo phòng" },
+  { "click": "text=Tạo phòng mới" },
+  { "wait": 1200 },
+  { "scroll": 300 },
+  { "wait": 800 }
+]

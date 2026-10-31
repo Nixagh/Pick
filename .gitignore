@@ -58,5 +58,8 @@ tmp/
 temp/
 scratch/
 
+# Video quay demo (Playwright + ffmpeg harness)
+recordings/
+
 # Nhạc nền admin tải lên (lưu trên đĩa server)
 apps/server/uploads/

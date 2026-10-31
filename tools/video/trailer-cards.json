@@ -1,0 +1,50 @@
+[
+  {
+    "name": "intro",
+    "tag": "Realtime Draft",
+    "title": "AutoChess *BanPick*",
+    "sub": "Hệ thống tạo phòng bốc thăm, chọn đội trưởng và Snake Draft realtime",
+    "accent": "22c55e",
+    "seconds": 2.6
+  },
+  {
+    "name": "lobby",
+    "tag": "Phòng chờ",
+    "title": "Lobby & *cấu hình*",
+    "sub": "Top N vào Draft, 2-4 đội, quyền chắc chắn, thời gian đếm ngược",
+    "accent": "38bdf8",
+    "seconds": 2.2
+  },
+  {
+    "name": "minigame",
+    "tag": "Đội trưởng đấu trí",
+    "title": "*Minigame* giành quyền pick",
+    "sub": "5 trò ngẫu nhiên: Phản xạ · Toán nhanh · Đua gõ · Kéo co · Giữ thả",
+    "accent": "a855f7",
+    "seconds": 2.2
+  },
+  {
+    "name": "draft",
+    "tag": "Vòng chọn người",
+    "title": "*Ban / Pick* trực tiếp",
+    "sub": "Bể người chơi, lượt xen kẽ snake và tự động chia phần còn lại",
+    "accent": "f59e0b",
+    "seconds": 2.2
+  },
+  {
+    "name": "clan",
+    "tag": "Summary",
+    "title": "Đội trưởng chọn *Tộc/Hệ*",
+    "sub": "3 đợt, đội có tổng MMR cao hơn được chọn trước mỗi đợt",
+    "accent": "6366f1",
+    "seconds": 2.2
+  },
+  {
+    "name": "outro",
+    "tag": "BanPick Arena",
+    "title": "Sẵn sàng cho *mùa giải*",
+    "sub": "Xếp hạng · Kèo trận đấu · Mỹ phẩm hồ sơ · Gacha · Công cụ admin",
+    "accent": "22c55e",
+    "seconds": 2.6
+  }
+]

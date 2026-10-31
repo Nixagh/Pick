@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>BanPick trailer card</title>
+<style>
+  :root { --accent: #22c55e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(1200px 700px at 20% -10%, rgba(34,197,94,.16), transparent 60%),
+                radial-gradient(900px 600px at 100% 110%, rgba(99,102,241,.18), transparent 55%),
+                #060a15;
+    color: #fff; font-family: "Segoe UI", system-ui, sans-serif;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .card { text-align: center; padding: 0 8vw; }
+  .tag {
+    display: inline-block; padding: 8px 18px; border-radius: 999px; font-size: 15px; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    opacity: 0; transform: translateY(18px); animation: rise .7s ease-out .1s forwards;
+  }
+  h1 {
+    margin: 26px 0 0; font-size: 74px; line-height: 1.06; font-weight: 900; letter-spacing: -.5px;
+    opacity: 0; transform: translateY(26px); animation: rise .8s cubic-bezier(.16,1,.3,1) .22s forwards;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  p {
+    margin: 22px auto 0; max-width: 900px; font-size: 26px; line-height: 1.5; color: #a9b4cc; font-weight: 500;
+    opacity: 0; transform: translateY(22px); animation: rise .8s ease-out .4s forwards;
+  }
+  .rule {
+    width: 0; height: 4px; margin: 34px auto 0; border-radius: 4px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: grow .9s ease-out .5s forwards;
+  }
+  @keyframes rise { to { opacity: 1; transform: none } }
+  @keyframes grow { to { width: 260px } }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="tag" id="tag"></span>
+    <h1 id="title"></h1>
+    <p id="sub"></p>
+    <div class="rule"></div>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const accent = q.get('accent');
+    if (accent) document.documentElement.style.setProperty('--accent', '#' + accent.replace('#', ''));
+    const tag = q.get('tag');
+    const tagEl = document.getElementById('tag');
+    if (tag) tagEl.textContent = tag; else tagEl.remove();
+    document.getElementById('title').innerHTML = (q.get('title') || 'AutoChess <em>BanPick</em>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+    document.getElementById('sub').textContent = q.get('sub') || '';
+  </script>
+</body>
+</html>
