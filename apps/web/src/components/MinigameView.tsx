@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { notify } from '../store/useToastStore';
@@ -29,6 +29,7 @@ export const MinigameView: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const offsetRef = React.useRef(0);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof roomState?.serverTimeMs === 'number') {
@@ -45,6 +46,10 @@ export const MinigameView: React.FC = () => {
     if (!roomState || !myPlayerId) return null;
     return roomState.captains.find((entry) => entry.playerId === myPlayerId) || null;
   }, [roomState, myPlayerId]);
+
+  useEffect(() => {
+    if (game && game.status !== 'FINISHED') cardRef.current?.focus();
+  }, [game?.id, game?.status]);
 
   if (!roomState || !game) return null;
 
@@ -95,9 +100,33 @@ export const MinigameView: React.FC = () => {
 
   const winnerTeamIndex = game.winnerTeamIndex;
 
+  const mathScore = () =>
+    mathQuestions.reduce(
+      (total, question, index) =>
+        total + (Number(answers[index]) === question.answer ? 1 : 0),
+      0
+    );
+
+  const handleEnterKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' || isFinished || !canPlay || submitting) return;
+    if ((event.target as HTMLElement).tagName === 'BUTTON') return;
+    event.preventDefault();
+    if (game.game === 'REACTION') {
+      if (serverNow < greenAt) return;
+      submit(Math.max(0, game.durationMs - elapsed));
+    } else {
+      submit(mathScore());
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <div className="rounded-3xl border border-purple-500/30 bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
+      <div
+        ref={cardRef}
+        tabIndex={-1}
+        onKeyDown={handleEnterKey}
+        className="rounded-3xl border border-purple-500/30 bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6 outline-none"
+      >
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-4 py-1.5 text-xs font-bold text-purple-300">
             MINIGAME · {game.game === 'REACTION' ? 'PHẢN XẠ' : 'TOÁN NHANH'}
@@ -164,14 +193,7 @@ export const MinigameView: React.FC = () => {
             <button
               type="button"
               disabled={!canPlay || submitting}
-              onClick={() => {
-                const score = mathQuestions.reduce(
-                  (total, question, index) =>
-                    total + (Number(answers[index]) === question.answer ? 1 : 0),
-                  0
-                );
-                submit(score);
-              }}
+              onClick={() => submit(mathScore())}
               className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-black text-slate-950 transition hover:bg-brand-400 disabled:opacity-50"
             >
               {hasSubmitted ? 'ĐÃ GỬI KẾT QUẢ' : 'GỬI ĐÁP ÁN'}
@@ -197,7 +219,8 @@ export const MinigameView: React.FC = () => {
                   <PlayerAvatar
                     displayName={entry.displayName}
                     avatarUrl={entry.avatarUrl}
-                    className="h-9 w-9 border border-slate-700"
+                    cosmetics={entry.cosmetics}
+                    className="h-9 w-9 rounded-full border border-slate-700"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-bold text-white"><PlayerName displayName={entry.displayName} cosmetics={entry.cosmetics} className="text-sm font-bold" /></div>

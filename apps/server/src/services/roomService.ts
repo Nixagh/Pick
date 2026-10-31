@@ -386,17 +386,15 @@ export class RoomService {
     }
 
     const clans = await clanRepository.findAll();
-    const usedIds = new Set(current.rounds.flatMap((round) => round.clanIds));
-    const available = clans
+    const allowDuplicates = room.config.clanPickAllowDuplicates === true;
+    const usedIds = new Set(
+      current.rounds.flatMap((round) => round.picks.map((pick) => pick.clanId))
+    );
+    const pool = clans
       .map((clan: any) => String(clan.id))
-      .filter((id) => id && !usedIds.has(id));
-    const poolSize = 3;
-    if (available.length < poolSize) {
-      throw new Error('Không đủ Tộc/Hệ chưa sử dụng để quay đợt tiếp theo');
-    }
-    const pool: string[] = [];
-    for (let index = 0; index < poolSize; index += 1) {
-      pool.push(available.splice(randomInt(0, available.length), 1)[0]);
+      .filter((id) => id && (allowDuplicates || !usedIds.has(id)));
+    if (pool.length < room.captains.length) {
+      throw new Error('Không đủ Tộc/Hệ chưa sử dụng để bắt đầu đợt tiếp theo');
     }
 
     const nextRound = {
@@ -436,7 +434,14 @@ export class RoomService {
     if (!round.clanIds.includes(clanId)) {
       throw new Error('Tộc/Hệ không nằm trong pool của đợt này');
     }
-    if (current.rounds.some((entry) => entry.picks.some((pick) => pick.clanId === clanId))) {
+    const allowDuplicates = room.config.clanPickAllowDuplicates === true;
+    if (allowDuplicates) {
+      if (round.picks.some((pick) => pick.clanId === clanId)) {
+        throw new Error('Tộc/Hệ này đã được đội còn lại chọn trong đợt này');
+      }
+    } else if (
+      current.rounds.some((entry) => entry.picks.some((pick) => pick.clanId === clanId))
+    ) {
       throw new Error('Tộc/Hệ này đã được chọn');
     }
 
@@ -455,8 +460,30 @@ export class RoomService {
           clanResults: this.buildClanResults(room, current),
         };
       } else {
-        current.status = 'ROLLING';
-        current.currentTurnTeamIndex = current.firstTeamIndex;
+        const clans = await clanRepository.findAll();
+        const allowDuplicates = room.config.clanPickAllowDuplicates === true;
+        const usedIds = new Set(
+          current.rounds.flatMap((entry) => entry.picks.map((pick) => pick.clanId))
+        );
+        const remaining = clans
+          .map((clan: any) => String(clan.id))
+          .filter((id) => id && (allowDuplicates || !usedIds.has(id)));
+        if (remaining.length < room.captains.length) {
+          current.status = 'DONE';
+          current.finishedAt = Date.now();
+          room.matchSummary = {
+            ...room.matchSummary!,
+            clanResults: this.buildClanResults(room, current),
+          };
+        } else {
+          current.rounds.push({
+            round: current.rounds.length + 1,
+            clanIds: remaining,
+            picks: [],
+          });
+          current.currentRound = current.rounds.length - 1;
+          current.currentTurnTeamIndex = current.firstTeamIndex;
+        }
       }
     } else {
       const teamCount = room.captains.length;
@@ -480,7 +507,7 @@ export class RoomService {
   private resolveClanFirstTeamIndex(room: RoomState): number {
     const teams = room.matchSummary?.teams || [];
     const sorted = [...teams].sort(
-      (a, b) => Number(a.totalScore || 0) - Number(b.totalScore || 0)
+      (a, b) => Number(b.totalScore || 0) - Number(a.totalScore || 0)
     );
     return Math.max(0, Number(sorted[0]?.teamIndex || 1) - 1);
   }

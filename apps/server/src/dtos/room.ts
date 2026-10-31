@@ -15,6 +15,7 @@ export const RoomConfigPatchSchema = z.object({
   minigameEnabled: z.boolean().optional(),
   minigameMode: z.enum(['FIRST_PICK', 'EACH_PICK']).optional(),
   clanPickMode: z.enum(['HOST_REROLL', 'CAPTAIN_PICK']).optional(),
+  clanPickAllowDuplicates: z.boolean().optional(),
   draftPattern: z.array(z.number().int().min(1).max(20)).min(1).max(20).optional(),
   turnTimeout: z.number().int().min(0).max(600).optional(),
   firstPickCaptainIndex: z.number().int().min(0).max(9).optional(),

@@ -62,25 +62,26 @@ const TeamColumn: React.FC<{
             return (
               <div
                 key={p.id}
-                className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex items-center justify-between transition-all animate-card-in ${
+                className={`p-2.5 ${bgClass} ${borderClass} rounded-xl flex min-w-0 items-center gap-2 transition-all animate-card-in ${
                   p.id === myPlayerId
                     ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                     : ""
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-slate-500">{idx + 1}.</span>
-                  <PlayerAvatar
-                    displayName={p.displayName}
-                    avatarUrl={p.avatarUrl}
-                    cosmetics={p.cosmetics}
-                    className="h-8 w-8 rounded-full border border-slate-700"
-                  />
-                  <div className="flex items-center gap-2">
+                <span className="shrink-0 font-mono text-xs text-slate-500">{idx + 1}.</span>
+                <PlayerAvatar
+                  displayName={p.displayName}
+                  avatarUrl={p.avatarUrl}
+                  cosmetics={p.cosmetics}
+                  className="h-8 w-8 shrink-0 rounded-full border border-slate-700"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <PlayerName
                       displayName={p.displayName}
                       cosmetics={p.cosmetics}
-                      className="max-w-[90px] text-sm font-semibold"
+                      wrapperClassName="min-w-0 flex-1"
+                      className="truncate text-sm font-semibold"
                     />
                     <PlayerTierBadge
                       tier={tierByPlayerId?.[p.id]}
@@ -88,16 +89,19 @@ const TeamColumn: React.FC<{
                       className={isCaptain ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-slate-700/30 text-slate-400 border-slate-600"}
                     />
                     <RoomPlayerInfoButton player={p} />
+                    {isCaptain && (
+                      <span className="shrink-0 rounded border border-amber-500/30 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                        CPT
+                      </span>
+                    )}
                   </div>
-                  {isCaptain && (
-                    <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold border border-amber-500/30">
-                      CPT
+                  <div className="mt-0.5 flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-slate-500">Điểm</span>
+                    <span className={`font-mono text-xs font-bold ${isCaptain ? "text-amber-400" : "text-slate-300"}`}>
+                      {p.score}
                     </span>
-                  )}
+                  </div>
                 </div>
-                <span className={`font-mono text-xs ${isCaptain ? "text-amber-400" : "text-slate-400"}`}>
-                  {p.score}
-                </span>
               </div>
             );
           })}

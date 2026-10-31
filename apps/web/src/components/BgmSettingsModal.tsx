@@ -22,6 +22,7 @@ import {
 interface BgmSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  embedded?: boolean;
 }
 
 const EDITABLE_SLOTS: { slot: BgmEditableSlot; title: string; hint: string }[] = [
@@ -46,12 +47,12 @@ interface PreviewState {
   name: string;
 }
 
-const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) => {
+const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose, embedded = false }) => {
   const [config, setConfig] = useState(getBgmServerConfig());
   const [prefs, setPrefs] = useState(getBgmUserPrefs());
   const [refreshing, setRefreshing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const containerRef = useModalA11y<HTMLDivElement>(onClose, { active: isOpen });
+  const containerRef = useModalA11y<HTMLDivElement>(onClose, { active: isOpen && !embedded });
 
   useEffect(() => subscribeBgmConfig(() => setConfig(getBgmServerConfig())), []);
   useEffect(() => subscribeBgmUserPrefs(() => setPrefs(getBgmUserPrefs())), []);
@@ -411,13 +412,54 @@ const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) 
 
   const draftPool = config?.slots.draft;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-fade-in"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
+  if (embedded) {
+    return (
+      <div className="space-y-3">
+        {loadFailed && (
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+            Không tải được danh sách nhạc từ server. Đang dùng nhạc tổng hợp.
+          </p>
+        )}
+        {EDITABLE_SLOTS.map(renderSlot)}
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-bold text-white">
+                <Lock className="h-3.5 w-3.5 text-slate-500" />
+                Nhạc Ban/Pick
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Cố định theo cấu hình admin cho tất cả người chơi
+              </p>
+            </div>
+            <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+              {draftPool && draftPool.tracks.length > 0 ? MODE_LABEL[draftPool.mode] : 'Tổng hợp'}
+            </span>
+          </div>
+          {draftPool && draftPool.tracks.length > 0 ? (
+            <div className="mt-2 space-y-1.5">
+              {draftPool.tracks.map((track) => (
+                <div
+                  key={track.id}
+                  className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 pr-1.5"
+                >
+                  <span className="min-w-0 flex-1 truncate px-3 py-2 text-[11px] text-slate-300">
+                    {track.name}
+                  </span>
+                  {previewButton('draft', track)}
+                </div>
+              ))}
+              {renderPreviewBar('draft')}
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-slate-400">Nhạc tổng hợp mặc định</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const modalContent = (
       <div
         ref={containerRef}
         role="dialog"
@@ -520,6 +562,18 @@ const BgmSettingsModal: React.FC<BgmSettingsModalProps> = ({ isOpen, onClose }) 
           </button>
         </div>
       </div>
+  );
+
+  if (embedded) return modalContent;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm animate-fade-in"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {modalContent}
     </div>,
     document.body,
   );

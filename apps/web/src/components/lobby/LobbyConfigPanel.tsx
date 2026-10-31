@@ -160,7 +160,7 @@ const PLAYER_SELECTION_MODE_HELP = describeOptions(PLAYER_SELECTION_MODES);
 const DRAFT_MODE_HELP =
   "**Snake Draft**: đội trưởng lần lượt chọn người theo quy tắc snake hiện tại.\n\n**Minigame**: đội trưởng chơi minigame để giành quyền pick. Chỉ hỗ trợ khi phòng có đúng 2 đội.";
 const CLAN_PICK_MODE_HELP =
-  "**Host chọn**: host quay 3 đợt, mỗi đợt 3 Tộc/Hệ và công bố kết quả.\n\n**Đội trưởng chọn**: host quay pool từng đợt; đội có tổng MMR thấp hơn chọn trước. 3 đợt, mỗi đội chọn 1 Tộc/Hệ mỗi đợt, không trùng clan đã xuất hiện hoặc đã chọn.";
+  "**Host chọn**: host quay 3 đợt, mỗi đợt 3 Tộc/Hệ và công bố kết quả.\n\n**Đội trưởng chọn**: mỗi đội trưởng chọn từ toàn bộ danh sách Tộc/Hệ còn lại; đội có tổng MMR cao hơn (yếu hơn) chọn trước. 3 đợt, mỗi đội chọn 1 Tộc/Hệ mỗi đợt. Có thể chọn không trùng hoặc cho phép trùng giữa các đợt.";
 
 const OptionTooltip: React.FC<{ description: string }> = ({ description }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -775,6 +775,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           {/* First Pick Captain */}
           {!isAutoAssign && !isEachPick && (
             <>
+              {!config.minigameEnabled && (
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label className="block text-xs font-semibold text-slate-300">
@@ -809,6 +810,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Draft Pattern */}
               <div>
@@ -889,6 +891,39 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 <div className="mt-0.5 text-[10px] text-slate-400">3 đợt · mỗi đội 1 Tộc/Hệ</div>
               </button>
             </div>
+            {config.clanPickMode === 'CAPTAIN_PICK' && (
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-semibold text-slate-400">
+                  Quy tắc trùng Tộc/Hệ giữa các đợt
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig('clanPickAllowDuplicates', false)}
+                    className={`w-full ${optionButtonClass(
+                      config.clanPickAllowDuplicates !== true,
+                      'bg-slate-700/30 border-slate-500',
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white">Không trùng</div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">Mỗi clan chỉ chọn 1 lần</div>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateConfig('clanPickAllowDuplicates', true)}
+                    className={`w-full ${optionButtonClass(
+                      config.clanPickAllowDuplicates === true,
+                      'bg-indigo-500/10 border-indigo-500',
+                    )}`}
+                  >
+                    <div className="text-xs font-bold text-white">Cho phép trùng</div>
+                    <div className="mt-0.5 text-[10px] text-slate-400">Được chọn lại ở đợt sau</div>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Start Spin */}

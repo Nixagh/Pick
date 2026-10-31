@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
-import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2, Sliders, Crown, Star, Coins } from 'lucide-react';
-import { RoomProfileManager } from './RoomProfileManager';
-import { DanmakuSettingsModal } from './DanmakuSettingsModal';
+import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2, Settings as SettingsIcon, Crown, Star, Coins } from 'lucide-react';
 import { confirmAction } from '../store/useConfirmStore';
-import { SoundControl } from './SoundControl';
+import { SettingsModal } from './SettingsModal';
 import { useAuthStore } from '../store/useAuthStore';
 import { GachaModal } from './cosmetics/GachaModal';
 
@@ -13,7 +11,7 @@ export const Header: React.FC = () => {
   const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [isDanmakuModalOpen, setIsDanmakuModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [gachaOpen, setGachaOpen] = useState(false);
   const authUser = useAuthStore((state) => state.user);
 
@@ -75,7 +73,6 @@ export const Header: React.FC = () => {
         {/* Room Info & Status */}
         {roomState && (
           <div className="flex flex-wrap items-center gap-2">
-            <RoomProfileManager />
             {authUser && (
               <button
                 type="button"
@@ -151,22 +148,16 @@ export const Header: React.FC = () => {
               </button>
             </div>
 
-            <SoundControl />
-
-            {/* Danmaku Settings Button for every player */}
             <button
-              onClick={() => setIsDanmakuModalOpen(true)}
-              title="Cài đặt chữ chạy chat trên màn hình"
-              aria-label="Cài đặt chữ chạy"
-              className="p-2 rounded-lg border bg-slate-800 text-slate-400 hover:text-white border-slate-700 hover:bg-slate-700 transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              title="Cài đặt âm thanh, nhạc nền và chữ chạy"
+              aria-label="Cài đặt"
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 p-2 text-xs font-semibold text-slate-300 transition-all hover:bg-slate-700 hover:text-white"
             >
-              <Sliders className="w-4 h-4 text-brand-400" />
-              <span className="hidden xl:inline">Chữ chạy</span>
+              <SettingsIcon className="h-4 w-4 text-brand-400" />
+              <span className="hidden xl:inline">Cài đặt</span>
             </button>
-            <DanmakuSettingsModal
-              isOpen={isDanmakuModalOpen}
-              onClose={() => setIsDanmakuModalOpen(false)}
-            />
 
             {/* Role indicator */}
             <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs whitespace-nowrap">
@@ -227,6 +218,7 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} showDanmaku />
       <GachaModal open={gachaOpen} onClose={() => setGachaOpen(false)} />
     </header>
   );

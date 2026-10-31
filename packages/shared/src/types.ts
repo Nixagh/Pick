@@ -118,6 +118,8 @@ export interface RoomConfig {
   minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
   /** HOST_REROLL: host quay 3 đợt như hiện tại; CAPTAIN_PICK: đội trưởng chọn Tộc/Hệ. */
   clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
+  /** Cho phép chọn lại clan đã chọn ở đợt trước (vẫn không trùng trong cùng một đợt). */
+  clanPickAllowDuplicates?: boolean;
 }
 
 export interface CaptainInfo {

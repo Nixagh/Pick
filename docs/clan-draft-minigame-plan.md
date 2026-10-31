@@ -289,3 +289,42 @@ Còn mở:
 - Kiểm chứng: build web thành công, 178 test pass, lint 0 error (16 warning cũ); minigame UI chạy end-to-end với 2 captain.
 - Kiểm chứng config UI trên trình duyệt: Cách Ban/Pick nằm trên Thời gian đếm ngược; chọn Minigame hiện 2 lựa chọn; `EACH_PICK` ẩn đếm ngược/Pick trước/Snake Pattern; đổi sang 3 đội ẩn nút Minigame kèm ghi chú và server trả `minigameEnabled=false`, `minigameMode=FIRST_PICK`; chọn lại 2 đội + `EACH_PICK` thì server lưu đúng `EACH_PICK`.
 - Clan pick UI đã build và server test phủ logic roll/không trùng/thứ tự chọn; chưa chạy hết một trận QA thật để tránh tạo dữ liệu lịch sử.
+
+## Cập nhật sau feedback (2026-10-31)
+
+- **Đội trưởng chọn Tộc/Hệ**: bỏ pool host quay. Host chỉ bấm bắt đầu một lần; mỗi đội trưởng chọn từ **toàn bộ danh sách Tộc/Hệ còn lại** (không trùng clan đã chọn). Sau khi cả 2 đội chọn xong một đợt, server tự mở đợt tiếp theo với danh sách còn lại; đủ 3 đợt thì chốt.
+- **Thứ tự chọn**: đội có **tổng MMR cao hơn (yếu hơn)** được chọn trước; áp dụng cho cả 3 đợt.
+- **Minigame**: màn kết quả hiển thị khung avatar đang trang bị của đội trưởng; hỗ trợ nhấn **Enter** để gửi kết quả (phản xạ và toán nhanh).
+- **Modal trong header**: dropdown Hồ sơ và modal Chữ chạy được render qua portal ra `document.body`, không còn bị header `backdrop-blur` cắt/che layout.
+
+## Cập nhật sau feedback 2 (2026-10-31)
+
+- Bỏ hoàn toàn nút/dropdown **Hồ sơ** trong header phòng; chỉnh ảnh đại diện thực hiện ở màn Tài khoản.
+- Gom **Âm thanh + Nhạc nền + Chữ chạy** vào một modal **Cài đặt** với tab nhỏ. Header ngoài chỉ có Âm thanh/Nhạc nền; header trong phòng có thêm tab Chữ chạy.
+- Thêm config **Quy tắc trùng Tộc/Hệ giữa các đợt** cho chế độ đội trưởng chọn:
+  - `Không trùng` (mặc định): clan đã chọn bị loại khỏi các đợt sau.
+  - `Cho phép trùng`: được chọn lại clan ở đợt sau; trong cùng một đợt hai đội vẫn không được chọn cùng clan.
+- Khi bật Minigame, ẩn hoàn toàn lựa chọn “Đội trưởng nào được quyền Pick trước lượt đầu” (cả FIRST_PICK và EACH_PICK); quy tắc Snake Draft vẫn hiện cho FIRST_PICK.
+- Màn chọn Tộc/Hệ hiển thị icon clan rút gọn trong danh sách và trong card kết quả; card kết quả từng đợt xuất hiện ngay sau khi đợt đó hoàn tất, không đợi hết 3 đợt.
+- Minigame: màn kết quả có khung avatar; Enter gửi kết quả. Modal Hồ sơ/Chữ chạy dùng portal nên không còn bị header cắt layout.
+
+## Cập nhật sau feedback 3 (2026-10-31)
+
+- Modal Cài đặt chỉ còn một lớp: tab Nhạc nền render trực tiếp nội dung, bỏ header/footer/nested modal của BgmSettingsModal khi nhúng.
+- Chọn Tộc/Hệ:
+  - Danh sách chọn thu gọn còn 4–5 thẻ/hàng, icon nhỏ, mô tả 1 dòng.
+  - Kết quả 3 đợt hiển thị thành 3 thẻ trên một hàng; mỗi thẻ gom các clan đã chọn trong đợt (không phân biệt đội), hiển thị dọc kèm icon.
+- Bổ sung quy tắc trùng giữa các đợt (không trùng mặc định / cho phép trùng) như mục trước.
+- Ẩn lựa chọn đội Pick trước khi bật Minigame.
+
+## Cập nhật sau feedback 4 (2026-10-31)
+
+- Card thành viên đội ở Draft xếp lại: avatar/rank cố định, tên co giãn và truncate, tier/info/CPT nằm cùng hàng; điểm chuyển xuống dòng phụ bên trong card nên không còn bị đẩy ra ngoài trên màn hẹp.
+- Modal Cài đặt chỉ còn 1 lớp (tab Nhạc nền không còn modal lồng).
+- Kết quả chọn Tộc/Hệ: 3 thẻ/hàng, mỗi thẻ gom clan đã chọn (không phân biệt đội) hiển thị dọc kèm icon.
+- Danh sách chọn clan thu gọn 4–5 thẻ/hàng, icon nhỏ, mô tả 1 dòng.
+
+## Cập nhật sau feedback 5 (2026-10-31)
+
+- Kết quả chọn Tộc/Hệ dùng lại style card của Host pick: header đợt + badge “Đã công bố/Đang chọn/Chưa tới”, các clan xếp dọc dạng icon + tên + mô tả căn giữa, footer ghi chú; 3 đợt vẫn nằm trên 3 cột.
+- Bỏ dải chip phân biệt đội ở lượt đang chọn để phần kết quả chỉ gom clan, không tách theo đội.

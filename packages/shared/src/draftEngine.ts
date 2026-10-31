@@ -72,6 +72,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   minigameEnabled: false,
   minigameMode: 'FIRST_PICK',
   clanPickMode: 'HOST_REROLL',
+  clanPickAllowDuplicates: false,
 };
 
 export interface NextTurnResult {

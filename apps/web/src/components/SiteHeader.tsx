@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home, Coins } from 'lucide-react';
-import { SoundControl } from './SoundControl';
+import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home, Coins, Settings as SettingsIcon } from 'lucide-react';
+import { SettingsModal } from './SettingsModal';
 import { useAuthStore } from '../store/useAuthStore';
 import { PlayerAvatar } from './PlayerAvatar';
 import { GachaModal } from './cosmetics/GachaModal';
@@ -23,6 +23,7 @@ const NAV_ITEMS: { tab: SiteTab; label: string; icon: React.ComponentType<{ clas
 export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate }) => {
   const user = useAuthStore((state) => state.user);
   const [gachaOpen, setGachaOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const isHome = activeTab === 'CREATE' || activeTab === 'JOIN';
 
   return (
@@ -87,9 +88,19 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate })
               );
             })}
           </nav>
-          <SoundControl />
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            title="Cài đặt âm thanh và nhạc nền"
+            aria-label="Cài đặt"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2 py-2 text-xs font-semibold text-slate-300 transition-colors hover:bg-slate-700 hover:text-white"
+          >
+            <SettingsIcon className="h-4 w-4 text-brand-400" />
+            <span className="hidden xl:inline">Cài đặt</span>
+          </button>
         </div>
       </div>
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <GachaModal
         open={gachaOpen}
         onClose={() => setGachaOpen(false)}

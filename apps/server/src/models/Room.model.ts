@@ -41,6 +41,7 @@ export interface IRoom extends Document {
     minigameEnabled?: boolean;
     minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
     clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
+    clanPickAllowDuplicates?: boolean;
   };
   players: IPlayer[];
   spinResultPlayerIds: string[];
@@ -94,6 +95,7 @@ const ConfigSchema = new Schema({
   minigameEnabled: { type: Boolean, default: false },
   minigameMode: { type: String, enum: ['FIRST_PICK', 'EACH_PICK'], default: 'FIRST_PICK' },
   clanPickMode: { type: String, enum: ['HOST_REROLL', 'CAPTAIN_PICK'], default: 'HOST_REROLL' },
+  clanPickAllowDuplicates: { type: Boolean, default: false },
 });
 
 const BetSchema = new Schema({

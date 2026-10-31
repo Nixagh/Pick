@@ -124,7 +124,7 @@ describe('Chọn Tộc/Hệ ở Summary', () => {
     assert.equal(room.config.minigameMode, 'FIRST_PICK');
   });
 
-  it('roll không trùng, chọn đúng lượt đội MMR thấp trước', async () => {
+  it('chọn từ toàn bộ danh sách, đội MMR cao hơn (yếu hơn) chọn trước và tự sang đợt', async () => {
     ClanRepository.prototype.findAll = async () =>
       Array.from({ length: 12 }, (_, index) => ({ id: `clan-${index + 1}` }));
 
@@ -141,21 +141,57 @@ describe('Chọn Tộc/Hệ ở Summary', () => {
 
     await service.rollClanRound(room.code, hostPlayer.id);
     assert.equal(room.clanDraft.status, 'PICKING');
-    assert.equal(room.clanDraft.currentTurnTeamIndex, 0);
+    assert.equal(room.clanDraft.currentTurnTeamIndex, 1);
     const firstPool = room.clanDraft.rounds[0].clanIds;
-    assert.equal(new Set(firstPool).size, 3);
+    assert.equal(firstPool.length, 12);
 
     await assert.rejects(
-      () => service.pickClan(room.code, secondPlayer.id, firstPool[0]),
+      () => service.pickClan(room.code, hostPlayer.id, firstPool[0]),
       /Chưa đến lượt/
     );
-    await service.pickClan(room.code, hostPlayer.id, firstPool[0]);
+    await service.pickClan(room.code, secondPlayer.id, firstPool[0]);
+    assert.equal(room.clanDraft.currentTurnTeamIndex, 0);
+    await service.pickClan(room.code, hostPlayer.id, firstPool[1]);
+    assert.equal(room.clanDraft.status, 'PICKING');
+    assert.equal(room.clanDraft.rounds.length, 2);
+    assert.equal(room.clanDraft.currentRound, 1);
     assert.equal(room.clanDraft.currentTurnTeamIndex, 1);
-    await service.pickClan(room.code, secondPlayer.id, firstPool[1]);
-    assert.equal(room.clanDraft.status, 'ROLLING');
+
+    const secondPool = room.clanDraft.rounds[1].clanIds;
+    assert.equal(secondPool.length, 10);
+    assert.equal(secondPool.includes(firstPool[0]), false);
+    assert.equal(secondPool.includes(firstPool[1]), false);
+  });
+
+  it('cho phép trùng giữa các đợt nhưng chặn trùng trong cùng đợt', async () => {
+    ClanRepository.prototype.findAll = async () =>
+      Array.from({ length: 12 }, (_, index) => ({ id: `clan-${index + 1}` }));
+
+    const { service, room, hostPlayer, secondPlayer } = await makeRoom();
+    room.status = 'FINISHED';
+    room.betsLocked = true;
+    room.config.clanPickMode = 'CAPTAIN_PICK';
+    room.config.clanPickAllowDuplicates = true;
+    room.matchSummary = {
+      teams: [
+        { teamIndex: 1, totalScore: 15 },
+        { teamIndex: 2, totalScore: 20 },
+      ],
+    };
 
     await service.rollClanRound(room.code, hostPlayer.id);
-    const secondPool = room.clanDraft.rounds[1].clanIds;
-    assert.equal(secondPool.some((id) => firstPool.includes(id)), false);
+    const firstRound = room.clanDraft.rounds[0];
+    await service.pickClan(room.code, secondPlayer.id, firstRound.clanIds[0]);
+    await assert.rejects(
+      () => service.pickClan(room.code, hostPlayer.id, firstRound.clanIds[0]),
+      /đội còn lại/
+    );
+    await service.pickClan(room.code, hostPlayer.id, firstRound.clanIds[1]);
+
+    const secondRound = room.clanDraft.rounds[1];
+    assert.equal(secondRound.clanIds.length, 12);
+    assert.equal(secondRound.clanIds.includes(firstRound.clanIds[0]), true);
+    await service.pickClan(room.code, secondPlayer.id, firstRound.clanIds[0]);
+    assert.equal(room.clanDraft.currentTurnTeamIndex, 0);
   });
 });

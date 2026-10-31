@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Pencil, UserRound, X } from 'lucide-react';
 import { useRoomStore } from '../store/useRoomStore';
 import { useAuthStore } from '../store/useAuthStore';
@@ -11,6 +12,8 @@ export const RoomProfileManager: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState(myPlayerId || '');
   const [message, setMessage] = useState('');
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [panelStyle, setPanelStyle] = useState<React.CSSProperties | null>(null);
 
   const isHost = currentRole === 'HOST';
   const players = roomState?.allPlayers || [];
@@ -28,6 +31,27 @@ export const RoomProfileManager: React.FC = () => {
       setSelectedPlayerId(activePlayerId || players[0]?.id || '');
     }
   }, [isHost, activePlayerId, players, selectedPlayerId]);
+
+  const updatePanelPosition = () => {
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setPanelStyle({
+      position: 'fixed',
+      top: rect.bottom + 8,
+      right: Math.max(8, window.innerWidth - rect.right),
+    });
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    updatePanelPosition();
+    window.addEventListener('resize', updatePanelPosition);
+    window.addEventListener('scroll', updatePanelPosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePanelPosition);
+      window.removeEventListener('scroll', updatePanelPosition, true);
+    };
+  }, [isOpen]);
 
   if (!roomState || !currentPlayer || !targetPlayer) return null;
 
@@ -74,6 +98,7 @@ export const RoomProfileManager: React.FC = () => {
   return (
     <div className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => {
           setIsOpen((open) => !open);
@@ -95,8 +120,8 @@ export const RoomProfileManager: React.FC = () => {
         <Pencil className="h-3.5 w-3.5 text-slate-400" />
       </button>
 
-      {isOpen && (
-        <div className="absolute right-0 top-full z-[60] mt-2 w-[min(92vw,24rem)] rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+      {isOpen && panelStyle && createPortal(
+        <div style={panelStyle} className="z-[110] w-[min(92vw,24rem)] rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold text-white">
               <UserRound className="h-4 w-4 text-brand-400" />
@@ -153,7 +178,8 @@ export const RoomProfileManager: React.FC = () => {
             </p>
             {message && <p role="status" className="text-xs text-brand-300">{message}</p>}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
