@@ -1,5 +1,6 @@
 export * from './types';
 export * from './events';
+export * from './minigame';
 export * from './draftEngine';
 export * from './matchResult';
 export * from './badges';

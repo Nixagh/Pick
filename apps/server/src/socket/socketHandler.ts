@@ -451,23 +451,48 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 11b. MINIGAME_SUBMIT
-    safeOn(socket, 'MINIGAME_SUBMIT', async ({ roomCode, sessionId, elapsedMs, score }, callback) => {
+    safeOn(
+      socket,
+      'MINIGAME_SUBMIT',
+      async ({ roomCode, sessionId, elapsedMs, score, answer, value }, callback) => {
+        try {
+          const { player } = resolveActingPlayer(socket, roomCode);
+          const result = roomService.submitMinigame(roomCode, player.id, {
+            sessionId,
+            elapsedMs,
+            score,
+            answer,
+            value,
+          });
+          if (result.finished) clearMinigameTimer(roomCode);
+          if (result.room.status === 'MINIGAME' && result.room.minigame?.status === 'RUNNING') {
+            scheduleMinigameFinish(roomCode, (result.room.minigame?.durationMs || 0) + 2_500);
+          }
+          io.to(roomCode.toUpperCase()).emit('MINIGAME_PROGRESS', {
+            sessionId,
+            entries: result.room.minigame?.progress || [],
+          });
+          io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: result.room });
+          if (callback) callback({ success: true });
+        } catch (err: any) {
+          if (callback) callback({ success: false, error: err.message });
+          socket.emit('ERROR_NOTIFICATION', { message: err.message });
+        }
+      }
+    );
+
+    safeOn(socket, 'MINIGAME_PROGRESS', ({ roomCode, sessionId, value }, callback) => {
       try {
         const { player } = resolveActingPlayer(socket, roomCode);
-        const result = roomService.submitMinigame(roomCode, player.id, {
+        const entries = roomService.updateMinigameProgress(roomCode, player.id, {
           sessionId,
-          elapsedMs,
-          score,
+          value,
         });
-        if (result.finished) clearMinigameTimer(roomCode);
-        if (result.room.status === 'MINIGAME' && result.room.minigame?.status === 'RUNNING') {
-          scheduleMinigameFinish(roomCode, (result.room.minigame?.durationMs || 0) + 2_500);
-        }
-        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: result.room });
+        io.to(roomCode.toUpperCase())
+          .volatile.emit('MINIGAME_PROGRESS', { sessionId, entries });
         if (callback) callback({ success: true });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });
-        socket.emit('ERROR_NOTIFICATION', { message: err.message });
       }
     });
 

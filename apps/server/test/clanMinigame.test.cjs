@@ -1,9 +1,19 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const {
+  buildStopTarget,
+  buildTypingPhrase,
+  gamesForContext,
+  getMiniGameDefinition,
+} = require('@banpick/shared');
 
 const { RoomService } = require('../dist/services/roomService');
 const { ClanRepository } = require('../dist/repositories/ClanRepository');
 const { mongoStore } = require('../dist/store/mongoStore');
+const {
+  createMiniGameState,
+  pickMiniGameDefinition,
+} = require('../dist/services/room/minigame');
 
 const originalFindAll = ClanRepository.prototype.findAll;
 const originalSaveFinished = mongoStore.saveRoomWhenFinished;
@@ -29,33 +39,241 @@ const makeRoom = async () => {
   return { service, room, hostPlayer, secondPlayer: second.player };
 };
 
+const forceMinigame = (room, gameId, context = 'FIRST_PICK') => {
+  room.minigame = createMiniGameState(getMiniGameDefinition(gameId), context);
+  return room.minigame;
+};
+
 describe('Minigame trước Ban/Pick', () => {
-  it('chọn game ngẫu nhiên, nhận submit và set first pick theo đội thắng', async () => {
+  it('catalogue lọc trò theo chế độ và fallback khi trò không hỗ trợ', () => {
+    const firstPickIds = gamesForContext('FIRST_PICK').map((definition) => definition.id);
+    const pickIds = gamesForContext('PICK').map((definition) => definition.id);
+
+    assert.equal(firstPickIds.length, 5);
+    assert.equal(firstPickIds.includes('TYPING'), true);
+    assert.equal(pickIds.length, 4);
+    assert.equal(pickIds.includes('TYPING'), false);
+
+    assert.equal(pickMiniGameDefinition('FIRST_PICK', 'TYPING').id, 'TYPING');
+    assert.notEqual(pickMiniGameDefinition('PICK', 'TYPING').id, 'TYPING');
+  });
+
+  it('bắt đầu minigame bằng trò ngẫu nhiên phù hợp FIRST_PICK, chấm theo điểm', async () => {
     const { service, room, hostPlayer, secondPlayer } = await makeRoom();
     room.config.minigameEnabled = true;
 
     service.startMinigame(room.code, hostPlayer.id);
-    const game = room.minigame;
-    assert.ok(game);
-    assert.ok(['REACTION', 'MATH'].includes(game.game));
+    const started = room.minigame;
+    assert.ok(started);
+    assert.ok(
+      gamesForContext('FIRST_PICK').some((definition) => definition.id === started.game)
+    );
 
-    const elapsed = game.game === 'REACTION' ? (game.greenDelayMs || 0) + 100 : 1000;
+    const game = forceMinigame(room, 'MATH');
     const first = service.submitMinigame(room.code, hostPlayer.id, {
       sessionId: game.id,
-      elapsedMs: elapsed,
+      elapsedMs: 1000,
       score: 3,
     });
     assert.equal(first.finished, false);
 
     const second = service.submitMinigame(room.code, secondPlayer.id, {
       sessionId: game.id,
-      elapsedMs: elapsed + 500,
-      score: 0,
+      elapsedMs: 2000,
+      score: 1,
     });
     assert.equal(second.finished, true);
     assert.equal(room.minigame.status, 'FINISHED');
     assert.equal(room.minigame.winnerTeamIndex, 0);
     assert.equal(room.config.firstPickCaptainIndex, 0);
+  });
+
+  it('xếp hạng TUG theo số lần bấm và STOP_BAR theo sai số thấp', async () => {
+    const tugRoom = await makeRoom();
+    forceMinigame(tugRoom.room, 'TUG');
+    const tugGame = tugRoom.room.minigame;
+    tugRoom.service.submitMinigame(tugRoom.room.code, tugRoom.hostPlayer.id, {
+      sessionId: tugGame.id,
+      elapsedMs: tugGame.durationMs,
+      score: 10,
+    });
+    tugRoom.service.submitMinigame(tugRoom.room.code, tugRoom.secondPlayer.id, {
+      sessionId: tugGame.id,
+      elapsedMs: tugGame.durationMs,
+      score: 25,
+    });
+    assert.equal(tugRoom.room.minigame.winnerTeamIndex, 1);
+    assert.equal(tugRoom.room.config.firstPickCaptainIndex, 1);
+
+    const stopRoom = await makeRoom();
+    forceMinigame(stopRoom.room, 'STOP_BAR');
+    const stopGame = stopRoom.room.minigame;
+    stopRoom.service.submitMinigame(stopRoom.room.code, stopRoom.hostPlayer.id, {
+      sessionId: stopGame.id,
+      elapsedMs: 4000,
+      score: 30,
+      value: 40,
+    });
+    stopRoom.service.submitMinigame(stopRoom.room.code, stopRoom.secondPlayer.id, {
+      sessionId: stopGame.id,
+      elapsedMs: 6000,
+      score: 5,
+      value: 75,
+    });
+    assert.equal(stopRoom.room.minigame.winnerTeamIndex, 1);
+  });
+
+  it('TYPING kiểm tra cụm từ sinh từ seed và xếp theo thời gian', async () => {
+    const { service, room, hostPlayer, secondPlayer } = await makeRoom();
+    const game = forceMinigame(room, 'TYPING');
+    const phrase = buildTypingPhrase(game.seed);
+
+    assert.throws(
+      () =>
+        service.submitMinigame(room.code, hostPlayer.id, {
+          sessionId: game.id,
+          elapsedMs: 3000,
+          score: 1,
+          answer: 'SAI CỤM TỪ',
+        }),
+      /Cụm từ chưa chính xác/
+    );
+
+    service.submitMinigame(room.code, hostPlayer.id, {
+      sessionId: game.id,
+      elapsedMs: 3000,
+      score: 1,
+      answer: phrase.toLowerCase(),
+    });
+    service.submitMinigame(room.code, secondPlayer.id, {
+      sessionId: game.id,
+      elapsedMs: 5000,
+      score: 1,
+      answer: phrase,
+    });
+    assert.equal(room.minigame.winnerTeamIndex, 0);
+  });
+
+  it('kẹp tiến độ theo từng trò và bỏ qua REACTION', async () => {
+    const { service, room, hostPlayer } = await makeRoom();
+
+    const typing = forceMinigame(room, 'TYPING');
+    const typingEntries = service.updateMinigameProgress(room.code, hostPlayer.id, {
+      sessionId: typing.id,
+      value: 9,
+    });
+    assert.equal(typingEntries[0].value, 1);
+
+    const stop = forceMinigame(room, 'STOP_BAR');
+    const stopEntries = service.updateMinigameProgress(room.code, hostPlayer.id, {
+      sessionId: stop.id,
+      value: 150,
+    });
+    assert.equal(stopEntries[0].value, 100);
+
+    const reaction = forceMinigame(room, 'REACTION');
+    const reactionEntries = service.updateMinigameProgress(room.code, hostPlayer.id, {
+      sessionId: reaction.id,
+      value: 1,
+    });
+    assert.equal(reactionEntries.length, 0);
+  });
+
+  it('cập nhật tiến độ bị kẹp biên, chỉ captain và không nhận sau khi submit', async () => {
+    const { service, room, hostPlayer, secondPlayer } = await makeRoom();
+    const game = forceMinigame(room, 'TUG');
+
+    const entries = service.updateMinigameProgress(room.code, hostPlayer.id, {
+      sessionId: game.id,
+      value: 9999,
+    });
+    const hostEntry = entries.find((entry) => entry.playerId === hostPlayer.id);
+    assert.equal(hostEntry.value, getMiniGameDefinition('TUG').maxScore);
+    assert.equal(hostEntry.status, 'PLAYING');
+
+    assert.throws(
+      () =>
+        service.updateMinigameProgress(room.code, 'not-a-captain', {
+          sessionId: game.id,
+          value: 1,
+        }),
+      /đội trưởng/
+    );
+
+    service.submitMinigame(room.code, hostPlayer.id, {
+      sessionId: game.id,
+      elapsedMs: game.durationMs,
+      score: 12,
+    });
+    const doneEntry = room.minigame.progress.find(
+      (entry) => entry.playerId === hostPlayer.id
+    );
+    assert.equal(doneEntry.status, 'DONE');
+    assert.equal(doneEntry.value, 12);
+
+    assert.throws(
+      () =>
+        service.updateMinigameProgress(room.code, hostPlayer.id, {
+          sessionId: game.id,
+          value: 20,
+        }),
+      /hoàn thành/
+    );
+
+    service.updateMinigameProgress(room.code, secondPlayer.id, {
+      sessionId: game.id,
+      value: 7,
+    });
+    assert.equal(
+      room.minigame.progress.find((entry) => entry.playerId === secondPlayer.id).value,
+      7
+    );
+  });
+
+  it('tự chốt TUG/STOP_BAR khi hết giờ bằng tiến độ gần nhất', async () => {
+    const tugRoom = await makeRoom();
+    forceMinigame(tugRoom.room, 'TUG');
+    const tugGame = tugRoom.room.minigame;
+    tugRoom.service.updateMinigameProgress(tugRoom.room.code, tugRoom.hostPlayer.id, {
+      sessionId: tugGame.id,
+      value: 50,
+    });
+    tugRoom.service.updateMinigameProgress(tugRoom.room.code, tugRoom.secondPlayer.id, {
+      sessionId: tugGame.id,
+      value: 10,
+    });
+    tugRoom.service.submitMinigame(tugRoom.room.code, tugRoom.hostPlayer.id, {
+      sessionId: tugGame.id,
+      elapsedMs: tugGame.durationMs,
+      score: 60,
+    });
+    tugRoom.service.finishMinigame(tugRoom.room.code);
+    const secondTug = tugRoom.room.minigame.submissions.find(
+      (submission) => submission.playerId === tugRoom.secondPlayer.id
+    );
+    assert.equal(secondTug.autoCompleted, true);
+    assert.equal(secondTug.score, 10);
+    assert.equal(tugRoom.room.minigame.winnerTeamIndex, 0);
+
+    const stopRoom = await makeRoom();
+    forceMinigame(stopRoom.room, 'STOP_BAR');
+    const stopGame = stopRoom.room.minigame;
+    const target = buildStopTarget(stopGame.seed);
+    stopRoom.service.updateMinigameProgress(stopRoom.room.code, stopRoom.hostPlayer.id, {
+      sessionId: stopGame.id,
+      value: target + 5,
+    });
+    stopRoom.service.finishMinigame(stopRoom.room.code);
+    const hostStop = stopRoom.room.minigame.submissions.find(
+      (submission) => submission.playerId === stopRoom.hostPlayer.id
+    );
+    const secondStop = stopRoom.room.minigame.submissions.find(
+      (submission) => submission.playerId === stopRoom.secondPlayer.id
+    );
+    assert.equal(hostStop.autoCompleted, true);
+    assert.equal(hostStop.score, 5);
+    assert.equal(secondStop.score, 100);
+    assert.equal(stopRoom.room.minigame.winnerTeamIndex, 0);
   });
 
   it('mỗi lượt pick: winner chọn, đội còn lại nhận người còn lại khi một đội đủ target', async () => {
@@ -78,17 +296,18 @@ describe('Minigame trước Ban/Pick', () => {
 
     service.startDraft(room.code, hostPlayer.id, () => {});
     assert.equal(room.status, 'MINIGAME');
-    const game = room.minigame;
-    const elapsed = game.game === 'REACTION' ? (game.greenDelayMs || 0) + 100 : 1000;
+    assert.equal(gamesForContext('PICK').some((definition) => definition.id === room.minigame.game), true);
+
+    const game = forceMinigame(room, 'MATH', 'PICK');
     service.submitMinigame(room.code, hostPlayer.id, {
       sessionId: game.id,
-      elapsedMs: elapsed,
+      elapsedMs: 1000,
       score: 3,
     });
     service.submitMinigame(room.code, p2.player.id, {
       sessionId: game.id,
-      elapsedMs: elapsed + 500,
-      score: 0,
+      elapsedMs: 2000,
+      score: 1,
     });
     assert.equal(room.minigame.status, 'FINISHED');
 

@@ -262,7 +262,9 @@ export interface MatchSummary {
   ranking?: SeriesRanking;
 }
 
-export type MiniGameId = 'REACTION' | 'MATH';
+export type MiniGameId = 'REACTION' | 'MATH' | 'TYPING' | 'TUG' | 'STOP_BAR';
+export type MiniGameContext = 'FIRST_PICK' | 'PICK';
+export type MiniGameSelection = 'RANDOM' | MiniGameId;
 
 export interface MiniGameSubmission {
   playerId: string;
@@ -270,20 +272,33 @@ export interface MiniGameSubmission {
   elapsedMs: number;
   score: number;
   submittedAt: number;
+  /** Server tự điền khi hết giờ đối với trò không có nút gửi (TUG/STOP_BAR). */
+  autoCompleted?: boolean;
 }
 
-/** Phiên minigame trước Ban/Pick; client tự render từ seed/startAt, server chỉ nhận submit. */
+export interface MiniGameProgressEntry {
+  playerId: string;
+  teamIndex: number;
+  /** Ý nghĩa theo trò: TYPING 0..1, TUG số lần bấm, STOP_BAR 0..100, MATH số ô đã điền. */
+  value: number;
+  status: 'PLAYING' | 'DONE';
+  updatedAt: number;
+}
+
+/** Phiên minigame trước Ban/Pick; client tự render từ seed/startAt, server chỉ nhận submit/progress. */
 export interface MiniGameState {
   id: string;
   game: MiniGameId;
   participants: 'CAPTAINS';
-  context: 'FIRST_PICK' | 'PICK';
+  context: MiniGameContext;
   seed: number;
   startAtMs: number;
   durationMs: number;
   status: 'RUNNING' | 'FINISHED';
   greenDelayMs?: number;
   submissions: MiniGameSubmission[];
+  /** Tiến độ gần nhất của từng đội trưởng, giữ trong RAM để reconnect/spectator đọc. */
+  progress?: MiniGameProgressEntry[];
   winnerTeamIndex?: number;
   finishedAt?: number;
 }

@@ -6,6 +6,7 @@ import {
   RoomConfig,
   RoomState,
   ChatMessage,
+  MiniGameProgressEntry,
 } from './types';
 
 export interface ClientToServerEvents {
@@ -98,6 +99,19 @@ export interface ClientToServerEvents {
       sessionId: string;
       elapsedMs: number;
       score: number;
+      /** TYPING: cụm từ đã gõ để server kiểm tra. */
+      answer?: string;
+      /** STOP_BAR: giá trị lúc thả để hiển thị làn. */
+      value?: number;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  MINIGAME_PROGRESS: (
+    payload: {
+      roomCode: string;
+      sessionId: string;
+      value: number;
     },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
@@ -229,4 +243,9 @@ export interface ServerToClientEvents {
   CHAT_MESSAGE: (payload: ChatMessage) => void;
   // Dữ liệu danh sách/bảng xếp hạng vừa thay đổi; client xóa cache tương ứng.
   DATA_CHANGED: (payload: { scopes: DataScope[] }) => void;
+  // Tiến độ trực tiếp của các đội trưởng trong minigame (volatile, ~5 Hz).
+  MINIGAME_PROGRESS: (payload: {
+    sessionId: string;
+    entries: MiniGameProgressEntry[];
+  }) => void;
 }

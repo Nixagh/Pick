@@ -1,8 +1,11 @@
 import {
   calculateMatchBalance,
+  checkTypingAnswer,
   type ClanRollResult,
+  getMiniGameDefinition,
   Player,
   type PlayerCosmetics,
+  type MiniGameProgressEntry,
   resolveNextTurn,
   resolveTeamColor,
   resolveTeamName,
@@ -37,7 +40,13 @@ import {
 import { lockRankingRound, saveRankingDraft, unlockRankingRound } from './room/ranking';
 import { applyAutoAssignedTeams } from './room/autoTeams';
 import { syncMmrForPlayers } from './leaderboard';
-import { createMiniGameState, pickRandomMiniGame } from './room/minigame';
+import {
+  clampMiniGameProgress,
+  compareMiniGameSubmissions,
+  computeAutoScore,
+  createMiniGameState,
+  pickMiniGameDefinition,
+} from './room/minigame';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
 import { cosmeticRewardService } from './cosmetics/rewardService';
 import { emitDataChanged } from './dataEvents';
@@ -786,14 +795,14 @@ export class RoomService {
       throw new Error('Minigame đang diễn ra');
     }
 
-    const definition = pickRandomMiniGame();
+    const definition = pickMiniGameDefinition('FIRST_PICK');
     room.minigame = createMiniGameState(definition, 'FIRST_PICK');
     this.roomStore.saveRoom(room);
     return room;
   }
 
   private startPickMinigame(room: RoomState): RoomState {
-    const definition = pickRandomMiniGame();
+    const definition = pickMiniGameDefinition('PICK');
     room.minigame = createMiniGameState(definition, 'PICK');
     room.status = 'MINIGAME';
     this.roomStore.saveRoom(room);
@@ -821,7 +830,13 @@ export class RoomService {
   public submitMinigame(
     roomCode: string,
     playerId: string,
-    input: { sessionId: string; elapsedMs: number; score: number }
+    input: {
+      sessionId: string;
+      elapsedMs: number;
+      score: number;
+      answer?: string;
+      value?: number;
+    }
   ): { room: RoomState; finished: boolean } {
     const room = this.requireRoom(roomCode);
     const game = room.minigame;
@@ -834,11 +849,22 @@ export class RoomService {
       throw new Error('Bạn đã hoàn thành minigame');
     }
 
+    const definition = getMiniGameDefinition(game.game);
+    let score = Math.max(
+      0,
+      Math.min(Math.trunc(Number(input.score) || 0), definition.maxScore)
+    );
+    if (game.game === 'TYPING') {
+      if (!checkTypingAnswer(game.seed, String(input.answer || ''))) {
+        throw new Error('Cụm từ chưa chính xác');
+      }
+      score = 1;
+    }
+
     const elapsedMs = Math.max(
       0,
       Math.min(Number(input.elapsedMs) || 0, game.durationMs + 2_000)
     );
-    const score = Math.max(0, Math.min(Math.trunc(Number(input.score) || 0), 20));
     const falseStart =
       game.game === 'REACTION' &&
       typeof game.greenDelayMs === 'number' &&
@@ -852,6 +878,25 @@ export class RoomService {
       submittedAt: Date.now(),
     });
 
+    const finalProgress =
+      game.game === 'TUG'
+        ? score
+        : game.game === 'TYPING'
+          ? 1
+          : game.game === 'STOP_BAR'
+            ? Math.max(0, Math.min(Number(input.value) || 0, 100))
+            : game.progress?.find((entry) => entry.playerId === playerId)?.value ?? 0;
+    game.progress = [
+      ...(game.progress || []).filter((entry) => entry.playerId !== playerId),
+      {
+        playerId,
+        teamIndex: captain.teamIndex - 1,
+        value: Math.round(finalProgress * 1000) / 1000,
+        status: 'DONE',
+        updatedAt: Date.now(),
+      },
+    ];
+
     const finished = room.captains.every((entry) =>
       game.submissions.some((submission) => submission.playerId === entry.playerId)
     );
@@ -860,15 +905,81 @@ export class RoomService {
     return { room, finished };
   }
 
+  /** Cập nhật tiến độ trực tiếp trong RAM, không ghi Mongo mỗi tick. */
+  public updateMinigameProgress(
+    roomCode: string,
+    playerId: string,
+    input: { sessionId: string; value: number }
+  ): MiniGameProgressEntry[] {
+    const room = this.requireRoom(roomCode);
+    const game = room.minigame;
+    if (!game || game.status !== 'RUNNING') throw new Error('Minigame không còn diễn ra');
+    if (game.id !== input.sessionId) throw new Error('Phiên minigame không hợp lệ');
+
+    const captain = room.captains.find((entry) => entry.playerId === playerId);
+    if (!captain) throw new Error('Chỉ đội trưởng mới tham gia minigame');
+    if (game.submissions.some((entry) => entry.playerId === playerId)) {
+      throw new Error('Bạn đã hoàn thành minigame');
+    }
+
+    const definition = getMiniGameDefinition(game.game);
+    const value = clampMiniGameProgress(definition, input.value);
+    if (value === null) return game.progress || [];
+
+    game.progress = [
+      ...(game.progress || []).filter((entry) => entry.playerId !== playerId),
+      {
+        playerId,
+        teamIndex: captain.teamIndex - 1,
+        value,
+        status: 'PLAYING',
+        updatedAt: Date.now(),
+      },
+    ];
+    return game.progress;
+  }
+
+  private autoCompleteMinigame(
+    room: RoomState,
+    game: NonNullable<RoomState['minigame']>
+  ): void {
+    const definition = getMiniGameDefinition(game.game);
+    if (definition.id !== 'TUG' && definition.id !== 'STOP_BAR') return;
+
+    for (const captain of room.captains) {
+      if (game.submissions.some((entry) => entry.playerId === captain.playerId)) continue;
+      const progress = game.progress?.find((entry) => entry.playerId === captain.playerId);
+      const value = progress?.value ?? 0;
+      game.submissions.push({
+        playerId: captain.playerId,
+        teamIndex: captain.teamIndex - 1,
+        elapsedMs: game.durationMs,
+        score: computeAutoScore(definition, game.seed, value, !!progress),
+        submittedAt: Date.now(),
+        autoCompleted: true,
+      });
+      game.progress = [
+        ...(game.progress || []).filter((entry) => entry.playerId !== captain.playerId),
+        {
+          playerId: captain.playerId,
+          teamIndex: captain.teamIndex - 1,
+          value,
+          status: 'DONE',
+          updatedAt: Date.now(),
+        },
+      ];
+    }
+  }
+
   public finishMinigame(roomCode: string): RoomState {
     const room = this.requireRoom(roomCode);
     const game = room.minigame;
     if (!game || game.status === 'FINISHED') return room;
 
+    const definition = getMiniGameDefinition(game.game);
+    this.autoCompleteMinigame(room, game);
     const sorted = [...game.submissions].sort((a, b) =>
-      game.game === 'REACTION'
-        ? a.elapsedMs - b.elapsedMs
-        : b.score - a.score || a.elapsedMs - b.elapsedMs
+      compareMiniGameSubmissions(definition.ranking, a, b)
     );
     const winner = sorted[0];
     let winnerTeamIndex = winner?.teamIndex;
