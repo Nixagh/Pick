@@ -12,9 +12,8 @@
  * - Không sửa/xóa token hay giao dịch cũ; chỉ cộng thêm.
  * - Nên chạy dry-run trước để xem số người và tổng token sẽ cấp.
  */
-const path = require('path');
 
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const mongoose = require('mongoose');
 const { UserModel } = require('../dist/models/User.model');

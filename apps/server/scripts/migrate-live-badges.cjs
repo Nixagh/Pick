@@ -7,9 +7,8 @@
  * Chỉ đổi field tracking và chạy SYNC cho các badge LIVE.
  * Không ghi đè tên/mô tả/rule/limit hay award khác.
  */
-const path = require('path');
 
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const mongoose = require('mongoose');
 const { BadgeDefinitionModel } = require('../dist/models/BadgeDefinition.model');

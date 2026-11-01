@@ -4,9 +4,8 @@
  * Dry-run mặc định; thêm --apply để ghi DB.
  */
 const fs = require('fs');
-const path = require('path');
 const mongoose = require('mongoose');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const shared = require('@banpick/shared');
 const manifest = require('./cosmetics-assets.json');

@@ -14,7 +14,7 @@
  */
 const path = require('path');
 
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const mongoose = require('mongoose');
 const { catalog } = require('./badge-catalog.cjs');

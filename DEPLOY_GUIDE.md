@@ -276,6 +276,8 @@ npm run deploy:apply   # đẩy thật qua sftp -b
 ```
 `tools/deploy.cjs` đẩy `packages/shared/dist`, `apps/server/dist`, `apps/web/dist`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `index.js` cùng **`package.json` của cả ba workspace** (`packages/shared`, `apps/server`, `apps/web`), và **tự chặn** `.env`, `apps/server/uploads`, `node_modules`. Thiếu manifest của workspace thì `npm ci` trên server không nhận diện được workspace, chỉ cài dependency gốc (~113 gói) và app chết vì `Cannot find module 'helmet'` dù `dist` đã đẩy đủ. Sau khi đẩy, mở console panel gõ `restart`.
 
+**Script ops cũng phải có trên PROD** vì PROD chỉ nhận `dist`, không có source. Chín file được đẩy: `badge-catalog.cjs`, `seed-badge-catalog.cjs`, `seed-badge-definitions.cjs`, `migrate-live-badges.cjs`, `migrate-drop-stale-user-index.cjs`, `grant-tokens-all-users.cjs`, `seed-cosmetics.cjs`, `prepare-cosmetics.cjs`, `cosmetics-assets.json`. Bốn script cố ý **không** bao giờ đẩy (`seed-test-data.cjs`, `seed-feature-test-data.cjs`, `cleanup-test-data.cjs`, `simulate-match.cjs`) vì chúng ghi/xoá dữ liệu thật — để trên production chỉ tổ một lần bấm nhầm.
+
 Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `DEPLOY_SFTP_PORT` (2022), `DEPLOY_SFTP_KEY`.
 
 **Bundle web phải same-origin.** `apps/web/.env.production` đặt `VITE_BACKEND_URL=` (rỗng) để `npm run build` luôn tạo bundle gọi API theo đường dẫn tương đối. Nếu thiếu file này, `apps/web/.env` (dev) sẽ bake `http://localhost:4000` vào bundle và PROD hỏng với mọi người dùng thật.

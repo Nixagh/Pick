@@ -6,9 +6,8 @@
  *
  * Không ghi đè definition admin đã sửa: chỉ dùng $setOnInsert theo code.
  */
-const path = require('path');
 
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const mongoose = require('mongoose');
 const { BadgeDefinitionModel } = require('../dist/models/BadgeDefinition.model');

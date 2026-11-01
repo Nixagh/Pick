@@ -9,9 +9,8 @@
  *   node apps/server/scripts/migrate-drop-stale-user-index.cjs           # chỉ kiểm tra
  *   node apps/server/scripts/migrate-drop-stale-user-index.cjs --apply   # xóa index
  */
-const path = require('path');
 
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const mongoose = require('mongoose');
 

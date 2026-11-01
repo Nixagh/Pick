@@ -31,6 +31,30 @@ const DIRS = ['packages/shared/dist', 'apps/server/dist', 'apps/web/dist'];
 if (WITH_ASSETS) DIRS.push('apps/server/assets');
 
 /**
+ * Script ops đẩy lên PROD. Chủ ý loại SCRIPTS_NEVER: seed-test-data,
+ * seed-feature-test-data, cleanup-test-data và simulate-match đều ghi/xóa dữ liệu
+ * thật — để chúng trên production chỉ tạo ra một lần bấm nhầm.
+ */
+const SCRIPTS = [
+  'env.cjs',
+  'badge-catalog.cjs',
+  'seed-badge-catalog.cjs',
+  'seed-badge-definitions.cjs',
+  'migrate-live-badges.cjs',
+  'migrate-drop-stale-user-index.cjs',
+  'grant-tokens-all-users.cjs',
+  'seed-cosmetics.cjs',
+  'prepare-cosmetics.cjs',
+  'cosmetics-assets.json',
+];
+const SCRIPTS_NEVER = [
+  'seed-test-data.cjs',
+  'seed-feature-test-data.cjs',
+  'cleanup-test-data.cjs',
+  'simulate-match.cjs',
+];
+
+/**
  * File lẻ ở gốc repo. Bắt buộc phải có package.json của từng workspace: thiếu nó thì
  * `npm ci` trên server không nhận diện được workspace và cài thiếu dependency runtime
  * (helmet, cors, express...), app chết với MODULE_NOT_FOUND dù dist đã đẩy đủ.
@@ -43,9 +67,15 @@ const FILES = [
   'packages/shared/package.json',
   'apps/server/package.json',
   'apps/web/package.json',
+  ...SCRIPTS.map((file) => `apps/server/scripts/${file}`),
 ];
-/** Không bao giờ đẩy đè: secret, dữ liệu admin tải lên và dependency cài trên server. */
-const FORBIDDEN = ['.env', 'apps/server/uploads', 'node_modules'];
+/** Không bao giờ đẩy: secret, dữ liệu admin tải lên, dependency trên server và script test. */
+const FORBIDDEN = [
+  '.env',
+  'apps/server/uploads',
+  'node_modules',
+  ...SCRIPTS_NEVER.map((file) => `apps/server/scripts/${file}`),
+];
 
 const walk = (dir, acc = []) => {
   for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {

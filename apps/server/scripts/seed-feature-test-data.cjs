@@ -10,7 +10,7 @@
 const path = require('path');
 const fs = require('fs');
 
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('./env.cjs')();
 
 const mongoose = require('mongoose');
 const { UserModel } = require('../dist/models/User.model');
