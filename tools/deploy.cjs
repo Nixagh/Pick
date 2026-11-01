@@ -18,6 +18,8 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const APPLY = process.argv.includes('--apply');
+/** Provision một PROD vừa bị xoá trắng: đẩy thêm ảnh ngoại trang (không có trong dist). */
+const WITH_ASSETS = process.argv.includes('--with-assets');
 
 const HOST = process.env.DEPLOY_SFTP_HOST || 'free.ca-1.lemonhost.me';
 const USER = process.env.DEPLOY_SFTP_USER || '';
@@ -26,8 +28,10 @@ const KEY = process.env.DEPLOY_SFTP_KEY || path.join(os.homedir(), '.ssh', 'lemo
 
 /** Thư mục build đệ quy + file lẻ ở gốc repo. */
 const DIRS = ['packages/shared/dist', 'apps/server/dist', 'apps/web/dist'];
+if (WITH_ASSETS) DIRS.push('apps/server/assets');
 const FILES = ['package.json', 'package-lock.json', 'ecosystem.config.js', 'index.js'];
-const FORBIDDEN = ['.env', 'apps/server/uploads', 'apps/server/assets', 'node_modules'];
+/** Không bao giờ đẩy đè: secret, dữ liệu admin tải lên và dependency cài trên server. */
+const FORBIDDEN = ['.env', 'apps/server/uploads', 'node_modules'];
 
 const walk = (dir, acc = []) => {
   for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {

@@ -278,6 +278,14 @@ npm run deploy:apply   # đẩy thật qua sftp -b
 
 Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `DEPLOY_SFTP_PORT` (2022), `DEPLOY_SFTP_KEY`.
 
+**Bundle web phải same-origin.** `apps/web/.env.production` đặt `VITE_BACKEND_URL=` (rỗng) để `npm run build` luôn tạo bundle gọi API theo đường dẫn tương đối. Nếu thiếu file này, `apps/web/.env` (dev) sẽ bake `http://localhost:4000` vào bundle và PROD hỏng với mọi người dùng thật.
+
+**Provision PROD từ đầu** (sau khi xoá trắng): thêm `--with-assets` để đẩy cả 529 ảnh ngoại trang ở `apps/server/assets` (không nằm trong `dist`), tổng ~700 file/10MB:
+```bash
+npm run build
+npm run deploy:provision     # = node tools/deploy.cjs --with-assets --apply
+```
+
 ### 6.4 Nhạc nền, icon và ảnh ngoại trang có mất khi deploy không?
 **Không**, nếu làm đúng theo 6.3:
 - BGM admin tải lên nằm ở `apps/server/uploads/bgm`, icon huy hiệu ở `apps/server/uploads/badges`; thư mục này bị `.gitignore` và không nằm trong danh sách deploy → giữ nguyên. Danh mục + bài hát được chọn lưu trong MongoDB (`Bgm`), cũng không đụng tới.
@@ -291,4 +299,37 @@ Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `
 
 ### 6.5 PROD `.env` cần có
 `NODE_ENV=production`, `PORT` (panel cấp), `DATABASE_URL`, `JWT_SECRET` (thiếu là server từ chối boot), `ADMIN_TOKEN`, `CORS_ORIGIN`, `TRUST_PROXY=1` (panel có proxy trước), `HTTPS_ENABLED=false` (PROD chạy thuần HTTP — nếu để true thì cookie `Secure` không lưu được và CSP chặn tài nguyên).
+
+### 6.6 Dời chỗ lưu file upload ra ngoài thư mục app
+Hai biến đường dẫn tuyệt đối, mỗi biến một loại tệp:
+
+```env
+# Nhạc nền admin tải lên (mặc định apps/server/uploads/bgm)
+BGM_UPLOAD_DIR=/home/container/data/bgm
+# Ảnh icon huy hiệu admin tải lên (mặc định apps/server/uploads/badges)
+BADGE_UPLOAD_DIR=/home/container/data/badges
+# Tuỳ chọn: giới hạn dung lượng mỗi tệp (MB)
+BGM_MAX_FILE_MB=30
+BADGE_MAX_FILE_MB=1
+# Nếu muốn dời luôn ảnh ngoại trang (mặc định apps/server/assets/cosmetics)
+# COSMETICS_DIR=/home/container/data/cosmetics
+```
+
+- Server tự `mkdir -p` khi cần (bgmService, iconStorage) — chỉ cần thư mục cha ghi được.
+- SFTP của panel bị chroot tại thư mục app, nên `/home/container/data/...` tương ứng với `/data/...` khi bạn `sftp> ls`.
+- Đổi đường dẫn **không** tự chuyển file cũ: phải tự copy `apps/server/uploads/bgm/*` và `badges/*` sang chỗ mới, vì danh mục và tên tệp lưu trong MongoDB (`Bgm.fileName`, `BadgeDefinition.iconUrl`) — sai đường dẫn là nhạc/icon 404.
+- Đổi chỗ chỉ giúp an toàn khi **git/deploy làm lại trong thư mục app**; nếu reinstall cả server thì vẫn mất, nên vẫn cần backup off-server.
+
+### 6.7 Runbook: xoá trắng PROD rồi dựng lại
+1. **Backup**: giữ bản copy của `.env` và `apps/server/uploads/` (đã có thì bỏ qua). MongoDB ở Atlas nên dữ liệu trận/tài khoản/nhạc an toàn.
+2. **Xoá** toàn bộ file trong thư mục app qua panel (Stop server → File Manager → delete, hoặc `sftp> rm -r`). Không có hoàn tác — kiểm tra lại backup trước khi xoá.
+3. **Đẩy lại** từ máy dev:
+   ```bash
+   npm run build
+   npm run deploy:provision     # dry-run trước bằng: npm run deploy -- --with-assets
+   ```
+4. **Khôi phục dữ liệu**: trả `.env` về gốc app; copy `uploads/` vào chỗ mới nếu đã đổi ở 6.6; thêm `BGM_UPLOAD_DIR` / `BADGE_UPLOAD_DIR` vào `.env`.
+5. **Cài dependency và chạy** trong console panel: `npm ci` (hoặc để launcher tự `npm install` khi `node_modules` chưa có) rồi `restart`. Nếu trước đó có tiến trình PM2 cũ, stop nó để tránh trùng cổng.
+6. **Kiểm tra**: mở trang chủ (SPA và API cùng gốc ⇒ không có request nào tới `localhost`), đăng nhập, vào Admin → Nhạc nền thấy lại danh sách và nghe được tệp, mở một phòng thử tới màn Draft.
+
 
