@@ -329,7 +329,7 @@ BADGE_MAX_FILE_MB=1
    npm run deploy:provision     # dry-run trước bằng: npm run deploy -- --with-assets
    ```
 4. **Khôi phục dữ liệu**: trả `.env` về gốc app; copy `uploads/` vào chỗ mới nếu đã đổi ở 6.6; thêm `BGM_UPLOAD_DIR` / `BADGE_UPLOAD_DIR` vào `.env`.
-5. **Cài dependency và chạy** trong console panel: `npm ci` (hoặc để launcher tự `npm install` khi `node_modules` chưa có) rồi `restart`. Nếu trước đó có tiến trình PM2 cũ, stop nó để tránh trùng cổng.
+5. **Cài dependency và chạy** trong console panel: `npm ci --omit=dev` (launcher cũng tự chạy đúng lệnh này khi `NODE_ENV=production` và thiếu `node_modules`) rồi `restart`. Nếu trước đó có tiến trình PM2 cũ, stop nó để tránh trùng cổng.
 6. **Kiểm tra**: mở trang chủ (SPA và API cùng gốc ⇒ không có request nào tới `localhost`), đăng nhập, vào Admin → Nhạc nền thấy lại danh sách và nghe được tệp, mở một phòng thử tới màn Draft.
 
 

@@ -11,11 +11,13 @@ let serverProcess = null;
 let shuttingDown = false;
 
 if (!fs.existsSync(NODE_MODULES)) {
-  console.log('[Pterodactyl CLI] Chưa có node_modules, đang chạy "npm install"...');
+  // PROD không cần devDependencies (eslint, playwright, sharp) nên cài tối giản cho nhẹ.
+  const installCommand = process.env.NODE_ENV === 'production' ? 'npm ci --omit=dev' : 'npm install';
+  console.log(`[Pterodactyl CLI] Chưa có node_modules, đang chạy "${installCommand}"...`);
   try {
-    execSync('npm install', { stdio: 'inherit', cwd: __dirname });
+    execSync(installCommand, { stdio: 'inherit', cwd: __dirname });
   } catch (err) {
-    console.error('[Pterodactyl CLI] npm install thất bại:', err.message);
+    console.error('[Pterodactyl CLI] Cài dependency thất bại:', err.message);
   }
 }
 
