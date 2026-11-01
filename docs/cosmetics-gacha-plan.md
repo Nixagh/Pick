@@ -1,4 +1,4 @@
-# Kế hoạch: Mỹ phẩm hồ sơ, gacha và token thưởng
+# Kế hoạch: Ngoại trang hồ sơ, gacha và token thưởng
 
 - Ngày lập: 2026-10-31
 - Nhánh: `feat/cosmetics-gacha`
@@ -111,7 +111,7 @@ gachaPity: {
 
 | Model | Khóa chính/unique | Mục đích |
 |---|---|---|
-| `CosmeticDefinition` | `itemId` unique | Danh mục mỹ phẩm: category, rarity, tên, styleKey/assetPath, active, sortOrder, weight |
+| `CosmeticDefinition` | `itemId` unique | Danh mục ngoại trang: category, rarity, tên, styleKey/assetPath, active, sortOrder, weight |
 | `CosmeticOwnership` | unique `{ userId, itemId }` | Tủ đồ vĩnh viễn; source `GACHA \| ADMIN \| DEFAULT` |
 | `CosmeticTokenTransaction` | unique `{ userId, kind, roomCode }` cho reward; `requestId` unique cho gacha | Sổ cái token: cộng/trừ, loại, phòng, itemIds, thời gian |
 | `CosmeticGachaPull` | `requestId` unique | Lưu kết quả 1 lần quay (idempotent khi retry mạng), gồm các item + trùng/hoàn token |
@@ -158,7 +158,7 @@ Ràng buộc validate khi admin lưu:
 
 Client hiển thị giá/tỉ lệ/thưởng lấy từ config public (`/api/cosmetics/config`), không hard-code trong UI.
 
-## 5. Danh mục mỹ phẩm
+## 5. Danh mục ngoại trang
 
 ### 5.1 Nguồn
 
@@ -405,7 +405,7 @@ Quyết định lưu asset: commit bộ WebP đã tối ưu vào `apps/server/as
 - Nút “Mở tủ đồ” dẫn tới Account → Bộ sưu tập.
 - Chặn bấm khi thiếu token hoặc đang xử lý; retry dùng cùng `requestId`.
 
-### 11.3 Admin — tab “Mỹ phẩm”
+### 11.3 Admin — tab “Ngoại trang”
 
 - **Khối “Kinh tế & tỉ lệ”**: form chỉnh token tham gia/thắng/bet, giá quay 1/10 lượt, trọng số 5 nhóm, trọng số 5 độ hiếm, hoàn token trùng, ngưỡng pity legendary/mythic, bật/tắt bảo hiểm EPIC 10 lượt. Có nút “Khôi phục mặc định”, preview tổng trọng số và ước tính số token/tuần.
 - Bảng danh mục: lọc theo category/rarity/active, tìm theo tên/itemId.
@@ -453,7 +453,7 @@ Web:
 4. Reward service + hook finish/finalize + test + script sync (đọc token thưởng từ config).
 5. Web primitives (PlayerAvatar/PlayerName/PlayerIdentity) + migrate toàn bộ màn.
 6. Account “Bộ sưu tập” + GachaModal + token chip header (giá/tỉ lệ từ config).
-7. Admin tab Mỹ phẩm: config kinh tế/tỉ lệ + CRUD danh mục + cấp món/token.
+7. Admin tab Ngoại trang: config kinh tế/tỉ lệ + CRUD danh mục + cấp món/token.
 8. Build/test/lint, browser verify, cập nhật docs và memory.
 
 ## 15. Rủi ro và câu hỏi mở
@@ -480,16 +480,16 @@ Web:
 - Reward: token tham gia khi trận kết thúc; token thắng series và bet đúng khi chốt ranking; ledger unique chống cấp trùng; loại trừ phòng offline (`OFF...`), chỉ cấp cho bet đặt trước `finalizedAt`.
 - Config admin: sửa token thưởng/giá/tỉ lệ/hoàn trùng/pity, cache invalidate ngay, có nút khôi phục mặc định và validate chặn cấu hình farm.
 - Web: `PlayerAvatar` overlay khung 140% (không bị `max-width:100%` của ảnh làm co lại), fallback SVG chữ cái; `PlayerName` nameplate/màu/font/accessory, `PlayerIdentity`; gắn ở header (site + trong phòng), trang chủ, tài khoản, lobby, spin, captain, draft, summary, leaderboard, chat, bet, lịch sử, minigame, cheat sheet, admin user list.
-- UI: token chip mở `GachaModal` ở header site và header trong phòng; mục “Bộ sưu tập” trong Tài khoản (filter nhóm, chỉ hiện sở hữu, **phân trang 24 món/trang**, trang bị/bỏ, preview, quay 1/10); admin tab “Mỹ phẩm” gồm config kinh tế/tỉ lệ, cấp vật phẩm, điều chỉnh token, sửa rarity/active, **phân trang 50 món/trang**.
+- UI: token chip mở `GachaModal` ở header site và header trong phòng; mục “Bộ sưu tập” trong Tài khoản (filter nhóm, chỉ hiện sở hữu, **phân trang 24 món/trang**, trang bị/bỏ, preview, quay 1/10); admin tab “Ngoại trang” gồm config kinh tế/tỉ lệ, cấp vật phẩm, điều chỉnh token, sửa rarity/active, **phân trang 50 món/trang**.
 - Kiểm chứng: build 3 package; `npm test` 189/189 pass; lint 0 error (16 warning cũ); browser QA xác nhận gacha trừ token/ra kết quả, 10-pull có EPIC+, requestId không trừ 2 lần, equip khung/nameplate/màu/font/accessory hiển thị ở trang chủ, lobby, leaderboard; đổi config admin phản ánh ngay qua API công khai.
-- Giới hạn: chưa upload ảnh mỹ phẩm mới từ admin (chỉ dùng asset seed); nameplate/màu/font là preset CSS; token thưởng bet phụ thuộc thời điểm đặt bet như mô tả ở 7.1.
+- Giới hạn: chưa upload ảnh ngoại trang mới từ admin (chỉ dùng asset seed); nameplate/màu/font là preset CSS; token thưởng bet phụ thuộc thời điểm đặt bet như mô tả ở 7.1.
 
 ## 18. Điều chỉnh sau feedback (2026-10-31)
 
 - Giữ nameplate (không bỏ); nameplate/màu/font vẫn là preset CSS và hiển thị như cũ.
 - Khung avatar: bỏ giới hạn `max-width: 100%` của ảnh để overlay đạt 140% kích thước avatar, không còn cảm giác khung bị co/nhỏ hơn avatar.
 - Avatar không có ảnh: fallback SVG chữ cái tỉ lệ theo khung (thay vì chữ nhỏ), vẫn hiển thị khung đang trang bị.
-- Tủ đồ người chơi: phân trang 24 món/trang; admin danh mục mỹ phẩm: phân trang 50 món/trang; bộ lọc reset về trang 1.
+- Tủ đồ người chơi: phân trang 24 món/trang; admin danh mục ngoại trang: phân trang 50 món/trang; bộ lọc reset về trang 1.
 - Seed: lọc trùng theo **tên gốc** (bao gồm `null`), giữ đúng 1 đại diện mỗi tên. Kết quả còn 529 asset (387 khung + 142 vật phẩm) và 561 definitions (thêm 32 preset style); seed kiểm tra trùng tên và tự xoá definition seed cũ không còn trong manifest, đồng thời gỡ ownership/equip trỏ tới item đã xoá.
 - Kiểm chứng lại: build 3 package, 190/190 test, lint 0 error; catalogue API trả 561 item, 0 tên trùng; tủ đồ hiển thị `Trang 1/17 · 387 vật phẩm` cho khung; admin hiển thị `Trang 1/12 · 561 vật phẩm`; khung render 42px quanh avatar 32px ở header.
 
@@ -500,6 +500,16 @@ Web:
 - Trang bị optimistic: cập nhật ngay inventory + user trong store, không gọi lại `/me`; frame/nameplate/accessory đổi tức thì trên header và preview.
 - Scope `DATA_CHANGED` mới `profile`: trang bị chỉ phát scope này; client xoá cache leaderboard/cheat sheet/history nhưng **không** refetch account stats, `/me` hay catalogue/config. Nhờ vậy equip chỉ có 1 request `POST /api/cosmetics/equip`, không còn giật do refetch dây chuyền.
 - Gacha cập nhật inventory/token local từ response, không reload toàn bộ tủ đồ trong lúc quay.
+
+## 20. Giảm gọi API catalogue ngoại trang (2026-11-01)
+
+- Đo trước: `/api/cosmetics/catalog` (89.7KB, ~270-350ms) được gọi **1 lần lúc tải trang + 1 lần mỗi lần mở modal chi tiết trận**, vì `ensureLoaded()` trong `apps/web/src/lib/cosmeticCatalog.ts` không có cờ "đã tải" còn hook gọi nó theo mỗi mount (`PlayerName`/`PlayerAvatar` mount lại khi mở modal).
+- Store giờ có cờ `loaded`: chỉ gọi server khi chưa có dữ liệu hoặc vừa bị invalidate; request đang bay vẫn gộp theo `inFlight`; lỗi tải thì lần mount sau tự thử lại.
+- Scope `DATA_CHANGED` mới `cosmeticCatalog`: chỉ `catalogService` (thêm/sửa/xóa món) phát scope này và `invalidateCosmeticCatalog()` mới refetch catalogue. Scope `cosmetics` (gacha/equip/reward/config) chỉ làm mới config như trước, không kéo lại catalogue.
+- Server: `listPublic()` memo 60 giây trong tiến trình, vô hiệu ngay khi admin sửa catalogue; route `/api/cosmetics/catalog` set `Cache-Control: public, max-age=15, must-revalidate` và tái dùng ETag Express sinh sẵn.
+- Seed ghi DB trực tiếp không đi qua service nên có thể trễ tối đa 60 giây (TTL memo); restart process là thấy ngay.
+- `CosmeticRepository.listActiveDefinitions/listDefinitions` thêm `_id: 1` làm tie-breaker: sort cũ `(category, rarity, sortOrder)` có nhiều món trùng khóa nên thứ tự đọc không đảm bảo ổn định, làm ETag (và thứ tự admin thấy) đổi dù nội dung không đổi. 5 lần đọc liên tiếp giờ cho cùng hash thứ tự.
+- Kết quả đo lại trên QA (`/history` + mở 3 modal chi tiết, 6 người chơi/thẻ): catalogue còn **1 request/phiên trang** (304, 300 byte, 23ms); curl trực tiếp giảm từ 347ms xuống 4ms khi memo/ETag hit; nameplate, màu/font, accessory và modal Gacha vẫn render bình thường.
 
 ## 20. Tinh chỉnh hiển thị sau feedback 2 (2026-10-31)
 

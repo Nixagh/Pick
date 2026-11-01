@@ -24,7 +24,7 @@ const TAB_LABEL: Record<AdminTab, string> = {
   SPIN: 'Spin Method V2',
   BGM: 'Nhạc nền',
   BADGES: 'Huy hiệu',
-  COSMETICS: 'Mỹ phẩm',
+  COSMETICS: 'Ngoại trang',
 };
 
 const TAB_ICON: Record<AdminTab, React.ReactNode> = {

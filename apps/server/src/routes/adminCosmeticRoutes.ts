@@ -37,8 +37,8 @@ const sendError = (res: Response, err: any) => {
         : err?.name === 'MongoServerError' || err?.name === 'MongooseError'
           ? 500
           : 400;
-  const message = err?.message || 'Không xử lý được yêu cầu mỹ phẩm';
-  if (status >= 500) console.error('Lỗi API admin mỹ phẩm:', err);
+  const message = err?.message || 'Không xử lý được yêu cầu ngoại trang';
+  if (status >= 500) console.error('Lỗi API admin ngoại trang:', err);
   return res.status(status).json({ error: message });
 };
 

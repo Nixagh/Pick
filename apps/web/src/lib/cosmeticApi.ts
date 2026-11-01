@@ -26,14 +26,14 @@ export const resolveCosmeticAssetUrl = (url?: string): string => {
 
 export const fetchCosmeticCatalog = async (): Promise<CosmeticDefinitionView[]> => {
   const res = await authFetch('/api/cosmetics/catalog');
-  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được danh mục mỹ phẩm'));
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được danh mục ngoại trang'));
   const data = await res.json();
   return data.items || [];
 };
 
 export const fetchCosmeticConfig = async (): Promise<CosmeticConfig> => {
   const res = await authFetch('/api/cosmetics/config');
-  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được cấu hình mỹ phẩm'));
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được cấu hình ngoại trang'));
   const data = await res.json();
   return data.config;
 };

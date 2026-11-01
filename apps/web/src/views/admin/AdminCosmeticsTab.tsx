@@ -68,7 +68,7 @@ export const AdminCosmeticsTab: React.FC = () => {
       setConfig(nextConfig);
       setItems(nextItems);
     } catch (err) {
-      notify.error(err instanceof Error ? err.message : 'Không tải được dữ liệu mỹ phẩm');
+      notify.error(err instanceof Error ? err.message : 'Không tải được dữ liệu ngoại trang');
     } finally {
       setLoading(false);
     }
@@ -155,7 +155,7 @@ export const AdminCosmeticsTab: React.FC = () => {
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-10 text-sm text-slate-400">
-        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải mỹ phẩm...
+        <Loader2 className="h-4 w-4 animate-spin" /> Đang tải ngoại trang...
       </div>
     );
   }
@@ -407,7 +407,7 @@ export const AdminCosmeticsTab: React.FC = () => {
 
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-bold text-white">Danh mục mỹ phẩm</h2>
+          <h2 className="text-sm font-bold text-white">Danh mục ngoại trang</h2>
           <span className="text-[11px] text-slate-500">{items.length} vật phẩm</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <div className="relative">

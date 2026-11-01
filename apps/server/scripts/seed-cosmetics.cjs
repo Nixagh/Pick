@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Seed catalogue mỹ phẩm + config mặc định.
+ * Seed catalogue ngoại trang + config mặc định.
  * Dry-run mặc định; thêm --apply để ghi DB.
  */
 const fs = require('fs');

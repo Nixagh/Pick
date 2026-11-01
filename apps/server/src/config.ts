@@ -53,7 +53,7 @@ export const config = {
   badgeUploadDir:
     process.env.BADGE_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/badges'),
   badgeMaxFileBytes: parsePositiveInt(process.env.BADGE_MAX_FILE_MB, 1) * 1024 * 1024,
-  // Ảnh mỹ phẩm tĩnh (khung avatar/vật phẩm) được đóng gói cùng repo.
+  // Ảnh ngoại trang tĩnh (khung avatar/vật phẩm) được đóng gói cùng repo.
   cosmeticsDir:
     process.env.COSMETICS_DIR?.trim() || path.resolve(__dirname, '../assets/cosmetics'),
 };

@@ -187,14 +187,14 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
-    // 2b. SYNC_ROOM_COSMETICS — đọc mỹ phẩm đang trang bị từ tài khoản, không tin client
+    // 2b. SYNC_ROOM_COSMETICS — đọc ngoại trang đang trang bị từ tài khoản, không tin client
     safeOn(socket, 'SYNC_ROOM_COSMETICS', async ({ roomCode }, callback) => {
       try {
         const { room, player } = resolveActingPlayer(socket, roomCode);
         const authUser = await authService.resolveToken(
           parseCookieHeader(socket.handshake.headers.cookie)[AUTH_COOKIE] || null
         );
-        if (!authUser) throw new Error('Bạn cần đăng nhập để đồng bộ mỹ phẩm');
+        if (!authUser) throw new Error('Bạn cần đăng nhập để đồng bộ ngoại trang');
         player.cosmetics = authUser.cosmetics;
         syncPlayerSnapshot(room, player);
         room.serverTimeMs = Date.now();

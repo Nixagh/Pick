@@ -14,7 +14,7 @@ docs/
 ├── room-tier-player-details-plan.md # Tier toàn cục và modal chi tiết người chơi trong phòng
 ├── clan-draft-minigame-plan.md      # Chọn tộc hệ ở Summary và minigame giành quyền pick
 ├── minigame-catalogue-live-progress-plan.md # Catalogue 5 minigame, 2 làn tiến độ trực tiếp
-├── cosmetics-gacha-plan.md          # Mỹ phẩm hồ sơ, gacha và token thưởng
+├── cosmetics-gacha-plan.md          # Ngoại trang hồ sơ, gacha và token thưởng
 └── Feedback.md                     # Ghi chú phản hồi
 ```
 
@@ -27,7 +27,7 @@ Kiến trúc tổng quan, luồng nghiệp vụ và hiện trạng codebase: xem
 - [Tier toàn cục và chi tiết người chơi trong phòng](room-tier-player-details-plan.md) — Tier server tính trên toàn bộ người dùng; chọn/bỏ chọn không đổi; modal hồ sơ người chơi trong phòng và lịch sử.
 - [Chọn tộc hệ ở Summary và minigame](clan-draft-minigame-plan.md) — thay ClanRerollView bằng đội trưởng chọn clan; minigame server-authoritative và kiến trúc giảm trễ socket.
 - [Catalogue minigame và tiến độ trực tiếp](minigame-catalogue-live-progress-plan.md) — 5 trò (phản xạ, toán, đua gõ, kéo co, giữ thả), metadata thời lượng/độ khó, server bốc trò theo chế độ, 2 làn tiến độ đồng bộ ~5 Hz.
-- [Mỹ phẩm hồ sơ, gacha và token](cosmetics-gacha-plan.md) — khung avatar, vật phẩm sau tên, nameplate/màu/font; gacha server-authoritative; token từ tham gia, thắng trận và bet đúng.
+- [Ngoại trang hồ sơ, gacha và token](cosmetics-gacha-plan.md) — khung avatar, vật phẩm sau tên, nameplate/màu/font; gacha server-authoritative; token từ tham gia, thắng trận và bet đúng.
 
 ## Current Types & Services
 

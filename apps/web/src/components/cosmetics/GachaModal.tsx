@@ -131,7 +131,7 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
           <div>
             <h2 id="gacha-title" className="flex items-center gap-2 text-lg font-black text-white">
               <Sparkles className="h-5 w-5 text-amber-300" />
-              Gacha mỹ phẩm
+              Gacha ngoại trang
             </h2>
             <p className="mt-1 text-xs text-slate-400">
               Tham gia trận +{config.rewards.participation} · thắng +{config.rewards.win} · bet đúng +

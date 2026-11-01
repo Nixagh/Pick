@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Chuyển ảnh mỹ phẩm từ tmp/downloads sang WebP nhỏ và sinh manifest catalogue.
+ * Chuyển ảnh ngoại trang từ tmp/downloads sang WebP nhỏ và sinh manifest catalogue.
  * Chạy: node apps/server/scripts/prepare-cosmetics.cjs
  */
 const fs = require('fs');
