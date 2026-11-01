@@ -13,6 +13,7 @@ import { cosmeticRepository } from '../../repositories/CosmeticRepository';
 import { cosmeticConfigService } from './configService';
 import { toCosmeticDefinitionView } from './catalogService';
 import { emitDataChanged } from '../dataEvents';
+import { recalculateCosmeticBadgesForUser } from '../badges/cosmeticBadgeService';
 
 const REQUEST_ID_REGEX = /^[A-Za-z0-9_-]{8,80}$/;
 
@@ -164,7 +165,7 @@ export const gachaService = {
       cosmeticRepository.getUserState(userId),
     ]);
     if (!state) throw new Error('Không tìm thấy tài khoản');
-    if (definitions.length === 0) throw new Error('Cửa hàng mỹ phẩm chưa có vật phẩm');
+    if (definitions.length === 0) throw new Error('Cửa hàng ngoại trang chưa có vật phẩm');
 
     const cost = count === 10 ? config.gacha.tenPullCost : config.gacha.singleCost;
     const tokensAfterCost = await cosmeticRepository.deductTokens(userId, cost);
@@ -258,6 +259,7 @@ export const gachaService = {
       }
 
       emitDataChanged(['account', 'cosmetics']);
+      void recalculateCosmeticBadgesForUser(userId);
       return {
         requestId,
         pulls,

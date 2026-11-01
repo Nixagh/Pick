@@ -33,7 +33,18 @@ export type BadgeMetric =
   | 'avgPoints'
   | 'top1Count'
   | 'bestWinStreak'
-  | 'mmr';
+  | 'mmr'
+  | 'top3Count'
+  | 'podiumRate'
+  | 'avgPlacement'
+  | 'bestPlacement'
+  | 'worstPlacement'
+  | 'cosmeticOwnedCount'
+  | 'cosmeticCategoryCount'
+  | 'cosmeticLegendaryPlusCount'
+  | 'cosmeticMythicPlusCount'
+  | 'gachaPulls'
+  | 'equippedCosmeticSlots';
 
 export type BadgeWindow = { kind: 'ALL_TIME' } | { kind: 'LAST_N'; size: number };
 
@@ -148,6 +159,17 @@ export const BADGE_METRIC_LABELS: Record<BadgeMetric, string> = {
   top1Count: 'Số lần đứng nhất trận',
   bestWinStreak: 'Chuỗi thắng dài nhất',
   mmr: 'MMR hiện tại',
+  top3Count: 'Số lần vào top 3 trận',
+  podiumRate: 'Tỉ lệ vào top 3',
+  avgPlacement: 'Hạng trung bình',
+  bestPlacement: 'Hạng tốt nhất',
+  worstPlacement: 'Hạng xấu nhất',
+  cosmeticOwnedCount: 'Số ngoại trang sở hữu',
+  cosmeticCategoryCount: 'Số nhóm ngoại trang sở hữu',
+  cosmeticLegendaryPlusCount: 'Số ngoại trang Legendary+',
+  cosmeticMythicPlusCount: 'Số ngoại trang Mythic+',
+  gachaPulls: 'Tổng lượt quay gacha',
+  equippedCosmeticSlots: 'Số slot ngoại trang đang dùng',
 };
 
 export const BADGE_TRACKING_LABELS: Record<BadgeTracking, string> = {

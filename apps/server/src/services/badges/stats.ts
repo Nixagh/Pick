@@ -1,7 +1,9 @@
 import type { BadgeRule } from '@banpick/shared';
 import { collectAccountHistories } from '../leaderboard/histories';
+import { buildPlacementMap, type PlacementSummary } from '../leaderboard/placements';
 import { byMatchRecency, manualRecords } from '../leaderboard/stats';
 import type { AccountLookup, ManualRankingData, RecentMatchRecord } from '../leaderboard/types';
+import type { CosmeticMetricStats } from './cosmeticStats';
 
 export interface BadgeStatsEntry {
   userId: string;
@@ -11,6 +13,8 @@ export interface BadgeStatsEntry {
   manualRanking?: ManualRankingData;
   /** Các trận thật (không gồm bản ghi nhập tay). */
   matches: RecentMatchRecord[];
+  placements?: PlacementSummary;
+  cosmetics?: CosmeticMetricStats;
 }
 
 export interface BadgeMetricContext {
@@ -31,6 +35,7 @@ export const buildBadgeStats = (
   accounts: AccountLookup
 ): BadgeStatsEntry[] => {
   const histories = collectAccountHistories(rooms, accounts);
+  const placements = buildPlacementMap(rooms);
   const entries: BadgeStatsEntry[] = [];
 
   for (const account of accounts.byId.values()) {
@@ -41,6 +46,7 @@ export const buildBadgeStats = (
       avatarUrl: account.avatarUrl,
       score: Number(account.score) || 0,
       manualRanking: account.manualRanking,
+      placements: placements.get(account.id),
       matches: history?.matches || [],
     });
   }
@@ -160,10 +166,29 @@ export const metricValue = (
   const includeManual = 'includeManualMatches' in rule ? rule.includeManualMatches !== false : true;
   const { matches, provisional } = matchesForWindow(entry, rule, includeManual);
   const manual = includeManual ? manualCounts(entry.manualRanking) : null;
-  const sample = sampleSize(entry, rule, includeManual);
   const ruleWindow = 'window' in rule ? rule.window : undefined;
   const allTime = ruleWindow?.kind !== 'LAST_N';
   const metric = rule.type === 'STREAK' ? rule.result : rule.type === 'TOP1_COUNT' ? 'top1Count' : rule.metric;
+  const placementMetric = [
+    'top3Count',
+    'podiumRate',
+    'avgPlacement',
+    'bestPlacement',
+    'worstPlacement',
+  ].includes(metric);
+  const cosmeticMetric = [
+    'cosmeticOwnedCount',
+    'cosmeticCategoryCount',
+    'cosmeticLegendaryPlusCount',
+    'cosmeticMythicPlusCount',
+    'gachaPulls',
+    'equippedCosmeticSlots',
+  ].includes(metric);
+  const sample = placementMetric
+    ? entry.placements?.total ?? 0
+    : cosmeticMetric
+      ? 1
+      : sampleSize(entry, rule, includeManual);
 
   let value: number;
   switch (metric) {
@@ -199,6 +224,41 @@ export const metricValue = (
       break;
     case 'mmr':
       value = entry.score;
+      break;
+    case 'top3Count':
+      value = entry.placements?.top3Count ?? 0;
+      break;
+    case 'podiumRate':
+      value = entry.placements?.total
+        ? entry.placements.top3Count / entry.placements.total
+        : 0;
+      break;
+    case 'avgPlacement':
+      value = entry.placements?.avgPlacement ?? 0;
+      break;
+    case 'bestPlacement':
+      value = entry.placements?.bestPlacement ?? 0;
+      break;
+    case 'worstPlacement':
+      value = entry.placements?.worstPlacement ?? 0;
+      break;
+    case 'cosmeticOwnedCount':
+      value = entry.cosmetics?.ownedCount ?? 0;
+      break;
+    case 'cosmeticCategoryCount':
+      value = entry.cosmetics?.categoryCount ?? 0;
+      break;
+    case 'cosmeticLegendaryPlusCount':
+      value = entry.cosmetics?.legendaryPlusCount ?? 0;
+      break;
+    case 'cosmeticMythicPlusCount':
+      value = entry.cosmetics?.mythicPlusCount ?? 0;
+      break;
+    case 'gachaPulls':
+      value = entry.cosmetics?.gachaPulls ?? 0;
+      break;
+    case 'equippedCosmeticSlots':
+      value = entry.cosmetics?.equippedSlots ?? 0;
       break;
     default:
       value = 0;

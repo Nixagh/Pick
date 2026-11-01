@@ -15,6 +15,17 @@ const BadgeMetricSchema = z.enum([
   'top1Count',
   'bestWinStreak',
   'mmr',
+  'top3Count',
+  'podiumRate',
+  'avgPlacement',
+  'bestPlacement',
+  'worstPlacement',
+  'cosmeticOwnedCount',
+  'cosmeticCategoryCount',
+  'cosmeticLegendaryPlusCount',
+  'cosmeticMythicPlusCount',
+  'gachaPulls',
+  'equippedCosmeticSlots',
 ]);
 
 const OptionalRuleParams = {

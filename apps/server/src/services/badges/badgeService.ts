@@ -13,6 +13,7 @@ import { buildAccountLookup } from '../leaderboard/accounts';
 import type { CreateBadgeDto, UpdateBadgeDto } from '../../dtos/badge';
 import { evaluateRule, type BadgeCandidate } from './evaluator';
 import { buildBadgeStats, type BadgeStatsEntry } from './stats';
+import { buildCosmeticMetricStats } from './cosmeticStats';
 import { deleteBadgeIcon, saveBadgeIcon } from './iconStorage';
 import { emitDataChanged } from '../dataEvents';
 import type { IBadgeDefinition } from '../../models/BadgeDefinition.model';
@@ -80,7 +81,12 @@ const loadStats = async (): Promise<BadgeStatsEntry[]> => {
     mongoStore.getAllFinishedRankings(),
     userRepository.findAccounts(),
   ]);
-  return buildBadgeStats(rooms, buildAccountLookup(users));
+  const entries = buildBadgeStats(rooms, buildAccountLookup(users));
+  const cosmeticStats = await buildCosmeticMetricStats(entries.map((entry) => entry.userId));
+  return entries.map((entry) => ({
+    ...entry,
+    cosmetics: cosmeticStats.get(entry.userId),
+  }));
 };
 
 const requireDefinition = async (id: string): Promise<IBadgeDefinition> => {

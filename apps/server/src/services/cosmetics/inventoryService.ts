@@ -7,6 +7,7 @@ import {
 import { cosmeticRepository } from '../../repositories/CosmeticRepository';
 import { emitDataChanged } from '../dataEvents';
 import { invalidateLeaderboardSourceCache } from '../leaderboard/sourceCache';
+import { recalculateCosmeticBadgesForUser } from '../badges/cosmeticBadgeService';
 
 const SLOT_BY_CATEGORY: Record<string, { slot: keyof PlayerCosmetics; category: CosmeticCategory }> = {
   frame: { slot: 'frameId', category: 'FRAME' },
@@ -63,6 +64,7 @@ export const cosmeticInventoryService = {
     if (!equipped) throw new Error('Không tìm thấy tài khoản');
     invalidateLeaderboardSourceCache();
     emitDataChanged(['profile']);
+    void recalculateCosmeticBadgesForUser(userId);
     return equipped;
   },
 
@@ -73,6 +75,7 @@ export const cosmeticInventoryService = {
     if (created) {
       invalidateLeaderboardSourceCache();
       emitDataChanged(['profile']);
+      void recalculateCosmeticBadgesForUser(userId);
     }
     return created;
   },

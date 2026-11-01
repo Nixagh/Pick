@@ -19,7 +19,21 @@ export interface EvaluateOptions {
 }
 
 const isCountMetric = (metric: string): boolean =>
-  ['wins', 'losses', 'draws', 'matches', 'top1Count', 'bestWinStreak'].includes(metric);
+  [
+    'wins',
+    'losses',
+    'draws',
+    'matches',
+    'top1Count',
+    'bestWinStreak',
+    'top3Count',
+    'cosmeticOwnedCount',
+    'cosmeticCategoryCount',
+    'cosmeticLegendaryPlusCount',
+    'cosmeticMythicPlusCount',
+    'gachaPulls',
+    'equippedCosmeticSlots',
+  ].includes(metric);
 
 const tieCompare = (a: BadgeCandidate, b: BadgeCandidate, tieBreak: BadgeTieBreak): number => {
   if (tieBreak === 'USER_ID') return a.userId.localeCompare(b.userId);
