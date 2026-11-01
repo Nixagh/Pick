@@ -10,12 +10,25 @@
   "scripts": {
     "predev": "npm run build --workspace=@banpick/shared",
     "dev": "concurrently -n \"SERVER,WEB\" -c \"blue,green\" \"npm run dev --workspace=@banpick/server\" \"npm run dev --workspace=@banpick/web\"",
-    "start": "npm run start --workspace=@banpick/server",
+    "start": "npm run pm2:start",
+    "start:node": "npm run start --workspace=@banpick/server",
+    "stop": "npm run pm2:stop",
+    "restart": "npm run pm2:restart",
+    "status": "npm run pm2:status",
+    "logs": "npm run pm2:logs",
+    "pm2:start": "npx pm2 start ecosystem.config.js --env production",
+    "pm2:stop": "npx pm2 stop ecosystem.config.js",
+    "pm2:restart": "npx pm2 restart ecosystem.config.js",
+    "pm2:reload": "npx pm2 reload ecosystem.config.js",
+    "pm2:status": "npx pm2 status",
+    "pm2:logs": "npx pm2 logs --lines 50 --nostream",
     "dev:server": "npm run dev --workspace=@banpick/server",
     "dev:web": "npm run dev --workspace=@banpick/web",
     "build": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server && npm run build --workspace=@banpick/web",
     "cosmetics:assets": "node apps/server/scripts/prepare-cosmetics.cjs",
     "cosmetics:seed": "node apps/server/scripts/seed-cosmetics.cjs",
+    "deploy": "node tools/deploy.cjs",
+    "deploy:apply": "node tools/deploy.cjs --apply",
     "test": "node --test \"apps/server/test/*.test.cjs\"",
     "video:record": "node tools/video/record.cjs",
     "video:edit": "node tools/video/edit.cjs",
@@ -24,6 +37,10 @@
     "pretest": "npm run build --workspace=@banpick/shared && npm run build --workspace=@banpick/server",
     "clean": "npm run clean --workspace=@banpick/server --workspace=@banpick/shared",
     "run": "npx pm2-runtime start ecosystem.config.js --env production"
+  },
+  "dependencies": {
+    "pm2": "^7.1.1",
+    "pm2-runtime": "^5.4.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
