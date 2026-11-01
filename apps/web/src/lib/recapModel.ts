@@ -1,4 +1,5 @@
 import {
+  clanIdsForRound,
   resolveEffectiveMatchResult,
   type BadgeView,
   type ClanRollResult,
@@ -6,7 +7,6 @@ import {
   type PlayerTier,
 } from '@banpick/shared';
 import { buildTeamViews } from './teamUi';
-import { clanIdsForRound } from './clanRounds';
 
 export interface RecapPlayer {
   id: string;

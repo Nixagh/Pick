@@ -9,8 +9,7 @@ import { RecapModal } from './RecapModal';
 import { useClans } from '../hooks/useClans';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { buildTeamViews } from '../lib/teamUi';
-import { clanIdsForRound } from '../lib/clanRounds';
-import { resolveEffectiveMatchResult, calculateBetSettlement, type ClanRollResult } from '@banpick/shared';
+import { resolveEffectiveMatchResult, calculateBetSettlement, clanIdsForRound, type ClanRollResult } from '@banpick/shared';
 
 
 interface RoomDetailModalProps {
