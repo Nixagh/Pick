@@ -39,6 +39,40 @@ export interface AccountStats {
   recentMatches: RecentMatchRecord[];
 }
 
+export interface AccountProfileStats {
+  totalMatches: number;
+  winRate: number;
+  podiumRate: number;
+  top3Count: number;
+  avgPlacement: number;
+  bestPlacement: number;
+  worstPlacement: number;
+  placementCounts: Record<string, number>;
+  currentWinStreak: number;
+  longestWinStreak: number;
+  form: Array<{
+    matchKey: string;
+    roomCode?: string;
+    placement: number;
+    result: 'WIN' | 'LOSS' | 'DRAW' | null;
+    lockedAt: number;
+  }>;
+}
+
+export interface AccountRivalSummary {
+  opponentId: string;
+  displayName: string;
+  avatarUrl?: string;
+  matches: number;
+  together: number;
+  against: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  avgPlacement: number;
+  lastMetAt: number;
+}
+
 export interface AccountStatsView {
   userId: string;
   username?: string;
@@ -46,6 +80,8 @@ export interface AccountStatsView {
   avatarUrl?: string;
   cosmetics?: PlayerCosmetics;
   stats: AccountStats;
+  profile?: AccountProfileStats;
+  rivals?: AccountRivalSummary[];
   badges: BadgeView[];
 }
 
@@ -69,6 +105,19 @@ export const readApiError = async (res: Response, fallback: string): Promise<str
 const parseJson = async <T>(res: Response, fallback: string): Promise<T> => {
   if (!res.ok) throw new Error(await readApiError(res, fallback));
   return (await res.json()) as T;
+};
+
+export const fetchBadgesForUsers = async (
+  userIds: string[]
+): Promise<Record<string, BadgeView[]>> => {
+  const ids = [...new Set(userIds.filter(Boolean))].slice(0, 40);
+  if (ids.length === 0) return {};
+  const res = await authFetch(`/api/accounts/badges?ids=${encodeURIComponent(ids.join(','))}`);
+  const data = await parseJson<{ badgesByUser?: Record<string, BadgeView[]> }>(
+    res,
+    'Không tải được huy hiệu người chơi'
+  );
+  return data.badgesByUser || {};
 };
 
 export const fetchAuthMe = async (): Promise<AuthUser | null> => {

@@ -8,6 +8,7 @@ import { CosmeticCollectionSection } from '../components/cosmetics/CosmeticColle
 import { AuthPanel } from '../components/AuthPanel';
 import { AccountStatsModal } from '../components/AccountStatsModal';
 import { BadgeCollection } from '../components/BadgeCollection';
+import { ProfilePlacementStats } from '../components/ProfilePlacementStats';
 import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
 import { queryCache } from '@banpick/shared';
 import { queryKeys } from '../lib/queryKeys';
@@ -418,6 +419,8 @@ export const AccountView: React.FC = () => {
             Chưa tải được thống kê. Thống kê xuất hiện khi tên tài khoản của bạn tham gia các trận đã khóa.
           </p>
         )}
+
+        {myStats?.profile && <ProfilePlacementStats profile={myStats.profile} />}
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">

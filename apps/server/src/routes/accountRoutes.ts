@@ -7,6 +7,11 @@ import {
   clampLeaderboardWindow,
 } from '../services/leaderboard';
 import { getLeaderboardSource } from '../services/leaderboard/sourceCache';
+import {
+  buildAccountProfileStats,
+  buildPlacementMap,
+  buildRivals,
+} from '../services/leaderboard/placements';
 import { badgeService } from '../services/badges/badgeService';
 
 export const accountRouter = Router();
@@ -26,6 +31,13 @@ const buildAccountStatsView = async (userId: string, windowSize: number) => {
   const accounts = buildAccountLookup(source.users);
   const account = accounts.byId.get(userId);
   if (!account) throw new HttpError('Không tìm thấy tài khoản', 404);
+  const placements = buildPlacementMap(source.rooms);
+  const rivalProfiles = new Map(
+    [...accounts.byId].map(([id, entry]) => [
+      id,
+      { displayName: entry.displayName, avatarUrl: entry.avatarUrl },
+    ])
+  );
 
   return {
     userId: account.id,
@@ -34,6 +46,8 @@ const buildAccountStatsView = async (userId: string, windowSize: number) => {
     avatarUrl: account.avatarUrl,
     cosmetics: account.cosmetics,
     stats: buildAccountStats(source.rooms, account, accounts, windowSize),
+    profile: buildAccountProfileStats(placements, userId),
+    rivals: buildRivals(source.rooms, rivalProfiles, userId, 6),
     badges,
   };
 };
@@ -43,6 +57,24 @@ const sendError = (res: any, err: any): any => {
   if (status >= 500) console.error('Account stats error:', err);
   return res.status(status).json({ error: err?.message || 'Đã xảy ra lỗi' });
 };
+
+// Huy hiệu công khai cho danh sách người chơi (recap trận); không lộ dữ liệu tài khoản khác.
+accountRouter.get('/badges', async (req, res) => {
+  try {
+    const ids = [
+      ...new Set(
+        String(req.query.ids || '')
+          .split(',')
+          .map((id) => id.trim())
+          .filter((id) => OBJECT_ID_REGEX.test(id))
+      ),
+    ].slice(0, 40);
+    const badgesByUser = await badgeService.getBadgeViewsForUsers(ids);
+    return res.json({ badgesByUser: Object.fromEntries(badgesByUser) });
+  } catch (err: any) {
+    return sendError(res, err);
+  }
+});
 
 accountRouter.get('/me/stats', requireAuth, async (req, res) => {
   try {

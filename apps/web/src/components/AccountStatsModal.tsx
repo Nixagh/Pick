@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Loader2, AlertTriangle, Trophy, Swords, Award } from 'lucide-react';
+import { X, Loader2, AlertTriangle, Trophy, Swords, Award, Users } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayerName } from './PlayerName';
 import { RoomCodeLink } from './RoomCodeLink';
 import { BadgeCollection } from './BadgeCollection';
+import { ProfilePlacementStats } from './ProfilePlacementStats';
 import { fetchAccountStats, AccountStatsView } from '../lib/authApi';
 import { useModalA11y } from '../hooks/useModalA11y';
 
@@ -38,6 +39,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
   const [detail, setDetail] = useState<AccountStatsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<'overview' | 'rivals'>('overview');
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   const load = async (force = false) => {
@@ -54,6 +56,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
 
   useEffect(() => {
     load();
+    setTab('overview');
   }, [userId]);
 
   return createPortal(
@@ -126,6 +129,33 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
             </div>
           ) : detail ? (
             <>
+              <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/60 p-1">
+                <button
+                  type="button"
+                  onClick={() => setTab('overview')}
+                  className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+                    tab === 'overview'
+                      ? 'bg-brand-500 text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Tổng quan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('rivals')}
+                  className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+                    tab === 'rivals'
+                      ? 'bg-brand-500 text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Đối đầu
+                </button>
+              </div>
+
+              {tab === 'overview' ? (
+                <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
                   <p className="text-[10px] uppercase tracking-wider text-slate-500">Điểm TB</p>
@@ -160,6 +190,10 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                 <p className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-300">
                   Chưa đủ 5 trận gần nhất — điểm trung bình chỉ mang tính tạm thời.
                 </p>
+              )}
+
+              {detail.profile && (
+                <ProfilePlacementStats profile={detail.profile} />
               )}
 
               <div>
@@ -228,7 +262,67 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                   </div>
                 )}
               </div>
-
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-brand-400" />
+                    <h4 className="text-sm font-bold text-white">Đối thủ thường gặp</h4>
+                  </div>
+                  {!detail.rivals || detail.rivals.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-500">
+                      Chưa có dữ liệu đối đầu. Cần ít nhất một trận đã chốt ranking.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {detail.rivals.map((rival) => (
+                        <div
+                          key={rival.opponentId}
+                          className="rounded-xl border border-slate-800 bg-slate-950/50 p-3"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <PlayerAvatar
+                              displayName={rival.displayName}
+                              avatarUrl={rival.avatarUrl}
+                              className="h-8 w-8 rounded-full border border-slate-700"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-bold text-white">
+                                {rival.displayName}
+                              </p>
+                              <p className="text-[10px] text-slate-500">
+                                {rival.matches} lần gặp · {rival.together} cùng đội ·{' '}
+                                {rival.against} đối đầu
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="font-mono text-sm font-black text-white">
+                                TB hạng {rival.avgPlacement}
+                              </p>
+                              <p className="text-[10px] text-slate-500">
+                                Gần nhất {formatDate(rival.lastMetAt)}
+                              </p>
+                            </div>
+                          </div>
+                          {rival.against > 0 && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
+                                Thắng {rival.wins}
+                              </span>
+                              <span className="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-rose-300">
+                                Thua {rival.losses}
+                              </span>
+                              <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-300">
+                                Hòa {rival.draws}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           ) : null}
         </div>
