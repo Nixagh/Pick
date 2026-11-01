@@ -311,9 +311,11 @@ export interface MiniGameRecord {
   context: MiniGameContext;
   winnerTeamIndex: number;
   winnerPlayerId: string;
+  winnerUserId?: string;
   finishedAt: number;
   entries: Array<{
     playerId: string;
+    userId?: string;
     teamIndex: number;
     score: number;
     elapsedMs: number;

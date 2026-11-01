@@ -1014,14 +1014,19 @@ export class RoomService {
       winnerTeamIndex,
       finishedAt,
     };
+    const userIdByPlayerId = new Map(
+      room.allPlayers.map((player) => [player.id, player.userId] as const)
+    );
     const record: MiniGameRecord = {
       game: game.game,
       context: game.context,
       winnerTeamIndex,
       winnerPlayerId,
+      winnerUserId: userIdByPlayerId.get(winnerPlayerId),
       finishedAt,
       entries: sorted.map((submission) => ({
         playerId: submission.playerId,
+        userId: userIdByPlayerId.get(submission.playerId),
         teamIndex: submission.teamIndex,
         score: submission.score,
         elapsedMs: submission.elapsedMs,
