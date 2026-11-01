@@ -11,6 +11,14 @@ import { emitDataChanged } from '../dataEvents';
 
 const ITEM_ID_REGEX = /^[A-Z0-9][A-Z0-9_-]{1,59}$/;
 
+/**
+ * Danh mục chỉ đổi khi admin sửa hoặc seed; cache ngắn giúp lịch sử/xếp hạng
+ * không kéo lại toàn bộ definition và không chạm Mongo mỗi request.
+ * Seed ghi DB trực tiếp sẽ thấy sau tối đa TTL này.
+ */
+const PUBLIC_CACHE_TTL_MS = 60_000;
+let publicCache: { items: CosmeticDefinitionView[]; expiresAt: number } | null = null;
+
 export const toCosmeticDefinitionView = (doc: any): CosmeticDefinitionView => ({
   id: doc.itemId,
   name: doc.name,
@@ -24,7 +32,7 @@ export const toCosmeticDefinitionView = (doc: any): CosmeticDefinitionView => ({
 
 const assertCategory = (value: unknown): CosmeticCategory => {
   if (!COSMETIC_CATEGORIES.includes(value as CosmeticCategory)) {
-    throw new Error('Nhóm mỹ phẩm không hợp lệ');
+    throw new Error('Nhóm ngoại trang không hợp lệ');
   }
   return value as CosmeticCategory;
 };
@@ -40,15 +48,19 @@ const normalizeAssetUrl = (value: unknown): string | undefined => {
   if (value === undefined || value === null || value === '') return undefined;
   const url = String(value).trim();
   if (!url.startsWith('/media/cosmetics/') || url.includes('..')) {
-    throw new Error('Đường dẫn ảnh mỹ phẩm phải nằm trong /media/cosmetics/');
+    throw new Error('Đường dẫn ảnh ngoại trang phải nằm trong /media/cosmetics/');
   }
   return url;
 };
 
 export const cosmeticCatalogService = {
   async listPublic(): Promise<CosmeticDefinitionView[]> {
+    const now = Date.now();
+    if (publicCache && publicCache.expiresAt > now) return publicCache.items;
     const docs = await cosmeticRepository.listActiveDefinitions();
-    return docs.map(toCosmeticDefinitionView);
+    const items = docs.map(toCosmeticDefinitionView);
+    publicCache = { items, expiresAt: now + PUBLIC_CACHE_TTL_MS };
+    return items;
   },
 
   async listAdmin(): Promise<CosmeticDefinitionView[]> {
@@ -69,7 +81,7 @@ export const cosmeticCatalogService = {
     const name = String(input?.name || '').trim();
     if (!name) throw new Error('Tên vật phẩm không được để trống');
     if (!isKnownStyleKey(category, input?.styleKey)) {
-      throw new Error('styleKey không hợp lệ với nhóm mỹ phẩm');
+      throw new Error('styleKey không hợp lệ với nhóm ngoại trang');
     }
     const doc = await cosmeticRepository.createDefinition({
       itemId,
@@ -82,7 +94,8 @@ export const cosmeticCatalogService = {
       sortOrder: Math.max(0, Math.trunc(Number(input?.sortOrder) || 0)),
       createdBy: actor,
     });
-    emitDataChanged(['cosmetics']);
+    publicCache = null;
+    emitDataChanged(['cosmeticCatalog']);
     return toCosmeticDefinitionView(doc);
   },
 
@@ -99,7 +112,7 @@ export const cosmeticCatalogService = {
     if (input?.rarity !== undefined) updates.rarity = assertRarity(input.rarity);
     if (input?.styleKey !== undefined) {
       if (!isKnownStyleKey(current.category, input.styleKey)) {
-        throw new Error('styleKey không hợp lệ với nhóm mỹ phẩm');
+        throw new Error('styleKey không hợp lệ với nhóm ngoại trang');
       }
       updates.styleKey = input.styleKey || undefined;
     }
@@ -109,13 +122,15 @@ export const cosmeticCatalogService = {
       updates.sortOrder = Math.max(0, Math.trunc(Number(input.sortOrder) || 0));
     }
     const doc = await cosmeticRepository.updateDefinition(itemId, updates);
-    emitDataChanged(['cosmetics']);
+    publicCache = null;
+    emitDataChanged(['cosmeticCatalog']);
     return toCosmeticDefinitionView(doc);
   },
 
   async remove(itemId: string): Promise<void> {
     const removed = await cosmeticRepository.deleteDefinition(itemId);
     if (!removed) throw new Error('Không tìm thấy vật phẩm');
-    emitDataChanged(['cosmetics']);
+    publicCache = null;
+    emitDataChanged(['cosmeticCatalog']);
   },
 };

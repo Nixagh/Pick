@@ -23,7 +23,7 @@ import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { unlockAudio } from './lib/audioEngine';
 import { setMusicSlot } from './lib/bgm';
-import { invalidateCosmeticCache } from './lib/cosmeticCatalog';
+import { invalidateCosmeticCache, invalidateCosmeticCatalog } from './lib/cosmeticCatalog';
 import {
   invalidateHistoryQueries,
   invalidateLeaderboardQueries,
@@ -213,6 +213,9 @@ export const App: React.FC = () => {
       }
       if (scopes.includes('cosmetics')) {
         invalidateCosmeticCache();
+      }
+      if (scopes.includes('cosmeticCatalog')) {
+        invalidateCosmeticCatalog();
       }
       if (scopes.includes('account')) {
         void useAuthStore.getState().fetchMe();

@@ -20,13 +20,15 @@ const sendError = (res: Response, err: any) => {
         : err?.name === 'MongoServerError' || err?.name === 'MongooseError'
           ? 500
           : 400;
-  const message = err?.message || 'Không xử lý được yêu cầu mỹ phẩm';
-  if (status >= 500) console.error('Lỗi API mỹ phẩm:', err);
+  const message = err?.message || 'Không xử lý được yêu cầu ngoại trang';
+  if (status >= 500) console.error('Lỗi API ngoại trang:', err);
   return res.status(status).json({ error: message });
 };
 
 cosmeticRouter.get('/catalog', async (_req, res) => {
   try {
+    // Danh mục là dữ liệu công khai, chỉ đổi khi admin sửa món; tái xác minh bằng ETag do Express sinh.
+    res.set('Cache-Control', 'public, max-age=15, must-revalidate');
     return res.json({ items: await cosmeticCatalogService.listPublic() });
   } catch (err) {
     return sendError(res, err);

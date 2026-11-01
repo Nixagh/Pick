@@ -32,7 +32,7 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
-  /** Đồng bộ lại mỹ phẩm đang trang bị của chính người chơi vào phòng hiện tại. */
+  /** Đồng bộ lại ngoại trang đang trang bị của chính người chơi vào phòng hiện tại. */
   SYNC_ROOM_COSMETICS: (
     payload: { roomCode: string },
     callback?: (res: { success: boolean; error?: string }) => void
@@ -220,7 +220,14 @@ export interface ClientToServerEvents {
   ) => void;
 }
 
-export type DataScope = 'leaderboard' | 'history' | 'account' | 'admin' | 'cosmetics' | 'profile';
+export type DataScope =
+  | 'leaderboard'
+  | 'history'
+  | 'account'
+  | 'admin'
+  | 'cosmetics'
+  | 'cosmeticCatalog'
+  | 'profile';
 
 export interface ServerToClientEvents {
   ROOM_STATE_UPDATE: (payload: { state: RoomState; role?: 'HOST' | 'CAPTAIN' | 'PLAYER'; playerId?: string }) => void;

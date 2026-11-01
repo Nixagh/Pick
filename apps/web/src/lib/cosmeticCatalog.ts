@@ -9,6 +9,7 @@ import { fetchCosmeticCatalog, fetchCosmeticConfig } from './cosmeticApi';
 const createStore = <T,>(load: () => Promise<T>, initial: T) => {
   let snapshot = initial;
   let inFlight: Promise<T> | null = null;
+  let loaded = false;
   const listeners = new Set<() => void>();
 
   const notify = () => listeners.forEach((listener) => listener());
@@ -20,10 +21,13 @@ const createStore = <T,>(load: () => Promise<T>, initial: T) => {
     getSnapshot() {
       return snapshot;
     },
-    ensureLoaded() {
+    /** Chỉ gọi server khi chưa có dữ liệu; mỗi mount của component không tạo request mới. */
+    ensureLoaded(): Promise<T> {
+      if (loaded) return Promise.resolve(snapshot);
       if (inFlight) return inFlight;
       inFlight = load()
         .then((value) => {
+          loaded = true;
           snapshot = value;
           notify();
           return value;
@@ -34,6 +38,7 @@ const createStore = <T,>(load: () => Promise<T>, initial: T) => {
       return inFlight;
     },
     invalidate() {
+      loaded = false;
       snapshot = initial;
       notify();
     },
@@ -55,6 +60,12 @@ const configStore = createStore<CosmeticConfig>(
 export const invalidateCosmeticCache = (): void => {
   configStore.invalidate();
   void configStore.ensureLoaded();
+};
+
+/** Chỉ gọi khi danh mục definition thay đổi (admin sửa/thêm/xóa món). */
+export const invalidateCosmeticCatalog = (): void => {
+  catalogStore.invalidate();
+  void catalogStore.ensureLoaded();
 };
 
 export const useCosmeticCatalog = (): CosmeticDefinitionView[] => {

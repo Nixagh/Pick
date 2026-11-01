@@ -28,13 +28,13 @@ export interface CosmeticUserState {
 export class CosmeticRepository {
   async listActiveDefinitions(): Promise<ICosmeticDefinition[]> {
     return CosmeticDefinitionModel.find({ active: true })
-      .sort({ category: 1, rarity: 1, sortOrder: 1 })
+      .sort({ category: 1, rarity: 1, sortOrder: 1, _id: 1 })
       .lean<ICosmeticDefinition[]>();
   }
 
   async listDefinitions(): Promise<ICosmeticDefinition[]> {
     return CosmeticDefinitionModel.find()
-      .sort({ category: 1, rarity: 1, sortOrder: 1 })
+      .sort({ category: 1, rarity: 1, sortOrder: 1, _id: 1 })
       .lean<ICosmeticDefinition[]>();
   }
 
