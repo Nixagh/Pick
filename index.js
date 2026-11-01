@@ -11,13 +11,18 @@ let serverProcess = null;
 let shuttingDown = false;
 
 if (!fs.existsSync(NODE_MODULES)) {
-  // PROD không cần devDependencies (eslint, playwright, sharp) nên cài tối giản cho nhẹ.
-  const installCommand = process.env.NODE_ENV === 'production' ? 'npm ci --omit=dev' : 'npm install';
+  // Container PROD không có NODE_ENV trong .env nên phải mặc định cài tối giản;
+  // eslint/playwright/sharp chỉ cần cho máy dev và làm fail cài trên host yếu.
+  const installCommand =
+    process.env.NODE_ENV === 'development' ? 'npm install' : 'npm ci --omit=dev';
   console.log(`[Pterodactyl CLI] Chưa có node_modules, đang chạy "${installCommand}"...`);
   try {
     execSync(installCommand, { stdio: 'inherit', cwd: __dirname });
   } catch (err) {
     console.error('[Pterodactyl CLI] Cài dependency thất bại:', err.message);
+  }
+  if (!fs.existsSync(NODE_MODULES)) {
+    console.error('[Pterodactyl CLI] Vẫn thiếu node_modules — xem lỗi phía trên, sửa xong gõ "start".');
   }
 }
 
@@ -30,6 +35,11 @@ function startServer() {
   }
   if (!fs.existsSync(APP_ENTRY)) {
     console.log('[Pterodactyl CLI] Chưa có bản build. Gõ "build" để tạo apps/server/dist.');
+    return;
+  }
+  if (!fs.existsSync(NODE_MODULES)) {
+    // Không spawn để rồi chết bằng MODULE_NOT_FOUND — báo rõ nguyên nhân.
+    console.error('[Pterodactyl CLI] Thiếu node_modules. Chạy: npm ci --omit=dev');
     return;
   }
   serverProcess = spawn(process.execPath, [APP_ENTRY], {
