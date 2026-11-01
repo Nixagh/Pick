@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { X, Trophy, Clock, Lock, TrendingUp, ChevronRight } from 'lucide-react';
+import { X, Trophy, Clock, Lock, TrendingUp, ChevronRight, Sparkles } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayerName } from './PlayerName';
 import { RoomPlayerInfoButton } from './room/RoomPlayerInfoButton';
 import { BetDetailList } from './BetDetailList';
 import { RankingDetailModal } from './RankingDetailModal';
+import { RecapModal } from './RecapModal';
 import { useClans } from '../hooks/useClans';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { buildTeamViews } from '../lib/teamUi';
-import { resolveEffectiveMatchResult, calculateBetSettlement } from '@banpick/shared';
+import { clanIdsForRound } from '../lib/clanRounds';
+import { resolveEffectiveMatchResult, calculateBetSettlement, type ClanRollResult } from '@banpick/shared';
 
 
 interface RoomDetailModalProps {
@@ -20,13 +22,25 @@ interface RoomDetailModalProps {
 export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose, onEditRanking }) => {
   const { clans: defaultClans } = useClans();
   const [showRankingDetail, setShowRankingDetail] = useState(false);
+  const [showRecap, setShowRecap] = useState(false);
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
   if (!room) return null;
 
   const summary = room.matchSummary;
   const teams = room.teams ? (Array.isArray(room.teams) ? room.teams : Object.values(room.teams)) : [];
   const teamViews = buildTeamViews(room.config, teams as any, room.config?.numCaptains);
-  const clanResults = summary?.clanResults || [];
+  const clanSource: ClanRollResult[] = Array.isArray(summary?.clanResults)
+    ? summary.clanResults
+    : [];
+  const clanRounds = clanSource
+    .map((result, index) => ({
+      round: Number(result.rollNumber) || index + 1,
+      entries: clanIdsForRound(result).map((id) => ({
+        id,
+        clan: defaultClans.find((c) => c.id === id),
+      })),
+    }))
+    .filter((round) => round.entries.length > 0);
   const bets: any[] = room.bets || [];
   const ranking = summary?.ranking;
   // Ranking đã chốt là nguồn chuẩn; legacy chỉ fallback khi chưa từng có ranking.
@@ -105,6 +119,14 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                 Xếp hạng
               </button>
             )}
+            <button
+              onClick={() => setShowRecap(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-xs font-bold text-purple-200 transition-colors hover:bg-purple-500/20"
+              title="Tạo ảnh recap trận"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Recap
+            </button>
             <button
               onClick={onClose}
               aria-label="Đóng chi tiết phòng"
@@ -217,33 +239,26 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
         )}
 
         {/* Clan Results if any */}
-        {clanResults.length > 0 && (
+        {clanRounds.length > 0 && (
           <div className="space-y-3 p-4 rounded-xl bg-slate-950/60 border border-slate-800">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400">Tộc / Hệ đã chọn ({clanResults.length} đợt)</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-purple-400">Tộc / Hệ đã chọn ({clanRounds.length} đợt)</h4>
             <div className="space-y-3">
-              {clanResults.map((cr: any, i: number) => {
-                const clanIds: string[] = cr.clanIds || [cr.team1ClanId, cr.team2ClanId].filter(Boolean);
-                const matchedClans = clanIds
-                  .map((id) => defaultClans.find((c) => c.id === id))
-                  .filter(Boolean);
-
-                return (
-                  <div key={i} className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
-                    <span className="text-[11px] font-bold text-purple-400">Đợt {cr.rollNumber || i + 1} (Áp dụng cho tất cả các đội):</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {matchedClans.map((clan: any, cIdx: number) => (
-                        <div key={cIdx} className="p-2 rounded bg-slate-950/80 border border-slate-800 flex items-center gap-2">
-                          <img src={clan?.image} alt={clan?.name} className="w-8 h-8 object-contain flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-white truncate">{clan?.name || clanIds[cIdx]}</p>
-                            <p className="text-[10px] text-slate-400 truncate">{clan?.description}</p>
-                          </div>
+              {clanRounds.map((round) => (
+                <div key={round.round} className="p-3 rounded-lg bg-slate-900 border border-slate-800 space-y-2">
+                  <span className="text-[11px] font-bold text-purple-400">Đợt {round.round} (Áp dụng cho tất cả các đội):</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {round.entries.map((entry) => (
+                      <div key={entry.id} className="p-2 rounded bg-slate-950/80 border border-slate-800 flex items-center gap-2">
+                        <img src={entry.clan?.image} alt={entry.clan?.name} className="w-8 h-8 object-contain flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-white truncate">{entry.clan?.name || entry.id}</p>
+                          <p className="text-[10px] text-slate-400 truncate">{entry.clan?.description}</p>
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    ))}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -314,6 +329,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
         onClose={() => setShowRankingDetail(false)}
       />
     )}
+    {showRecap && <RecapModal room={room} onClose={() => setShowRecap(false)} />}
     </>
   );
 };

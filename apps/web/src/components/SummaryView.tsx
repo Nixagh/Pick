@@ -15,6 +15,7 @@ import {
   Bot,
   Lock,
   LockOpen,
+  Sparkles,
 } from "lucide-react";
 import { PlayerAvatar } from "./PlayerAvatar";
 import { PlayerName } from "./PlayerName";
@@ -24,12 +25,14 @@ import { ClanRerollView } from "./ClanRerollView";
 import { ClanPickView } from "./ClanPickView";
 import { RankingPanel } from "./RankingPanel";
 import { BetPanel } from "./BetPanel";
+import { RecapModal } from "./RecapModal";
 import { playSfx } from "../lib/sfx";
 import { buildTeamViews } from "../lib/teamUi";
 
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
   const [copied, setCopied] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
 
   const summary = roomState?.matchSummary;
   const isHost = currentRole === "HOST";
@@ -429,7 +432,15 @@ ${teamBlocks}
               : "Sao chép kết quả đội hình"}
           </span>
         </button>
+        <button
+          onClick={() => setRecapOpen(true)}
+          className="py-3 px-6 bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 font-bold rounded-xl border border-purple-500/30 transition-all flex items-center gap-2 text-sm shadow-lg"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>Tạo ảnh recap</span>
+        </button>
       </div>
+      {recapOpen && <RecapModal room={roomState} onClose={() => setRecapOpen(false)} />}
     </div>
   );
 };
