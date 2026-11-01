@@ -44,7 +44,14 @@ export type BadgeMetric =
   | 'cosmeticLegendaryPlusCount'
   | 'cosmeticMythicPlusCount'
   | 'gachaPulls'
-  | 'equippedCosmeticSlots';
+  | 'equippedCosmeticSlots'
+  | 'betCount'
+  | 'betWins'
+  | 'betWinRate'
+  | 'minigamePlays'
+  | 'minigameWins'
+  | 'clanPickCount'
+  | 'clanVariety';
 
 export type BadgeWindow = { kind: 'ALL_TIME' } | { kind: 'LAST_N'; size: number };
 
@@ -170,6 +177,13 @@ export const BADGE_METRIC_LABELS: Record<BadgeMetric, string> = {
   cosmeticMythicPlusCount: 'Số ngoại trang Mythic+',
   gachaPulls: 'Tổng lượt quay gacha',
   equippedCosmeticSlots: 'Số slot ngoại trang đang dùng',
+  betCount: 'Số kèo đã chốt',
+  betWins: 'Số kèo đúng',
+  betWinRate: 'Tỉ lệ kèo đúng',
+  minigamePlays: 'Số phiên minigame đã chơi',
+  minigameWins: 'Số phiên minigame thắng',
+  clanPickCount: 'Số tộc/hệ đã chọn với vai trò đội trưởng',
+  clanVariety: 'Số tộc/hệ khác nhau đã chọn',
 };
 
 export const BADGE_TRACKING_LABELS: Record<BadgeTracking, string> = {

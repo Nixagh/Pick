@@ -33,6 +33,12 @@ const isCountMetric = (metric: string): boolean =>
     'cosmeticMythicPlusCount',
     'gachaPulls',
     'equippedCosmeticSlots',
+    'betCount',
+    'betWins',
+    'minigamePlays',
+    'minigameWins',
+    'clanPickCount',
+    'clanVariety',
   ].includes(metric);
 
 const tieCompare = (a: BadgeCandidate, b: BadgeCandidate, tieBreak: BadgeTieBreak): number => {

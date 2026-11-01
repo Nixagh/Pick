@@ -5,6 +5,16 @@ import { byMatchRecency, manualRecords } from '../leaderboard/stats';
 import type { AccountLookup, ManualRankingData, RecentMatchRecord } from '../leaderboard/types';
 import type { CosmeticMetricStats } from './cosmeticStats';
 
+export interface BadgeActivityMetrics {
+  betCount: number;
+  betWins: number;
+  betDraws: number;
+  minigamePlays: number;
+  minigameWins: number;
+  clanPickCount: number;
+  clanVariety: number;
+}
+
 export interface BadgeStatsEntry {
   userId: string;
   displayName: string;
@@ -15,6 +25,7 @@ export interface BadgeStatsEntry {
   matches: RecentMatchRecord[];
   placements?: PlacementSummary;
   cosmetics?: CosmeticMetricStats;
+  activity?: BadgeActivityMetrics;
 }
 
 export interface BadgeMetricContext {
@@ -32,7 +43,8 @@ const realMatchesDesc = (entry: BadgeStatsEntry): RecentMatchRecord[] => {
 
 export const buildBadgeStats = (
   rooms: any[],
-  accounts: AccountLookup
+  accounts: AccountLookup,
+  activity?: Map<string, BadgeActivityMetrics>
 ): BadgeStatsEntry[] => {
   const histories = collectAccountHistories(rooms, accounts);
   const placements = buildPlacementMap(rooms);
@@ -47,6 +59,7 @@ export const buildBadgeStats = (
       score: Number(account.score) || 0,
       manualRanking: account.manualRanking,
       placements: placements.get(account.id),
+      activity: activity?.get(account.id),
       matches: history?.matches || [],
     });
   }
@@ -184,11 +197,30 @@ export const metricValue = (
     'gachaPulls',
     'equippedCosmeticSlots',
   ].includes(metric);
+  const activityMetric = [
+    'betCount',
+    'betWins',
+    'betWinRate',
+    'minigamePlays',
+    'minigameWins',
+    'clanPickCount',
+    'clanVariety',
+  ].includes(metric);
+  // Mẫu của metric hoạt động là chính mẫu số của nó (số kèo, số phiên, số đợt chọn).
+  const activitySample = !activityMetric
+    ? 0
+    : metric.startsWith('bet')
+      ? entry.activity?.betCount ?? 0
+      : metric.startsWith('minigame')
+        ? entry.activity?.minigamePlays ?? 0
+        : entry.activity?.clanPickCount ?? 0;
   const sample = placementMetric
     ? entry.placements?.total ?? 0
     : cosmeticMetric
       ? 1
-      : sampleSize(entry, rule, includeManual);
+      : activityMetric
+        ? activitySample
+        : sampleSize(entry, rule, includeManual);
 
   let value: number;
   switch (metric) {
@@ -259,6 +291,29 @@ export const metricValue = (
       break;
     case 'equippedCosmeticSlots':
       value = entry.cosmetics?.equippedSlots ?? 0;
+      break;
+    case 'betCount':
+      value = entry.activity?.betCount ?? 0;
+      break;
+    case 'betWins':
+      value = entry.activity?.betWins ?? 0;
+      break;
+    case 'betWinRate':
+      value = entry.activity?.betCount
+        ? entry.activity.betWins / entry.activity.betCount
+        : 0;
+      break;
+    case 'minigamePlays':
+      value = entry.activity?.minigamePlays ?? 0;
+      break;
+    case 'minigameWins':
+      value = entry.activity?.minigameWins ?? 0;
+      break;
+    case 'clanPickCount':
+      value = entry.activity?.clanPickCount ?? 0;
+      break;
+    case 'clanVariety':
+      value = entry.activity?.clanVariety ?? 0;
       break;
     default:
       value = 0;

@@ -14,6 +14,7 @@ import type { CreateBadgeDto, UpdateBadgeDto } from '../../dtos/badge';
 import { evaluateRule, type BadgeCandidate } from './evaluator';
 import { buildBadgeStats, type BadgeStatsEntry } from './stats';
 import { buildCosmeticMetricStats } from './cosmeticStats';
+import { loadBadgeActivity } from './activityStats';
 import { deleteBadgeIcon, saveBadgeIcon } from './iconStorage';
 import { emitDataChanged } from '../dataEvents';
 import type { IBadgeDefinition } from '../../models/BadgeDefinition.model';
@@ -76,12 +77,30 @@ const sortBadgeViews = (
     );
   });
 
-const loadStats = async (): Promise<BadgeStatsEntry[]> => {
-  const [rooms, users] = await Promise.all([
+const ACTIVITY_METRICS = new Set([
+  'betCount',
+  'betWins',
+  'betWinRate',
+  'minigamePlays',
+  'minigameWins',
+  'clanPickCount',
+  'clanVariety',
+]);
+
+/** Nguồn hoạt động chỉ cần đọc khi có definition thật sự dùng metric của nó. */
+const usesActivityMetric = (definitions: IBadgeDefinition[]): boolean =>
+  definitions.some(
+    (definition) =>
+      !!definition.rule && ACTIVITY_METRICS.has(String((definition.rule as any).metric || ''))
+  );
+
+const loadStats = async (definitions: IBadgeDefinition[] = []): Promise<BadgeStatsEntry[]> => {
+  const [rooms, users, activity] = await Promise.all([
     mongoStore.getAllFinishedRankings(),
     userRepository.findAccounts(),
+    usesActivityMetric(definitions) ? loadBadgeActivity() : Promise.resolve(undefined),
   ]);
-  const entries = buildBadgeStats(rooms, buildAccountLookup(users));
+  const entries = buildBadgeStats(rooms, buildAccountLookup(users), activity);
   const cosmeticStats = await buildCosmeticMetricStats(entries.map((entry) => entry.userId));
   return entries.map((entry) => ({
     ...entry,
@@ -120,7 +139,7 @@ const evaluateDefinition = (
 const previewCandidates = async (
   definition: IBadgeDefinition
 ): Promise<BadgeCandidate[]> =>
-  evaluateDefinition(definition, await loadStats());
+  evaluateDefinition(definition, await loadStats([definition]));
 
 const applyCandidates = async (
   definition: IBadgeDefinition,
@@ -177,7 +196,7 @@ const syncLiveDefinition = async (
   actor: string
 ): Promise<{ added: number; revoked: number; candidates: number } | null> => {
   if (definition.tracking !== 'LIVE' || !definition.rule) return null;
-  const stats = await loadStats();
+  const stats = await loadStats([definition]);
   return applyCandidates(
     definition,
     evaluateDefinition(definition, stats),
@@ -343,7 +362,7 @@ export const badgeService = {
     );
     if (definitions.length === 0) return { added: 0, revoked: 0, definitions: 0 };
 
-    const stats = await loadStats();
+    const stats = await loadStats(definitions);
     let added = 0;
     let revoked = 0;
     let processed = 0;
@@ -376,7 +395,7 @@ export const badgeService = {
     );
     if (definitions.length === 0) return { added: 0, revoked: 0, definitions: 0 };
 
-    const stats = await loadStats();
+    const stats = await loadStats(definitions);
     let added = 0;
     let revoked = 0;
     let processed = 0;

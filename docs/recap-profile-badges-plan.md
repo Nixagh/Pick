@@ -2,7 +2,7 @@
 
 - Nhánh: `feat/recap-profile-badges`
 - Ngày lập: 2026-11-01
-- Trạng thái: **P1 recap, P2 hồ sơ V1, P3 data capture và P4a badge ranking/ngoại trang đã triển khai**; chỉ còn P4b badge bet/minigame/Tộc-Hệ
+- Trạng thái: **P1 recap, P2 hồ sơ V1, P3 data capture, P4a badge ranking/ngoại trang và P4b badge bet/minigame/Tộc-Hệ đã triển khai**
 
 ## 0. Quyết định đã chốt (2026-11-01)
 
@@ -370,7 +370,17 @@ Lý do thứ tự: recap độc lập và dễ ship; profile V1 chỉ cần dữ
 - Hệ quả cho P4b: badge minigame và badge bet đã có nguồn dữ liệu; chỉ còn badge Tộc/Hệ dựa trên `clanResults` (đã có sẵn từ trước).
 - Trận cũ **không** có hai dữ liệu này vì chưa từng được lưu — không có backfill, badge minigame/bet chỉ tính từ trận sau khi bật.
 
-## 14. Ngoài phạm vi
+## 15. P4b đã triển khai (2026-11-01)
+
+- Nguồn dữ liệu riêng cho huy hiệu hoạt động: `RoomRepository.findAllFinishedBadgeActivity` (chỉ select `bets`, `betsLocked`, `captains`, `players.id/userId`, `teams`, `matchSummary.{ranking,winningTeamId,minigames,clanResults}`) + cache 30 phút trong `services/badges/activityStats.ts`. **Không** mở rộng nguồn leaderboard đang dùng chung, nên leaderboard/cheat sheet không đổi chi phí.
+- `loadStats(definitions)` chỉ đọc nguồn hoạt động khi thực sự có definition dùng metric hoạt động; cache này vô hiệu cùng nhịp với `invalidateLeaderboardSourceCache()`.
+- 7 metric mới: `betCount`, `betWins`, `betWinRate`, `minigamePlays`, `minigameWins`, `clanPickCount`, `clanVariety`. Mẫu (sample) của nhóm này chính là mẫu số của nó (số kèo đã chốt / số phiên / số đợt chọn) nên `minSample` chặn được badge dạng tỉ lệ.
+- Kèo tính bằng `calculateBetSettlement` (giữ nguyên ngữ nghĩa handicap nửa chênh MMR, điểm thấp hơn thắng, hòa không tính thắng); kèo của bản ghi cũ không có `userId` không quy cho ai; tộc/hệ chỉ tính cho đội trưởng (host pick không có `teamClanIds` nên không tính).
+- 8 định nghĩa mới trong `badge-catalog.cjs`: `BET_FIRST`, `BET_50`, `BET_ACCURACY_60` (minSample 20), `MINIGAME_FIRST`, `MINIGAME_20`, `MINIGAME_WIN_10`, `CLAN_PICK_10`, `CLAN_VARIETY_15`.
+- Deploy: chạy `seed-badge-catalog.cjs --apply` (kèm `--backfill` nếu muốn trao ngay) **sau khi** bản có P3 đã chạy một thời gian, vì trận cũ chưa từng lưu minigame/userId nên không tính được.
+- Test mới `apps/server/test/activityBadges.test.cjs` (6 case: đếm kèo, kèo hòa, chưa chốt ranking, minigame, tộc/hệ, chặn theo minSample); tổng **215 test pass**.
+
+## 16. Ngoài phạm vi
 - Không làm BO3/BO5, bracket giải đấu, voice chat.
 - Không upload ảnh recap lên server/lưu vĩnh viễn ở MVP.
 - Không thêm giao dịch/trading ngoại trang hoặc token giữa người chơi.

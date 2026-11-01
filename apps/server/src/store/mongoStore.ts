@@ -38,6 +38,10 @@ export class MongoStore {
     return await this.roomRepository.findAllFinishedRankings();
   }
 
+  public async getAllFinishedBadgeActivity(): Promise<any[]> {
+    return await this.roomRepository.findAllFinishedBadgeActivity();
+  }
+
   public async getFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
     return await this.roomRepository.findFinishedRoomsPaginated(page, limit);
   }

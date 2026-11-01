@@ -68,6 +68,31 @@ export class RoomRepository {
       .lean();
   }
 
+  /** Nguồn riêng cho huy hiệu hoạt động: kèo, minigame, tộc/hệ và ánh xạ captain → tài khoản. */
+  async findAllFinishedBadgeActivity(): Promise<any[]> {
+    return RoomModel.find({ status: 'FINISHED' })
+      .select(
+        [
+          'code',
+          'bets',
+          'betsLocked',
+          'captains',
+          'players.id',
+          'players.userId',
+          'teams.id',
+          'teams.name',
+          'teams.totalScore',
+          'matchSummary.finishedAt',
+          'matchSummary.ranking',
+          'matchSummary.winningTeamId',
+          'matchSummary.minigames',
+          'matchSummary.clanResults',
+        ].join(' ')
+      )
+      .sort({ 'matchSummary.finishedAt': -1, createdAt: -1 })
+      .lean();
+  }
+
   async findFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
     const query: { status: RoomStatus } = { status: 'FINISHED' };
     const [total, roomDocs] = await Promise.all([

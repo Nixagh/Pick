@@ -26,6 +26,13 @@ const BadgeMetricSchema = z.enum([
   'cosmeticMythicPlusCount',
   'gachaPulls',
   'equippedCosmeticSlots',
+  'betCount',
+  'betWins',
+  'betWinRate',
+  'minigamePlays',
+  'minigameWins',
+  'clanPickCount',
+  'clanVariety',
 ]);
 
 const OptionalRuleParams = {

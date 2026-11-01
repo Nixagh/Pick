@@ -1,4 +1,5 @@
 import { mongoStore } from '../../store/mongoStore';
+import { invalidateBadgeActivityCache } from '../badges/activityStats';
 import { UserRepository } from '../../repositories/UserRepository';
 
 export const LEADERBOARD_SOURCE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -70,4 +71,6 @@ export const getLeaderboardSource = (): Promise<LeaderboardSource> =>
 
 export const invalidateLeaderboardSourceCache = (): void => {
   leaderboardSourceCache.invalidate();
+  // Huy hiệu hoạt động đọc nguồn phòng riêng nên phải xóa cache theo cùng nhịp.
+  invalidateBadgeActivityCache();
 };
