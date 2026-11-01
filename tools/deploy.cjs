@@ -26,10 +26,24 @@ const USER = process.env.DEPLOY_SFTP_USER || '';
 const PORT = process.env.DEPLOY_SFTP_PORT || '2022';
 const KEY = process.env.DEPLOY_SFTP_KEY || path.join(os.homedir(), '.ssh', 'lemonhost_deploy');
 
-/** Thư mục build đệ quy + file lẻ ở gốc repo. */
+/** Thư mục build đệ quy. */
 const DIRS = ['packages/shared/dist', 'apps/server/dist', 'apps/web/dist'];
 if (WITH_ASSETS) DIRS.push('apps/server/assets');
-const FILES = ['package.json', 'package-lock.json', 'ecosystem.config.js', 'index.js'];
+
+/**
+ * File lẻ ở gốc repo. Bắt buộc phải có package.json của từng workspace: thiếu nó thì
+ * `npm ci` trên server không nhận diện được workspace và cài thiếu dependency runtime
+ * (helmet, cors, express...), app chết với MODULE_NOT_FOUND dù dist đã đẩy đủ.
+ */
+const FILES = [
+  'package.json',
+  'package-lock.json',
+  'ecosystem.config.js',
+  'index.js',
+  'packages/shared/package.json',
+  'apps/server/package.json',
+  'apps/web/package.json',
+];
 /** Không bao giờ đẩy đè: secret, dữ liệu admin tải lên và dependency cài trên server. */
 const FORBIDDEN = ['.env', 'apps/server/uploads', 'node_modules'];
 
@@ -62,6 +76,13 @@ const collect = () => {
 const main = () => {
   const files = collect();
   if (process.exitCode) return;
+
+  const missingRequired = FILES.filter((file) => !files.includes(file));
+  if (missingRequired.length > 0) {
+    console.error(`Thiếu file bắt buộc: ${missingRequired.join(', ')} — không deploy.`);
+    process.exitCode = 1;
+    return;
+  }
 
   const leaked = files.filter((file) => FORBIDDEN.some((bad) => file.startsWith(bad)));
   if (leaked.length > 0) {

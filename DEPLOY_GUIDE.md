@@ -274,7 +274,7 @@ npm run build          # build cả 3 package
 npm run deploy         # dry-run: in 172 file sẽ đẩy
 npm run deploy:apply   # đẩy thật qua sftp -b
 ```
-`tools/deploy.cjs` chỉ đẩy `packages/shared/dist`, `apps/server/dist`, `apps/web/dist`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `index.js` và **tự chặn** `.env`, `apps/server/uploads`, `apps/server/assets`, `node_modules`. Sau khi đẩy, mở console panel gõ `restart`.
+`tools/deploy.cjs` đẩy `packages/shared/dist`, `apps/server/dist`, `apps/web/dist`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `index.js` cùng **`package.json` của cả ba workspace** (`packages/shared`, `apps/server`, `apps/web`), và **tự chặn** `.env`, `apps/server/uploads`, `node_modules`. Thiếu manifest của workspace thì `npm ci` trên server không nhận diện được workspace, chỉ cài dependency gốc (~113 gói) và app chết vì `Cannot find module 'helmet'` dù `dist` đã đẩy đủ. Sau khi đẩy, mở console panel gõ `restart`.
 
 Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `DEPLOY_SFTP_PORT` (2022), `DEPLOY_SFTP_KEY`.
 
