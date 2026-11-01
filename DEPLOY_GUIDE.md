@@ -1,5 +1,7 @@
 # Hướng Dẫn Deploy Hệ Thống AutoChess Ban/Pick (Multi-Server Deployment)
 
+> **PROD thật đang chạy theo mục 6** (Pterodactyl + SFTP, không có SSH exec). Các mục 1–5 là phương án tham khảo cho VPS/PaaS.
+
 Tài liệu này hướng dẫn chi tiết cách triển khai độc lập từng thành phần của dự án trên các máy chủ / dịch vụ khác nhau:
 - **Server 1 (Frontend Web):** React (Vite) Single-Page Application (Vercel / Cloudflare Pages / Netlify / Nginx VPS).
 - **Server 2 (Backend Realtime):** Node.js Express + Socket.IO (Render / Railway / Fly.io / VPS Ubuntu + PM2).
@@ -243,3 +245,50 @@ sudo certbot --nginx -d banpick.example.com
    - Tạo phòng mới, kiểm tra URL chia sẻ (`https://banpick.example.com/?room=ABCDEF`).
    - Mở tab ẩn danh hoặc thiết bị khác, click vào link xem có tự động điền mã phòng và join realtime thành công không.
    - Thử nghiệm các pha Quay danh sách, Host gán Captain, đổi phe và Ban/Pick xem độ trễ phản hồi.
+
+---
+
+## 6. Môi trường thật: Pterodactyl + SFTP (đang dùng cho PROD)
+
+### 6.1 Đặc điểm
+- Đăng nhập bằng **SFTP cổng 2022**; SSH server là `SSH-2.0-Go` của panel, **từ chối exec** (`exec request failed on channel 0`) → không chạy `npm`/`pm2` từ xa được, mọi lệnh phải gõ trong **console của panel**.
+- Tiến trình chính của container là `node index.js` (thư mục gốc repo = `/` của SFTP). Biến môi trường đọc từ **`.env` ở gốc** qua `dotenv`.
+- Xác thực bằng **deploy key** `~/.ssh/lemonhost_deploy` (đã thêm public key vào panel), không dùng mật khẩu.
+
+### 6.2 `index.js` — CLI launcher
+Tự chạy `npm install` nếu thiếu `node_modules`, tự spawn `apps/server/dist/index.js` khi container bật, và có prompt `banpick>`:
+
+| Lệnh | Tác dụng |
+|---|---|
+| `start` / `stop` / `restart` / `status` | điều khiển tiến trình server con |
+| `build` | `npm run build` (shared + server + web) |
+| `deploy` | `git pull --ff-only` + `npm ci` + build + restart |
+| `logs` | 50 dòng log cuối của PM2 (nếu có) |
+| khác | chuyển thẳng cho shell (`npm i lodash`, `git status`, …) |
+
+Vì launcher đã tự chạy app, **không chạy song song PM2** trên cùng cổng — nếu còn tiến trình PM2 cũ thì stop nó trước, nếu không app mới sẽ chết vì `EADDRINUSE`.
+
+### 6.3 Đẩy bản build từ máy local
+```bash
+npm run build          # build cả 3 package
+npm run deploy         # dry-run: in 172 file sẽ đẩy
+npm run deploy:apply   # đẩy thật qua sftp -b
+```
+`tools/deploy.cjs` chỉ đẩy `packages/shared/dist`, `apps/server/dist`, `apps/web/dist`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `index.js` và **tự chặn** `.env`, `apps/server/uploads`, `apps/server/assets`, `node_modules`. Sau khi đẩy, mở console panel gõ `restart`.
+
+Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `DEPLOY_SFTP_PORT` (2022), `DEPLOY_SFTP_KEY`.
+
+### 6.4 Nhạc nền, icon và ảnh ngoại trang có mất khi deploy không?
+**Không**, nếu làm đúng theo 6.3:
+- BGM admin tải lên nằm ở `apps/server/uploads/bgm`, icon huy hiệu ở `apps/server/uploads/badges`; thư mục này bị `.gitignore` và không nằm trong danh sách deploy → giữ nguyên. Danh mục + bài hát được chọn lưu trong MongoDB (`Bgm`), cũng không đụng tới.
+- Ảnh ngoại trang tĩnh ở `apps/server/assets/cosmetics` — được track trong repo, cũng không nằm trong danh sách deploy.
+- Chỉ mất khi xoá/reinstall thư mục app trên panel. Nên backup định kỳ:
+  ```bash
+  sftp -P 2022 -i ~/.ssh/lemonhost_deploy user@host
+  sftp> get -r apps/server/uploads
+  ```
+- Nếu dùng `rsync --delete` thay cho script này, **bắt buộc** `--exclude 'apps/server/uploads/' --exclude 'apps/server/assets/' --exclude '.env'`.
+
+### 6.5 PROD `.env` cần có
+`NODE_ENV=production`, `PORT` (panel cấp), `DATABASE_URL`, `JWT_SECRET` (thiếu là server từ chối boot), `ADMIN_TOKEN`, `CORS_ORIGIN`, `TRUST_PROXY=1` (panel có proxy trước), `HTTPS_ENABLED=false` (PROD chạy thuần HTTP — nếu để true thì cookie `Secure` không lưu được và CSP chặn tài nguyên).
+
