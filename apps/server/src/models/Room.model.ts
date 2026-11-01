@@ -53,6 +53,7 @@ export interface IRoom extends Document {
   matchSummary?: IMatchSummary;
   bets?: {
     playerId: string;
+    userId?: string;
     displayName: string;
     avatarUrl?: string;
     cosmetics?: PlayerCosmetics;
@@ -100,6 +101,7 @@ const ConfigSchema = new Schema({
 
 const BetSchema = new Schema({
   playerId: { type: String, required: true },
+  userId: { type: String },
   displayName: { type: String, required: true },
   avatarUrl: { type: String },
   cosmetics: { type: PlayerCosmeticsSchema, default: undefined },

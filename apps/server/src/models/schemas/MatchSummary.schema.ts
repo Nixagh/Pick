@@ -9,6 +9,7 @@ export interface IMatchSummary extends Document {
   draftHistory?: any[];
   durationMs?: number;
   clanResults?: any[];
+  minigames?: any[];
   winningTeamId?: string | null;
   ranking?: any;
 }
@@ -22,6 +23,7 @@ export const MatchSummarySchema = new Schema<IMatchSummary>({
   draftHistory: { type: [Object] },
   durationMs: { type: Number },
   clanResults: { type: [Object] },
+  minigames: { type: [Object] },
   winningTeamId: { type: String, default: null },
   ranking: { type: Object },
 });

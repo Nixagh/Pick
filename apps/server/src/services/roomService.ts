@@ -6,6 +6,7 @@ import {
   Player,
   type PlayerCosmetics,
   type MiniGameProgressEntry,
+  type MiniGameRecord,
   resolveNextTurn,
   resolveTeamColor,
   resolveTeamName,
@@ -53,6 +54,8 @@ import { emitDataChanged } from './dataEvents';
 import { badgeService } from './badges/badgeService';
 
 const OFFLINE_CAPTAIN_AUTOPICK_SECONDS = 15;
+/** EACH_PICK có thể tạo nhiều phiên mỗi trận; chỉ giữ các phiên gần nhất để lịch sử không phình. */
+const MINIGAME_HISTORY_LIMIT = 40;
 const clanRepository = new ClanRepository();
 
 export class RoomService {
@@ -719,6 +722,7 @@ export class RoomService {
     TimerManager.getInstance().clearTurnTimer(room.code);
     const summary = calculateMatchBalance(room.teams);
     summary.draftHistory = [];
+    if (room.minigameHistory?.length) summary.minigames = [...room.minigameHistory];
     room.matchSummary = summary;
     room.serverTimeMs = Date.now();
     this.roomStore.saveRoom(room);
@@ -1003,12 +1007,28 @@ export class RoomService {
       room.config.firstPickCaptainIndex = winnerIndex;
     }
 
+    const finishedAt = Date.now();
     room.minigame = {
       ...game,
       status: 'FINISHED',
       winnerTeamIndex,
-      finishedAt: Date.now(),
+      finishedAt,
     };
+    const record: MiniGameRecord = {
+      game: game.game,
+      context: game.context,
+      winnerTeamIndex,
+      winnerPlayerId,
+      finishedAt,
+      entries: sorted.map((submission) => ({
+        playerId: submission.playerId,
+        teamIndex: submission.teamIndex,
+        score: submission.score,
+        elapsedMs: submission.elapsedMs,
+        ...(submission.autoCompleted ? { autoCompleted: true } : {}),
+      })),
+    };
+    room.minigameHistory = [...(room.minigameHistory || []), record].slice(-MINIGAME_HISTORY_LIMIT);
     this.roomStore.saveRoom(room);
     return room;
   }
@@ -1235,6 +1255,7 @@ export class RoomService {
     TimerManager.getInstance().clearTurnTimer(roomCode);
     const summary = calculateMatchBalance(room.teams);
     summary.draftHistory = [...room.draftState.history];
+    if (room.minigameHistory?.length) summary.minigames = [...room.minigameHistory];
     room.matchSummary = summary;
     this.roomStore.saveRoom(room);
 

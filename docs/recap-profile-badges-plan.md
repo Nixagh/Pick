@@ -2,7 +2,7 @@
 
 - Nhánh: `feat/recap-profile-badges`
 - Ngày lập: 2026-11-01
-- Trạng thái: **P1 recap, P2 hồ sơ V1 và P4a badge ranking/ngoại trang đã triển khai**; P3 data capture + P4b badge bet/minigame/Tộc-Hệ đang chờ
+- Trạng thái: **P1 recap, P2 hồ sơ V1, P3 data capture và P4a badge ranking/ngoại trang đã triển khai**; chỉ còn P4b badge bet/minigame/Tộc-Hệ
 
 ## 0. Quyết định đã chốt (2026-11-01)
 
@@ -358,8 +358,19 @@ Lý do thứ tự: recap độc lập và dễ ship; profile V1 chỉ cần dữ
 - `apps/web/src/lib/clanRounds.ts` (`clanIdsForRound`): nguồn tộc/hệ duy nhất cho mọi màn hiển thị. Trận đội trưởng pick dùng `teamClanIds` (chỉ các clan đã chọn, bỏ trùng); host pick và trận nhập tay vẫn dùng `clanIds` (3 clan đã quay). Trước đó `RoomDetailModal` đọc thẳng `clanIds` nên hiện toàn bộ pool (23/21/19 clan).
 - Recap (`recapModel.ts` + `RecapCard.tsx`): `RecapClanRound` là danh sách clan theo đợt, không gắn đội; bỏ `RecapTeam.clanIds`. Khu Tộc/Hệ render 3 thẻ ngang (một thẻ mỗi đợt), trong mỗi thẻ là danh sách clan dọc, giống màn summary trong phòng.
 - Verify QA `localhost:4000`: `CJH8ZM` (captain pick) history 2 clan/đợt và recap 3 thẻ × 2 clan; `9N7TSL` (host pick) vẫn 3 clan/đợt ở cả hai màn; không lỗi console.
+- `clanIdsForRound` chuyển sang `packages/shared/src/clans.ts` (web chỉ import) để có test: `apps/server/test/clanRounds.test.cjs` khóa 4 trường hợp captain pick có trùng, captain pick chưa chọn, host pick và bản ghi cũ chỉ có `team1ClanId`/`team2ClanId`.
+- Không cần script đổi text badge đã seed: kiểm tra DB QA hiện tại 0/20 definition chứa chữ "mỹ phẩm" (badge ngoại trang chưa từng seed), nên `seed-badge-catalog --apply` sẽ ghi thẳng text mới.
 
-## 13. Ngoài phạm vi
+## 13. P3 đã triển khai (2026-11-01)
+
+- `MiniGameRecord` trong shared + `RoomState.minigameHistory`: mỗi phiên minigame kết thúc được ghi bộ đệm gọn (trò, ngữ cảnh, đội thắng, người thắng, điểm/thời gian từng đội trưởng, `autoCompleted`), giữ tối đa 40 phiên gần nhất.
+- `finishDraft` và `autoAssignTeamsAndFinish` chép bộ đệm vào `matchSummary.minigames`; `MatchSummarySchema` nhận field `minigames` để không bị Mongoose cắt khi lưu.
+- `BetEntry.userId` (schema `BetSchema` + IRoom): `PLACE_BET` gắn `player.userId` vào bản ghi kèo, thống kê/huy hiệu bet sau này quy về tài khoản thay vì tên hiển thị.
+- Test mới `apps/server/test/dataCapture.test.cjs`: ghi bản ghi minigame, giới hạn 40 phiên, chép vào matchSummary, và lớp mapping Mongo giữ `minigames` + `bets.userId` (mongoStore/rewardService được stub nên không chạm DB).
+- Hệ quả cho P4b: badge minigame và badge bet đã có nguồn dữ liệu; chỉ còn badge Tộc/Hệ dựa trên `clanResults` (đã có sẵn từ trước).
+- Trận cũ **không** có hai dữ liệu này vì chưa từng được lưu — không có backfill, badge minigame/bet chỉ tính từ trận sau khi bật.
+
+## 14. Ngoài phạm vi
 - Không làm BO3/BO5, bracket giải đấu, voice chat.
 - Không upload ảnh recap lên server/lưu vĩnh viễn ở MVP.
 - Không thêm giao dịch/trading ngoại trang hoặc token giữa người chơi.

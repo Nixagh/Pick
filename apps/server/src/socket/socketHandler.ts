@@ -764,6 +764,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         room.bets = room.bets.filter(b => b.playerId !== player.id);
         room.bets.push({
           playerId: player.id,
+          userId: player.userId,
           displayName: player.displayName,
           avatarUrl: player.avatarUrl,
           cosmetics: player.cosmetics,

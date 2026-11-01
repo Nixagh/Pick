@@ -258,6 +258,8 @@ export interface MatchSummary {
   draftHistory?: DraftHistoryEntry[];
   durationMs?: number;
   clanResults?: ClanRollResult[];
+  /** Tóm tắt các phiên minigame đã chơi trong trận, ghi khi phiên kết thúc. */
+  minigames?: MiniGameRecord[];
   winningTeamId?: string | null;
   ranking?: SeriesRanking;
 }
@@ -303,6 +305,22 @@ export interface MiniGameState {
   finishedAt?: number;
 }
 
+/** Bản ghi gọn của một phiên minigame đã chơi, lưu vào lịch sử trận. */
+export interface MiniGameRecord {
+  game: MiniGameId;
+  context: MiniGameContext;
+  winnerTeamIndex: number;
+  winnerPlayerId: string;
+  finishedAt: number;
+  entries: Array<{
+    playerId: string;
+    teamIndex: number;
+    score: number;
+    elapsedMs: number;
+    autoCompleted?: boolean;
+  }>;
+}
+
 export interface ClanPickRound {
   round: number;
   clanIds: string[];
@@ -333,6 +351,8 @@ export interface ChatMessage {
 
 export interface BetEntry {
   playerId: string;
+  /** Tài khoản của người đặt, để tính thống kê/huy hiệu theo user. */
+  userId?: string;
   displayName: string;
   avatarUrl?: string;
   cosmetics?: PlayerCosmetics;
@@ -361,6 +381,8 @@ export interface RoomState {
   tierByPlayerId?: Record<string, PlayerTier>;
   // Minigame trước Ban/Pick (chỉ khi config.minigameEnabled)
   minigame?: MiniGameState;
+  /** Bộ đệm các phiên minigame đã chơi, chép vào matchSummary khi trận kết thúc. */
+  minigameHistory?: MiniGameRecord[];
   // Chọn Tộc/Hệ ở Summary (chỉ khi config.clanPickMode = CAPTAIN_PICK)
   clanDraft?: ClanPickState;
   // Draft in-room chat
