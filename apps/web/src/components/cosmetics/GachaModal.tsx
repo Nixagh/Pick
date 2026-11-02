@@ -4,6 +4,7 @@ import { Coins, Loader2, Sparkles, X } from 'lucide-react';
 import type { GachaPullItem, GachaPullResponse } from '@banpick/shared';
 import { useModalA11y } from '../../hooks/useModalA11y';
 import { useCosmeticConfig, useCosmeticMap } from '../../lib/cosmeticCatalog';
+import { newId } from '../../lib/browser';
 import { useCosmeticInventory } from '../../hooks/useCosmeticInventory';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pullGacha } from '../../lib/cosmeticApi';
@@ -82,7 +83,7 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
     }
     setLoading(true);
     try {
-      const response = await pullGacha(count, crypto.randomUUID());
+      const response = await pullGacha(count, newId());
       setResult(response);
       if (inventory) {
         setInventory((previous) => {

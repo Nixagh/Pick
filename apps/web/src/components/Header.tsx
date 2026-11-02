@@ -6,6 +6,8 @@ import { confirmAction } from '../store/useConfirmStore';
 import { SettingsModal } from './SettingsModal';
 import { useAuthStore } from '../store/useAuthStore';
 import { GachaModal } from './cosmetics/GachaModal';
+import { copyText } from '../lib/browser';
+import { notify } from '../store/useToastStore';
 
 export const Header: React.FC = () => {
   const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
@@ -15,21 +17,22 @@ export const Header: React.FC = () => {
   const [gachaOpen, setGachaOpen] = useState(false);
   const authUser = useAuthStore((state) => state.user);
 
-  const copyCode = () => {
-    if (roomState?.code) {
-      navigator.clipboard.writeText(roomState.code);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2000);
-    }
+  const flashCopied = (setter: (value: boolean) => void) => {
+    setter(true);
+    setTimeout(() => setter(false), 2000);
   };
 
-  const copyLink = () => {
-    if (roomState?.code) {
-      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomState.code}`;
-      navigator.clipboard.writeText(inviteUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }
+  const copyCode = async () => {
+    if (!roomState?.code) return;
+    if (await copyText(roomState.code)) flashCopied(setCopiedCode);
+    else notify.error('Trình duyệt chặn copy. Bạn bôi đen mã phòng rồi tự sao chép nhé.');
+  };
+
+  const copyLink = async () => {
+    if (!roomState?.code) return;
+    const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomState.code}`;
+    if (await copyText(inviteUrl)) flashCopied(setCopiedLink);
+    else notify.error('Trình duyệt chặn copy. Bạn bôi đen đường dẫn rồi tự sao chép nhé.');
   };
 
   const getStatusLabel = () => {

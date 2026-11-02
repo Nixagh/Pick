@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
 import { confirmAction } from "../store/useConfirmStore";
+import { copyText } from "../lib/browser";
 import { socket } from "../socket";
 import confetti from "canvas-confetti";
 import {
@@ -72,7 +73,7 @@ export const SummaryView: React.FC = () => {
 
   const tier = getTierBadge();
 
-  const handleCopyResult = () => {
+  const handleCopyResult = async () => {
     const teamBlocks = teamViews
       .map((view) => {
         const team = view.team;
@@ -89,7 +90,10 @@ ${teamBlocks}
 ⚖️ Chênh lệch điểm: ${summary.scoreDiff} (${tier.label})
 --------------------------------------------------`;
 
-    navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) {
+      notify.error("Trình duyệt chặn copy. Bạn bôi đen nội dung rồi tự sao chép nhé.");
+      return;
+    }
     playSfx("ui.success");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
