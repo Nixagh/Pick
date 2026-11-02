@@ -1,16 +1,29 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Coins, Loader2, Sparkles, X } from 'lucide-react';
-import type { GachaPullItem, GachaPullResponse } from '@banpick/shared';
+import type { GachaPullResponse } from '@banpick/shared';
 import { useModalA11y } from '../../hooks/useModalA11y';
-import { useCosmeticConfig, useCosmeticMap } from '../../lib/cosmeticCatalog';
+import {
+  useCosmeticCatalog,
+  useCosmeticConfig,
+  useCosmeticMap,
+} from '../../lib/cosmeticCatalog';
 import { newId } from '../../lib/browser';
 import { useCosmeticInventory } from '../../hooks/useCosmeticInventory';
 import { useAuthStore } from '../../store/useAuthStore';
 import { pullGacha } from '../../lib/cosmeticApi';
-import { BADGE_RARITY_LABELS, BADGE_RARITY_STYLES } from '../../lib/badgeUi';
 import { notify } from '../../store/useToastStore';
-import { CosmeticPreview } from './CosmeticPreview';
+import { playSfx } from '../../lib/sfx';
+import {
+  readAutoSkip,
+  registerSkip,
+  resetAutoSkip,
+  sortByRarity,
+  usePrefersReducedMotion,
+} from '../../lib/gachaFx';
+import { GachaFlipGrid } from './GachaFlipGrid';
+import { GachaReel } from './GachaReel';
+import { GachaResultCard } from './GachaResultCard';
 
 interface GachaModalProps {
   open: boolean;
@@ -18,47 +31,28 @@ interface GachaModalProps {
   onOpenCollection?: () => void;
 }
 
-const ResultCard: React.FC<{ item: GachaPullItem; index: number }> = ({ item, index }) => (
-  <div
-    className={`flex flex-col items-center gap-1.5 rounded-xl border p-2.5 animate-pop-in ${
-      BADGE_RARITY_STYLES[item.definition.rarity]
-    }`}
-    style={{ animationDelay: `${Math.min(index * 50, 350)}ms` }}
-  >
-    <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-slate-950/60">
-      <CosmeticPreview item={item.definition} />
-    </div>
-    <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight text-white">
-      {item.definition.name}
-    </span>
-    <span className="text-[9px] font-semibold uppercase tracking-wide">
-      {BADGE_RARITY_LABELS[item.definition.rarity]}
-    </span>
-    {item.isNew ? (
-      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
-        MỚI
-      </span>
-    ) : (
-      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
-        Trùng +{item.refund}
-      </span>
-    )}
-  </div>
-);
+type PullPhase = 'idle' | 'reel' | 'flip' | 'done';
 
 export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCollection }) => {
   const config = useCosmeticConfig();
   const catalog = useCosmeticMap();
+  const catalogList = useCosmeticCatalog();
+  const reducedMotion = usePrefersReducedMotion();
   const { inventory, setInventory, reload } = useCosmeticInventory();
   const user = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
   const [result, setResult] = useState<GachaPullResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [phase, setPhase] = useState<PullPhase>('idle');
+  const [skipRequested, setSkipRequested] = useState(false);
+  const [autoSkip, setAutoSkip] = useState(readAutoSkip);
   const containerRef = useModalA11y<HTMLDivElement>(onClose, { active: open });
 
   React.useEffect(() => {
     if (open) {
       setResult(null);
+      setPhase('idle');
+      setSkipRequested(false);
       void reload();
     }
     // Chỉ reset khi mở modal; reload đổi theo user sau khi nhận token không được xoá kết quả vừa quay.
@@ -66,16 +60,24 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
   }, [open]);
 
   const tokens = inventory?.tokens ?? user?.gachaTokens ?? 0;
+  // Hiển thị theo độ hiếm tăng dần: món quý nhất luôn là thẻ cuối.
   const items = useMemo(
-    () => (result?.pulls || []).map((pull) => ({
-      ...pull,
-      definition: catalog.get(pull.definition.id) || pull.definition,
-    })),
+    () =>
+      sortByRarity(
+        (result?.pulls || []).map((pull) => ({
+          ...pull,
+          definition: catalog.get(pull.definition.id) || pull.definition,
+        })),
+      ),
     [result, catalog],
   );
 
+  const isTenPull = items.length > 1;
+  const isAnimating = phase === 'reel' || phase === 'flip';
+  const busy = loading || isAnimating;
+
   const handlePull = async (count: 1 | 10) => {
-    if (loading) return;
+    if (busy) return;
     const cost = count === 10 ? config.gacha.tenPullCost : config.gacha.singleCost;
     if (tokens < cost) {
       notify.error('Bạn không đủ token để quay');
@@ -85,6 +87,10 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
     try {
       const response = await pullGacha(count, newId());
       setResult(response);
+      setSkipRequested(false);
+      const animate = !autoSkip && !reducedMotion;
+      setPhase(!animate ? 'done' : count === 10 ? 'flip' : 'reel');
+      if (animate) playSfx('spin.start');
       if (inventory) {
         setInventory((previous) => {
           if (!previous) return previous;
@@ -115,6 +121,23 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAnimationDone = useCallback(() => {
+    setPhase('done');
+    setSkipRequested(false);
+  }, []);
+
+  const handleSkip = () => {
+    playSfx('ui.click');
+    setSkipRequested(true);
+    if (registerSkip()) setAutoSkip(true);
+  };
+
+  const handleEnableAnimation = () => {
+    playSfx('ui.click');
+    resetAutoSkip();
+    setAutoSkip(false);
   };
 
   if (!open) return null;
@@ -162,7 +185,7 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            disabled={loading}
+            disabled={busy}
             onClick={() => void handlePull(1)}
             className="rounded-xl border border-brand-500/40 bg-brand-500/10 px-4 py-3 text-sm font-bold text-brand-200 transition hover:bg-brand-500/20 disabled:opacity-60"
           >
@@ -173,7 +196,7 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
           </button>
           <button
             type="button"
-            disabled={loading}
+            disabled={busy}
             onClick={() => void handlePull(10)}
             className="rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/10 px-4 py-3 text-sm font-bold text-fuchsia-200 transition hover:bg-fuchsia-500/20 disabled:opacity-60"
           >
@@ -190,22 +213,67 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
           </p>
         )}
 
-        {items.length > 0 && (
+        {items.length > 0 && phase !== 'idle' && (
           <div className="mt-5">
             <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
-              Kết quả
+              {isAnimating ? 'Đang mở hộp' : 'Kết quả'}
             </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {items.map((item, index) => (
-                <ResultCard key={`${item.definition.id}-${index}`} item={item} index={index} />
-              ))}
-            </div>
+
+            {isTenPull ? (
+              <GachaFlipGrid
+                key={result?.requestId}
+                items={items}
+                instant={!isAnimating}
+                skip={skipRequested}
+                onDone={handleAnimationDone}
+              />
+            ) : phase === 'reel' ? (
+              <GachaReel
+                key={result?.requestId}
+                item={items[0]}
+                pool={catalogList}
+                weights={config.gacha.rarityWeights}
+                skip={skipRequested}
+                onDone={handleAnimationDone}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {items.map((item, index) => (
+                  <GachaResultCard
+                    key={`${item.definition.id}-${index}`}
+                    item={item}
+                    index={index}
+                  />
+                ))}
+              </div>
+            )}
+
+            {isAnimating && (
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSkip}
+                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-slate-700 hover:text-white"
+                >
+                  Bỏ qua hoạt ảnh
+                </button>
+              </div>
+            )}
           </div>
         )}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
           <p className="text-[11px] text-slate-500">
             Trùng sẽ hoàn token theo độ hiếm; 10 lượt bảo đảm ít nhất 1 món Sử thi.
+            {autoSkip && (
+              <button
+                type="button"
+                onClick={handleEnableAnimation}
+                className="ml-1.5 text-amber-300 underline hover:text-amber-200"
+              >
+                Bật lại hoạt ảnh
+              </button>
+            )}
           </p>
           {onOpenCollection && (
             <button

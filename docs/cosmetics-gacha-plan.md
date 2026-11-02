@@ -401,7 +401,7 @@ Quyết định lưu asset: commit bộ WebP đã tối ưu vào `apps/server/as
 
 - Mở từ token chip trên header.
 - Chọn 1 hoặc 10 lượt; hiển thị giá (từ config) và số token hiện có.
-- Animation lật thẻ CSS theo rarity (không cần asset mới), danh sách kết quả, nhãn NEW/Trùng +N token.
+- Hoạt ảnh mở hộp theo hướng CSGO (xem mục 22): quay 1 dùng dải ngang, quay 10 dùng lưới lật thẻ theo độ hiếm; nhãn NEW/Trùng +N token.
 - Nút “Mở tủ đồ” dẫn tới Account → Bộ sưu tập.
 - Chặn bấm khi thiếu token hoặc đang xử lý; retry dùng cùng `requestId`.
 
@@ -524,3 +524,14 @@ Web:
 - API `POST /api/admin/cosmetics/grant` và `/tokens` nhận `{ user }`, `{ userId }` hoặc `{ username }`; chuỗi 24 ký tự hex được hiểu là User ID, còn lại tra theo username (bỏ `@` nếu có).
 - Admin UI đổi placeholder thành “User ID hoặc username (vd qa.badge01)” cho cả cấp vật phẩm và điều chỉnh token.
 - Kiểm chứng bằng API thật: cấp `FRAME_522` cho `qa.badge02` theo username thành công; cộng/trừ 1 token theo username trả số dư 501 → 500.
+
+## 22. Hoạt ảnh mở hộp kiểu CSGO (2026-11-02)
+
+- **Quay 1 — `GachaReel`**: dải ngang 44 ô (món thật ở ô thứ 38), các ô còn lại lấy ngẫu nhiên theo đúng `rarityWeights` trong config nên xác suất hiển thị giống tỉ lệ thật. Dải chạy bằng `transform: translate3d` + `requestAnimationFrame`, đường cong ease-out quart 5,2 giây, blur động theo vận tốc, tiếng tick khi có ô chạy qua tâm, `spin.lock` khi đáp và viền marker nhấp màu theo độ hiếm. Điểm dừng lệch tâm ±22% bề rộng ô để không lần nào giống lần nào.
+- **Quay 10 — `GachaFlipGrid`**: 10 thẻ lật lần lượt ~150ms/thẻ, thứ tự hiển thị sắp theo độ hiếm tăng dần nên món quý nhất nằm cuối và lật sau cùng. Mỗi thẻ lật phát `ui.click` (Thường/Hiếm), `ui.success` (Sử thi), `spin.winner` + confetti (Huyền thoại/Thần thoại).
+- **`gachaFx.ts`**: rank/màu glow theo độ hiếm, sắp xếp kết quả, confetti bắn vào canvas riêng `z-index:200` (canvas toàn cục của app chỉ ở z-100 nên bị modal z-[120] che mất), hook `prefers-reduced-motion` và bộ đếm bỏ qua trong localStorage.
+- **Bỏ qua**: nút “Bỏ qua hoạt ảnh” trong lúc quay; sau 3 lần bấm thì tự bỏ qua (`banpick.gacha.autoSkip=1`) và hiện link “Bật lại hoạt ảnh”. `prefers-reduced-motion: reduce` cũng bỏ luôn hoạt ảnh, hiện kết quả ngay.
+- **Watchdog**: rAF bị đình chỉ khi tab ẩn nên có `setTimeout` chốt dải quay sau 5,7 giây; người dùng quay lại tab sẽ thấy kết quả thay vì modal treo ở “Đang mở hộp”.
+- Trục trặc đã sửa khi kiểm chứng: nút Bỏ qua chưa nối sang `GachaReel` (`finishRef` chỉ được gán khi hiệu ứng khởi động, mà hiệu ứng lại không chạy khi tab ẩn) → thêm effect theo dõi `skip` và mặc định `finishRef` gọi thẳng `onDone`.
+- Logic token không đổi: server vẫn trả đủ `pulls` trước khi hiển thị, `setInventory`/`setUser` lạc quan giữ nguyên, không thêm API và không thêm dependency.
+- Kiểm chứng trên QA (`qa.badge02`): quay 1 chạy dải (44 ô, transform tăng dần tới ~2.7k px) rồi ra thẻ kết quả; quay 10 ra 10 thẻ theo thứ tự Thường → Hiếm → Sử thi → Huyền thoại, còn skeleton trước khi lật và hết skeleton sau khi lật; bấm Bỏ qua giữa chừng cho kết quả trong ≤100ms; đủ 3 lần bỏ qua thì lượt sau hiện kết quả ngay và có nút bật lại; bật `prefers-reduced-motion` giả thì không sinh dải quay; confetti tạo canvas z-200; console không có error/warning.

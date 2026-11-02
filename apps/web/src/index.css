@@ -1184,3 +1184,45 @@ code, .font-mono {
     animation: none;
   }
 }
+
+/* Mở hộp gacha: thẻ lật từ cạnh vào, điểm đáp nhấn nhẹ để nhấn độ hiếm. */
+@keyframes gacha-flip {
+  0% {
+    transform: perspective(600px) rotateY(-92deg) scale(0.94);
+    opacity: 0.2;
+  }
+  60% {
+    transform: perspective(600px) rotateY(14deg) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(600px) rotateY(0deg) scale(1);
+  }
+}
+
+.animate-gacha-flip {
+  animation: gacha-flip 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+@keyframes gacha-land {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-gacha-land {
+  animation: gacha-land 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gacha-flip,
+  .animate-gacha-land {
+    animation: none !important;
+  }
+}
