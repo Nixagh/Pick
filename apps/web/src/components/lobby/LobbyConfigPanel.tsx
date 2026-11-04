@@ -162,6 +162,9 @@ const DRAFT_MODE_HELP =
 const CLAN_PICK_MODE_HELP =
   "**Host chọn**: host quay 3 đợt, mỗi đợt 3 Tộc/Hệ và công bố kết quả.\n\n**Đội trưởng chọn**: mỗi đội trưởng chọn từ toàn bộ danh sách Tộc/Hệ còn lại; đội có tổng MMR cao hơn (yếu hơn) chọn trước. 3 đợt, mỗi đội chọn 1 Tộc/Hệ mỗi đợt. Có thể chọn không trùng hoặc cho phép trùng giữa các đợt.";
 
+/** Host nào mở "Nâng cao" một lần thì các lần sau panel nhớ lựa chọn đó. */
+const ADVANCED_OPEN_KEY = "banpick.lobby.advanced";
+
 const OptionTooltip: React.FC<{ description: string }> = ({ description }) => {
   const [isOpen, setIsOpen] = useState(false);
   const lastPointerType = useRef("");
@@ -288,6 +291,21 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   const restingCount =
     selectionPreview?.profiles.filter((profile) => profile.restRequired).length ?? 0;
 
+  const [showAdvanced, setShowAdvanced] = useState(() => {
+    try {
+      return window.localStorage.getItem(ADVANCED_OPEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ADVANCED_OPEN_KEY, showAdvanced ? "1" : "0");
+    } catch {
+      /* localStorage bị chặn (chế độ ẩn danh) thì vẫn dùng được trong phiên */
+    }
+  }, [showAdvanced]);
+
   const [teamNameDrafts, setTeamNameDrafts] = useState<string[]>([]);
   const [patternCustomInput, setPatternCustomInput] = useState(
     config.draftPattern?.join(", ") || "1, 2, 1, 1, 1",
@@ -367,6 +385,35 @@ export const LobbyConfigPanel: React.FC<Props> = ({
         ? `${activeClass} text-white`
         : "bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
     } ${!isHost && "opacity-70 cursor-not-allowed"}`;
+
+  // Dòng tóm tắt trong thanh hành động dính đáy: host nhìn thấy thể thức đang chọn
+  // mà không phải cuộn lại đầu danh sách cấu hình.
+  const captainModeLabel = isAutoAssign
+    ? ""
+    : config.captainSelectionMethod === "HOST_SELECT"
+      ? "Host chỉ định Captain"
+      : config.captainSelectionMethod === "RANDOM_SAME_TIER"
+        ? "Captain cùng Tier"
+        : "Captain ngẫu nhiên";
+  const draftModeLabel = isAutoAssign
+    ? "Chia đội tự động"
+    : config.minigameEnabled
+      ? config.minigameMode === "EACH_PICK"
+        ? "Minigame mỗi lượt pick"
+        : "Minigame đầu draft"
+      : "Snake Draft";
+  const clanModeLabel =
+    config.clanPickMode === "CAPTAIN_PICK" ? "Đội trưởng chọn Tộc/Hệ" : "Host chọn Tộc/Hệ";
+  const configSummary = [
+    `${teamCount} đội`,
+    `Top ${config.maxPlayers}`,
+    isAutoAssign ? "Tự động chia đội" : "Đội trưởng chọn người",
+    captainModeLabel,
+    draftModeLabel,
+    clanModeLabel,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="lg:col-span-5 space-y-6">
@@ -605,6 +652,31 @@ export const LobbyConfigPanel: React.FC<Props> = ({
               )}
             </div>
           )}
+
+          {/* Advanced: nhóm ít dùng, gập lại để host không phải cuộn qua mỗi lần mở phòng */}
+          <div className="rounded-xl border border-slate-800 bg-slate-950/40">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((open) => !open)}
+              aria-expanded={showAdvanced}
+              className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-slate-200">
+                  Nâng cao
+                </span>
+                <span className="mt-0.5 block truncate text-[10px] text-slate-500">
+                  Đếm ngược · Cân bằng lượt · Spin Mode · Tên đội · Quyền pick trước · Snake
+                </span>
+              </span>
+              <ChevronRight
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                  showAdvanced ? "rotate-90" : ""
+                }`}
+              />
+            </button>
+            {showAdvanced && (
+            <div className="space-y-4 border-t border-slate-800 px-3.5 pb-3.5 pt-4">
 
           {/* Turn Timeout */}
           {!isAutoAssign && !isEachPick && (
@@ -859,6 +931,9 @@ export const LobbyConfigPanel: React.FC<Props> = ({
               </div>
             </>
           )}
+            </div>
+            )}
+          </div>
 
           <div className="rounded-xl border border-slate-700/70 bg-slate-950/50 p-3 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -927,7 +1002,10 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           </div>
 
           {/* Start Spin */}
-          <div className="pt-2 space-y-2">
+          <div className="sticky bottom-0 z-30 -mx-6 -mb-6 space-y-2 rounded-b-2xl border-t border-slate-800 bg-slate-900/95 px-6 pb-6 pt-3 backdrop-blur">
+            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              {configSummary}
+            </p>
             {playerSelectionMode === "RECENT_WINDOW" && restingCount > 0 && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
                 {restingCount} người phải nghỉ vì đã vào Top đủ{" "}

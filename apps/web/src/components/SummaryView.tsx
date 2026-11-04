@@ -30,6 +30,77 @@ import { RecapModal } from "./RecapModal";
 import { playSfx } from "../lib/sfx";
 import { buildTeamViews } from "../lib/teamUi";
 
+const SUMMARY_SECTIONS = [
+  { id: "summary-teams", label: "Chia đội" },
+  { id: "summary-bets", label: "Kèo" },
+  { id: "summary-timeline", label: "Lịch sử pick" },
+  { id: "summary-clan", label: "Tộc/Hệ" },
+  { id: "summary-ranking", label: "Xếp hạng" },
+] as const;
+
+/**
+ * Màn Summary cao hơn 2 màn hình nên có thanh điều hướng dính đỉnh:
+ * mọi block vẫn render đầy đủ, nav chỉ đưa người xem tới đúng chỗ.
+ */
+const SummaryNav: React.FC<{ sectionIds: string[] }> = ({ sectionIds }) => {
+  const [activeId, setActiveId] = useState(sectionIds[0] ?? "");
+  const key = sectionIds.join(",");
+
+  useEffect(() => {
+    const targets = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => !!el);
+    if (targets.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const top = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top
+          )[0];
+        if (top) setActiveId(top.target.id);
+      },
+      { rootMargin: "-96px 0px -55% 0px", threshold: 0 }
+    );
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+    // sectionIds là mảng mới sau mỗi render; chỉ cần re-bind khi danh mục block đổi.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const goTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveId(id);
+  };
+
+  return (
+    <nav
+      aria-label="Điều hướng Summary"
+      className="sticky top-0 z-40 -mx-4 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur"
+    >
+      <div className="flex gap-1.5 overflow-x-auto">
+        {SUMMARY_SECTIONS.filter((section) => sectionIds.includes(section.id)).map(
+          (section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => goTo(section.id)}
+              aria-current={activeId === section.id ? "true" : undefined}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
+                activeId === section.id
+                  ? "border-brand-500 bg-brand-500/15 text-brand-200"
+                  : "border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
+              }`}
+            >
+              {section.label}
+            </button>
+          )
+        )}
+      </div>
+    </nav>
+  );
+};
+
 export const SummaryView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
   const [copied, setCopied] = useState(false);
@@ -185,8 +256,19 @@ ${teamBlocks}
         </div>
       </div>
 
+      {/* Điều hướng nhanh giữa các block dài của Summary */}
+      <SummaryNav
+        sectionIds={[
+          "summary-teams",
+          "summary-bets",
+          ...(summary.draftHistory?.length ? ["summary-timeline"] : []),
+          "summary-clan",
+          "summary-ranking",
+        ]}
+      />
+
       {/* Matchup Teams Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
+      <div id="summary-teams" className="scroll-mt-24 grid grid-cols-1 md:grid-cols-2 gap-6 relative">
         {teamViews.length === 2 && (
           <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-slate-950 border border-slate-700 items-center justify-center font-black text-white shadow-xl">
             <Swords className="w-5 h-5 text-amber-400" />
@@ -270,6 +352,7 @@ ${teamBlocks}
       </div>
 
       {/* Bet on Teams Section */}
+      <div id="summary-bets" className="scroll-mt-24 space-y-8">
       <BetPanel />
 
       {/* Bet Lock Control */}
@@ -319,10 +402,11 @@ ${teamBlocks}
           </span>
         )}
       </div>
+      </div>
 
       {/* Draft Timeline / Audit Log */}
       {summary.draftHistory && summary.draftHistory.length > 0 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <div id="summary-timeline" className="scroll-mt-24 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
             <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
               <History className="w-4 h-4" />
@@ -414,10 +498,14 @@ ${teamBlocks}
       )}
 
       {/* Clan Pick (thay ClanRerollView khi bật trong cấu hình phòng) */}
-      {roomState.config.clanPickMode === 'CAPTAIN_PICK' ? <ClanPickView /> : <ClanRerollView />}
+      <div id="summary-clan" className="scroll-mt-24">
+        {roomState.config.clanPickMode === 'CAPTAIN_PICK' ? <ClanPickView /> : <ClanRerollView />}
+      </div>
 
       {/* Ranking Section: mỗi đợt quay là một trận */}
-      <RankingPanel />
+      <div id="summary-ranking" className="scroll-mt-24">
+        <RankingPanel />
+      </div>
 
       {/* Action Buttons */}
       <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
