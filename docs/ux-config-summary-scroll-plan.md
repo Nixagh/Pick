@@ -77,3 +77,21 @@ Ràng buộc: không đổi API/config semantics, không đổi điều kiện �
 - Kiểm chứng lượt 2: build web đạt, eslint 0 error; QA `qa.badge01` + 3 đối thủ socket (phòng
   `66AX3T`): mở 3 đợt Tộc/Hệ → khóa cả 3 trận → series chốt → layout densify hiện đúng như đo;
   mở khóa 1 trận để đối chiếu thì layout trở về dạng dòng cao.
+
+## 7. Chỉnh lượt 3 (2026-11-04)
+
+- **Rail sub-nav phải nổi thật**: bản `fixed` nằm trong cây DOM của Summary vẫn bị "cuộn tới mức
+  mới thấy, cuộn quá thì mất", nên giờ render bằng `createPortal(..., document.body)` như bong
+  bóng chat — là con trực tiếp của `body`, không tổ tiên nào (transform/overflow) giữ lại được.
+  Đã kiểm chứng trên phòng QA: `body > nav[aria-label="Điều hướng Summary"]` tồn tại ở màn Summary.
+  Rail vẫn `hidden xl:flex` (cần gutter 128px), dưới `xl` dùng thanh ngang `sticky top-0`.
+- **Khoảng cách chip**: rail `gap-1 -> gap-2`, thanh ngang `gap-1.5 -> gap-2`.
+- **Kèo đã chốt không bị rỗng**: thẻ đội khi `betsLocked` vẫn hiển thị dải avatar người cược ở cỡ
+  nhỏ (tối đa 4 + "+N") thay vì ẩn hẳn; dòng "N người cược / Kèo thắng-thua" chỉ bỏ khi chốt vì
+  số người đã nằm trên một dòng tiêu đề. Nút "Xem chi tiết / Thu gọn" giữ nguyên để người dùng tự
+  chọn tổng quan hay bảng chi tiết.
+- Kiểm chứng: build web đạt, eslint 0 error. Phần tổng quan kèo lúc chốt **mới xác minh cấu trúc**
+  (build + DOM render bình thường, không lỗi console) chứ chưa có bet thật để xem trực tiếp: phòng
+  QA `FKBT56` chỉ 4 người nên tất cả đều vào đội, điều kiện `isPlayerEligibleToBet` chặn đặt kèo;
+  tài khoản vào sau bị từ chối "Người chơi không ở trong phòng". Cần phòng 6 người (Top 4) để thấy
+  cả hai trạng thái.

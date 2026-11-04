@@ -167,26 +167,26 @@ export const BetPanel: React.FC = () => {
                   )}
                 </span>
               </div>
-              {!isLocked && (
-              <div className="flex items-center gap-1 flex-wrap mt-2 min-h-[24px]">
-                {teamBets.slice(0, 5).map((b) => (
+              {/* Tổng quan ai đang cược đội nào: vẫn giữ cả khi kèo đã chốt (thu nhỏ),
+                  người dùng tự bấm "Xem chi tiết" để mở bảng đầy đủ. */}
+              <div className={`flex items-center gap-1 flex-wrap ${isLocked ? "mt-1.5" : "mt-2 min-h-[24px]"}`}>
+                {teamBets.slice(0, isLocked ? 4 : 5).map((b) => (
                   <PlayerAvatar
                     key={b.playerId}
                     displayName={b.displayName}
                     avatarUrl={b.avatarUrl}
                     cosmetics={b.cosmetics}
-                    className={`h-6 w-6 border ${
+                    className={`${isLocked ? "h-5 w-5" : "h-6 w-6"} border ${
                       b.playerId === myPlayerId ? palette.borderStrong : "border-slate-700"
                     }`}
                   />
                 ))}
-                {teamBets.length > 5 && (
+                {teamBets.length > (isLocked ? 4 : 5) && (
                   <span className="text-[10px] text-slate-400 font-bold">
-                    +{teamBets.length - 5}
+                    +{teamBets.length - (isLocked ? 4 : 5)}
                   </span>
                 )}
               </div>
-              )}
               {!isLocked && (
               <div className={`mt-2 flex items-center justify-between gap-2 text-xs font-bold ${palette.textStrong} font-mono`}>
                 <span>{teamBets.length} người cược</span>

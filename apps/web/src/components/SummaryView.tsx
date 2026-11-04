@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRoomStore } from "../store/useRoomStore";
 import { notify } from "../store/useToastStore";
 import { confirmAction } from "../store/useConfirmStore";
@@ -87,11 +88,16 @@ const SummaryNav: React.FC<{ sectionIds: string[] }> = ({ sectionIds }) => {
 
   return (
     <>
-      {/* Rail dọc nổi bên trái, chỉ hiện khi viewport đủ rộng (gutter >= 128px) để không đè nội dung */}
-      <div className="pointer-events-none fixed left-3 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+      {/*
+        Rail dọc: portal ra body như bong bóng chat, nên luôn nổi theo viewport ở mọi
+        mức cuộn (sticky/absolute trong cây DOM sẽ bị organizer hoặc ancestor có transform
+        giữ lại, dẫn tới "cuộn tới mức mới thấy, cuộn quá thì mất").
+        Chỉ bật từ xl để lọt vào khoảng trống 128px hai bên khung max-w-5xl.
+      */}
+      {createPortal(
         <nav
           aria-label="Điều hướng Summary"
-          className="pointer-events-auto flex w-28 flex-col gap-1 rounded-2xl border border-slate-800 bg-slate-900/85 p-2 shadow-xl backdrop-blur"
+          className="fixed left-3 top-1/2 z-[70] hidden w-28 -translate-y-1/2 flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-900/85 p-2 shadow-xl backdrop-blur xl:flex"
         >
           {visible.map((section) => (
             <button
@@ -105,15 +111,16 @@ const SummaryNav: React.FC<{ sectionIds: string[] }> = ({ sectionIds }) => {
               {section.label}
             </button>
           ))}
-        </nav>
-      </div>
+        </nav>,
+        document.body
+      )}
 
       {/* Bản ngang dính đỉnh cho màn hình hẹp, nơi không còn chỗ cho rail */}
       <nav
         aria-label="Điều hướng Summary"
         className="sticky top-0 z-40 -mx-4 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur xl:hidden"
       >
-        <div className="flex gap-1.5 overflow-x-auto">
+        <div className="flex gap-2 overflow-x-auto">
           {visible.map((section) => (
             <button
               key={section.id}
