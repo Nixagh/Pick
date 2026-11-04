@@ -73,31 +73,61 @@ const SummaryNav: React.FC<{ sectionIds: string[] }> = ({ sectionIds }) => {
     setActiveId(id);
   };
 
+  const visible = SUMMARY_SECTIONS.filter((section) =>
+    sectionIds.includes(section.id)
+  );
+
+  const chipClass = (vertical: boolean, isActive: boolean) =>
+    `${vertical ? "block w-full text-left" : "shrink-0"} rounded-full border px-3 py-1.5 ` +
+    `text-[11px] font-bold transition ${
+      isActive
+        ? "border-brand-500 bg-brand-500/15 text-brand-200"
+        : "border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
+    }`;
+
   return (
-    <nav
-      aria-label="Điều hướng Summary"
-      className="sticky top-0 z-40 -mx-4 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur"
-    >
-      <div className="flex gap-1.5 overflow-x-auto">
-        {SUMMARY_SECTIONS.filter((section) => sectionIds.includes(section.id)).map(
-          (section) => (
+    <>
+      {/* Rail dọc nổi bên trái, chỉ hiện khi viewport đủ rộng (gutter >= 128px) để không đè nội dung */}
+      <div className="pointer-events-none fixed left-3 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+        <nav
+          aria-label="Điều hướng Summary"
+          className="pointer-events-auto flex w-28 flex-col gap-1 rounded-2xl border border-slate-800 bg-slate-900/85 p-2 shadow-xl backdrop-blur"
+        >
+          {visible.map((section) => (
             <button
               key={section.id}
               type="button"
               onClick={() => goTo(section.id)}
               aria-current={activeId === section.id ? "true" : undefined}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
-                activeId === section.id
-                  ? "border-brand-500 bg-brand-500/15 text-brand-200"
-                  : "border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
-              }`}
+              title={section.label}
+              className={chipClass(true, activeId === section.id)}
             >
               {section.label}
             </button>
-          )
-        )}
+          ))}
+        </nav>
       </div>
-    </nav>
+
+      {/* Bản ngang dính đỉnh cho màn hình hẹp, nơi không còn chỗ cho rail */}
+      <nav
+        aria-label="Điều hướng Summary"
+        className="sticky top-0 z-40 -mx-4 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur xl:hidden"
+      >
+        <div className="flex gap-1.5 overflow-x-auto">
+          {visible.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => goTo(section.id)}
+              aria-current={activeId === section.id ? "true" : undefined}
+              className={chipClass(false, activeId === section.id)}
+            >
+              {section.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+    </>
   );
 };
 
@@ -121,6 +151,9 @@ export const SummaryView: React.FC = () => {
   if (!roomState || !summary) return null;
 
   const teamViews = buildTeamViews(roomState.config, summary.teams);
+
+  // Series đã chốt (đủ 3 trận khóa) => thẻ đội/kèo chuyển sang dạng đặc để đỡ phải cuộn.
+  const isSealed = !!summary.ranking?.finalizedAt;
 
   const getTierBadge = () => {
     switch (summary.balanceTier) {
@@ -268,7 +301,7 @@ ${teamBlocks}
       />
 
       {/* Matchup Teams Grid */}
-      <div id="summary-teams" className="scroll-mt-24 grid grid-cols-1 md:grid-cols-2 gap-6 relative">
+      <div id="summary-teams" className={`scroll-mt-24 grid grid-cols-1 md:grid-cols-2 relative ${isSealed ? "gap-3" : "gap-6"}`}>
         {teamViews.length === 2 && (
           <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-slate-950 border border-slate-700 items-center justify-center font-black text-white shadow-xl">
             <Swords className="w-5 h-5 text-amber-400" />
@@ -282,26 +315,91 @@ ${teamBlocks}
             <div
               key={view.id}
               style={{ animationDelay: `${index * 80}ms` }}
-              className={`bg-slate-900 border-2 ${palette.border} rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-card-in`}
+              className={`bg-slate-900 border-2 ${palette.border} rounded-2xl shadow-2xl relative overflow-hidden animate-card-in ${
+                isSealed ? "p-3.5" : "p-6"
+              }`}
             >
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-xl ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black text-xl`}>
+              <div
+                className={`flex items-center justify-between border-b border-slate-800 ${
+                  isSealed ? "mb-2.5 gap-2 pb-2.5" : "mb-4 pb-4"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className={`shrink-0 rounded-xl ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black ${
+                      isSealed ? "h-8 w-8 text-sm" : "h-12 w-12 text-xl"
+                    }`}
+                  >
                     {String.fromCharCode(65 + index)}
                   </div>
-                  <div>
-                    <h3 className="font-extrabold text-white text-lg">{view.name}</h3>
-                    <span className={`text-xs ${palette.textStrong} font-semibold`}>Đội {view.teamIndex}</span>
+                  <div className="min-w-0">
+                    <h3
+                      className={`truncate font-extrabold text-white ${
+                        isSealed ? "text-sm" : "text-lg"
+                      }`}
+                    >
+                      {view.name}
+                    </h3>
+                    {!isSealed && (
+                      <span className={`text-xs ${palette.textStrong} font-semibold`}>
+                        Đội {view.teamIndex}
+                      </span>
+                    )}
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-xs text-slate-400 block">Tổng điểm</span>
-                  <span className={`font-mono text-2xl font-black ${palette.textStrong}`}>
+                <div
+                  className={`shrink-0 ${
+                    isSealed ? "flex items-baseline gap-1" : "text-right"
+                  }`}
+                >
+                  {!isSealed && (
+                    <span className="text-xs text-slate-400 block">Tổng điểm</span>
+                  )}
+                  <span
+                    className={`font-mono font-black ${palette.textStrong} ${
+                      isSealed ? "text-sm" : "text-2xl"
+                    }`}
+                  >
                     {team?.totalScore ?? 0}
                   </span>
+                  {isSealed && (
+                    <span className="text-[10px] font-semibold text-slate-500">điểm</span>
+                  )}
                 </div>
               </div>
 
+              {isSealed ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {(team?.players || []).map((p) => (
+                    <span
+                      key={p.id}
+                      title={p.isCaptain ? `${p.displayName} (Captain)` : p.displayName}
+                      className={`flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-950/80 py-1 pl-1 pr-2 ${
+                        p.id === myPlayerId
+                          ? "outline outline-2 outline-emerald-300 outline-offset-2"
+                          : ""
+                      }`}
+                    >
+                      <PlayerAvatar
+                        displayName={p.displayName}
+                        avatarUrl={p.avatarUrl}
+                        cosmetics={p.cosmetics}
+                        className="h-6 w-6 rounded-full border border-slate-700"
+                      />
+                      <PlayerName
+                        displayName={p.displayName}
+                        cosmetics={p.cosmetics}
+                        className="text-xs font-bold text-white"
+                      />
+                      {p.isCaptain && (
+                        <Crown className="h-3 w-3 shrink-0 text-amber-300" aria-label="Captain" />
+                      )}
+                      <span className="font-mono text-[11px] text-slate-400">{p.score}</span>
+                      <RoomPlayerInfoButton player={p} />
+                    </span>
+                  ))}
+                </div>
+              ) : (
               <div className="space-y-2.5">
                 {(team?.players || []).map((p, idx) => (
                   <div
@@ -346,6 +444,7 @@ ${teamBlocks}
                   </div>
                 ))}
               </div>
+              )}
             </div>
           );
         })}

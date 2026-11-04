@@ -110,7 +110,7 @@ export const BetPanel: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid grid-cols-2 ${isLocked ? "gap-2" : "gap-3"}`}>
         {teamViews.map((team, index) => {
           const teamBets = bets.filter((b) => b.teamId === team.id);
           const isMyPick = myBet?.teamId === team.id;
@@ -129,7 +129,9 @@ export const BetPanel: React.FC = () => {
               title={detail}
               onClick={() => canBet && handleBet(team.id)}
               disabled={!canBet || pendingTeam !== null}
-              className={`group relative p-4 rounded-xl border-2 text-left transition-all ${
+              className={`group relative rounded-xl border-2 text-left transition-all ${
+                isLocked ? "p-2.5" : "p-4"
+              } ${
                 isBetLoss ? 'opacity-45 grayscale ' : ''
               }${
                 isMyPick
@@ -144,20 +146,28 @@ export const BetPanel: React.FC = () => {
                   Bạn đặt!
                 </span>
               )}
-              <div className="flex items-center gap-2 mb-2">
-                <div className={`w-7 h-7 rounded-lg ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black text-sm`}>
+              <div className={`flex items-center gap-2 ${isLocked ? "" : "mb-2"}`}>
+                <div className={`shrink-0 rounded-lg ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black ${
+                  isLocked ? "w-6 h-6 text-xs" : "w-7 h-7 text-sm"
+                }`}>
                   {String.fromCharCode(65 + index)}
                 </div>
                 <span className="font-bold text-white text-sm truncate">{team.name}</span>
-                {line && (
-                  <span className={`ml-auto shrink-0 font-mono text-[11px] font-bold ${
-                    isBetWin ? 'text-emerald-300' : isBetLoss ? 'text-slate-400' : palette.textStrong
-                  }`}>
-                    {line.betPoints}đ
-                    {isBetWin && <Trophy className="ml-1 inline h-3 w-3" />}
-                  </span>
-                )}
+                <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {isLocked && (
+                    <span className="font-mono text-[11px] text-slate-400">{teamBets.length} người</span>
+                  )}
+                  {line && (
+                    <span className={`font-mono text-[11px] font-bold ${
+                      isBetWin ? 'text-emerald-300' : isBetLoss ? 'text-slate-400' : palette.textStrong
+                    }`}>
+                      {line.betPoints}đ
+                      {isBetWin && <Trophy className="ml-1 inline h-3 w-3" />}
+                    </span>
+                  )}
+                </span>
               </div>
+              {!isLocked && (
               <div className="flex items-center gap-1 flex-wrap mt-2 min-h-[24px]">
                 {teamBets.slice(0, 5).map((b) => (
                   <PlayerAvatar
@@ -176,6 +186,8 @@ export const BetPanel: React.FC = () => {
                   </span>
                 )}
               </div>
+              )}
+              {!isLocked && (
               <div className={`mt-2 flex items-center justify-between gap-2 text-xs font-bold ${palette.textStrong} font-mono`}>
                 <span>{teamBets.length} người cược</span>
                 {line && (
@@ -184,6 +196,7 @@ export const BetPanel: React.FC = () => {
                   </span>
                 )}
               </div>
+              )}
             </button>
           );
         })}

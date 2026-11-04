@@ -306,6 +306,26 @@ export const LobbyConfigPanel: React.FC<Props> = ({
     }
   }, [showAdvanced]);
 
+  const advancedToggleRef = useRef<HTMLButtonElement>(null);
+  /**
+   * Khi gập lại, phần dưới co ngắn nên trình duyệt có thể đẩy viewport xuống đáy trang.
+   * Đưa nút toggle về đầu màn hình để host giữ đúng vị trí đang làm việc.
+   */
+  const toggleAdvanced = () => {
+    const next = !showAdvanced;
+    setShowAdvanced(next);
+    if (!next) {
+      window.setTimeout(
+        () =>
+          advancedToggleRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          }),
+        60
+      );
+    }
+  };
+
   const [teamNameDrafts, setTeamNameDrafts] = useState<string[]>([]);
   const [patternCustomInput, setPatternCustomInput] = useState(
     config.draftPattern?.join(", ") || "1, 2, 1, 1, 1",
@@ -656,10 +676,11 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           {/* Advanced: nhóm ít dùng, gập lại để host không phải cuộn qua mỗi lần mở phòng */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/40">
             <button
+              ref={advancedToggleRef}
               type="button"
-              onClick={() => setShowAdvanced((open) => !open)}
+              onClick={toggleAdvanced}
               aria-expanded={showAdvanced}
-              className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left"
+              className="flex w-full scroll-mt-2 items-center justify-between gap-2 px-3.5 py-2.5 text-left"
             >
               <span className="min-w-0">
                 <span className="block text-xs font-bold text-slate-200">

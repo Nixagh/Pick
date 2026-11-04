@@ -52,7 +52,28 @@ Ràng buộc: không đổi API/config semantics, không đổi điều kiện �
 - Build web đạt, eslint 0 error. Không đổi API/config, không đổi điều kiện ẩn hiện cũ,
   không thêm dependency.
 
-## 5. Chưa làm (để dành, cần chốt trước)
+## 5. Quyết định của user (lượt 2, 2026-11-04)
 
-- Thu gọn "Điểm hạng theo đội" + block kết quả series thành thẻ 1 dòng mở modal, và chế độ
-  "densify" các thẻ đội/kèo sau khi đã khóa trận — hai việc này ẩn bớt nội dung nên chưa tự làm.
+- Thu "Điểm hạng theo đội" + block series thành thẻ 1 dòng mở modal: **giữ nguyên**, không làm.
+- Densify các thẻ đội/kèo sau khi khóa trận: **làm**.
+
+## 6. Bổ sung lượt 2
+
+- **Gập "Nâng cao" tự cuộn lại vị trí**: khi đóng, nút toggle được
+  `scrollIntoView({block:'start'})` sau 60ms. Lý do: phần dưới co ngắn nên trình duyệt clamp
+  `scrollTop` và đẩy view xuống đáy trang, host mất bối cảnh vừa làm. Đo: trước khi đóng toggle ở
+  `top: -567` (scrollY 2134); sau khi đóng scrollY 1516 và toggle hiện ở `top: 51`.
+- **Sub-nav thành rail dọc nổi bên trái**: `fixed left-3 top-1/2 -translate-y-1/2` + `hidden xl:block`
+  (rail chỉ bật khi gutter hai bên của khung `max-w-5xl` còn đủ ~128px nên không đè nội dung).
+  Dưới ngưỡng `xl` vẫn dùng thanh ngang `sticky top-0` (`xl:hidden`) vì không còn chỗ cho rail.
+  Đo ở viewport panel 590px: wrapper rail `display: none`, thanh ngang `display: block`, mỗi bản 5 chip.
+- **Densify sau khi chốt series** (`summary.ranking.finalizedAt`):
+  - Thẻ đội: padding 24→14px, bỏ nhãn "Đội N"/"Tổng điểm", badge A/B 48→32px, mỗi người chơi thành
+    chip tròn (avatar 24px + tên + vương miện Captain + điểm + nút chi tiết) thay vì một dòng cao.
+    A/B trên cùng phòng `66AX3T` (4 người): block chia đội **566px khi chưa chốt → 250px khi chốt**.
+  - Thẻ kèo (khi `betsLocked`): padding 16→10px, bỏ dải avatar người cược và dòng "N người cược"
+    (danh sách chi tiết tự mở khi chốt nên không mất dữ liệu), số người + điểm kèo dồn một dòng.
+  - Đổi duy nhất về thông tin: chip compact **bỏ badge Tier** (vẫn xem qua nút chi tiết và ảnh recap).
+- Kiểm chứng lượt 2: build web đạt, eslint 0 error; QA `qa.badge01` + 3 đối thủ socket (phòng
+  `66AX3T`): mở 3 đợt Tộc/Hệ → khóa cả 3 trận → series chốt → layout densify hiện đúng như đo;
+  mở khóa 1 trận để đối chiếu thì layout trở về dạng dòng cao.
