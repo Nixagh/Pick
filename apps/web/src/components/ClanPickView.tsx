@@ -1,15 +1,21 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { toBlob, toPng } from 'html-to-image';
 import type { Clan } from '@banpick/shared';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
 import { notify } from '../store/useToastStore';
 import { useClans } from '../hooks/useClans';
 import { buildTeamViews } from '../lib/teamUi';
-import { Check, Lock, Play, Sparkles } from 'lucide-react';
+import { copyImage } from '../lib/browser';
+import { Check, Copy, Lock, Play, Sparkles } from 'lucide-react';
+
+const EXPORT_BG = '#020617';
 
 export const ClanPickView: React.FC = () => {
   const { roomState, currentRole, myPlayerId } = useRoomStore();
   const { clans } = useClans();
+  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [copyingRound, setCopyingRound] = useState<number | null>(null);
   const teamViews = useMemo(
     () => (roomState ? buildTeamViews(roomState.config, roomState.matchSummary?.teams || []) : []),
     [roomState]
@@ -49,6 +55,33 @@ export const ClanPickView: React.FC = () => {
     socket.emit('PICK_CLAN', { roomCode: roomState.code, clanId }, (res) => {
       if (res?.error) notify.error(res.error);
     });
+  };
+
+  /** Copy tấm thẻ đợt này thành ảnh; PROD chạy HTTP nên không có ClipboardItem -> tải PNG. */
+  const copyRound = async (index: number) => {
+    const node = cardRefs.current[index];
+    if (!node || copyingRound !== null) return;
+    setCopyingRound(index);
+    try {
+      const options = { cacheBust: true, pixelRatio: 2, backgroundColor: EXPORT_BG, skipFonts: true };
+      const blob = await toBlob(node, options);
+      if (!(blob instanceof Blob)) throw new Error('Không tạo được ảnh');
+      if (await copyImage(blob)) {
+        notify.success(`Đã copy ảnh Đợt ${index + 1}`);
+        return;
+      }
+      const dataUrl = await toPng(node, options);
+      if (typeof dataUrl !== 'string') throw new Error('Không tạo được ảnh');
+      const anchor = document.createElement('a');
+      anchor.href = dataUrl;
+      anchor.download = `toc-he-dot-${index + 1}-${roomState.code}.png`;
+      anchor.click();
+      notify.success(`Trình duyệt không cho copy ảnh, đã tải Đợt ${index + 1}`);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Không copy được ảnh đợt này');
+    } finally {
+      setCopyingRound(null);
+    }
   };
 
   return (
@@ -167,6 +200,9 @@ export const ClanPickView: React.FC = () => {
             return (
               <div
                 key={index}
+                ref={(node) => {
+                  cardRefs.current[index] = node;
+                }}
                 className={`flex flex-col justify-between rounded-2xl border p-4 transition-all ${
                   completed
                     ? 'border-purple-500/30 bg-slate-950/70 shadow-lg shadow-purple-500/5'
@@ -244,10 +280,22 @@ export const ClanPickView: React.FC = () => {
                   )}
                 </div>
 
-                <div className="pt-3 text-center">
+                <div className="flex items-center justify-between gap-2 pt-3">
                   <span className="text-[10px] font-medium text-purple-400/80">
                     Các đội đã chọn trong đợt
                   </span>
+                  {completed && (
+                    <button
+                      type="button"
+                      onClick={() => void copyRound(index)}
+                      disabled={copyingRound !== null}
+                      title="Copy ảnh đợt này"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-300 transition hover:border-purple-500/40 hover:text-white disabled:opacity-60"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {copyingRound === index ? 'Đang tạo ảnh...' : 'Copy ảnh'}
+                    </button>
+                  )}
                 </div>
               </div>
             );

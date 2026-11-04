@@ -243,13 +243,17 @@ export const MinigameView: React.FC = () => {
             MINIGAME · {definition.name.toUpperCase()}
           </div>
           <h2 className="text-2xl font-black text-white">
-            {isFinished ? 'Kết quả Minigame' : 'Đấu trí giành quyền Pick trước'}
+            {isFinished
+              ? 'Kết quả Minigame'
+              : game.context === 'PICK'
+                ? 'Đấu trí giành quyền Pick'
+                : 'Đấu trí: đội thua Pick trước'}
           </h2>
           <p className="text-sm text-slate-400">
             {isFinished
               ? game.context === 'PICK'
                 ? 'Đội thắng sẽ được chọn 1 người ở lượt này.'
-                : 'Đội thắng sẽ được chọn người trước trong Ban/Pick.'
+                : 'Đội thua sẽ chọn người trước, đội thắng pick sau.'
               : `Chỉ đội trưởng tham gia · còn ${formatSeconds(
                   game.startAtMs + game.durationMs - serverNow
                 )}`}
@@ -362,7 +366,7 @@ export const MinigameView: React.FC = () => {
                   </div>
                   {isWinner && (
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                      THẮNG · PICK TRƯỚC
+                      {game.context === 'PICK' ? 'THẮNG · ĐƯỢC PICK' : 'THẮNG · PICK SAU'}
                     </span>
                   )}
                 </div>

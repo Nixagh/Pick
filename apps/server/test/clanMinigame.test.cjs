@@ -85,7 +85,12 @@ describe('Minigame trước Ban/Pick', () => {
     assert.equal(second.finished, true);
     assert.equal(room.minigame.status, 'FINISHED');
     assert.equal(room.minigame.winnerTeamIndex, 0);
-    assert.equal(room.config.firstPickCaptainIndex, 0);
+    assert.equal(room.config.firstPickCaptainIndex, 1);
+
+    // Host bấm "Vào Ban/Pick" kèm giá trị cũ của client cũng không ghi đè được thứ tự do minigame quyết.
+    service.startDraft(room.code, hostPlayer.id, () => {}, 0);
+    assert.equal(room.config.firstPickCaptainIndex, 1);
+    assert.equal(room.draftState.currentTurnCaptainId, room.captains[1].playerId);
   });
 
   it('xếp hạng TUG theo số lần bấm và STOP_BAR theo sai số thấp', async () => {
@@ -103,7 +108,7 @@ describe('Minigame trước Ban/Pick', () => {
       score: 25,
     });
     assert.equal(tugRoom.room.minigame.winnerTeamIndex, 1);
-    assert.equal(tugRoom.room.config.firstPickCaptainIndex, 1);
+    assert.equal(tugRoom.room.config.firstPickCaptainIndex, 0);
 
     const stopRoom = await makeRoom();
     forceMinigame(stopRoom.room, 'STOP_BAR');
@@ -380,6 +385,43 @@ describe('Chọn Tộc/Hệ ở Summary', () => {
     assert.equal(secondPool.length, 10);
     assert.equal(secondPool.includes(firstPool[0]), false);
     assert.equal(secondPool.includes(firstPool[1]), false);
+  });
+
+  it('công bố Tộc/Hệ ngay mỗi đợt để bảng xếp hạng mở dần thay vì chờ đủ 3 đợt', async () => {
+    ClanRepository.prototype.findAll = async () =>
+      Array.from({ length: 12 }, (_, index) => ({ id: `clan-${index + 1}` }));
+
+    const { service, room, hostPlayer, secondPlayer } = await makeRoom();
+    room.status = 'FINISHED';
+    room.betsLocked = true;
+    room.config.clanPickMode = 'CAPTAIN_PICK';
+    room.matchSummary = {
+      teams: [
+        { teamIndex: 1, totalScore: 15 },
+        { teamIndex: 2, totalScore: 20 },
+      ],
+    };
+
+    await service.rollClanRound(room.code, hostPlayer.id);
+    const firstPool = room.clanDraft.rounds[0].clanIds;
+    await service.pickClan(room.code, secondPlayer.id, firstPool[0]);
+    assert.equal(room.matchSummary.clanResults, undefined);
+    await service.pickClan(room.code, hostPlayer.id, firstPool[1]);
+
+    assert.equal(room.clanDraft.status, 'PICKING');
+    assert.equal(room.matchSummary.clanResults.length, 1);
+    assert.equal(room.matchSummary.clanResults[0].rollNumber, 1);
+    assert.deepEqual(room.matchSummary.clanResults[0].teamClanIds, [firstPool[1], firstPool[0]]);
+
+    const secondPool = room.clanDraft.rounds[1].clanIds;
+    await service.pickClan(room.code, secondPlayer.id, secondPool[0]);
+    assert.equal(room.matchSummary.clanResults.length, 1);
+    await service.pickClan(room.code, hostPlayer.id, secondPool[1]);
+    assert.equal(room.matchSummary.clanResults.length, 2);
+    assert.deepEqual(
+      room.matchSummary.clanResults.map((result) => result.rollNumber),
+      [1, 2]
+    );
   });
 
   it('cho phép trùng giữa các đợt nhưng chặn trùng trong cùng đợt', async () => {

@@ -29,7 +29,7 @@
 WAITING
   → SPINNING
   → CAPTAIN_PICK
-  → MINIGAME (tùy chọn: giành quyền pick trước)
+  → MINIGAME (tùy chọn: quyết định thứ tự pick đầu draft)
   → DRAFTING
   → FINISHED / Summary
   → CLAN_PICK (thay ClanRerollView, diễn ra trong màn Summary)
@@ -37,7 +37,7 @@ WAITING
 
 - `CLAN_PICK` không phải trạng thái trận mới; là sub-state trong Summary sau khi trận kết thúc, giống vị trí `ClanRerollView` hiện tại.
 - Host roll từng đợt (server-authoritative), đội trưởng chọn clan; người khác theo dõi.
-- Minigame diễn ra trước player draft và chỉ quyết định quyền pick trước.
+- Minigame diễn ra trước player draft và chỉ quyết định thứ tự pick. Từ 2026-11-04, `FIRST_PICK` theo tinh thần "thắng thì nhường": đội thua pick trước, đội thắng pick sau (xem mục "Cập nhật 2026-11-04"); `EACH_PICK` vẫn giữ đội thắng lượt đó được chọn 1 người.
 
 ### 3.1 Cấu hình trong phòng
 
@@ -328,3 +328,14 @@ Còn mở:
 
 - Kết quả chọn Tộc/Hệ dùng lại style card của Host pick: header đợt + badge “Đã công bố/Đang chọn/Chưa tới”, các clan xếp dọc dạng icon + tên + mô tả căn giữa, footer ghi chú; 3 đợt vẫn nằm trên 3 cột.
 - Bỏ dải chip phân biệt đội ở lượt đang chọn để phần kết quả chỉ gom clan, không tách theo đội.
+
+## Cập nhật 2026-11-04 (sửa theo feedback vận hành)
+
+- **Xếp hạng mở theo từng đợt khi đội trưởng chọn Tộc/Hệ.** `pickClan` trước đây chỉ ghi `matchSummary.clanResults` một lần khi `clanDraft.status = DONE` (đủ 3 đợt), nên `RankingPanel` báo "Hãy công bố ít nhất một đợt Tộc/Hệ" và `requireClanReveal` từ chối lưu khóa cả ba tab tới khi sang Summary đợt 3. Server giờ ghi `clanResults` **ngay khi một đợt đủ pick** (buildClanResults chỉ chứa các đợt đã đủ pick vì ghi trước khi push đợt trống). Không đổi `requireClanReveal`: nó tự mở đúng đợt vừa công bố.
+- **Minigame "chỉ đầu draft": thắng nhường pick trước.** `finishMinigame` với context `FIRST_PICK` đặt `firstPickCaptainIndex = (winnerIndex + 1) % captainCount` — đội thua pick lượt đầu, đội thắng pick sau. `EACH_PICK` (context `PICK`) giữ nguyên: đội thắng lượt đó chọn 1 người.
+- **`startDraft` không còn để client ghi đè thứ tự do minigame quyết.** `CaptainAssignView` vẫn gửi `firstPickCaptainIndex` địa phương khi bấm "Vào Ban/Pick"; `startDraft` nhận và ghi thẳng nên từng xóa kết quả minigame. Nay bỏ qua giá trị này khi `minigameEnabled && minigameMode !== 'EACH_PICK' && room.minigame.status === 'FINISHED'`.
+- **Nhãn UI Minigame**: heading "Đấu trí: đội thua Pick trước", mô tả "Đội thua sẽ chọn người trước, đội thắng pick sau." và badge "THẮNG · PICK SAU" (chỉ cho `FIRST_PICK`; `EACH_PICK` là "THẮNG · ĐƯỢC PICK").
+- **Spin V2: model trong công viên không dùng ngoại trang chữ.** `ParkNameTag` trước đây chỉ xóa `nameplateId` nên `PlayerName` vẫn áp màu chữ và font chữ lên figure; giờ xóa thêm `nameColorId` + `nameFontId` (accessory sau tên vẫn giữ). Head của `ParkFigure` vẽ bằng SVG (`circle` da + tai + tóc + mắt + miệng + kính) nay thay bằng **avatar tròn** của người chơi khi có `avatarUrl` (`<image>` clip theo `clipPath`, `preserveAspectRatio="xMidYMid slice"`), không kèm khung avatar; người chơi chưa có avatar vẫn dùng đầu vẽ như cũ.
+- **Thẻ chốt Tộc/Hệ có nút copy ảnh.** Mỗi thẻ đợt đã công bố trong `ClanPickView` thêm nút "Copy ảnh": `html-to-image` render đúng thẻ đó (`pixelRatio 2`, nền `#020617`, `skipFonts`) rồi `navigator.clipboard.write([ClipboardItem])`; khi API không khả dụng (PROD HTTP, trang không focus) thì tải `toc-he-dot-<n>-<roomCode>.png` và báo rõ bằng toast. Không có confirm dialog. Helper `copyImage` mới trong `apps/web/src/lib/browser.ts`.
+- Kiểm chứng: `npm test` **216/216** (thêm test "công bố Tộc/Hệ ngay mỗi đợt", test FIRST_PICK đổi thành `firstPickCaptainIndex = 1` và chặn client ghi đè, TUG thành `0`); lint 0 error; QA thật trên `http://localhost:4000` phòng `SZZH7D` (4 tài khoản `qa.badge01..04`): spin V2 có 2 avatar `<image>` + 2 `clipPath`, tag tên màu `rgb(30,27,46)` và font `Plus Jakarta Sans` (không phải `nc_gold`/`font_montserrat` đang trang bị); minigame TUG `winnerTeam=1 → firstPickCaptainIndex=0`, badge "THẮNG · PICK SAU", draft mở màn bằng "LƯỢT CỦA BẠN!" đúng đội thua; Đợt 1 clan xong thì log `clanResults=1 ... clanDraftStatus=PICKING` và tab "Đợt 1 Chưa xếp" bật trong khi "Đợt 2/3 Chưa mở" vẫn tắt; bấm "Copy ảnh" sinh ảnh hợp lệ (harness không focus nên rơi vào nhánh tải PNG).
+- Ghi chú harness: console QA có 1 lỗi CSP `script-src 'self'` chặn blob worker của `canvas-confetti` (đường confetti toàn cục ở `RankingPanel`/`SpinEventView`, không phải code gacha mới; vẫn chạy fallback 2D).

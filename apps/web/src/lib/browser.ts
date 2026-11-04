@@ -20,6 +20,18 @@ export const newId = (): string => {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 };
 
+/** Copy ảnh vào clipboard; trả false khi API không tồn tại (HTTP) hoặc bị từ chối. */
+export const copyImage = async (blob: Blob): Promise<boolean> => {
+  try {
+    const itemCtor = (globalThis as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem;
+    if (!navigator.clipboard?.write || typeof itemCtor !== 'function') return false;
+    await navigator.clipboard.write([new itemCtor({ 'image/png': blob })]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /** Copy có đường dự phòng cho môi trường HTTP; trả false nếu thất bại hoàn toàn. */
 export const copyText = async (text: string): Promise<boolean> => {
   try {

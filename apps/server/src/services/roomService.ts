@@ -464,13 +464,14 @@ export class RoomService {
     });
 
     if (round.picks.length >= room.captains.length) {
+      // Công bố ngay đợt vừa chốt: bảng xếp hạng mở theo từng đợt thay vì chờ đủ 3 đợt.
+      room.matchSummary = {
+        ...room.matchSummary!,
+        clanResults: this.buildClanResults(room, current),
+      };
       if (current.rounds.length >= 3) {
         current.status = 'DONE';
         current.finishedAt = Date.now();
-        room.matchSummary = {
-          ...room.matchSummary!,
-          clanResults: this.buildClanResults(room, current),
-        };
       } else {
         const clans = await clanRepository.findAll();
         const allowDuplicates = room.config.clanPickAllowDuplicates === true;
@@ -483,11 +484,8 @@ export class RoomService {
         if (remaining.length < room.captains.length) {
           current.status = 'DONE';
           current.finishedAt = Date.now();
-          room.matchSummary = {
-            ...room.matchSummary!,
-            clanResults: this.buildClanResults(room, current),
-          };
         } else {
+          // Đợt mới chưa có pick nên chưa được đưa vào clanResults (client coi mỗi bản ghi là "đã công bố").
           current.rounds.push({
             round: current.rounds.length + 1,
             clanIds: remaining,
@@ -1004,7 +1002,10 @@ export class RoomService {
         room.draftState.turnDeadlineMs = 0;
       }
     } else if (winnerIndex >= 0) {
-      room.config.firstPickCaptainIndex = winnerIndex;
+      // Thể thức "chỉ đầu draft": đội thắng minigame nhường quyền pick trước cho đối thủ.
+      const captainCount = room.captains.length;
+      room.config.firstPickCaptainIndex =
+        captainCount > 1 ? (winnerIndex + 1) % captainCount : winnerIndex;
     }
 
     const finishedAt = Date.now();
@@ -1052,7 +1053,13 @@ export class RoomService {
       throw new Error('Chưa chọn đủ đội trưởng để bắt đầu Ban/Pick');
     }
 
-    if (typeof firstPickCaptainIndex === 'number') {
+    // Minigame "chỉ đầu draft" đã quyết thứ tự pick (đội thắng pick sau) nên
+    // không cho client ghi đè bằng giá trị cũ nó giữ từ lúc chưa chơi minigame.
+    const minigameDecidedOrder =
+      room.config.minigameEnabled === true &&
+      room.config.minigameMode !== 'EACH_PICK' &&
+      room.minigame?.status === 'FINISHED';
+    if (typeof firstPickCaptainIndex === 'number' && !minigameDecidedOrder) {
       room.config.firstPickCaptainIndex = firstPickCaptainIndex;
     }
 

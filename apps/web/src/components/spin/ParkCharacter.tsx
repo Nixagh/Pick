@@ -70,6 +70,9 @@ function buildStyle(player: Player, index: number): CharacterStyle {
 const ParkFigureBase: React.FC<ParkFigureProps> = ({ player, index, mood }) => {
   const style = useMemo(() => buildStyle(player, index), [player, index]);
   const { skin, hair, shirt, pants, shoes, hairStyle, glasses, capColor, blush, blinkDelay } = style;
+  // Ảnh đại diện thay hẳn đầu vẽ: tóc/mắt/miệng/kính chỉ còn khi người chơi chưa có avatar.
+  const avatarUrl = player.avatarUrl;
+  const headClipId = `park-head-clip-${hashString(player.id)}`;
 
   const renderBackHair = () => {
     if (hairStyle === 2) {
@@ -170,7 +173,7 @@ const ParkFigureBase: React.FC<ParkFigureProps> = ({ player, index, mood }) => {
     <svg viewBox="0 0 80 118" className="h-full w-full overflow-visible" aria-hidden="true">
       <ellipse cx="40" cy="112" rx="20" ry="4.5" fill="#05010a" opacity="0.4" />
 
-      {renderBackHair()}
+      {!avatarUrl && renderBackHair()}
 
       <g className="park-leg park-leg-left">
         <rect x="31" y="79" width="8" height="27" rx="4" fill={pants} />
@@ -212,28 +215,51 @@ const ParkFigureBase: React.FC<ParkFigureProps> = ({ player, index, mood }) => {
       )}
 
       <rect x="36" y="41" width="8" height="7" rx="2" fill={skin} />
-      <circle cx="21" cy="32" r="3.6" fill={skin} />
-      <circle cx="59" cy="32" r="3.6" fill={skin} />
-      <circle cx="40" cy="31" r="19" fill={skin} />
 
-      {blush && (
+      {avatarUrl ? (
         <>
-          <ellipse cx="28" cy="36" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.4" />
-          <ellipse cx="52" cy="36" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.4" />
+          <defs>
+            <clipPath id={headClipId}>
+              <circle cx="40" cy="31" r="19" />
+            </clipPath>
+          </defs>
+          <circle cx="40" cy="31" r="19.6" fill="#1e293b" />
+          <image
+            href={avatarUrl}
+            x="21"
+            y="12"
+            width="38"
+            height="38"
+            clipPath={`url(#${headClipId})`}
+            preserveAspectRatio="xMidYMid slice"
+          />
         </>
-      )}
+      ) : (
+        <>
+          <circle cx="21" cy="32" r="3.6" fill={skin} />
+          <circle cx="59" cy="32" r="3.6" fill={skin} />
+          <circle cx="40" cy="31" r="19" fill={skin} />
 
-      {renderFrontHair()}
-      {renderEyes()}
-      {renderMouth()}
-      {glasses && (
-        <g fill="none" stroke="#1f2937" strokeWidth="1.4">
-          <circle cx="33" cy="30" r="5.2" />
-          <circle cx="47" cy="30" r="5.2" />
-          <path d="M38.2 30 L41.8 30" />
-          <path d="M27.8 29 L23 28" />
-          <path d="M52.2 29 L57 28" />
-        </g>
+          {blush && (
+            <>
+              <ellipse cx="28" cy="36" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.4" />
+              <ellipse cx="52" cy="36" rx="3.4" ry="1.9" fill="#fb7185" opacity="0.4" />
+            </>
+          )}
+
+          {renderFrontHair()}
+          {renderEyes()}
+          {renderMouth()}
+          {glasses && (
+            <g fill="none" stroke="#1f2937" strokeWidth="1.4">
+              <circle cx="33" cy="30" r="5.2" />
+              <circle cx="47" cy="30" r="5.2" />
+              <path d="M38.2 30 L41.8 30" />
+              <path d="M27.8 29 L23 28" />
+              <path d="M52.2 29 L57 28" />
+            </g>
+          )}
+        </>
       )}
     </svg>
   );
@@ -252,7 +278,8 @@ const ParkNameTagBase: React.FC<ParkNameTagProps> = ({
     {surePick && <span className="park-crown">♛</span>}
     <PlayerName
       displayName={name}
-      cosmetics={{ ...cosmetics, nameplateId: undefined }}
+      // Model trong công viên giữ chữ thuần: nameplate/màu/font là ngoại trang của UI danh sách.
+      cosmetics={{ ...cosmetics, nameplateId: undefined, nameColorId: undefined, nameFontId: undefined }}
       className="max-w-[94px] text-xs font-bold"
     />
     {mood === 'panic' && <span className="park-name-alert">!</span>}
