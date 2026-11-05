@@ -96,6 +96,17 @@ const TIER_RAMP = { 1: [0.5, 0.62], 2: [0.7, 0.76], 3: [0.86, 0.88], 4: [1, 1] }
 
 const fileNameFor = (code) => `${code.toLowerCase()}.svg`;
 
+/**
+ * Windows checkout với core.autocrlf có thể đổi LF thành CRLF, nên sha tính trên
+ * nội dung đã chuẩn hoá để manifest đúng ở mọi máy và mọi lần checkout.
+ */
+const contentSha = (buffer) =>
+  crypto
+    .createHash('sha1')
+    .update(buffer.toString('utf8').replace(/\r\n/g, '\n'))
+    .digest('hex')
+    .slice(0, 12);
+
 const render = (definition) => {
   const family = familyOf(definition.code);
   const frameKey = family ? family.frame : definition.rarity;
@@ -179,7 +190,7 @@ const main = () => {
       version: ASSET_VERSION,
       fallbackGlyph: fallbackGlyph[definition.code] || 'medal',
       bytes: bytes.length,
-      sha: crypto.createHash('sha1').update(bytes).digest('hex').slice(0, 12),
+      sha: contentSha(bytes),
     });
   }
 
@@ -199,7 +210,7 @@ const main = () => {
         return;
       }
       const current = fs.readFileSync(target);
-      if (crypto.createHash('sha1').update(current).digest('hex').slice(0, 12) !== entry.sha) {
+      if (contentSha(current) !== entry.sha) {
         console.error(`[badges] ${entry.file} lệch so với badge-art.cjs — chạy lại npm run badges:assets.`);
         process.exitCode = 1;
         return;

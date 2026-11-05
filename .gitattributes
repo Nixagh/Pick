@@ -1,0 +1,4 @@
+# Ảnh icon và manifest sinh bởi build-badge-icons.cjs được so sánh theo sha,
+# nên phải giữ LF trên mọi máy (dev Windows đang để core.autocrlf=true).
+apps/server/assets/badges/*.svg text eol=lf
+apps/server/scripts/badge-icons.json text eol=lf
