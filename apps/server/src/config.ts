@@ -53,6 +53,9 @@ export const config = {
   badgeUploadDir:
     process.env.BADGE_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/badges'),
   badgeMaxFileBytes: parsePositiveInt(process.env.BADGE_MAX_FILE_MB, 1) * 1024 * 1024,
+  // Icon huy hiệu dựng sẵn theo catalogue, đóng gói cùng repo và phục vụ qua /media/badges.
+  badgeAssetsDir:
+    process.env.BADGE_ASSETS_DIR?.trim() || path.resolve(__dirname, '../assets/badges'),
   // Ảnh ngoại trang tĩnh (khung avatar/vật phẩm) được đóng gói cùng repo.
   cosmeticsDir:
     process.env.COSMETICS_DIR?.trim() || path.resolve(__dirname, '../assets/cosmetics'),

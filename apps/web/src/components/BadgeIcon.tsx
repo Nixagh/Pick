@@ -61,8 +61,7 @@ export const BadgeIcon: React.FC<BadgeIconProps> = ({
         src={resolveBadgeIconUrl(iconValue)}
         alt=""
         aria-hidden="true"
-        className={`${className} shrink-0 rounded-full object-cover`}
-        style={{ border: `1px solid ${color}` }}
+        className={`${className} shrink-0 object-contain`}
         onError={() => setImageFailed(true)}
       />
     );

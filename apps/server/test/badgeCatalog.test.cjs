@@ -14,11 +14,15 @@ const LEGACY_CODES = new Set([
 ]);
 
 describe('badge catalogue seed production', () => {
-  it('mọi definition hợp lệ với DTO và không dùng icon ảnh upload', () => {
+  it('mọi definition hợp lệ với DTO và dùng icon ảnh dựng sẵn riêng', () => {
+    const iconValues = new Set();
     for (const definition of catalog) {
       const parsed = CreateBadgeSchema.parse(definition);
       assert.equal(parsed.code, definition.code);
-      assert.notEqual(parsed.iconType, 'IMAGE');
+      assert.equal(parsed.iconType, 'IMAGE', `${definition.code} phải dùng icon ảnh`);
+      assert.match(parsed.iconValue, /^\/media\/badges\/[a-z0-9_]+\.svg$/);
+      assert.equal(iconValues.has(parsed.iconValue), false, `trùng icon ${parsed.iconValue}`);
+      iconValues.add(parsed.iconValue);
     }
   });
 

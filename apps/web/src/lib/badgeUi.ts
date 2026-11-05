@@ -1,5 +1,5 @@
 import type { BadgeRarity, BadgeRule, BadgeWindow } from '@banpick/shared';
-import { BADGE_METRIC_LABELS } from '@banpick/shared';
+import { BADGE_ICON_ASSET_VERSION, BADGE_METRIC_LABELS } from '@banpick/shared';
 
 const SERVER_URL = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -22,11 +22,19 @@ export const BADGE_RARITY_LABELS: Record<BadgeRarity, string> = {
   UNIQUE: 'Độc nhất',
 };
 
+/**
+ * Icon dựng sẵn có tên file cố định nên phá cache bằng `?v=`; ảnh admin tải lên
+ * đã mang timestamp trong tên file, giữ nguyên đường dẫn.
+ */
 export const resolveBadgeIconUrl = (url: string): string => {
   if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
-  if (url.startsWith('/')) return `${SERVER_URL.replace(/\/+$/, '')}${url}`;
-  return url;
+  const withVersion =
+    /^\/media\/badges\/[\w.-]+\.svg$/i.test(url) && !url.includes('?')
+      ? `${url}?v=${BADGE_ICON_ASSET_VERSION}`
+      : url;
+  if (/^https?:\/\//i.test(withVersion)) return withVersion;
+  if (withVersion.startsWith('/')) return `${SERVER_URL.replace(/\/+$/, '')}${withVersion}`;
+  return withVersion;
 };
 
 export const describeBadgeWindow = (window?: BadgeWindow): string => {

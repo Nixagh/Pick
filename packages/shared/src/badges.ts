@@ -95,6 +95,12 @@ export type BadgeRule = TopMetricRule | ThresholdRule | StreakRule | Top1CountRu
 
 export const BADGE_SEASON_ALL = 'ALL';
 
+/**
+ * Phiên bản ảnh icon dựng sẵn, gắn vào URL /media/badges/*.svg để phá cache
+ * sau khi chạy `npm run badges:assets`. Đặt ở shared vì web và server cùng đọc.
+ */
+export const BADGE_ICON_ASSET_VERSION = 1;
+
 export const BADGE_RARITY_WEIGHT: Record<BadgeRarity, number> = {
   COMMON: 0,
   RARE: 1,

@@ -5,8 +5,9 @@
  *   node tools/deploy.cjs              # dry-run: in danh sách file sẽ đẩy
  *   node tools/deploy.cjs --apply      # đẩy thật
  *
- * Chỉ đụng vào bản build và file khởi động. Không bao giờ chạm
- * .env, apps/server/uploads (BGM + icon huy hiệu) hay apps/server/assets.
+ * Chỉ đụng vào bản build, ảnh icon huy hiệu dựng sẵn và file khởi động. Không bao giờ chạm
+ * .env, apps/server/uploads (BGM + icon huy hiệu admin tải lên) hay ảnh ngoại trang
+ * (--with-assets mới đẩy cả apps/server/assets).
  *
  * Cấu hình qua biến môi trường: DEPLOY_SFTP_HOST, DEPLOY_SFTP_USER,
  * DEPLOY_SFTP_PORT (2022), DEPLOY_SFTP_KEY (đường dẫn private key).
@@ -27,7 +28,7 @@ const PORT = process.env.DEPLOY_SFTP_PORT || '2022';
 const KEY = process.env.DEPLOY_SFTP_KEY || path.join(os.homedir(), '.ssh', 'lemonhost_deploy');
 
 /** Thư mục build đệ quy. */
-const DIRS = ['packages/shared/dist', 'apps/server/dist', 'apps/web/dist'];
+const DIRS = ['packages/shared/dist', 'apps/server/dist', 'apps/web/dist', 'apps/server/assets/badges'];
 if (WITH_ASSETS) DIRS.push('apps/server/assets');
 
 /**
@@ -38,8 +39,13 @@ if (WITH_ASSETS) DIRS.push('apps/server/assets');
 const SCRIPTS = [
   'env.cjs',
   'badge-catalog.cjs',
+  'badge-legacy-catalog.cjs',
+  'badge-art.cjs',
+  'badge-icons.json',
+  'build-badge-icons.cjs',
   'seed-badge-catalog.cjs',
   'seed-badge-definitions.cjs',
+  'seed-badge-icons.cjs',
   'migrate-live-badges.cjs',
   'migrate-drop-stale-user-index.cjs',
   'grant-tokens-all-users.cjs',
@@ -100,7 +106,8 @@ const collect = () => {
   for (const file of FILES) {
     if (fs.existsSync(path.join(ROOT, file))) files.push(file);
   }
-  return files.sort();
+  // --with-assets đẩy cả apps/server/assets lẫn assets/badges; loại trùng để không put hai lần.
+  return [...new Set(files)].sort();
 };
 
 const main = () => {

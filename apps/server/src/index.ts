@@ -115,6 +115,14 @@ app.use("/media/badges", (_req, res, next) => {
 });
 app.use(
   "/media/badges",
+  express.static(config.badgeAssetsDir, {
+    maxAge: "1y",
+    immutable: true,
+    index: false,
+  }),
+);
+app.use(
+  "/media/badges",
   express.static(config.badgeUploadDir, {
     maxAge: "30d",
     index: false,

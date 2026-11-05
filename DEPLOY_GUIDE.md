@@ -276,7 +276,17 @@ npm run deploy:apply   # đẩy thật qua sftp -b
 ```
 `tools/deploy.cjs` đẩy `packages/shared/dist`, `apps/server/dist`, `apps/web/dist`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `index.js` cùng **`package.json` của cả ba workspace** (`packages/shared`, `apps/server`, `apps/web`), và **tự chặn** `.env`, `apps/server/uploads`, `node_modules`. Thiếu manifest của workspace thì `npm ci` trên server không nhận diện được workspace, chỉ cài dependency gốc (~113 gói) và app chết vì `Cannot find module 'helmet'` dù `dist` đã đẩy đủ. Sau khi đẩy, mở console panel gõ `restart`.
 
-**Script ops cũng phải có trên PROD** vì PROD chỉ nhận `dist`, không có source. Chín file được đẩy: `badge-catalog.cjs`, `seed-badge-catalog.cjs`, `seed-badge-definitions.cjs`, `migrate-live-badges.cjs`, `migrate-drop-stale-user-index.cjs`, `grant-tokens-all-users.cjs`, `seed-cosmetics.cjs`, `prepare-cosmetics.cjs`, `cosmetics-assets.json`. Bốn script cố ý **không** bao giờ đẩy (`seed-test-data.cjs`, `seed-feature-test-data.cjs`, `cleanup-test-data.cjs`, `simulate-match.cjs`) vì chúng ghi/xoá dữ liệu thật — để trên production chỉ tổ một lần bấm nhầm.
+**Script ops cũng phải có trên PROD** vì PROD chỉ nhận `dist`, không có source. Mười bốn file được đẩy: `badge-catalog.cjs`, `badge-legacy-catalog.cjs`, `badge-art.cjs`, `badge-icons.json`, `build-badge-icons.cjs`, `seed-badge-catalog.cjs`, `seed-badge-definitions.cjs`, `seed-badge-icons.cjs`, `migrate-live-badges.cjs`, `migrate-drop-stale-user-index.cjs`, `grant-tokens-all-users.cjs`, `seed-cosmetics.cjs`, `prepare-cosmetics.cjs`, `cosmetics-assets.json`. Bốn script cố ý **không** bao giờ đẩy (`seed-test-data.cjs`, `seed-feature-test-data.cjs`, `cleanup-test-data.cjs`, `simulate-match.cjs`) vì chúng ghi/xoá dữ liệu thật — để trên production chỉ tổ một lần bấm nhầm.
+
+**Icon huy hiệu dựng sẵn** (`apps/server/assets/badges/*.svg`) được đẩy trong mọi lần deploy, không cần `--with-assets`. Quy trình khi thêm/sửa huy hiệu:
+```bash
+npm run badges:assets      # sinh lại SVG từ badge-art.cjs + catalogue
+npm run badges:check       # kiểm tra file khớp manifest (test cũng chạy bước này)
+npm run build && npm run deploy:apply
+node apps/server/scripts/seed-badge-icons.cjs          # dry-run trên PROD
+node apps/server/scripts/seed-badge-icons.cjs --apply  # cập nhật icon cho dòng đã tồn tại
+```
+`seed-badge-catalog.cjs` chỉ `$setOnInsert` nên không đổi được icon của huy hiệu đã seed; vì vậy mới có `seed-badge-icons.cjs` (chỉ `$set` `iconType`/`iconValue`, có `--only` và `--revert` để trả về glyph cũ).
 
 Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `DEPLOY_SFTP_PORT` (2022), `DEPLOY_SFTP_KEY`.
 
@@ -291,7 +301,8 @@ npm run deploy:provision     # = node tools/deploy.cjs --with-assets --apply
 ### 6.4 Nhạc nền, icon và ảnh ngoại trang có mất khi deploy không?
 **Không**, nếu làm đúng theo 6.3:
 - BGM admin tải lên nằm ở `apps/server/uploads/bgm`, icon huy hiệu ở `apps/server/uploads/badges`; thư mục này bị `.gitignore` và không nằm trong danh sách deploy → giữ nguyên. Danh mục + bài hát được chọn lưu trong MongoDB (`Bgm`), cũng không đụng tới.
-- Ảnh ngoại trang tĩnh ở `apps/server/assets/cosmetics` — được track trong repo, cũng không nằm trong danh sách deploy.
+- Icon huy hiệu dựng sẵn ở `apps/server/assets/badges` — được track trong repo **và** nằm trong danh sách deploy thường xuyên (vài chục KB), nên deploy là ảnh có mặt trên PROD.
+- Ảnh ngoại trang tĩnh ở `apps/server/assets/cosmetics` — được track trong repo, chỉ đẩy khi có `--with-assets` (9.6MB).
 - Chỉ mất khi xoá/reinstall thư mục app trên panel. Nên backup định kỳ:
   ```bash
   sftp -P 2022 -i ~/.ssh/lemonhost_deploy user@host
