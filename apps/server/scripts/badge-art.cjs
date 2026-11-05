@@ -59,6 +59,22 @@ const HEXAGON = 'M32 2 L58 17 V47 L32 62 L6 47 V17 Z';
 const WING = 'M4 16 L21 22 L4 28 Z M4 27 L21 33 L4 39 Z';
 
 const frames = {
+  /** Khung thống nhất cho cả họ: huy hiệu tròn có khấc, không đổi theo rarity. */
+  MEDALLION: () => {
+    const notches = [0, 45, 90, 135, 180, 225, 270, 315]
+      .map((deg) => {
+        const [x, y] = at(32, 32, 26.4, deg);
+        return circle(x, y, 2.2, '{{CORE}}');
+      })
+      .join('');
+    return (
+      circle(32, 32, 30, '{{RINGD}}') +
+      circle(32, 32, 28, '{{RING}}') +
+      notches +
+      circle(32, 32, 23, '{{CORE}}') +
+      rim(23)
+    );
+  },
   COMMON: () => {
     const notches = [0, 45, 90, 135, 180, 225, 270, 315]
       .map((deg) => {
@@ -119,6 +135,79 @@ const frames = {
 };
 
 /** Chủ thể của 37 huy hiệu — mỗi code một hình, không lặp. */
+/**
+ * Chủ thể chung của họ "số trận tham gia": ngọn đuốc.
+ */
+const TORCH = () =>
+  path(
+    'M32 6 C40 16 43 23 39 28.5 C35 33.5 26 33.5 22 28.5 C19 24.5 22 19 26 15 C26 21 30 23.5 31 20 C32 16 30 11 32 6 Z',
+    '{{AC}}'
+  ) +
+  path('M32 17 C36 22 36.5 27 32 30 C27.5 27 28 22 32 17 Z', '{{ACL}}') +
+  path('M21 30 L43 30 L39 38 L25 38 Z', '{{RING}}') +
+  rect(29.5, 38, 5, 12, '{{ACD}}', 2) +
+  rect(27.5, 43.5, 9, 3.6, '{{AC}}', 1.8);
+
+/**
+ * Dấu bậc. Ở 14px người chơi nhận ra đường bao ngoài chứ không đếm được chi tiết
+ * nhỏ, nên mỗi kiểu đều đổi silhouette:
+ * - contour: trần → có bệ → rộng ngang (2 gai) → có cánh nguyệt quế
+ * - stars:   1 → 2 → 3 ngôi sao trên đỉnh, bậc 4 là vương miện vì 4 sao không đếm nổi
+ * - both:    hai dấu cộng dồn
+ */
+let tierMark = 'stars';
+const setTierMark = (mode) => {
+  tierMark = mode;
+};
+
+const tierBadge = (tier) => {
+  if (tier >= 4) {
+    return (
+      shape([[22, 17], [26, 10], [32, 15], [38, 10], [42, 17]], '{{ACL}}') +
+      rect(22, 16.5, 20, 3.4, '{{ACL}}', 1.7)
+    );
+  }
+  const angles = { 1: [0], 2: [-15, 15], 3: [-24, 0, 24] }[tier] || [0];
+  return angles
+    .map((deg) => {
+      const [x, y] = at(32, 32, 16.5, deg);
+      return shape(star(x, y, 5.4, 2.2, 5), '{{ACL}}');
+    })
+    .join('');
+};
+
+const TIER_MASS = { 1: 0.55, 2: 0.7, 3: 0.82, 4: 0.95 };
+
+const tierContour = (tier) => {
+  if (tier === 2) return rect(18, 42, 28, 5.5, '{{ACD}}', 2.5) + rect(23, 38, 18, 4.5, '{{RING}}', 2);
+  if (tier === 3) {
+    const spike = shape([[10, 33], [18, 26], [18, 40]], '{{RING}}');
+    return spike + group(spike, 'translate(64 0) scale(-1 1)');
+  }
+  if (tier === 4) {
+    const leaf = (deg) => {
+      const [x, y] = at(32, 34, 19.5, deg);
+      return group(path('M0 -3 Q5.6 0 0 3 Q-5.6 0 0 -3 Z', '{{ACD}}'), `translate(${x} ${y}) rotate(${deg - 120})`);
+    };
+    const branch = [198, 224, 250].map(leaf).join('');
+    return branch + group(branch, 'translate(64 0) scale(-1 1)');
+  }
+  return '';
+};
+
+/** Họ + bậc: chủ thể phóng to dần, dấu bậc do tierMark quyết định. */
+const ladder = (base, tier) => () => {
+  const withStars = tierMark === 'stars' || tierMark === 'both';
+  const withContour = tierMark === 'contour' || tierMark === 'both';
+  const mass = TIER_MASS[tier] * (withStars ? 0.86 : 1);
+  const shift = withStars ? 5 : 0;
+  return (
+    (withContour ? tierContour(tier) : '') +
+    group(base(), `translate(32 ${32 + shift}) scale(${mass}) translate(-32 -32)`) +
+    (withStars ? tierBadge(tier) : '')
+  );
+};
+
 const motifs = {
   MOST_WINS: () => {
     const leaf = (deg) => {
@@ -173,21 +262,9 @@ const motifs = {
     path('M25 31.5 L30 36 L34 32 L38.5 36.5 L38.5 41.5 L25 41.5 Z', '{{CORE}}') +
     shape([[31, 41.5], [39.5, 41.5], [37, 48], [34, 53.5], [32, 48]], '{{RINGD}}'),
 
-  MATCHES_10: () =>
-    path(
-      'M32 6 C40 16 43 23 39 28.5 C35 33.5 26 33.5 22 28.5 C19 24.5 22 19 26 15 C26 21 30 23.5 31 20 C32 16 30 11 32 6 Z',
-      '{{AC}}'
-    ) +
-    path('M32 17 C36 22 36.5 27 32 30 C27.5 27 28 22 32 17 Z', '{{ACL}}') +
-    path('M21 30 L43 30 L39 38 L25 38 Z', '{{RING}}') +
-    rect(29.5, 38, 5, 12, '{{ACD}}', 2) +
-    rect(27.5, 43.5, 9, 3.6, '{{AC}}', 1.8),
+  MATCHES_10: ladder(TORCH, 1),
 
-  MATCHES_25: () =>
-    path(
-      'M32 50 C17.5 40.5 13.5 29.5 19.5 24 C24.5 19.5 30.5 22 32 27 C33.5 22 39.5 19.5 44.5 24 C50.5 29.5 46.5 40.5 32 50 Z',
-      '{{AC}}'
-    ) + line([[19, 33], [26, 33], [29, 27], [34, 40], [37, 33], [45, 33]], '{{CORE}}', 3),
+  MATCHES_25: ladder(TORCH, 2),
 
   STREAK_WIN_5: () => {
     const d = 'M37 7 L19 35 L28 35 L25 55 L45 26 L35 26 Z';
@@ -236,23 +313,9 @@ const motifs = {
     rect(39, 39, 4, 9, '{{RINGD}}', 1) +
     shape(star(32, 23, 5, 2, 5), '{{ACL}}'),
 
-  MATCHES_50: () => {
-    const d = 'M32 11 L47 17 V31 C47 40 40 47 32 51 C24 47 17 40 17 31 V17 Z';
-    return (
-      shape([[17, 21], [9, 25.5], [17, 30]], '{{RINGD}}') +
-      shape([[47, 21], [55, 25.5], [47, 30]], '{{RINGD}}') +
-      path(d, '{{AC}}') +
-      circle(32, 30, 5.4, '{{RING}}') +
-      circle(32, 30, 2.4, '{{CORE}}')
-    );
-  },
+  MATCHES_50: ladder(TORCH, 3),
 
-  MATCHES_100: () =>
-    shape([[21, 9], [29, 9], [34, 30], [26, 33]], '{{AC}}') +
-    shape([[43, 9], [35, 9], [30, 30], [38, 33]], '{{ACD}}') +
-    circle(32, 40, 10, '{{RING}}') +
-    circle(32, 40, 6.4, '{{AC}}') +
-    shape(star(32, 40, 4.6, 1.9, 5), '{{CORE}}'),
+  MATCHES_100: ladder(TORCH, 4),
 
   WINS_25: () => {
     const sword = (blade, metal) =>
@@ -545,4 +608,24 @@ const fallbackGlyph = {
   CLAN_VARIETY_15: 'gem',
 };
 
-module.exports = { frames, motifs, fallbackGlyph };
+/**
+ * Họ huy hiệu: các code cùng họ dùng chung một khung (hình bao ngoài) và chung
+ * chủ thể, chỉ khác bậc (contour) và màu/kim loại. rarity không còn quyết định
+ * hình khung mà quyết định ánh kim loại — xem METAL trong build-badge-icons.cjs.
+ */
+const families = {
+  MATCHES: {
+    frame: 'MEDALLION',
+    color: '#8b5cf6',
+    tiers: { MATCHES_10: 1, MATCHES_25: 2, MATCHES_50: 3, MATCHES_100: 4 },
+  },
+};
+
+const familyOf = (code) => {
+  for (const [key, family] of Object.entries(families)) {
+    if (family.tiers[code]) return { key, tier: family.tiers[code], ...family };
+  }
+  return null;
+};
+
+module.exports = { frames, motifs, fallbackGlyph, families, familyOf, setTierMark };

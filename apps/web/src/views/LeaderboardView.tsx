@@ -307,7 +307,7 @@ export const LeaderboardView: React.FC = () => {
           ) : (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[892px] table-fixed text-left text-sm">
+                <table className="w-full min-w-[960px] table-fixed text-left text-sm">
                   <colgroup>
                     <col style={{ width: RANK_COLUMN_WIDTH }} />
                     <col style={{ width: PLAYER_COLUMN_WIDTH }} />
@@ -316,12 +316,12 @@ export const LeaderboardView: React.FC = () => {
                     <col />
                     <col
                       style={{ width: BADGE_COLUMN_WIDTH }}
-                      className="hidden sm:table-cell"
+                      className="hidden sm:table-column"
                     />
                     <col style={{ width: AVERAGE_COLUMN_WIDTH }} />
                     <col
                       style={{ width: RECORD_COLUMN_WIDTH }}
-                      className="hidden sm:table-cell"
+                      className="hidden sm:table-column"
                     />
                     <col style={{ width: MATCHES_COLUMN_WIDTH }} />
                   </colgroup>

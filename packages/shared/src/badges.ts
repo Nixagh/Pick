@@ -99,7 +99,7 @@ export const BADGE_SEASON_ALL = 'ALL';
  * Phiên bản ảnh icon dựng sẵn, gắn vào URL /media/badges/*.svg để phá cache
  * sau khi chạy `npm run badges:assets`. Đặt ở shared vì web và server cùng đọc.
  */
-export const BADGE_ICON_ASSET_VERSION = 1;
+export const BADGE_ICON_ASSET_VERSION = 2;
 
 export const BADGE_RARITY_WEIGHT: Record<BadgeRarity, number> = {
   COMMON: 0,
@@ -144,6 +144,8 @@ export interface BadgeView {
   tracking?: BadgeTracking;
   awardedAt?: number;
   metricValue?: number;
+  /** Mốc phải đạt (10/25/50/100 trận, chuỗi 5...), để UI ghi bằng chữ thay vì nhồi vào icon 14px. */
+  milestone?: number;
 }
 
 export interface BadgeAwardView {

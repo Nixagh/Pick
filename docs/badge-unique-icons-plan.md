@@ -251,7 +251,34 @@ Cỡ hiển thị nhỏ nhất mới là thước đo thật. Xem trên `localho
 - QA trên DB QA (`seed-badge-icons.cjs --apply`, 20 dòng): bảng xếp hạng hiện 15 icon 14×14 loaded, mục "Huy hiệu của tôi" hiện 7 icon 20×20, không có request ảnh nào lỗi.
 - PROD chưa chạy: cần `npm run build && npm run deploy:apply` rồi `seed-badge-icons.cjs` dry-run → `--apply` trên container.
 
-## 12. Ngoài phạm vi
+## 12. Đợt 2: họ + bậc, chip 18px và mốc bằng chữ (2026-11-05)
+
+Vấn đề còn lại sau đợt 1: ở chip 14px, `1 đơn vị viewBox = 0.22px` nên mọi chi tiết dưới ~5 đơn vị biến mất — không cách vẽ nào làm bậc đọc được ở cỡ đó. Giải pháp chấp nhận là **ba tín hiệu cộng dồn**, mỗi tín hiệu mạnh ở một cỡ:
+
+| Tín hiệu | Ở 14-18px | Ở 20px+ (modal, admin) |
+|---|---|---|
+| Icon 18px (từ 14px) | +66% diện tích, chủ thể và dấu bậc hiện lại | — |
+| Dấu bậc bằng sao trên đỉnh | hàng sao 1/2/3 đổi *bề rộng* nên đọc được; bậc 4 là vương miện vì 4 sao không đếm nổi | thấy rõ số sao |
+| Mốc trận bằng chữ HTML | chữ 10px luôn sắc, không phụ thuộc viewBox | — |
+
+Quyết định thiết kế:
+
+- **Khung = họ, ánh kim = rarity**: `MEDALLION` là khung chung cho các thành viên cùng họ, còn `METAL[rarity]` (thép/xanh/tím/vàng/hồng/bạc) mới báo độ hiếm. rarity không còn đổi *hình* khung trong họ.
+- **Màu = `own`**: icon dùng đúng `color` trong DB để viền chip và icon khớp nhau, nên *không* cần `--sync-color`. Hai chế độ `ramp`/`flat` vẫn còn làm tuỳ chọn build.
+- **Họ mẫu là MATCHES** (10/25/50/100 = 4 bậc). Năm họ còn lại (streak_win, top1, cosmetic_owned, bet, minigame) chưa chuyển — mỗi họ chỉ cần khai `families` + đổi motif sang `ladder(BASE, tier)`.
+- Cờ build: `--tier-mark=stars|contour|both|none` (mặc định `stars`), `--color-mode=own|ramp|flat` (mặc định `own`), `--out=` để dựng bản thử mà không ghi đè asset.
+
+Thay đổi mã nguồn:
+
+- `BadgeView.milestone?: number` (shared) do `milestoneOf()` suy từ rule: `THRESHOLD → value`, `STREAK/TOP1_COUNT → count`, `TOP_METRIC → không có` (đương kim không có mốc).
+- `AchievementBadge`: icon `h-3.5` → `h-[18px]`, thêm `<span className="tabular-nums">{milestone}</span>` khi có mốc.
+- `BADGE_COLUMN_WIDTH` 148 → 216 và `min-w-[892px]` → `960px`. Đo thật: 3 chip số 3 chữ số + `+N` = 191px, vừa trong 200px nội dung.
+- **Sửa bug sẵn có**: `<col>` mang `className="hidden sm:table-cell"` — `display: table-cell` không hợp lệ trên phần tử `<col>`, Chrome nhân đó chia lại toàn bộ bề rộng cột nên khai báo `width` không có tác dụng. Đổi thành `sm:table-column`.
+- `BADGE_ICON_ASSET_VERSION` 1 → 2 vì toàn bộ ảnh dựng lại (dấu sao + khung họ).
+
+Chưa đụng tới: `RecapCard` vẫn 2 icon 14px không mốc (hàng chật), và 5 họ chưa ladder.
+
+## 13. Ngoài phạm vi
 
 - Animation/lấp lánh cho rarity cao (chỉ làm nếu chọn B hoặc SVG có `<animate>`).
 - Icon cho huy hiệu admin tạo về sau (đã có sẵn nút upload, không cần code).

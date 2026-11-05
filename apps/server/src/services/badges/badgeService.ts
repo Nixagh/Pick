@@ -49,18 +49,31 @@ const toDefinitionView = (
   updatedAt: definition.updatedAt?.getTime(),
 });
 
-const toBadgeView = (definition: IBadgeDefinition, award: IBadgeAward): BadgeView => ({
-  code: definition.code,
-  name: definition.name,
-  description: definition.description || '',
-  iconType: definition.iconType,
-  iconValue: definition.iconValue,
-  color: definition.color,
-  rarity: definition.rarity,
-  tracking: definition.tracking || 'PERMANENT',
-  awardedAt: award.awardedAt?.getTime(),
-  ...(typeof award.metricValue === 'number' ? { metricValue: award.metricValue } : {}),
-});
+/** Mốc hiển thị bằng chữ trong chip; TOP_METRIC (đương kim) không có mốc. */
+export const milestoneOf = (definition: IBadgeDefinition): number | undefined => {
+  const rule = definition.rule;
+  if (!rule) return undefined;
+  if (rule.type === 'THRESHOLD') return rule.value;
+  if (rule.type === 'STREAK' || rule.type === 'TOP1_COUNT') return rule.count;
+  return undefined;
+};
+
+const toBadgeView = (definition: IBadgeDefinition, award: IBadgeAward): BadgeView => {
+  const milestone = milestoneOf(definition);
+  return {
+    code: definition.code,
+    name: definition.name,
+    description: definition.description || '',
+    iconType: definition.iconType,
+    iconValue: definition.iconValue,
+    color: definition.color,
+    rarity: definition.rarity,
+    tracking: definition.tracking || 'PERMANENT',
+    awardedAt: award.awardedAt?.getTime(),
+    ...(typeof award.metricValue === 'number' ? { metricValue: award.metricValue } : {}),
+    ...(milestone !== undefined ? { milestone } : {}),
+  };
+};
 
 const sortBadgeViews = (
   views: BadgeView[],

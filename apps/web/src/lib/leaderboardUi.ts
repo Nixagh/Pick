@@ -10,7 +10,8 @@ export type { PlayerTier } from '@banpick/shared';
 export const RANK_COLUMN_WIDTH = 64;
 export const PLAYER_COLUMN_WIDTH = 280;
 export const TIER_COLUMN_WIDTH = 76;
-export const BADGE_COLUMN_WIDTH = 148;
+/** Chip huy hiệu giờ là icon 18px + mốc bằng chữ, cần ~53px mỗi chip cho 3 chip + "+N". */
+export const BADGE_COLUMN_WIDTH = 216;
 export const AVERAGE_COLUMN_WIDTH = 120;
 export const RECORD_COLUMN_WIDTH = 140;
 export const MATCHES_COLUMN_WIDTH = 120;

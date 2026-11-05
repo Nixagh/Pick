@@ -33,8 +33,11 @@ export const AchievementBadge: React.FC<Props> = ({
         iconType={badge.iconType}
         iconValue={badge.iconValue}
         color={badge.color}
-        className="h-3.5 w-3.5"
+        className="h-[18px] w-[18px]"
       />
+      {!showLabel && badge.milestone !== undefined && (
+        <span className="tabular-nums">{badge.milestone}</span>
+      )}
       {showLabel && <span className="whitespace-nowrap">{badge.name}</span>}
     </span>
   );

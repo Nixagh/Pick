@@ -12,19 +12,39 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { frames, motifs, fallbackGlyph } = require('./badge-art.cjs');
+const { frames, motifs, fallbackGlyph, familyOf, setTierMark } = require('./badge-art.cjs');
 const { catalog } = require('./badge-catalog.cjs');
 const { catalog: legacyCatalog } = require('./badge-legacy-catalog.cjs');
 
-const OUT_DIR = path.resolve(__dirname, '../assets/badges');
-const MANIFEST_PATH = path.resolve(__dirname, 'badge-icons.json');
+const argValue = (name, fallback) => {
+  const flag = process.argv.find((arg) => arg.startsWith(`--${name}=`));
+  return flag ? flag.slice(`--${name}=`.length) : fallback;
+};
+
+const OUT_DIR = path.resolve(argValue('out', path.join(__dirname, '../assets/badges')));
+const MANIFEST_PATH = argValue('out')
+  ? path.join(OUT_DIR, 'badge-icons.json')
+  : path.resolve(__dirname, 'badge-icons.json');
 const PUBLIC_PREFIX = '/media/badges/';
 const ASSET_VERSION = 1;
 const CHECK = process.argv.includes('--check');
+/** own = màu riêng từng huy hiệu (khớp với viền chip trong DB); ramp = sáng dần theo bậc; flat = một màu cho cả họ. */
+const COLOR_MODE = argValue('color-mode', 'own');
+/** Dấu bậc trong họ: stars (mặc định) | contour | both | none. */
+const TIER_MARK = argValue('tier-mark', 'stars');
+setTierMark(TIER_MARK);
+
+/** Ánh kim của khung theo rarity: hình khung là họ, chất liệu là độ hiếm. */
+const METAL = {
+  COMMON: ['#dbe4f2', '#8f9eb5'],
+  RARE: ['#cfe4fb', '#7ba0cc'],
+  EPIC: ['#e5d8fb', '#a184d6'],
+  LEGENDARY: ['#f8e6bd', '#c9a35c'],
+  MYTHIC: ['#f8d5e2', '#cf7f9e'],
+  UNIQUE: ['#f2f5ff', '#b9c4d8'],
+};
 
 const PALETTE = {
-  RING: '#dbe4f2',
-  RINGD: '#8f9eb5',
   CORE: '#121a28',
 };
 
@@ -50,20 +70,53 @@ const mix = (hex, other, ratio) => {
 const escapeXml = (value) =>
   String(value).replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
+/** Bão hoà và độ sáng nhân theo hệ số, dùng cho dốc màu theo bậc. */
+const shade = (hex, saturation, lightness) => {
+  const [r, g, b] = parseHex(hex).map((channel) => channel / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const delta = max - min;
+  const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
+  const hue = Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b) * (180 / Math.PI);
+  const targetS = Math.max(0, Math.min(1, s * saturation));
+  const targetL = Math.max(0, Math.min(0.94, l * lightness));
+  const c = (1 - Math.abs(2 * targetL - 1)) * targetS;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = targetL - c / 2;
+  const sector = ((hue % 360) + 360) % 360;
+  const [r1, g1, b1] =
+    sector < 60 ? [c, x, 0] : sector < 120 ? [x, c, 0] : sector < 180 ? [0, c, x]
+      : sector < 240 ? [0, x, c] : sector < 300 ? [x, 0, c] : [c, 0, x];
+  return toHex([r1, g1, b1].map((channel) => (channel + m) * 255));
+};
+
+/** Dốc màu nội họ: bậc 1 xỉn và tối, bậc cuối là màu gốc của họ. */
+const TIER_RAMP = { 1: [0.5, 0.62], 2: [0.7, 0.76], 3: [0.86, 0.88], 4: [1, 1] };
+
 const fileNameFor = (code) => `${code.toLowerCase()}.svg`;
 
 const render = (definition) => {
-  const frame = frames[definition.rarity];
+  const family = familyOf(definition.code);
+  const frameKey = family ? family.frame : definition.rarity;
+  const frame = frames[frameKey];
   const motif = motifs[definition.code];
-  if (!frame) throw new Error(`Không có khung cho rarity ${definition.rarity} (${definition.code})`);
+  if (!frame) throw new Error(`Không có khung ${frameKey} cho ${definition.code}`);
   if (!motif) throw new Error(`Không có mô-típ cho ${definition.code}`);
 
+  const [ring, ringDark] = METAL[definition.rarity] || METAL.COMMON;
+  const accent = !family || COLOR_MODE === 'own'
+    ? definition.color
+    : COLOR_MODE === 'ramp'
+      ? shade(family.color, ...(TIER_RAMP[family.tier] || [1, 1]))
+      : family.color;
+
   const paints = {
-    '{{AC}}': definition.color,
-    '{{ACL}}': mix(definition.color, '#ffffff', 0.34),
-    '{{ACD}}': mix(definition.color, '#0a0f1a', 0.34),
-    '{{RING}}': PALETTE.RING,
-    '{{RINGD}}': PALETTE.RINGD,
+    '{{AC}}': accent,
+    '{{ACL}}': mix(accent, '#ffffff', 0.34),
+    '{{ACD}}': mix(accent, '#0a0f1a', 0.34),
+    '{{RING}}': ring,
+    '{{RINGD}}': ringDark,
     '{{CORE}}': PALETTE.CORE,
   };
 
@@ -112,11 +165,15 @@ const main = () => {
     }
 
     const bytes = Buffer.from(svg, 'utf8');
+    const family = familyOf(definition.code);
     manifest.push({
       code: definition.code,
       name: definition.name,
       rarity: definition.rarity,
       color: definition.color,
+      frame: family ? family.frame : definition.rarity,
+      family: family ? family.key : null,
+      tier: family ? family.tier : null,
       file,
       assetUrl,
       version: ASSET_VERSION,

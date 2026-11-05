@@ -55,6 +55,16 @@ describe('badge catalogue seed production', () => {
     assert.equal(milestone.rule.value, 25);
   });
 
+  it('mốc hiển thị bằng chữ suy ra đúng từ rule', () => {
+    const milestoneOf = require('../dist/services/badges/badgeService').milestoneOf;
+    const byCode = new Map(catalog.map((definition) => [definition.code, definition]));
+    assert.equal(milestoneOf(byCode.get('MATCHES_100')), 100);
+    assert.equal(milestoneOf(byCode.get('STREAK_WIN_5')), 5);
+    assert.equal(milestoneOf(byCode.get('TOP1_10')), 10);
+    assert.equal(milestoneOf(byCode.get('AVG_TOP3')), undefined, 'đương kim không có mốc');
+    assert.equal(milestoneOf({ rule: null }), undefined);
+  });
+
   it('TOP_METRIC luôn có giới hạn người nhận', () => {
     for (const definition of catalog) {
       if (definition.rule?.type === 'TOP_METRIC') {
