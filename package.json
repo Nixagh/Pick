@@ -32,6 +32,7 @@
     "badges:icons": "node apps/server/scripts/seed-badge-icons.cjs",
     "deploy": "node tools/deploy.cjs",
     "deploy:apply": "node tools/deploy.cjs --apply",
+    "deploy:full": "node tools/deploy.cjs --full --apply",
     "deploy:provision": "node tools/deploy.cjs --with-assets --apply",
     "test": "node --test \"apps/server/test/*.test.cjs\"",
     "video:record": "node tools/video/record.cjs",

@@ -4,14 +4,20 @@
  *
  *   node tools/deploy.cjs              # dry-run: in danh sách file sẽ đẩy
  *   node tools/deploy.cjs --apply      # đẩy thật
+ *   node tools/deploy.cjs --full       # bỏ qua manifest, đẩy toàn bộ
  *
  * Chỉ đụng vào bản build, ảnh icon huy hiệu dựng sẵn và file khởi động. Không bao giờ chạm
  * .env, apps/server/uploads (BGM + icon huy hiệu admin tải lên) hay ảnh ngoại trang
  * (--with-assets mới đẩy cả apps/server/assets).
  *
+ * PROD là SFTP-only nên không đọc được dung lượng thật phía server để so sánh; vì vậy
+ * ".deploy-manifest.json" ở máy dev là bản ghi duy nhất về thứ đang nằm trên PROD
+ * (sha256 từng file). Đẩy xong mới ghi manifest — sftp lỗi thì manifest vẫn như cũ.
+ *
  * Cấu hình qua biến môi trường: DEPLOY_SFTP_HOST, DEPLOY_SFTP_USER,
  * DEPLOY_SFTP_PORT (2022), DEPLOY_SFTP_KEY (đường dẫn private key).
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -21,6 +27,11 @@ const ROOT = path.resolve(__dirname, '..');
 const APPLY = process.argv.includes('--apply');
 /** Provision một PROD vừa bị xoá trắng: đẩy thêm ảnh ngoại trang (không có trong dist). */
 const WITH_ASSETS = process.argv.includes('--with-assets');
+/** Ép đẩy lại mọi file, dùng khi nghi ngờ manifest không khớp với PROD thật. */
+const FULL = process.argv.includes('--full') || WITH_ASSETS;
+
+/** Bản hash của lần đẩy gần nhất thành công. */
+const MANIFEST_FILE = path.join(ROOT, '.deploy-manifest.json');
 
 const HOST = process.env.DEPLOY_SFTP_HOST || 'free.ca-1.lemonhost.me';
 const USER = process.env.DEPLOY_SFTP_USER || '';
@@ -110,6 +121,31 @@ const collect = () => {
   return [...new Set(files)].sort();
 };
 
+/** Hash từ nội dung đĩa, không qua git show — git có thể trả CRLF và làm sai hash. */
+const hash = (file) =>
+  crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex');
+
+const readManifest = () => {
+  if (!fs.existsSync(MANIFEST_FILE)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(MANIFEST_FILE, 'utf8')).files || {};
+  } catch {
+    console.warn('Manifest hỏng hoặc sai cấu trúc — sẽ đẩy full và ghi lại.');
+    return {};
+  }
+};
+
+/**
+ * File cần đẩy = file có hash khác manifest. FULL thì coi manifest rỗng.
+ * Manifest rỗng mà danh sách file đã đầy nghĩa là lần đẩy đầu tiên, không phải "PROD đã mới".
+ */
+const delta = (files, manifest) => {
+  const hashes = new Map(files.map((file) => [file, hash(file)]));
+  if (FULL) return { hashes, toPush: files, skipped: [] };
+  const toPush = files.filter((file) => manifest[file] !== hashes.get(file));
+  return { hashes, toPush, skipped: files.filter((file) => !toPush.includes(file)) };
+};
+
 const main = () => {
   const files = collect();
   if (process.exitCode) return;
@@ -128,11 +164,27 @@ const main = () => {
     return;
   }
 
-  const bytes = files.reduce((sum, file) => sum + fs.statSync(path.join(ROOT, file)).size, 0);
+  const manifest = readManifest();
+  const { hashes, toPush, skipped } = delta(files, manifest);
+  const total = (list) => list.reduce((sum, file) => sum + fs.statSync(path.join(ROOT, file)).size, 0);
+  const reason = FULL
+    ? 'đẩy full theo cờ'
+    : Object.keys(manifest).length === 0
+      ? 'chưa có manifest — đẩy full lần đầu'
+      : `${skipped.length} file không đổi, bỏ qua`;
+
   console.log(`Mục tiêu: ${USER || '(chưa đặt DEPLOY_SFTP_USER)'}@${HOST}:${PORT}`);
-  console.log(`${files.length} file, ~${(bytes / 1024 / 1024).toFixed(1)} MB`);
+  console.log(`${files.length} file, ~${(total(files) / 1024 / 1024).toFixed(1)} MB — ${reason}`);
+  console.log(`Sẽ đẩy: ${toPush.length} file, ~${(total(toPush) / 1024).toFixed(0)} KB`);
   console.log(`Giữ nguyên: ${FORBIDDEN.join(', ')}`);
-  for (const file of files) console.log(`  ${file}`);
+  for (const file of toPush) console.log(`  ${file}`);
+
+  const stale = Object.keys(manifest).filter((file) => !files.includes(file));
+  if (stale.length > 0) {
+    console.log(`\nLưu ý: ${stale.length} file không còn trong bản build nhưng vẫn nằm trên PROD`);
+    console.log('  (sftp không xoá được) — cần xoá thủ công nếu chúng gây hỏng:');
+    for (const file of stale) console.log(`  ${file}`);
+  }
 
   if (!APPLY) {
     console.log('\n[dry-run] Thêm --apply để đẩy thật. Sau khi đẩy, gõ "restart" trong console Pterodactyl.');
@@ -143,14 +195,18 @@ const main = () => {
     process.exitCode = 1;
     return;
   }
+  if (toPush.length === 0) {
+    console.log('\nPROD đã ở đúng bản này — không đẩy gì. Dùng --full nếu nghi ngờ manifest lệch.');
+    return;
+  }
 
-  const dirs = [...new Set(files.map((file) => path.posix.dirname(file)))]
+  const dirs = [...new Set(toPush.map((file) => path.posix.dirname(file)))]
     .filter((dir) => dir !== '.')
     .sort((a, b) => a.split('/').length - b.split('/').length);
 
   const batch = [
     ...dirs.map((dir) => `-mkdir -p ${dir}`),
-    ...files.map((file) => `put "${path.join(ROOT, file).replace(/\\/g, '/')}" "${file}"`),
+    ...toPush.map((file) => `put "${path.join(ROOT, file).replace(/\\/g, '/')}" "${file}"`),
     'bye',
   ].join('\n');
 
@@ -172,9 +228,15 @@ const main = () => {
   );
 
   if (result.status === 0) {
-    console.log('\nĐã đẩy xong. Mở console Pterodactyl và gõ "restart" để nạp bản mới.');
+    // Ghi manifest theo bản build hiện tại, không theo toPush: file bị bỏ qua cũng đã khớp PROD.
+    const entries = Object.fromEntries(files.map((file) => [file, hashes.get(file)]));
+    fs.writeFileSync(
+      MANIFEST_FILE,
+      `${JSON.stringify({ updatedAt: new Date().toISOString(), files: entries }, null, 2)}\n`
+    );
+    console.log(`\nĐã đẩy ${toPush.length} file và ghi lại manifest. Mở console Pterodactyl và gõ "restart".`);
   } else {
-    console.error(`sftp thoát với mã ${result.status}.`);
+    console.error(`sftp thoát với mã ${result.status} — manifest giữ nguyên, lần sau sẽ đẩy lại đủ.`);
     process.exitCode = result.status || 1;
   }
 };

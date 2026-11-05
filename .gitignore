@@ -63,3 +63,6 @@ recordings/
 
 # Nhạc nền admin tải lên (lưu trên đĩa server)
 apps/server/uploads/
+
+# Bản hash PROD của tools/deploy.cjs (state riêng của máy dev pushing)
+.deploy-manifest.json

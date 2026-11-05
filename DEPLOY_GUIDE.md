@@ -271,10 +271,19 @@ Vì launcher đã tự chạy app, **không chạy song song PM2** trên cùng c
 ### 6.3 Đẩy bản build từ máy local
 ```bash
 npm run build          # build cả 3 package
-npm run deploy         # dry-run: in 172 file sẽ đẩy
-npm run deploy:apply   # đẩy thật qua sftp -b
+npm run deploy         # dry-run: in số file sẽ đẩy / số file bị bỏ qua
+npm run deploy:apply   # đẩy thật qua sftp -b (chỉ file đã đổi)
+npm run deploy:full    # đẩy lại toàn bộ, bỏ qua manifest
 ```
 `tools/deploy.cjs` đẩy `packages/shared/dist`, `apps/server/dist`, `apps/web/dist`, `package.json`, `package-lock.json`, `ecosystem.config.js`, `index.js` cùng **`package.json` của cả ba workspace** (`packages/shared`, `apps/server`, `apps/web`), và **tự chặn** `.env`, `apps/server/uploads`, `node_modules`. Thiếu manifest của workspace thì `npm ci` trên server không nhận diện được workspace, chỉ cài dependency gốc (~113 gói) và app chết vì `Cannot find module 'helmet'` dù `dist` đã đẩy đủ. Sau khi đẩy, mở console panel gõ `restart`.
+
+**Deploy chỉ file thay đổi.** SFTP của panel không cho chạy lệnh từ xa và `ls -l` trên đó trả dung lượng không đáng tin, nên không so sánh được với PROD. Script thay vào đó giữ `.deploy-manifest.json` ở máy dev (đã `.gitignore`): bảng `sha256` của từng file trong lần đẩy thành công gần nhất, và chỉ `put` file có hash khác.
+
+- **Lần đầu, hoặc sau khi mất manifest:** không có baseline → tự động đẩy full 227 file (~2.1 MB) rồi ghi manifest.
+- **Hash tính từ file trên đĩa**, không qua `git show` — git có thể trả nội dung đã đổi CRLF và sinh ra hash khác với thứ thực sự được đẩy.
+- **Manifest chỉ ghi khi `sftp` exit 0.** sftp báo lỗi thì manifest giữ nguyên, lần sau đẩy lại đủ số file còn thiếu.
+- **Muốn ép đẩy lại:** `--full`, hoặc `npm run deploy:full`. Dùng khi nghi ngờ PROD bị sửa thủ công ngoài script.
+- **File bị loại khỏi bản build** (chunk web cũ, script ops đã xoá) vẫn nằm lại trên PROD vì sftp không xoá được; script in danh sách này để bạn tự xoá trong File Manager nếu cần.
 
 **Script ops cũng phải có trên PROD** vì PROD chỉ nhận `dist`, không có source. Mười bốn file được đẩy: `badge-catalog.cjs`, `badge-legacy-catalog.cjs`, `badge-art.cjs`, `badge-icons.json`, `build-badge-icons.cjs`, `seed-badge-catalog.cjs`, `seed-badge-definitions.cjs`, `seed-badge-icons.cjs`, `migrate-live-badges.cjs`, `migrate-drop-stale-user-index.cjs`, `grant-tokens-all-users.cjs`, `seed-cosmetics.cjs`, `prepare-cosmetics.cjs`, `cosmetics-assets.json`. Bốn script cố ý **không** bao giờ đẩy (`seed-test-data.cjs`, `seed-feature-test-data.cjs`, `cleanup-test-data.cjs`, `simulate-match.cjs`) vì chúng ghi/xoá dữ liệu thật — để trên production chỉ tổ một lần bấm nhầm.
 
@@ -297,6 +306,7 @@ Cấu hình qua biến môi trường: `DEPLOY_SFTP_HOST`, `DEPLOY_SFTP_USER`, `
 npm run build
 npm run deploy:provision     # = node tools/deploy.cjs --with-assets --apply
 ```
+`--with-assets` luôn được coi là **đẩy full**: PROD vừa bị xoá trắng nên manifest cũ vô nghĩa. Đẩy thành công thì manifest được ghi lại, các lần `deploy:apply` sau quay về chế độ chỉ-file-đổi.
 
 ### 6.4 Nhạc nền, icon và ảnh ngoại trang có mất khi deploy không?
 **Không**, nếu làm đúng theo 6.3:
@@ -341,6 +351,7 @@ BADGE_MAX_FILE_MB=1
    npm run build
    npm run deploy:provision     # dry-run trước bằng: npm run deploy -- --with-assets
    ```
+   Không cần xoá `.deploy-manifest.json` thủ công — `--with-assets` đã ép đẩy full và ghi manifest mới.
 4. **Khôi phục dữ liệu**: trả `.env` về gốc app; copy `uploads/` vào chỗ mới nếu đã đổi ở 6.6; thêm `BGM_UPLOAD_DIR` / `BADGE_UPLOAD_DIR` vào `.env`.
 5. **Cài dependency và chạy** trong console panel: `npm ci --omit=dev` (launcher cũng tự chạy đúng lệnh này khi `NODE_ENV=production` và thiếu `node_modules`) rồi `restart`. Nếu trước đó có tiến trình PM2 cũ, stop nó để tránh trùng cổng.
 6. **Kiểm tra**: mở trang chủ (SPA và API cùng gốc ⇒ không có request nào tới `localhost`), đăng nhập, vào Admin → Nhạc nền thấy lại danh sách và nghe được tệp, mở một phòng thử tới màn Draft.
