@@ -363,3 +363,9 @@ Còn mở:
   (Đội 2) pick sau", và tài khoản không phải captain đội thắng (host QA Thắng) **không** thấy hai
   nút chọn. Hai nút dành cho đội thắng chưa bấm trực tiếp trong phiên QA vì tài khoản trình duyệt
   không trúng quay captain; đường đó đã phủ bằng test server (bao gồm chặn người không thắng).
+- Tiếp theo (cùng ngày): thêm tag **PICK TRƯỚC** màu hổ phách ngay trên dòng của captain sẽ pick đầu
+  trong bảng kết quả minigame (`entry.playerId === roomState.captains[config.firstPickCaptainIndex].playerId`),
+  chỉ áp dụng `FIRST_PICK` vì `EACH_PICK` đổi quyền pick sau từng lượt. Tag ăn theo `firstPickCaptainIndex`
+  nên đổi vị trí ngay khi đội thắng bấm chọn. QA live phòng `6W94LG`: ban đầu tag ở QA Thắng (Đội 2,
+  đội thua pick trước theo mặc định); sau khi đội thắng QA Á Quân gửi `CHOOSE_PICK_ORDER(true)` thì tag
+  chuyển sang dòng QA Á Quân và dòng mô tả thành "QA Á Quân (Đội 1) pick trước, QA Thắng (Đội 2) pick sau".

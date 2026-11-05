@@ -222,6 +222,9 @@ export const MinigameView: React.FC = () => {
       roomState.captains.findIndex((entry) => entry.playerId === winnerCaptain.playerId);
   const teamLabel = (entry?: { displayName: string; teamIndex: number } | null) =>
     entry ? `${entry.displayName} (Đội ${entry.teamIndex})` : 'Đối thủ';
+  // Cập nhật ngay khi đội thắng đổi lựa chọn, vì tag gắn theo firstPickCaptainIndex hiện hành.
+  const firstPickPlayerId =
+    roomState.captains[roomState.config.firstPickCaptainIndex ?? 0]?.playerId;
   const canShowArena = !isFinished && remaining <= 0;
 
   const getLaneValue = (playerId: string) =>
@@ -437,6 +440,11 @@ export const MinigameView: React.FC = () => {
                         : 'Không hoàn thành'}
                     </p>
                   </div>
+                  {game.context !== 'PICK' && entry.playerId === firstPickPlayerId && (
+                    <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      PICK TRƯỚC
+                    </span>
+                  )}
                   {isWinner && (
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                       {game.context === 'PICK' ? 'THẮNG · ĐƯỢC PICK' : 'THẮNG · QUYỀN CHỌN PICK'}
