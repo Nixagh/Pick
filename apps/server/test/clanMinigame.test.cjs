@@ -93,6 +93,46 @@ describe('Minigame trước Ban/Pick', () => {
     assert.equal(room.draftState.currentTurnCaptainId, room.captains[1].playerId);
   });
 
+  it('đội thắng minigame đầu draft tự chọn pick trước hoặc nhường pick trước', async () => {
+    const { service, room, hostPlayer, secondPlayer } = await makeRoom();
+    room.config.minigameEnabled = true;
+    service.startMinigame(room.code, hostPlayer.id);
+    const game = forceMinigame(room, 'MATH');
+    service.submitMinigame(room.code, hostPlayer.id, {
+      sessionId: game.id,
+      elapsedMs: 1000,
+      score: 9,
+    });
+    service.submitMinigame(room.code, secondPlayer.id, {
+      sessionId: game.id,
+      elapsedMs: 2000,
+      score: 1,
+    });
+
+    // Mặc định đội thắng nhường (chọn sau) cho tới khi tự đổi.
+    assert.equal(room.config.firstPickCaptainIndex, 1);
+    assert.throws(
+      () => service.choosePickOrder(room.code, secondPlayer.id, true),
+      /Chỉ đội trưởng đội thắng/
+    );
+
+    service.choosePickOrder(room.code, hostPlayer.id, true);
+    assert.equal(room.config.firstPickCaptainIndex, 0);
+
+    service.choosePickOrder(room.code, hostPlayer.id, false);
+    assert.equal(room.config.firstPickCaptainIndex, 1);
+  });
+
+  it('không chọn quyền pick khi minigame chưa kết thúc', async () => {
+    const { service, room, hostPlayer } = await makeRoom();
+    room.config.minigameEnabled = true;
+    service.startMinigame(room.code, hostPlayer.id);
+    assert.throws(
+      () => service.choosePickOrder(room.code, hostPlayer.id, true),
+      /chưa kết thúc/
+    );
+  });
+
   it('xếp hạng TUG theo số lần bấm và STOP_BAR theo sai số thấp', async () => {
     const tugRoom = await makeRoom();
     forceMinigame(tugRoom.room, 'TUG');

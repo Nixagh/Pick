@@ -1039,6 +1039,42 @@ export class RoomService {
     return room;
   }
 
+  /**
+   * Thể thức "chỉ đầu draft": đội thắng minigame chọn pick trước hay nhường cho đối thủ.
+   * Mặc định sau finishMinigame là pick sau; đội thắng có thể đổi bất cứ lúc nào trước khi
+   * host bắt đầu Ban/Pick, nên ngườiAFK vẫn không làm nghẽn luồng.
+   */
+  public choosePickOrder(
+    roomCode: string,
+    playerId: string,
+    winnerPicksFirst: boolean
+  ): RoomState {
+    const room = this.requireRoom(roomCode);
+    if (room.status !== 'CAPTAIN_PICK') {
+      throw new Error('Chỉ chọn quyền pick sau minigame và trước vòng Ban/Pick');
+    }
+    const game = room.minigame;
+    if (!game || game.context !== 'FIRST_PICK' || game.status !== 'FINISHED') {
+      throw new Error('Minigame đầu draft chưa kết thúc');
+    }
+    const winnerCaptain = room.captains.find(
+      (captain) => captain.teamIndex - 1 === game.winnerTeamIndex
+    );
+    if (!winnerCaptain) throw new Error('Không xác định được đội thắng minigame');
+    if (playerId !== winnerCaptain.playerId) {
+      throw new Error('Chỉ đội trưởng đội thắng minigame được chọn quyền pick');
+    }
+    const captainCount = room.captains.length;
+    const winnerIndex = room.captains.indexOf(winnerCaptain);
+    room.config.firstPickCaptainIndex = winnerPicksFirst
+      ? winnerIndex
+      : captainCount > 1
+        ? (winnerIndex + 1) % captainCount
+        : winnerIndex;
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
   public startDraft(
     roomCode: string,
     hostPlayerId: string,

@@ -121,6 +121,15 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  /**
+   * Thể thức "chỉ đầu draft": đội thắng minigame tự chọn pick trước hay nhường pick trước
+   * cho đối thủ. Chỉ đội trưởng đội thắng được gọi, trước khi host bắt đầu Ban/Pick.
+   */
+  CHOOSE_PICK_ORDER: (
+    payload: { roomCode: string; winnerPicksFirst: boolean },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
   ROLL_CLAN_ROUND: (
     payload: { roomCode: string },
     callback?: (res: { success: boolean; error?: string }) => void

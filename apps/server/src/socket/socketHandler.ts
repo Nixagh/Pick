@@ -398,6 +398,23 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    // 10b. CHOOSE_PICK_ORDER — đội thắng minigame "chỉ đầu draft" chọn pick trước hay nhường
+    safeOn(socket, 'CHOOSE_PICK_ORDER', async ({ roomCode, winnerPicksFirst }, callback) => {
+      try {
+        const { player } = resolveActingPlayer(socket, roomCode);
+        const updatedRoom = roomService.choosePickOrder(
+          roomCode,
+          player.id,
+          winnerPicksFirst === true
+        );
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
     // 11. START_DRAFT
     safeOn(socket, 'START_DRAFT', async ({ roomCode, firstPickCaptainIndex }, callback) => {
       try {

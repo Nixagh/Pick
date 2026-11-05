@@ -37,7 +37,7 @@ WAITING
 
 - `CLAN_PICK` không phải trạng thái trận mới; là sub-state trong Summary sau khi trận kết thúc, giống vị trí `ClanRerollView` hiện tại.
 - Host roll từng đợt (server-authoritative), đội trưởng chọn clan; người khác theo dõi.
-- Minigame diễn ra trước player draft và chỉ quyết định thứ tự pick. Từ 2026-11-04, `FIRST_PICK` theo tinh thần "thắng thì nhường": đội thua pick trước, đội thắng pick sau (xem mục "Cập nhật 2026-11-04"); `EACH_PICK` vẫn giữ đội thắng lượt đó được chọn 1 người.
+- Minigame diễn ra trước player draft và chỉ quyết định thứ tự pick. `FIRST_PICK` (từ 2026-11-04): **đội thắng tự chọn pick trước hay nhường pick trước**; mặc định khi chưa chọn là nhường (đội thua pick trước). `EACH_PICK` vẫn giữ đội thắng lượt đó được chọn 1 người.
 
 ### 3.1 Cấu hình trong phòng
 
@@ -339,3 +339,27 @@ Còn mở:
 - **Thẻ chốt Tộc/Hệ có nút copy ảnh.** Mỗi thẻ đợt đã công bố trong `ClanPickView` thêm nút "Copy ảnh": `html-to-image` render đúng thẻ đó (`pixelRatio 2`, nền `#020617`, `skipFonts`) rồi `navigator.clipboard.write([ClipboardItem])`; khi API không khả dụng (PROD HTTP, trang không focus) thì tải `toc-he-dot-<n>-<roomCode>.png` và báo rõ bằng toast. Không có confirm dialog. Helper `copyImage` mới trong `apps/web/src/lib/browser.ts`.
 - Kiểm chứng: `npm test` **216/216** (thêm test "công bố Tộc/Hệ ngay mỗi đợt", test FIRST_PICK đổi thành `firstPickCaptainIndex = 1` và chặn client ghi đè, TUG thành `0`); lint 0 error; QA thật trên `http://localhost:4000` phòng `SZZH7D` (4 tài khoản `qa.badge01..04`): spin V2 có 2 avatar `<image>` + 2 `clipPath`, tag tên màu `rgb(30,27,46)` và font `Plus Jakarta Sans` (không phải `nc_gold`/`font_montserrat` đang trang bị); minigame TUG `winnerTeam=1 → firstPickCaptainIndex=0`, badge "THẮNG · PICK SAU", draft mở màn bằng "LƯỢT CỦA BẠN!" đúng đội thua; Đợt 1 clan xong thì log `clanResults=1 ... clanDraftStatus=PICKING` và tab "Đợt 1 Chưa xếp" bật trong khi "Đợt 2/3 Chưa mở" vẫn tắt; bấm "Copy ảnh" sinh ảnh hợp lệ (harness không focus nên rơi vào nhánh tải PNG).
 - Ghi chú harness: console QA có 1 lỗi CSP `script-src 'self'` chặn blob worker của `canvas-confetti` (đường confetti toàn cục ở `RankingPanel`/`SpinEventView`, không phải code gacha mới; vẫn chạy fallback 2D).
+
+## Cập nhật 2026-11-04 (lượt 2): đội thắng tự chọn quyền pick
+
+- Bỏ quy tắc cứng "thắng là pick sau". `finishMinigame` vẫn đặt mặc định **nhường** (đội thua pick
+  trước) nhưng đội thắng được đổi bất cứ lúc nào trước khi host bấm "Vào Ban/Pick".
+- Event mới `CHOOSE_PICK_ORDER { roomCode, winnerPicksFirst }` → `roomService.choosePickOrder`:
+  chỉ chạy khi `status = CAPTAIN_PICK`, minigame `FIRST_PICK` đã `FINISHED`, và **đúng đội trưởng
+  đội thắng** gọi (xác định qua `winnerTeamIndex` → captain có `teamIndex - 1 === winnerTeamIndex`,
+  so với playerId của socket). Không có cờ "đã chọn" mới: kết quả vẫn ghi thẳng vào
+  `config.firstPickCaptainIndex` (trước = index của đội thắng, sau = index kế tiếp).
+- `startDraft` tiếp tục bỏ qua `firstPickCaptainIndex` do client gửi lên khi minigame đã kết thúc,
+  nên lựa chọn của đội thắng không bị giá trị cũ của host ghi đè.
+- UI `MinigameView` (chỉ `FIRST_PICK`): bảng kết quả thêm khối "Đội X thắng — quyền pick thuộc về
+  đội này" + hai nút **Tôi pick trước / Nhường pick trước** cho riêng captain đội thắng; các tài
+  khoản khác chỉ thấy dòng mô tả thứ tự hiện tại và ghi chú "Chỉ đội trưởng đội thắng mới đổi được
+  lựa chọn này.". Badge đổi thành "THẮNG · QUYỀN CHỌN PICK", heading "Đấu trí: đội thắng chọn quyền Pick".
+- Không chặn luồng: nếu đội thắng không bấm gì (AFK), host vẫn vào draft bình thường với mặc định nhường.
+- Kiểm chứng: `npm test` **223/223** (thêm 2 test: đội thắng đổi trước/sau và người không thắng bị
+  từ chối; chưa xong minigame thì bị từ chối), build web đạt, lint 0 error. QA live phòng `EZY7GZ`
+  (minigame KÉO CO, không ai bấm → auto-complete): badge "THẮNG · QUYỀN CHỌN PICK", khối kết quả
+  ghi "QA Thua (Đội 2) thắng — quyền pick thuộc về đội này / QA Thắng (Đội 1) pick trước, QA Thua
+  (Đội 2) pick sau", và tài khoản không phải captain đội thắng (host QA Thắng) **không** thấy hai
+  nút chọn. Hai nút dành cho đội thắng chưa bấm trực tiếp trong phiên QA vì tài khoản trình duyệt
+  không trúng quay captain; đường đó đã phủ bằng test server (bao gồm chặn người không thắng).
