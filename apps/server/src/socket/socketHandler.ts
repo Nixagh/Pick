@@ -10,6 +10,7 @@ import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
 import { authService } from '../services/authService';
 import { syncPlayerSnapshot } from '../services/room/players';
+import { canActAsHost, TEMP_HOST_TTL_MS } from '../services/room/access';
 import { AUTH_COOKIE, parseCookieHeader } from '../utils/authCookie';
 import { validateDto } from '../dtos/validation';
 import { UpdateRoomConfigSchema } from '../dtos/room';
@@ -45,6 +46,32 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     minigameTimers.set(key, timer);
   };
 
+  const tempHostTimers = new Map<string, NodeJS.Timeout>();
+
+  const clearTempHostTimer = (roomCode: string) => {
+    const key = roomCode.toUpperCase();
+    const timer = tempHostTimers.get(key);
+    if (timer) clearTimeout(timer);
+    tempHostTimers.delete(key);
+  };
+
+  /** Hết TTL thì phải dọn hẳn khỏi state để icon biến mất, không chỉ âm thầm từ chối quyền. */
+  const scheduleTempHostExpiry = (roomCode: string) => {
+    clearTempHostTimer(roomCode);
+    const key = roomCode.toUpperCase();
+    const timer = setTimeout(() => {
+      tempHostTimers.delete(key);
+      try {
+        const updated = roomService.expireTempHost(key);
+        if (updated) io.to(key).emit('ROOM_STATE_UPDATE', { state: updated });
+      } catch (err: any) {
+        console.error(`Temp host expiry error for room ${key}:`, err.message);
+      }
+    }, TEMP_HOST_TTL_MS);
+    timer.unref?.();
+    tempHostTimers.set(key, timer);
+  };
+
   // Xác định người chơi thật sự đứng sau socket, không tin dữ liệu client gửi lên
   const resolveActingPlayer = (socket: Socket<any, any>, roomCode: string) => {
     const room = roomService.getRoom(roomCode);
@@ -60,7 +87,8 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
   const requireHost = (socket: Socket<any, any>, roomCode: string) => {
     const { room, player } = resolveActingPlayer(socket, roomCode);
-    if (player.id !== room.hostId) {
+    // Host tạm thời đi kèm được toàn quyền như host thật, theo quyết định của phần B.
+    if (!canActAsHost(room, player.id)) {
       throw new Error('Chỉ có Host mới có quyền thực hiện thao tác này');
     }
     return { room, player };
@@ -682,6 +710,35 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const { player } = requireHost(socket, roomCode);
         const updatedRoom = await roomService.unlockRankedMatch(roomCode, roundNumber, player.id);
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    // 14e. Host tạm thời: người trong phòng tự nhận quyền khi host thật không thao tác được
+    safeOn(socket, 'CLAIM_TEMP_HOST', async ({ roomCode }, callback) => {
+      try {
+        const { room, player } = resolveActingPlayer(socket, roomCode);
+        const updatedRoom = roomService.claimTempHost(room.code, player.id);
+        scheduleTempHostExpiry(room.code);
+        io.to(room.code).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        console.log(`[temp-host] ${player.displayName} nhận quyền host tạm thời ở phòng ${room.code}`);
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    safeOn(socket, 'REVOKE_TEMP_HOST', async ({ roomCode }, callback) => {
+      try {
+        const { room, player } = resolveActingPlayer(socket, roomCode);
+        const updatedRoom = roomService.releaseTempHost(room.code, player.id);
+        clearTempHostTimer(room.code);
+        io.to(room.code).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        console.log(`[temp-host] ${player.displayName} nhả quyền host tạm thời ở phòng ${room.code}`);
         if (callback) callback({ success: true });
       } catch (err: any) {
         if (callback) callback({ success: false, error: err.message });

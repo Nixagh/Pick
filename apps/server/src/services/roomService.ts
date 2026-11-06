@@ -50,6 +50,7 @@ import {
 } from './room/minigame';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
 import { cosmeticRewardService } from './cosmetics/rewardService';
+import * as hostAccess from './room/access';
 import { emitDataChanged } from './dataEvents';
 import { badgeService } from './badges/badgeService';
 
@@ -75,7 +76,9 @@ export class RoomService {
   }
 
   private requireHost(room: RoomState, hostPlayerId: string, action: string): void {
-    if (room.hostId !== hostPlayerId) throw new Error(`Chỉ có Host mới có quyền ${action}`);
+    if (!hostAccess.canActAsHost(room, hostPlayerId)) {
+      throw new Error(`Chỉ có Host mới có quyền ${action}`);
+    }
   }
 
   public createRoom(
@@ -258,7 +261,7 @@ export class RoomService {
     );
     if (!requester) throw new Error('Không tìm thấy người chơi');
 
-    const isHost = requester.id === room.hostId;
+    const isHost = hostAccess.canActAsHost(room, requester.id);
     const isSelfUpdate = requester.id === targetPlayerId;
     if (!isHost && !isSelfUpdate) {
       throw new Error('Bạn chỉ được cập nhật hồ sơ của chính mình hoặc phải là Host');
@@ -567,6 +570,34 @@ export class RoomService {
     const room = this.requireRoom(roomCode);
     unlockRankingRound(room, roundNumber, actor);
     return this.persistRanking(room);
+  }
+
+  /**
+   * Host tạm thời cho người trong phòng thao tác thay khi host thật mất kết nối.
+   * Quyền chỉ sống trong RAM và tự hết sau TEMP_HOST_TTL_MS, không sửa hostId gốc.
+   */
+  public claimTempHost(roomCode: string, playerId: string): RoomState {
+    const room = this.requireRoom(roomCode);
+    hostAccess.claimTempHost(room, playerId);
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  /** Actor để trống là thu hồi từ nguồn đặc quyền (admin), không phải người chơi trong phòng. */
+  public releaseTempHost(roomCode: string, actorPlayerId?: string): RoomState {
+    const room = this.requireRoom(roomCode);
+    hostAccess.releaseTempHost(room, actorPlayerId);
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  /** Nhả quyền khi hết TTL; trả null nếu phòng hoặc quyền đã mất từ trước. */
+  public expireTempHost(roomCode: string): RoomState | null {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room?.tempHostPlayerId) return null;
+    hostAccess.releaseTempHost(room);
+    this.roomStore.saveRoom(room);
+    return room;
   }
 
   private async persistRanking(room: RoomState): Promise<RoomState> {

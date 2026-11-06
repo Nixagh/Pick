@@ -366,6 +366,12 @@ export interface RoomState {
   code: string;
   hostId: string;
   hostDisplayName: string;
+  /**
+   * Host tạm thời: người được cấp quyền host khi host thật mất kết nối và không thao tác tiếp được.
+   * Chỉ sống trong RAM và tự hết sau TEMP_HOST_TTL_MS; host thật luôn được giữ nguyên.
+   */
+  tempHostPlayerId?: string;
+  tempHostGrantedAt?: number;
   status: RoomStatus;
   config: RoomConfig;
   allPlayers: Player[];

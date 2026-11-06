@@ -204,6 +204,26 @@ adminRouter.post('/rooms/:code/ranking/:round/unlock', async (req, res) => {
   }
 });
 
+// Admin thu hồi host tạm thời khi người giữ quyền không còn thao tác hoặc bị lạm dụng
+adminRouter.post('/rooms/:code/temp-host/revoke', async (req, res) => {
+  try {
+    const roomCode = req.params.code.toUpperCase().trim();
+
+    const room = roomService.getRoom(roomCode);
+    if (!room) {
+      return res.status(404).json({ error: 'Phòng không còn trong bộ nhớ (có thể đã quá 6 giờ)' });
+    }
+
+    const updatedRoom = roomService.releaseTempHost(roomCode);
+    const io = req.app.get('io');
+    if (io) io.to(roomCode).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+
+    return res.json({ success: true, room: updatedRoom });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 // Admin nhập tay một trận offline đã chơi xong (chia đội + kết quả 3 đợt bắt buộc, kèo/Tộc Hệ tùy chọn)
 adminRouter.post('/history/offline', async (req, res) => {
   try {

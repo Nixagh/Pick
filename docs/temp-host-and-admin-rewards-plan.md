@@ -28,7 +28,37 @@ Guardrails đi kèm P1 + toàn quyền (vì đây là tổ hợp rủi ro cao nh
 
 ## Trạng thái triển khai
 
-**Phần A: đã xong** (2026-11-06). **Phần B: chưa bắt đầu.**
+**Phần A: đã xong + đã commit `cc10260`** (2026-11-06). **Phần B: đã xong, chờ duyệt** (2026-11-06).
+
+### B10. Kết quả thực thi phần B (2026-11-06)
+
+`npm test` = 236/236 pass. Web build sạch. Kiểm end-to-end qua socket thật: **11/11 đạt**
+(`node tmp/verify-temp-host.cjs`, cần server chạy ở 4000).
+
+| File | Thay đổi |
+|---|---|
+| [packages/shared/src/types.ts](../packages/shared/src/types.ts) | `tempHostPlayerId?`, `tempHostGrantedAt?` ngay cạnh `hostId` |
+| [packages/shared/src/events.ts](../packages/shared/src/events.ts) | `CLAIM_TEMP_HOST`, `REVOKE_TEMP_HOST` |
+| `apps/server/src/services/room/access.ts` (mới) | `TEMP_HOST_TTL_MS` (60 phút), `activeTempHostPlayerId`, `canActAsHost`, `claimTempHost`, `releaseTempHost` |
+| [apps/server/src/services/roomService.ts](../apps/server/src/services/roomService.ts) | `requireHost` + inline `isHost` dùng helper; thêm `claimTempHost` / `releaseTempHost` / `expireTempHost` |
+| [apps/server/src/socket/socketHandler.ts](../apps/server/src/socket/socketHandler.ts) | `requireHost` dùng helper (mở luôn 16 event host); 2 handler mới + `tempHostTimers` tự dọn khi hết TTL |
+| [apps/server/src/routes/adminRoutes.ts](../apps/server/src/routes/adminRoutes.ts) | `POST /rooms/:code/temp-host/revoke` cho admin |
+| [apps/web/src/App.tsx](../apps/web/src/App.tsx) | role HOST suy thêm từ `tempHostPlayerId` |
+| [apps/web/src/components/RankingPanel.tsx](../apps/web/src/components/RankingPanel.tsx) | nút ẩn "Host tạm thời" (opacity-25, hover mới rõ) + chip "Bạn đang là host tạm thời · Nhả quyền" + icon `UserCog` cạnh tên người giữ quyền |
+| `apps/server/test/tempHost.test.cjs` (mới, 9 case) | claim/đổi hostId gốc/one-at-a-time/TTL/revoke/expire/admin revoke/người thứ ba bị chặn |
+
+Sai lệch so với kế hoạch, có chủ đích:
+
+- **RESET_ROOM không cần code dọn rights**: reset tạo phòng mới với code mới nên `tempHostPlayerId` mất tự nhiên.
+- **Không thêm icon ở LobbyPlayersPanel**: quyền tạm thời chỉ claim được từ Summary, đánh dấu ở Lobby là thừa.
+- **Server không chặn phase khi claim** (event chạy được cả lúc draft), chỉ UI giới hạn ở Summary — hữu ích khi host rớt
+  giữa đợt quay Tộc/Hệ hoặc minigame.Siết lại sau này chỉ cần thêm điều kiện `room.status` trong `claimTempHost`.
+
+Chưa kiểm trong trình duyệt: màn Summary thật (cần một trận đấu xong 3 đợt với ≥4 tài khoản), nên phần **hiển thị** nút ẩn
+và icon mới chỉ chắc chắn qua build + suy ra từ `currentRole`. Kiểm được: lobby + role + socket + guard + broadcast.
+
+---
+
 
 ### A7. Kết quả thực thi phần A (2026-11-06)
 

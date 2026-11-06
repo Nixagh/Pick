@@ -171,6 +171,17 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  // Host tạm thời: người chơi tự nhận để thao tác thay host thật khi host mất kết nối
+  CLAIM_TEMP_HOST: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  REVOKE_TEMP_HOST: (
+    payload: { roomCode: string },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
   // Feature: sync lobby participant / surePick selection to all clients
   UPDATE_LOBBY_SELECTION: (
     payload: {

@@ -185,7 +185,7 @@ export const App: React.FC = () => {
         setCurrentRole(role);
       } else if (myId) {
         const myPlayer = state.allPlayers.find((player) => player.id === myId);
-        if (state.hostId === myId) setCurrentRole('HOST');
+        if (state.hostId === myId || state.tempHostPlayerId === myId) setCurrentRole('HOST');
         else if (myPlayer?.isCaptain || state.captains?.some((c) => c.playerId === myId)) setCurrentRole('CAPTAIN');
         else setCurrentRole('PLAYER');
       }

@@ -23,6 +23,7 @@ import {
   RefreshCw,
   Save,
   Trophy,
+  UserCog,
 } from 'lucide-react';
 
 const ROUNDS = [1, 2, 3];
@@ -33,8 +34,10 @@ const teamBadgeClass = (color?: string): string => {
 };
 
 export const RankingPanel: React.FC = () => {
-  const { roomState, currentRole } = useRoomStore();
+  const { roomState, currentRole, myPlayerId } = useRoomStore();
   const isHost = currentRole === 'HOST';
+  const tempHostPlayerId = roomState?.tempHostPlayerId;
+  const isTempHost = !!tempHostPlayerId && tempHostPlayerId === myPlayerId;
   const summary = roomState?.matchSummary;
   const ranking = summary?.ranking;
   const matches = ranking?.matches || [];
@@ -64,6 +67,7 @@ export const RankingPanel: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [tempHosting, setTempHosting] = useState(false);
 
   const currentMatch = matches.find((match) => match.roundNumber === selectedRound);
   const isLocked = currentMatch?.status === 'LOCKED';
@@ -173,7 +177,48 @@ export const RankingPanel: React.FC = () => {
   const teamColor = (teamId?: string) => (teamId ? teamColorById.get(teamId) : undefined);
 
   const canEdit = isHost && !isLocked;
-  const busy = saving || syncing;
+  const busy = saving || syncing || tempHosting;
+
+  /** Host thật mất kết nối thì người trong phòng tự nhận quyền để chốt tiếp 3 đợt. */
+  const handleClaimTempHost = async () => {
+    if (!roomState || busy) return;
+    const confirmed = await confirmAction({
+      title: 'Nhận quyền host tạm thời',
+      message:
+        'Bạn sẽ thao tác thay Host (xếp hạng, khóa trận) tới khi Host thật lấy lại quyền hoặc sau 60 phút. Cả phòng sẽ thấy bạn đang giữ quyền.',
+      confirmLabel: 'Nhận quyền',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
+    setTempHosting(true);
+    setError(null);
+    socket.emit('CLAIM_TEMP_HOST', { roomCode: roomState.code }, (res) => {
+      setTempHosting(false);
+      if (!res?.success) {
+        playSfx('ui.error');
+        setError(res?.error || 'Không nhận được quyền host tạm thời');
+        return;
+      }
+      playSfx('ui.success');
+      notify.success('Bạn là host tạm thời');
+    });
+  };
+
+  const handleReleaseTempHost = () => {
+    if (!roomState || busy) return;
+    setTempHosting(true);
+    setError(null);
+    socket.emit('REVOKE_TEMP_HOST', { roomCode: roomState.code }, (res) => {
+      setTempHosting(false);
+      if (!res?.success) {
+        playSfx('ui.error');
+        setError(res?.error || 'Không nhả được quyền host tạm thời');
+        return;
+      }
+      playSfx('ui.click');
+      notify.info('Đã nhả quyền host tạm thời');
+    });
+  };
 
   const movePlayer = (fromIndex: number, toIndex: number) => {
     if (!canEdit || syncing) return;
@@ -465,6 +510,12 @@ export const RankingPanel: React.FC = () => {
                         {player.isCaptain && (
                           <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         )}
+                        {player.id === tempHostPlayerId && (
+                          <UserCog
+                            className="w-3.5 h-3.5 text-amber-300 shrink-0"
+                            aria-label="Host tạm thời"
+                          />
+                        )}
                       </div>
                       <span className="text-[10px] text-slate-400">
                         {team?.name || 'Không có đội'} · {player.score} điểm
@@ -613,9 +664,39 @@ export const RankingPanel: React.FC = () => {
               )}
 
               {!isHost && (
-                <p className="text-[10px] text-slate-500 leading-relaxed">
-                  Chỉ Host mới có quyền xếp hạng và khóa trận. Kết quả sẽ cập nhật realtime cho mọi người.
-                </p>
+                <div className="space-y-2">
+                  <p className="text-[10px] text-slate-500 leading-relaxed">
+                    Chỉ Host mới có quyền xếp hạng và khóa trận. Kết quả sẽ cập nhật realtime cho mọi người.
+                  </p>
+                  {/* Nút mờ, chỉ rõ lên khi di chuột: dùng khi Host thật mất kết nối giữa trận */}
+                  <button
+                    type="button"
+                    onClick={handleClaimTempHost}
+                    disabled={busy}
+                    title="Nhận quyền thao tác thay Host"
+                    className="flex items-center gap-1.5 text-[10px] text-slate-400 opacity-25 transition-opacity hover:text-amber-300 hover:opacity-100 focus:text-amber-300 focus:opacity-100 disabled:opacity-10"
+                  >
+                    <UserCog className="w-3 h-3 shrink-0" />
+                    <span>Host tạm thời</span>
+                  </button>
+                </div>
+              )}
+
+              {isTempHost && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+                  <span className="flex items-center gap-1.5 text-[10px] font-bold text-amber-300">
+                    <UserCog className="w-3 h-3 shrink-0" />
+                    Bạn đang là host tạm thời
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleReleaseTempHost}
+                    disabled={busy}
+                    className="text-[10px] font-bold text-amber-200 underline underline-offset-2 hover:text-white disabled:opacity-40"
+                  >
+                    Nhả quyền
+                  </button>
+                </div>
               )}
             </aside>
           </div>
