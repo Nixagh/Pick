@@ -60,6 +60,7 @@ const SCRIPTS = [
   'migrate-live-badges.cjs',
   'migrate-drop-stale-user-index.cjs',
   'grant-tokens-all-users.cjs',
+  'settle-missing-rewards.cjs',
   'seed-cosmetics.cjs',
   'prepare-cosmetics.cjs',
   'cosmetics-assets.json',
