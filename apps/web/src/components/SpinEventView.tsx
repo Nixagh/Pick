@@ -441,7 +441,6 @@ export const SpinEventView: React.FC = () => {
                 >
                   <ParkNameTag
                     name={player.displayName}
-                    cosmetics={player.cosmetics}
                     surePick={player.isSurePick}
                     isTarget={isTarget}
                     mood={mood}
