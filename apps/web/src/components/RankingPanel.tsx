@@ -403,6 +403,37 @@ export const RankingPanel: React.FC = () => {
         </div>
       )}
 
+      {/* Nút ẩn đặt ngoài nhánh "đã mở đợt" vì muốn mở đợt Tộc/Hệ cũng cần quyền host. */}
+      {!isHost && (
+        <button
+          type="button"
+          onClick={handleClaimTempHost}
+          disabled={busy}
+          title="Nhận quyền thao tác thay Host"
+          className="flex items-center gap-1.5 text-[10px] text-slate-400 opacity-25 transition-opacity hover:text-amber-300 hover:opacity-100 focus:text-amber-300 focus:opacity-100 disabled:opacity-10"
+        >
+          <UserCog className="w-3 h-3 shrink-0" />
+          <span>Host tạm thời</span>
+        </button>
+      )}
+
+      {isTempHost && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+          <span className="flex items-center gap-1.5 text-[10px] font-bold text-amber-300">
+            <UserCog className="w-3 h-3 shrink-0" />
+            Bạn đang là host tạm thời
+          </span>
+          <button
+            type="button"
+            onClick={handleReleaseTempHost}
+            disabled={busy}
+            className="text-[10px] font-bold text-amber-200 underline underline-offset-2 hover:text-white disabled:opacity-40"
+          >
+            Nhả quyền
+          </button>
+        </div>
+      )}
+
       {revealedRounds.length === 0 ? (
         <div className="py-10 text-center text-sm text-slate-500 border border-dashed border-slate-800 rounded-xl">
           Hãy công bố ít nhất một đợt Tộc/Hệ ở trên để bắt đầu xếp hạng.
@@ -664,39 +695,9 @@ export const RankingPanel: React.FC = () => {
               )}
 
               {!isHost && (
-                <div className="space-y-2">
-                  <p className="text-[10px] text-slate-500 leading-relaxed">
-                    Chỉ Host mới có quyền xếp hạng và khóa trận. Kết quả sẽ cập nhật realtime cho mọi người.
-                  </p>
-                  {/* Nút mờ, chỉ rõ lên khi di chuột: dùng khi Host thật mất kết nối giữa trận */}
-                  <button
-                    type="button"
-                    onClick={handleClaimTempHost}
-                    disabled={busy}
-                    title="Nhận quyền thao tác thay Host"
-                    className="flex items-center gap-1.5 text-[10px] text-slate-400 opacity-25 transition-opacity hover:text-amber-300 hover:opacity-100 focus:text-amber-300 focus:opacity-100 disabled:opacity-10"
-                  >
-                    <UserCog className="w-3 h-3 shrink-0" />
-                    <span>Host tạm thời</span>
-                  </button>
-                </div>
-              )}
-
-              {isTempHost && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold text-amber-300">
-                    <UserCog className="w-3 h-3 shrink-0" />
-                    Bạn đang là host tạm thời
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleReleaseTempHost}
-                    disabled={busy}
-                    className="text-[10px] font-bold text-amber-200 underline underline-offset-2 hover:text-white disabled:opacity-40"
-                  >
-                    Nhả quyền
-                  </button>
-                </div>
+                <p className="text-[10px] text-slate-500 leading-relaxed">
+                  Chỉ Host mới có quyền xếp hạng và khóa trận. Kết quả sẽ cập nhật realtime cho mọi người.
+                </p>
               )}
             </aside>
           </div>
