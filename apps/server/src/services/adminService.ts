@@ -1,9 +1,10 @@
-import { RankedMatch, RankedTeamResult, SeriesPlayerResult, SeriesRanking, SeriesTeamResult } from '@banpick/shared';
+import { RankedMatch, RankedTeamResult, RoomState, SeriesPlayerResult, SeriesRanking, SeriesTeamResult } from '@banpick/shared';
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
 import { invalidateLeaderboardSourceCache } from './leaderboard/sourceCache';
 import { badgeService } from './badges/badgeService';
+import { cosmeticRewardService } from './cosmetics/rewardService';
 import { emitDataChanged } from './dataEvents';
 import type { DataScope } from '@banpick/shared';
 import { HttpError } from '../utils/httpError';
@@ -81,6 +82,25 @@ export class AdminService {
       .catch((err) => {
         console.error('Không tính lại được huy hiệu sau thao tác admin:', err);
       });
+  }
+
+  /**
+   * Trận chỉnh từ history editor không đi qua persistRanking nên dễ thiếu token tham gia/thắng/bet.
+   * Dedupe key theo roomCode làm cho việc gọi lại nhiều lần vẫn vô hại với trận Host đã chốt trước đó.
+   */
+  private async settleRewards(room: any, ranking: SeriesRanking): Promise<void> {
+    const settled: RoomState = { ...room, matchSummary: { ...(room?.matchSummary || {}), ranking } };
+    try {
+      const participation = await cosmeticRewardService.grantParticipation(settled);
+      const { winners, bettors } = await cosmeticRewardService.grantFinalizedRewards(settled);
+      if (participation + winners + bettors > 0) {
+        console.log(
+          `[rewards] Cấp token qua admin cho trận ${settled.code}: ${participation} tham gia, ${winners} thắng, ${bettors} bet`
+        );
+      }
+    } catch (err) {
+      console.error('Không cấp được token sau khi admin chỉnh xếp hạng:', err);
+    }
   }
 
   public async updateHistoricalRanking(
@@ -306,6 +326,8 @@ export class AdminService {
 
     const saved = await this.roomRepository.updateRanking(roomId, ranking);
     if (!saved) throw new Error('Không thể lưu kết quả xếp hạng');
+
+    await this.settleRewards(room, ranking);
 
     try {
       await syncMmrForPlayers(pool.map((player) => player.userId));

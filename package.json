@@ -30,6 +30,7 @@
     "badges:assets": "node apps/server/scripts/build-badge-icons.cjs",
     "badges:check": "node apps/server/scripts/build-badge-icons.cjs --check",
     "badges:icons": "node apps/server/scripts/seed-badge-icons.cjs",
+    "rewards:check": "node apps/server/scripts/settle-missing-rewards.cjs",
     "deploy": "node tools/deploy.cjs",
     "deploy:apply": "node tools/deploy.cjs --apply",
     "deploy:full": "node tools/deploy.cjs --full --apply",
