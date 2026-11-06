@@ -28,7 +28,23 @@ Guardrails đi kèm P1 + toàn quyền (vì đây là tổ hợp rủi ro cao nh
 
 ## Trạng thái triển khai
 
-**Phần A: đã xong + đã commit `cc10260`** (2026-11-06). **Phần B: đã xong, chờ duyệt** (2026-11-06).
+**Cả hai phần đã xong và merge `master`** (2026-11-06). Commit: `cc10260` (A), `275989b` (B),
+`32365f9` + `2617f17` (hai lỗi tìm ra khi dựng phòng test thật, ghi ở B11).
+
+### B11. Hai lỗi bắt được khi chạy phòng test thật
+
+- **Nút ẩn nằm sai nhánh render**: nó ở trong nhánh `revealedRounds.length > 0`, mà muốn có đợt Tộc/Hệ
+  được công bố thì phải có quyền host → người chơi bị kẹt đúng ca cần dùng nút. Đã dời khối
+  claim/thu hồi ra ngoài nhị phân đó (`32365f9`).
+- **Khán giả bấm sẽ ăn lỗi "Người chơi không ở trong phòng"**: vào phòng lúc `FINISHED` thì
+  `buildSpectator` trả id không nằm trong `allPlayers`, nên `resolveActingPlayer` chặn mọi thao tác.
+  Đã ẩn nút với khán giả (`2617f17`) thay vì để họ nhận lỗi khó hiểu.
+
+Cách dựng phòng test thật (lặp lại được): `node tmp/seed-temp-host-room.cjs` — 6 tài khoản QA giữ socket
+sống, cấu hình Top 4 + `turnTimeout` để draft **tự chạy bằng auto-pick**, host bot im lặng sau
+`START_DRAFT` nên màn Summary rơi đúng cảnh "host không thao tác". Script chờ người thật vào lúc phòng
+còn `WAITING` (vào sau FINISHED sẽ thành khán giả), cache cookie QA ở `tmp/qa-cookies.json` vì server chỉ
+cho 20 lần đăng nhập/15 phút mỗi IP.
 
 ### B10. Kết quả thực thi phần B (2026-11-06)
 
