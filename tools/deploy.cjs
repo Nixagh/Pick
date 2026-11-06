@@ -15,7 +15,8 @@
  * (sha256 từng file). Đẩy xong mới ghi manifest — sftp lỗi thì manifest vẫn như cũ.
  *
  * Cấu hình qua biến môi trường: DEPLOY_SFTP_HOST, DEPLOY_SFTP_USER,
- * DEPLOY_SFTP_PORT (2022), DEPLOY_SFTP_KEY (đường dẫn private key).
+ * DEPLOY_SFTP_PORT (2022), DEPLOY_SFTP_KEY (đường dẫn private key). Các biến này đọc được
+ * từ `.env` ở gốc repo (hoặc `apps/server/.env`), biến đã đặt trong shell luôn thắng.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -24,6 +25,28 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
+
+/**
+ * Chỉ nạp nhóm biến DEPLOY_SFTP_* từ file .env để chạy `node tools/deploy.cjs --apply`
+ * không cần nhớ gán tay; những key khác (DATABASE_URL, ADMIN_TOKEN...) không đụng tới.
+ */
+const loadDeployEnv = () => {
+  for (const file of [path.join(ROOT, '.env'), path.join(ROOT, 'apps/server/.env')]) {
+    let text;
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const line of text.split(/\r?\n/)) {
+      const match = /^\s*(DEPLOY_SFTP_[A-Z0-9_]+)\s*=\s*(.*)$/i.exec(line);
+      if (!match) continue;
+      const value = match[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+      if (value && process.env[match[1]] === undefined) process.env[match[1]] = value;
+    }
+  }
+};
+loadDeployEnv();
 const APPLY = process.argv.includes('--apply');
 /** Provision một PROD vừa bị xoá trắng: đẩy thêm ảnh ngoại trang (không có trong dist). */
 const WITH_ASSETS = process.argv.includes('--with-assets');
