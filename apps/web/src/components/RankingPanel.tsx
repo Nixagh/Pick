@@ -38,6 +38,9 @@ export const RankingPanel: React.FC = () => {
   const isHost = currentRole === 'HOST';
   const tempHostPlayerId = roomState?.tempHostPlayerId;
   const isTempHost = !!tempHostPlayerId && tempHostPlayerId === myPlayerId;
+  // Vào phòng lúc đã FINISHED thì chỉ là khán giả: id không nằm trong allPlayers nên server sẽ
+  // trả "Người chơi không ở trong phòng" nếu cho bấm nhận quyền.
+  const isSpectator = !!myPlayerId && !roomState?.allPlayers.some((player) => player.id === myPlayerId);
   const summary = roomState?.matchSummary;
   const ranking = summary?.ranking;
   const matches = ranking?.matches || [];
@@ -404,7 +407,7 @@ export const RankingPanel: React.FC = () => {
       )}
 
       {/* Nút ẩn đặt ngoài nhánh "đã mở đợt" vì muốn mở đợt Tộc/Hệ cũng cần quyền host. */}
-      {!isHost && (
+      {!isHost && !isSpectator && (
         <button
           type="button"
           onClick={handleClaimTempHost}
