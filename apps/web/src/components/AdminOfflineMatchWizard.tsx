@@ -252,6 +252,7 @@ const AccountField: React.FC<AccountFieldProps> = ({
                     displayName={account.displayName}
                     avatarUrl={account.avatarUrl}
                     className="h-6 w-6 shrink-0"
+                    zoomable={false}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[11px] font-bold text-white">

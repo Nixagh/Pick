@@ -412,6 +412,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                               avatarUrl={player.avatarUrl}
                               cosmetics={player.cosmetics}
                               className="h-7 w-7 rounded-full border border-slate-700"
+                              zoomable={false}
                             />
                             <span className="min-w-0">
                               <span className="flex items-center gap-1.5">

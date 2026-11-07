@@ -118,6 +118,18 @@ Hiện muốn badge mới có art phải sửa `badge-art.cjs` + chạy `badges:
 - Lưới món có thể trúng (catalogue đã có sẵn ở client), nhóm theo rarity, đánh dấu món **đã sở hữu** (sẽ thành refund) và pity hiện tại.
 - Không gọi API mới nếu catalogue + config đã trong store; chỉ đọc.
 
+### 2.8 [ĐÃ LÀM] Bấm avatar để phóng to ảnh
+
+- `PlayerAvatar` (`apps/web/src/components/PlayerAvatar.tsx`) thêm prop `zoomable` (mặc định bật). Khi có `avatarUrl` và ảnh không lỗi, avatar render thành `<button>` mở `AvatarLightbox` (`apps/web/src/components/AvatarLightbox.tsx`): portal ra `body`, `z-[160]` (trên badges z-75, gacha z-120, chat nổi z-150), ảnh tròn `min(64vw,360px)` + khung ngoại trang phóng cùng tỉ lệ, tên người chơi, nút "Đóng".
+- Đóng bằng ESC / bấm nền / nút Đóng; dùng `useModalA11y` nên có khóa cuộn nền + focus trap + khôi phục focus.
+- Handler gọi `preventDefault` + `stopPropagation` để bấm avatar ở hàng leaderboard **không** mở luôn modal "Chi tiết người chơi".
+- Tắt `zoomable` ở 4 chỗ avatar nằm trong `<button>` khác: dropdown admin nhập trận offline, thẻ kèo `BetPanel`, `CheatSheetPanel`, nút hồ sơ trong phòng (`RoomProfileManager`).
+- Đã kiểm chứng trên `localhost:4000`: mở từ header và từ hàng leaderboard; ESC/nút/backdrop đều đóng; `body`/`html` overflow được khóa rồi khôi phục; bảng Cheat Sheet không sinh nút zoom; bấm ô khác trong hàng vẫn mở "Chi tiết người chơi".
+
+### 2.9 Ghi chú triển khai
+
+`AvatarLightbox` dùng chung cho mọi nơi có avatar; khi làm `IdentityPreview` (2.1) thì tái dùng chính modal này cho phần ảnh lớn.
+
 ---
 
 ## 3. "Chỉ số" tùy chỉnh khi tạo huy hiệu (mục 2 của yêu cầu)
@@ -298,7 +310,7 @@ Lý do: Batch 1 đều là UI/chỉ số trên dữ liệu đã có, không đ�
 ### 7.1 Phạm vi đợt này (đã chốt)
 
 1. **P0** — sửa cửa sổ thời gian cho mọi nhóm metric (mục 1) + test.
-2. **Preview** — `BadgePreview`/`IdentityPreview` dùng chung (2.1); panel preview + `preview-rule` trong form admin (2.2); card "Xem trước nhận diện" ở Tài khoản (2.4); nút "Thử đồ" trong tủ đồ (2.5); "Xem pool & tỉ lệ" trước khi quay (2.7).
+2. **Preview** — `BadgePreview`/`IdentityPreview` dùng chung (2.1); panel preview + `preview-rule` trong form admin (2.2); card "Xem trước nhận diện" ở Tài khoản (2.4); nút "Thử đồ" trong tủ đồ (2.5); "Xem pool & tỉ lệ" trước khi quay (2.7); **bấm avatar phóng to (2.8 — đã làm)**.
 3. **Chỉ số Lớp A + B** — metric mới + bộ lọc chiều (mục 3), đồng bộ 4 chỗ shared/dtos/stats/evaluator; mở rộng `RecentMatchRecord` cho `role`/`teamCount` và **đo ảnh hưởng lên leaderboard**.
 4. **Tính năng** — lịch sử token + lịch sử quay gacha (mục 4.1, 2 endpoint phân trang + 2 ngăn kéo trong Tài khoản).
 

@@ -113,6 +113,7 @@ export const RoomProfileManager: React.FC = () => {
           avatarUrl={currentPlayer.avatarUrl}
           cosmetics={currentPlayer.cosmetics}
           className="h-9 w-9 rounded-full border border-slate-700"
+          zoomable={false}
         />
         <span className="hidden max-w-24 truncate text-xs font-semibold text-slate-200 sm:inline">
           Hồ sơ

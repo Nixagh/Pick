@@ -176,6 +176,7 @@ export const BetPanel: React.FC = () => {
                     displayName={b.displayName}
                     avatarUrl={b.avatarUrl}
                     cosmetics={b.cosmetics}
+                    zoomable={false}
                     className={`${isLocked ? "h-5 w-5" : "h-6 w-6"} border ${
                       b.playerId === myPlayerId ? palette.borderStrong : "border-slate-700"
                     }`}

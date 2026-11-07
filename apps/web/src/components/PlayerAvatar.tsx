@@ -4,6 +4,8 @@ import type { PlayerCosmetics } from '@banpick/shared';
 import { notify } from '../store/useToastStore';
 import { resolveCosmeticAssetUrl } from '../lib/cosmeticApi';
 import { useCosmeticMap } from '../lib/cosmeticCatalog';
+import { playSfx } from '../lib/sfx';
+import { AvatarLightbox } from './AvatarLightbox';
 
 interface PlayerAvatarProps {
   displayName: string;
@@ -12,6 +14,8 @@ interface PlayerAvatarProps {
   className?: string;
   /** Ẩn khung khi không gian quá nhỏ (chip, admin table...). */
   hideFrame?: boolean;
+  /** Bấm avatar để mở ảnh phóng to; tắt khi avatar nằm trong <button> khác. */
+  zoomable?: boolean;
 }
 
 export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
@@ -20,18 +24,20 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   cosmetics,
   className = '',
   hideFrame = false,
+  zoomable = true,
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const catalog = useCosmeticMap();
   const frame = cosmetics?.frameId ? catalog.get(cosmetics.frameId) : undefined;
+  const frameUrl =
+    !hideFrame && frame?.assetUrl ? resolveCosmeticAssetUrl(frame.assetUrl) : undefined;
+  const canZoom = zoomable && !!avatarUrl && !hasError;
 
   useEffect(() => setHasError(false), [avatarUrl]);
 
-  return (
-    <div
-      className={`relative flex shrink-0 items-center justify-center ${className}`}
-      aria-label={`Ảnh đại diện của ${displayName}`}
-    >
+  const content = (
+    <>
       <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-slate-800 text-slate-300">
         {avatarUrl && !hasError ? (
           <img
@@ -61,15 +67,54 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           </svg>
         )}
       </div>
-      {!hideFrame && frame?.assetUrl && (
+      {frameUrl && (
         <img
-          src={resolveCosmeticAssetUrl(frame.assetUrl)}
+          src={frameUrl}
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-[140%] w-[140%] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
         />
       )}
-    </div>
+    </>
+  );
+
+  const wrapperClass = `relative flex shrink-0 items-center justify-center ${className}`;
+
+  if (!canZoom) {
+    return (
+      <div className={wrapperClass} aria-label={`Ảnh đại diện của ${displayName}`}>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(event) => {
+          // Chặn hành vi của hàng/thẻ cha (mở hồ sơ, chọn người...) để chỉ phóng ảnh.
+          event.preventDefault();
+          event.stopPropagation();
+          playSfx('ui.click');
+          setZoomOpen(true);
+        }}
+        onKeyDown={(event) => event.stopPropagation()}
+        aria-label={`Phóng to ảnh đại diện của ${displayName}`}
+        title="Xem ảnh đại diện"
+        className={`${wrapperClass} cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60`}
+      >
+        {content}
+      </button>
+      {zoomOpen && avatarUrl && (
+        <AvatarLightbox
+          displayName={displayName}
+          avatarUrl={avatarUrl}
+          frameUrl={frameUrl}
+          onClose={() => setZoomOpen(false)}
+        />
+      )}
+    </>
   );
 };
 
