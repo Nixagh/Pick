@@ -2,7 +2,7 @@
 
 - Ngày: 2026-11-07
 - Nhánh: `feat/preview-badge-metrics`
-- Trạng thái: **ĐÃ CHỐT PHẠM VI (2026-11-07) — chưa code**. Xem mục 7.
+- Trạng thái: **ĐÃ TRIỂN KHAI Batch 1 (2026-11-07)** — chi tiết ở mục 8.
 - Phạm vi: (1) preview avatar/ngoại trang/huy hiệu, (2) mở rộng "Chỉ số" khi tạo huy hiệu, (3) đề xuất tính năng mới.
 
 ---
@@ -315,3 +315,26 @@ Lý do: Batch 1 đều là UI/chỉ số trên dữ liệu đã có, không đ�
 4. **Tính năng** — lịch sử token + lịch sử quay gacha (mục 4.1, 2 endpoint phân trang + 2 ngăn kéo trong Tài khoản).
 
 **Ngoài phạm vi:** Lớp C, icon gallery/render runtime, Season, bước nháp avatar trong phòng, thống kê minigame, lịch sử kèo, inbox thành tích, recap OG, OBS overlay. Không đổi schema phòng, không đụng luồng draft/minigame, không thêm dependency.
+
+---
+
+## 8. Trạng thái triển khai Batch 1 (2026-11-07)
+
+| Hạng mục | Trạng thái | Ghi chú |
+| --- | --- | --- |
+| P0 — cửa sổ `LAST_N` cho metric hạng/hoạt động | **Xong** | `placementTotals`/`activityTotals` nhận `windowKeys`; hoạt động lưu chi tiết từng trận; test `LAST_N ≠ ALL_TIME` |
+| 2.1 `BadgePreview` + `IdentityPreview` | **Xong** | Bọc `AchievementBadge`/`BadgeIcon`/`PlayerAvatar`/`PlayerName` thật |
+| 2.2 Panel preview + `POST /preview-rule` | **Xong** | Đa kích thước, chip mốc/tên, thẻ bộ sưu tập, ngữ cảnh; dry-run ứng viên debounce 600ms, giới hạn 20 lần/phút |
+| 2.3 Icon gallery/render runtime | **Hoãn** (D2) | Chưa làm |
+| 2.4 Card "Xem trước nhận diện" ở Tài khoản | **Xong** | Toggle bản đang lưu / sau khi lưu; `AvatarPicker` vẫn không khung |
+| 2.5 "Thử đồ" trong tủ đồ | **Xong** | Nút phụ trên mỗi thẻ, không đổi luồng equip lạc quan |
+| 2.6 Nháp avatar trong phòng | **Ngoài phạm vi** (D3) | Giữ lưu ngay |
+| 2.7 Pool & tỉ lệ trước khi quay | **Xong** | Đọc config/catalogue sẵn có |
+| 2.8 Bấm avatar phóng to | **Xong** | `AvatarLightbox` dùng chung |
+| 3. Lớp A (26 chỉ số mới) | **Xong** | Gồm `betDraws` đã tính sẵn và 5 kỷ lục minigame |
+| 3. Lớp B (bộ lọc chiều) | **Xong** | `RecentMatchRecord` thêm vai trò/số đội; lọc trận, hoạt động và kỷ lục |
+| 3. Lớp C (công thức AST) | **Hoãn** (D4) | Không làm đợt này |
+| 4.1 Lịch sử token + lượt quay | **Xong** | 2 endpoint phân trang + modal 2 tab trong Tài khoản |
+| D5 Season / 4.2–4.4 | **Chưa làm** | Theo kế hoạch Batch 2–3 |
+
+**Kiểm chứng:** `npm run build` pass, `npm test` 242/242, `npm run lint` 0 lỗi (17 warning cũ). Trên `localhost:4000`: card nhận diện + toggle, lịch sử token 30 mục/lượt quay 15 mục, modal Thử đồ, drawer pool (0.5/5/14.5/30/50%), form admin hiện panel preview và "1 người sẽ nhận", bộ lọc vai trò đổi mô tả + tính lại ứng viên về 0.

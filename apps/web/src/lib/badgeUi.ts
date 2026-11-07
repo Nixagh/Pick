@@ -1,5 +1,14 @@
-import type { BadgeRarity, BadgeRule, BadgeWindow } from '@banpick/shared';
-import { BADGE_ICON_ASSET_VERSION, BADGE_METRIC_LABELS } from '@banpick/shared';
+import type {
+  BadgeMetricFilters,
+  BadgeRarity,
+  BadgeRule,
+  BadgeWindow,
+} from '@banpick/shared';
+import {
+  BADGE_ICON_ASSET_VERSION,
+  BADGE_METRIC_LABELS,
+  MINIGAME_DEFINITIONS,
+} from '@banpick/shared';
 
 const SERVER_URL = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -42,23 +51,58 @@ export const describeBadgeWindow = (window?: BadgeWindow): string => {
   return `${window.size} trận gần nhất`;
 };
 
+const ROLE_FILTER_LABELS: Record<NonNullable<BadgeMetricFilters['role']>, string> = {
+  CAPTAIN: 'khi làm đội trưởng',
+  MEMBER: 'khi không làm đội trưởng',
+  HOST: 'khi làm chủ phòng',
+};
+
+const BET_OUTCOME_LABELS: Record<NonNullable<BadgeMetricFilters['betOutcome']>, string> = {
+  WIN: 'kèo thắng',
+  LOSS: 'kèo thua',
+  DRAW: 'kèo hòa',
+};
+
+export const describeBadgeFilters = (filters?: BadgeMetricFilters): string => {
+  if (!filters) return '';
+  const parts: string[] = [];
+  if (filters.role) parts.push(ROLE_FILTER_LABELS[filters.role]);
+  if (filters.minigame) {
+    const name =
+      MINIGAME_DEFINITIONS.find((definition) => definition.id === filters.minigame)?.name ||
+      filters.minigame;
+    parts.push(`trò ${name}`);
+  }
+  if (filters.minigameContext) {
+    parts.push(filters.minigameContext === 'FIRST_PICK' ? 'phiên đầu draft' : 'phiên pick đội viên');
+  }
+  if (filters.clanId) parts.push(`tộc/hệ ${filters.clanId}`);
+  if (filters.teamCount !== undefined) parts.push(`phòng ${filters.teamCount} đội`);
+  if (filters.betOutcome) parts.push(BET_OUTCOME_LABELS[filters.betOutcome]);
+  return parts.length > 0 ? ` (${parts.join(', ')})` : '';
+};
+
 export const describeBadgeRule = (rule: BadgeRule | null): string => {
   if (!rule) return 'Trao thủ công';
 
   if (rule.type === 'TOP_METRIC') {
     const metric = BADGE_METRIC_LABELS[rule.metric];
     const order = rule.order === 'ASC' ? 'thấp nhất' : 'cao nhất';
-    return `${metric} ${order} · ${describeBadgeWindow(rule.window)}`;
+    return `${metric} ${order} · ${describeBadgeWindow(rule.window)}${describeBadgeFilters(
+      rule.filters
+    )}`;
   }
   if (rule.type === 'THRESHOLD') {
     const comparator =
       rule.comparator === 'GTE' ? '≥' : rule.comparator === 'LTE' ? '≤' : '=';
-    return `${BADGE_METRIC_LABELS[rule.metric]} ${comparator} ${rule.value}`;
+    return `${BADGE_METRIC_LABELS[rule.metric]} ${comparator} ${rule.value} · ${describeBadgeWindow(
+      rule.window
+    )}${describeBadgeFilters(rule.filters)}`;
   }
   if (rule.type === 'STREAK') {
     const result =
       rule.result === 'WIN' ? 'thắng' : rule.result === 'LOSS' ? 'thua' : 'hòa';
-    return `Chuỗi ${rule.count} trận ${result}`;
+    return `Chuỗi ${rule.count} trận ${result} · ${describeBadgeWindow(rule.window)}`;
   }
   return `Đứng nhất ≥ ${rule.count} trận · ${describeBadgeWindow(rule.window)}`;
 };

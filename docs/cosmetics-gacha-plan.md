@@ -535,3 +535,10 @@ Web:
 - Trục trặc đã sửa khi kiểm chứng: nút Bỏ qua chưa nối sang `GachaReel` (`finishRef` chỉ được gán khi hiệu ứng khởi động, mà hiệu ứng lại không chạy khi tab ẩn) → thêm effect theo dõi `skip` và mặc định `finishRef` gọi thẳng `onDone`.
 - Logic token không đổi: server vẫn trả đủ `pulls` trước khi hiển thị, `setInventory`/`setUser` lạc quan giữ nguyên, không thêm API và không thêm dependency.
 - Kiểm chứng trên QA (`qa.badge02`): quay 1 chạy dải (44 ô, transform tăng dần tới ~2.7k px) rồi ra thẻ kết quả; quay 10 ra 10 thẻ theo thứ tự Thường → Hiếm → Sử thi → Huyền thoại, còn skeleton trước khi lật và hết skeleton sau khi lật; bấm Bỏ qua giữa chừng cho kết quả trong ≤100ms; đủ 3 lần bỏ qua thì lượt sau hiện kết quả ngay và có nút bật lại; bật `prefers-reduced-motion` giả thì không sinh dải quay; confetti tạo canvas z-200; console không có error/warning.
+
+## Cập nhật 2026-11-07 — thử đồ, xem pool, lịch sử
+
+- **Thử đồ:** mỗi thẻ trong bộ sưu tập có nút "Thử" (không đổi luồng bấm-thẻ-trang-bị lạc quan). Modal ghép món vào bộ đang dùng bằng `IdentityPreview` (avatar + khung + tên + nameplate) và chỉ trang bị khi bấm "Trang bị món này"; món chưa sở hữu vẫn xem được nhưng nút bị khoá.
+- **Xem trước nhận diện:** tab Hồ sơ có card "Xem trước nhận diện" dùng giá trị nháp (tên/ảnh) + ngoại trang đang trang bị, có nút đổi "bản đang lưu / sau khi lưu". Ô `AvatarPicker` vẫn cố ý không gắn khung.
+- **Pool & tỉ lệ:** nút "Xem pool & tỉ lệ" trong modal gacha hiện trọng số theo độ hiếm, số món và thumbnail từng món (khung xanh = đã sở hữu). Không gọi API mới, đọc catalogue/config đã tải.
+- **Lịch sử:** nút "Lịch sử" trong bộ sưu tập mở modal 2 tab — Token (sổ cái `CosmeticTokenTransaction`, kèm roomCode/ghi chú) và Lượt quay (`CosmeticGachaPull`, kèm token còn lại, món mới/hoàn token). API: `GET /api/cosmetics/tokens/history`, `GET /api/cosmetics/gacha/history` (phân trang, tối đa 50/trang, chỉ đọc).

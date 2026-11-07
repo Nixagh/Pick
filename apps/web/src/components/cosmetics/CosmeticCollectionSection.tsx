@@ -21,6 +21,8 @@ import { BADGE_RARITY_LABELS, BADGE_RARITY_STYLES } from '../../lib/badgeUi';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerName } from '../PlayerName';
 import { CosmeticPreview } from './CosmeticPreview';
+import { CosmeticTryOnModal } from './CosmeticTryOnModal';
+import { CosmeticHistoryModal } from './CosmeticHistoryModal';
 import { GachaModal } from './GachaModal';
 
 const CATEGORY_ORDER: CosmeticCategory[] = [
@@ -93,40 +95,62 @@ interface ItemCardProps {
   free?: boolean;
   busy: boolean;
   onEquip: () => void;
+  onTry: () => void;
 }
 
-const ItemCard: React.FC<ItemCardProps> = ({ item, owned, equipped, free, busy, onEquip }) => (
-  <button
-    type="button"
-    disabled={busy || (!owned && !free)}
-    onClick={onEquip}
-    title={owned || free ? `Trang bị ${item.name}` : 'Chưa sở hữu'}
-    className={`relative flex flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
-      equipped
-        ? 'border-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-400/40'
-        : owned || free
-          ? `${BADGE_RARITY_STYLES[item.rarity]} hover:bg-slate-800/80`
-          : 'border-slate-800 bg-slate-950/50 opacity-60'
-    } ${busy ? 'cursor-wait' : ''}`}
-  >
-    <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-slate-950/60">
-      <CosmeticPreview item={item} className={!owned && !free ? 'opacity-60' : ''} />
-      {!owned && !free && (
-        <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-slate-950/85 text-slate-300 shadow">
-          <Lock className="h-3 w-3" />
+const ItemCard: React.FC<ItemCardProps> = ({
+  item,
+  owned,
+  equipped,
+  free,
+  busy,
+  onEquip,
+  onTry,
+}) => (
+  <div className="relative">
+    <button
+      type="button"
+      disabled={busy || (!owned && !free)}
+      onClick={onEquip}
+      title={owned || free ? `Trang bị ${item.name}` : 'Chưa sở hữu'}
+      className={`relative flex w-full flex-col items-center gap-1.5 rounded-xl border p-2 text-center transition ${
+        equipped
+          ? 'border-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-400/40'
+          : owned || free
+            ? `${BADGE_RARITY_STYLES[item.rarity]} hover:bg-slate-800/80`
+            : 'border-slate-800 bg-slate-950/50 opacity-60'
+      } ${busy ? 'cursor-wait' : ''}`}
+    >
+      <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-slate-950/60">
+        <CosmeticPreview item={item} className={!owned && !free ? 'opacity-60' : ''} />
+        {!owned && !free && (
+          <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-slate-950/85 text-slate-300 shadow">
+            <Lock className="h-3 w-3" />
+          </span>
+        )}
+      </div>
+      <span className="line-clamp-2 text-[10px] font-bold leading-tight text-white">{item.name}</span>
+      <span className="text-[9px] font-semibold uppercase tracking-wide">
+        {free ? 'Miễn phí' : BADGE_RARITY_LABELS[item.rarity]}
+      </span>
+      {equipped && (
+        <span className="absolute right-1 top-1 rounded bg-emerald-400 px-1 text-[8px] font-black text-slate-950">
+          ĐANG DÙNG
         </span>
       )}
-    </div>
-    <span className="line-clamp-2 text-[10px] font-bold leading-tight text-white">{item.name}</span>
-    <span className="text-[9px] font-semibold uppercase tracking-wide">
-      {free ? 'Miễn phí' : BADGE_RARITY_LABELS[item.rarity]}
-    </span>
-    {equipped && (
-      <span className="absolute right-1 top-1 rounded bg-emerald-400 px-1 text-[8px] font-black text-slate-950">
-        ĐANG DÙNG
-      </span>
-    )}
-  </button>
+    </button>
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onTry();
+      }}
+      title={`Thử ${item.name}`}
+      className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-full border border-slate-600 bg-slate-900 px-2 py-0.5 text-[9px] font-bold text-slate-300 transition-colors hover:border-brand-500/60 hover:text-white"
+    >
+      Thử
+    </button>
+  </div>
 );
 
 export const CosmeticCollectionSection: React.FC = () => {
@@ -139,6 +163,12 @@ export const CosmeticCollectionSection: React.FC = () => {
   const [ownedOnly, setOwnedOnly] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [gachaOpen, setGachaOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [tryItem, setTryItem] = useState<{
+    item: CosmeticDefinitionView;
+    owned: boolean;
+    free: boolean;
+  } | null>(null);
   const [page, setPage] = useState(1);
 
   const equipped = inventory?.equipped || user?.cosmetics || {};
@@ -238,6 +268,13 @@ export const CosmeticCollectionSection: React.FC = () => {
           </span>
           <button
             type="button"
+            onClick={() => setHistoryOpen(true)}
+            className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700"
+          >
+            Lịch sử
+          </button>
+          <button
+            type="button"
             onClick={() => setGachaOpen(true)}
             className="rounded-lg border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-1.5 text-xs font-bold text-fuchsia-200 hover:bg-fuchsia-500/20"
           >
@@ -331,6 +368,7 @@ export const CosmeticCollectionSection: React.FC = () => {
                 equipped={equipped[EQUIPPED_KEY_BY_CATEGORY[category]] === item.id}
                 busy={busyId === item.id}
                 onEquip={() => void handleEquip(item, isFree)}
+                onTry={() => setTryItem({ item, owned, free: isFree })}
               />
             );
           })}
@@ -359,6 +397,25 @@ export const CosmeticCollectionSection: React.FC = () => {
             Sau
           </button>
         </div>
+      )}
+
+      {historyOpen && <CosmeticHistoryModal onClose={() => setHistoryOpen(false)} />}
+
+      {tryItem && (
+        <CosmeticTryOnModal
+          item={tryItem.item}
+          category={category}
+          equipped={equipped}
+          displayName={user.displayName}
+          avatarUrl={user.avatarUrl}
+          owned={tryItem.owned}
+          busy={busyId === tryItem.item.id}
+          onEquip={() => {
+            void handleEquip(tryItem.item, tryItem.free);
+            setTryItem(null);
+          }}
+          onClose={() => setTryItem(null)}
+        />
       )}
 
       <GachaModal

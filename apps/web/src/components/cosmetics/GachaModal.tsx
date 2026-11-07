@@ -1,8 +1,10 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Coins, Loader2, Sparkles, X } from 'lucide-react';
-import type { GachaPullResponse } from '@banpick/shared';
+import type { CosmeticRarity, GachaPullResponse } from '@banpick/shared';
 import { useModalA11y } from '../../hooks/useModalA11y';
+import { BADGE_RARITY_LABELS, BADGE_RARITY_STYLES } from '../../lib/badgeUi';
+import { CosmeticPreview } from './CosmeticPreview';
 import {
   useCosmeticCatalog,
   useCosmeticConfig,
@@ -46,6 +48,7 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
   const [phase, setPhase] = useState<PullPhase>('idle');
   const [skipRequested, setSkipRequested] = useState(false);
   const [autoSkip, setAutoSkip] = useState(readAutoSkip);
+  const [showPool, setShowPool] = useState(false);
   const containerRef = useModalA11y<HTMLDivElement>(onClose, { active: open });
 
   React.useEffect(() => {
@@ -75,6 +78,11 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
   const isTenPull = items.length > 1;
   const isAnimating = phase === 'reel' || phase === 'flip';
   const busy = loading || isAnimating;
+
+  const ownedIds = useMemo(
+    () => new Set(inventory?.ownedIds || []),
+    [inventory?.ownedIds]
+  );
 
   const handlePull = async (count: 1 | 10) => {
     if (busy) return;
@@ -206,6 +214,65 @@ export const GachaModal: React.FC<GachaModalProps> = ({ open, onClose, onOpenCol
             </span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowPool((value) => !value)}
+          className="mt-3 text-[11px] font-bold text-brand-300 hover:text-brand-200"
+        >
+          {showPool ? 'Ẩn pool & tỉ lệ' : 'Xem pool & tỉ lệ'}
+        </button>
+
+        {showPool && (
+          <div className="mt-2 space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <div className="flex flex-wrap gap-1.5">
+              {(['MYTHIC', 'LEGENDARY', 'EPIC', 'RARE', 'COMMON'] as CosmeticRarity[]).map(
+                (rarity) => (
+                  <span
+                    key={rarity}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${BADGE_RARITY_STYLES[rarity]}`}
+                  >
+                    {BADGE_RARITY_LABELS[rarity]} · {config.gacha.rarityWeights[rarity]}%
+                  </span>
+                )
+              )}
+            </div>
+            {(['MYTHIC', 'LEGENDARY', 'EPIC', 'RARE', 'COMMON'] as CosmeticRarity[]).map(
+              (rarity) => {
+                const pool = catalogList.filter(
+                  (item) => item.rarity === rarity && item.active !== false
+                );
+                if (pool.length === 0) return null;
+                return (
+                  <div key={rarity}>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                      {BADGE_RARITY_LABELS[rarity]} · {pool.length} món
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {pool.map((item) => (
+                        <span
+                          key={item.id}
+                          title={`${item.name}${ownedIds.has(item.id) ? ' · đã sở hữu' : ''}`}
+                          className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border bg-slate-950/60 ${
+                            ownedIds.has(item.id)
+                              ? 'border-emerald-500/50'
+                              : 'border-slate-800'
+                          }`}
+                        >
+                          <CosmeticPreview item={item} />
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+            )}
+            <p className="text-[10px] text-slate-500">
+              Khung xanh là món đã sở hữu (sẽ được hoàn token theo bảng refund). Pity tăng dần
+              tỉ lệ Legendary/Mythic.
+            </p>
+          </div>
+        )}
 
         {loading && (
           <p className="mt-4 flex items-center justify-center gap-2 text-sm text-slate-300">

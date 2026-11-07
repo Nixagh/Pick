@@ -6,6 +6,7 @@ import { validateDto, ValidationError } from '../dtos/validation';
 import { cosmeticCatalogService } from '../services/cosmetics/catalogService';
 import { cosmeticConfigService } from '../services/cosmetics/configService';
 import { cosmeticInventoryService } from '../services/cosmetics/inventoryService';
+import { cosmeticHistoryService } from '../services/cosmetics/historyService';
 import { gachaService } from '../services/cosmetics/gachaService';
 import { HttpError } from '../utils/httpError';
 
@@ -47,6 +48,28 @@ cosmeticRouter.get('/me', requireAuth, async (req, res) => {
   try {
     const user = (req as AuthedRequest).authUser!;
     return res.json({ inventory: await cosmeticInventoryService.getInventory(user.id) });
+  } catch (err) {
+    return sendError(res, err);
+  }
+});
+
+cosmeticRouter.get('/tokens/history', requireAuth, async (req, res) => {
+  try {
+    const user = (req as AuthedRequest).authUser!;
+    return res.json(
+      await cosmeticHistoryService.tokenHistory(user.id, req.query.page, req.query.limit)
+    );
+  } catch (err) {
+    return sendError(res, err);
+  }
+});
+
+cosmeticRouter.get('/gacha/history', requireAuth, async (req, res) => {
+  try {
+    const user = (req as AuthedRequest).authUser!;
+    return res.json(
+      await cosmeticHistoryService.gachaHistory(user.id, req.query.page, req.query.limit)
+    );
   } catch (err) {
     return sendError(res, err);
   }

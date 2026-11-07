@@ -69,6 +69,63 @@ export const pullGacha = async (
   return data.result;
 };
 
+export interface CosmeticTokenHistoryEntry {
+  id: string;
+  kind: string;
+  amount: number;
+  roomCode?: string;
+  note?: string;
+  itemIds: string[];
+  createdAt: number;
+}
+
+export interface CosmeticTokenHistoryPage {
+  page: number;
+  limit: number;
+  total: number;
+  entries: CosmeticTokenHistoryEntry[];
+}
+
+export interface CosmeticGachaHistoryEntry {
+  id: string;
+  count: number;
+  cost: number;
+  tokensAfter: number;
+  createdAt: number;
+  results: Array<{
+    itemId: string;
+    rarity: string;
+    category: string;
+    isNew: boolean;
+    refund: number;
+  }>;
+}
+
+export interface CosmeticGachaHistoryPage {
+  page: number;
+  limit: number;
+  total: number;
+  entries: CosmeticGachaHistoryEntry[];
+}
+
+export const fetchTokenHistory = async (
+  page = 1,
+  limit = 20,
+): Promise<CosmeticTokenHistoryPage> => {
+  const res = await authFetch(`/api/cosmetics/tokens/history?page=${page}&limit=${limit}`);
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được lịch sử token'));
+  return res.json();
+};
+
+export const fetchGachaHistory = async (
+  page = 1,
+  limit = 10,
+): Promise<CosmeticGachaHistoryPage> => {
+  const res = await authFetch(`/api/cosmetics/gacha/history?page=${page}&limit=${limit}`);
+  if (!res.ok) throw new Error(await readApiError(res, 'Không tải được lịch sử quay'));
+  return res.json();
+};
+
 export const fetchAdminCosmeticCatalog = async (): Promise<CosmeticDefinitionView[]> => {
   const res = await adminJsonFetch('/api/admin/cosmetics');
   if (!res.ok) throw new Error(await readApiError(res, 'Không tải được danh mục'));

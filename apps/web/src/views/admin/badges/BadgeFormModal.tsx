@@ -1,16 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ImagePlus, Loader2, Save, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, ImagePlus, Loader2, Save, X } from 'lucide-react';
 import {
   BADGE_GLYPH_KEYS,
   BADGE_METRIC_LABELS,
   BADGE_RARITY_LABELS,
   BADGE_TRACKING_LABELS,
+  MINIGAME_DEFINITIONS,
+  milestoneFromRule,
   type BadgeAwardMode,
   type BadgeDefinitionView,
   type BadgeGlyphKey,
   type BadgeIconType,
   type BadgeMetric,
+  type BadgeMetricFilters,
   type BadgeRarity,
   type BadgeRule,
   type BadgeTieBreak,
@@ -19,7 +22,11 @@ import {
   type BadgeWindow,
 } from '@banpick/shared';
 import { BadgeIcon } from '../../../components/BadgeIcon';
+import { BadgePreview } from '../../../components/preview/BadgePreview';
+import { IdentityPreview } from '../../../components/preview/IdentityPreview';
 import { adminFetch } from '../../../lib/adminApi';
+import { describeBadgeRule } from '../../../lib/badgeUi';
+import { useAuthStore } from '../../../store/useAuthStore';
 import { notify } from '../../../store/useToastStore';
 import { useModalA11y } from '../../../hooks/useModalA11y';
 import {
@@ -53,6 +60,8 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const initialRule = initial?.rule ?? null;
+  const initialFilters =
+    initialRule && 'filters' in initialRule ? initialRule.filters : undefined;
   const initialRuleType: BadgeRule['type'] =
     initialRule?.type === 'THRESHOLD' ||
     initialRule?.type === 'STREAK' ||
@@ -124,6 +133,35 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
   const [active, setActive] = useState(initial?.active ?? true);
   const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 0));
 
+  const [filterRole, setFilterRole] = useState<'' | NonNullable<BadgeMetricFilters['role']>>(
+    initialFilters?.role ?? ''
+  );
+  const [filterMinigame, setFilterMinigame] = useState<
+    '' | NonNullable<BadgeMetricFilters['minigame']>
+  >(initialFilters?.minigame ?? '');
+  const [filterMinigameContext, setFilterMinigameContext] = useState<
+    '' | NonNullable<BadgeMetricFilters['minigameContext']>
+  >(initialFilters?.minigameContext ?? '');
+  const [filterClanId, setFilterClanId] = useState(initialFilters?.clanId ?? '');
+  const [filterTeamCount, setFilterTeamCount] = useState(
+    initialFilters?.teamCount ? String(initialFilters.teamCount) : ''
+  );
+  const [filterBetOutcome, setFilterBetOutcome] = useState<
+    '' | NonNullable<BadgeMetricFilters['betOutcome']>
+  >(initialFilters?.betOutcome ?? '');
+  const [showFilters, setShowFilters] = useState(
+    Boolean(initialFilters && Object.keys(initialFilters).length > 0)
+  );
+
+  const [rulePreview, setRulePreview] = useState<{
+    loading: boolean;
+    error: string;
+    total: number;
+    candidates: Array<{ userId: string; displayName: string; metricValue: number }>;
+  }>({ loading: false, error: '', total: 0, candidates: [] });
+
+  const me = useAuthStore((state) => state.user);
+
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -133,8 +171,21 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
       ? { kind: 'ALL_TIME' }
       : { kind: 'LAST_N', size: Math.max(1, Math.round(windowSize) || 1) };
 
+  const buildFilters = (): BadgeMetricFilters | undefined => {
+    const filters: BadgeMetricFilters = {};
+    if (filterRole) filters.role = filterRole;
+    if (filterMinigame) filters.minigame = filterMinigame;
+    if (filterMinigameContext) filters.minigameContext = filterMinigameContext;
+    if (filterClanId.trim()) filters.clanId = filterClanId.trim();
+    const teamCount = parseOptionalInt(filterTeamCount);
+    if (teamCount !== undefined) filters.teamCount = teamCount;
+    if (filterBetOutcome) filters.betOutcome = filterBetOutcome;
+    return Object.keys(filters).length > 0 ? filters : undefined;
+  };
+
   const buildRule = (): BadgeRule => {
     const sample = parseOptionalInt(minSample);
+    const filters = buildFilters();
     if (ruleType === 'TOP_METRIC') {
       return {
         type: 'TOP_METRIC',
@@ -144,6 +195,7 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
         ...(sample !== undefined ? { minSample: sample } : {}),
         excludeProvisional,
         includeManualMatches,
+        ...(filters ? { filters } : {}),
       };
     }
     if (ruleType === 'THRESHOLD') {
@@ -156,6 +208,7 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
         ...(sample !== undefined ? { minSample: sample } : {}),
         excludeProvisional,
         includeManualMatches,
+        ...(filters ? { filters } : {}),
       };
     }
     if (ruleType === 'STREAK') {
@@ -174,6 +227,62 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
       includeManualMatches,
     };
   };
+
+  const ruleSignature = JSON.stringify({
+    ruleType, metric, order, windowKind, windowSize, comparator, thresholdValue,
+    streakResult, streakCount, top1Count, minSample, excludeProvisional, includeManualMatches,
+    filterRole, filterMinigame, filterMinigameContext, filterClanId, filterTeamCount, filterBetOutcome,
+    awardMode, tracking, grantLimit, tiePolicy, tieBreak,
+  });
+
+  useEffect(() => {
+    if (awardMode === 'MANUAL') {
+      setRulePreview({ loading: false, error: '', total: 0, candidates: [] });
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setRulePreview((state) => ({ ...state, loading: true, error: '' }));
+      try {
+        const res = await adminFetch(`${SERVER_URL}/api/admin/badges/preview-rule`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rule: buildRule(),
+            awardMode,
+            tracking,
+            grantLimit: parseOptionalInt(grantLimit) ?? null,
+            tiePolicy,
+            tieBreak,
+          }),
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Không xem trước được ứng viên');
+        setRulePreview({
+          loading: false,
+          error: '',
+          total: Number(data.total) || 0,
+          candidates: Array.isArray(data.candidates) ? data.candidates : [],
+        });
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+        setRulePreview({
+          loading: false,
+          error: err?.message || 'Không xem trước được ứng viên',
+          total: 0,
+          candidates: [],
+        });
+      }
+    }, 600);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+    // buildRule đọc đúng bộ state đã gói trong ruleSignature.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ruleSignature]);
 
   const handleIconTypeChange = (next: BadgeIconType) => {
     setIconType(next);
@@ -269,6 +378,9 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
       setSaving(false);
     }
   };
+
+  const draftRule = awardMode === 'MANUAL' ? null : buildRule();
+  const draftMilestone = milestoneFromRule(draftRule);
 
   return createPortal(
     <div
@@ -459,22 +571,10 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
                 className="h-8 w-12 cursor-pointer rounded border border-slate-700 bg-slate-950"
               />
               <span className="font-mono text-xs text-slate-400">{color}</span>
-              <span className="ml-auto flex items-center gap-1.5 text-xs text-slate-400">
-                Xem trước:
-                <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full border"
-                  style={{
-                    borderColor: `${color}55`,
-                    backgroundColor: `${color}1a`,
-                  }}
-                >
-                  <BadgeIcon
-                    iconType={iconType}
-                    iconValue={iconValue}
-                    color={color}
-                    className="h-4 w-4"
-                  />
-                </span>
+              <span className="ml-auto max-w-[55%] text-right text-[10px] leading-tight text-slate-500">
+                {iconType === 'IMAGE' && iconValue.startsWith('/media/badges/')
+                  ? 'Ảnh SVG dựng sẵn giữ màu gốc; đổi màu chỉ ảnh hưởng viền chip'
+                  : 'Xem trước chi tiết ở khối bên dưới'}
               </span>
             </div>
           </div>
@@ -724,6 +824,130 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
                   )}
                 </div>
 
+                <div className="rounded-lg border border-slate-800 bg-slate-900/40">
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters((value) => !value)}
+                    className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-bold text-slate-300"
+                  >
+                    <span>
+                      Bộ lọc chiều
+                      {buildFilters() && (
+                        <span className="ml-1.5 text-brand-400">
+                          ({Object.keys(buildFilters()!).length} điều kiện)
+                        </span>
+                      )}
+                    </span>
+                    {showFilters ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  {showFilters && (
+                    <div className="grid gap-3 px-3 pb-3 sm:grid-cols-3">
+                      <div>
+                        <label className={labelClass}>Vai trò</label>
+                        <select
+                          value={filterRole}
+                          onChange={(event) =>
+                            setFilterRole(
+                              event.target.value as '' | NonNullable<BadgeMetricFilters['role']>
+                            )
+                          }
+                          className={inputClass}
+                        >
+                          <option value="">Không lọc</option>
+                          <option value="CAPTAIN">Đội trưởng</option>
+                          <option value="MEMBER">Không làm đội trưởng</option>
+                          <option value="HOST">Chủ phòng</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Số đội</label>
+                        <select
+                          value={filterTeamCount}
+                          onChange={(event) => setFilterTeamCount(event.target.value)}
+                          className={inputClass}
+                        >
+                          <option value="">Không lọc</option>
+                          <option value="2">2 đội</option>
+                          <option value="3">3 đội</option>
+                          <option value="4">4 đội</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Trò minigame</label>
+                        <select
+                          value={filterMinigame}
+                          onChange={(event) =>
+                            setFilterMinigame(
+                              event.target.value as
+                                | ''
+                                | NonNullable<BadgeMetricFilters['minigame']>
+                            )
+                          }
+                          className={inputClass}
+                        >
+                          <option value="">Không lọc</option>
+                          {MINIGAME_DEFINITIONS.map((definition) => (
+                            <option key={definition.id} value={definition.id}>
+                              {definition.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Bối cảnh minigame</label>
+                        <select
+                          value={filterMinigameContext}
+                          onChange={(event) =>
+                            setFilterMinigameContext(
+                              event.target.value as
+                                | ''
+                                | NonNullable<BadgeMetricFilters['minigameContext']>
+                            )
+                          }
+                          className={inputClass}
+                        >
+                          <option value="">Không lọc</option>
+                          <option value="FIRST_PICK">Phiên đầu draft</option>
+                          <option value="PICK">Phiên pick đội viên</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className={labelClass}>Tộc/hệ (mã)</label>
+                        <input
+                          value={filterClanId}
+                          onChange={(event) => setFilterClanId(event.target.value)}
+                          placeholder="VD: warlock"
+                          maxLength={80}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Kết quả kèo</label>
+                        <select
+                          value={filterBetOutcome}
+                          onChange={(event) =>
+                            setFilterBetOutcome(
+                              event.target.value as
+                                | ''
+                                | NonNullable<BadgeMetricFilters['betOutcome']>
+                            )
+                          }
+                          className={inputClass}
+                        >
+                          <option value="">Không lọc</option>
+                          <option value="WIN">Kèo thắng</option>
+                          <option value="LOSS">Kèo thua</option>
+                          <option value="DRAW">Kèo hòa</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300">
                   {(ruleType === 'TOP_METRIC' || ruleType === 'THRESHOLD') && (
                     <label className="flex items-center gap-2">
@@ -750,6 +974,116 @@ export const BadgeFormModal: React.FC<BadgeFormModalProps> = ({
                 </div>
               </>
             )}
+          </div>
+
+          <div className={sectionClass}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Xem trước huy hiệu
+              </p>
+              <span className="text-[10px] text-slate-500">
+                {describeBadgeRule(draftRule)}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-5">
+              {[14, 18, 20, 32].map((size) => (
+                <div key={size} className="flex flex-col items-center gap-1">
+                  <BadgePreview
+                    variant="bare"
+                    size={size}
+                    name={name}
+                    iconType={iconType}
+                    iconValue={iconValue}
+                    color={color}
+                    rarity={rarity}
+                  />
+                  <span className="text-[9px] text-slate-500">{size}px</span>
+                </div>
+              ))}
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <BadgePreview
+                  name={name || 'Tên huy hiệu'}
+                  iconType={iconType}
+                  iconValue={iconValue}
+                  color={color}
+                  rarity={rarity}
+                  milestone={draftMilestone}
+                />
+                <BadgePreview
+                  variant="chip-label"
+                  name={name || 'Tên huy hiệu'}
+                  iconType={iconType}
+                  iconValue={iconValue}
+                  color={color}
+                  rarity={rarity}
+                  milestone={draftMilestone}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <BadgePreview
+                variant="collection"
+                name={name}
+                description={description}
+                iconType={iconType}
+                iconValue={iconValue}
+                color={color}
+                rarity={rarity}
+                milestone={draftMilestone}
+              />
+              <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
+                <IdentityPreview
+                  displayName={me?.displayName || 'Người chơi'}
+                  avatarUrl={me?.avatarUrl}
+                  cosmetics={me?.cosmetics}
+                  size="sm"
+                  className="min-w-0 flex-1"
+                />
+                <span className="flex shrink-0 items-center gap-1">
+                  <BadgePreview
+                    name={name || 'Tên huy hiệu'}
+                    iconType={iconType}
+                    iconValue={iconValue}
+                    color={color}
+                    rarity={rarity}
+                    milestone={draftMilestone}
+                  />
+                  <span className="rounded-full border border-slate-600/60 bg-slate-800/60 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                    +2
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 text-xs text-slate-300">
+              {awardMode === 'MANUAL' ? (
+                'Huy hiệu trao tay: không có ứng viên tự động.'
+              ) : rulePreview.loading ? (
+                <span className="inline-flex items-center gap-1.5 text-slate-400">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Đang tính ứng viên…
+                </span>
+              ) : rulePreview.error ? (
+                <span className="text-rose-300">{rulePreview.error}</span>
+              ) : (
+                <>
+                  <span className="font-bold text-white">{rulePreview.total} người</span> sẽ
+                  nhận
+                  {rulePreview.candidates.length > 0 && (
+                    <span className="text-slate-400">
+                      {' '}
+                      ·{' '}
+                      {rulePreview.candidates
+                        .slice(0, 5)
+                        .map((candidate) => candidate.displayName)
+                        .join(', ')}
+                      {rulePreview.total > 5 ? '…' : ''}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           <div className={sectionClass}>

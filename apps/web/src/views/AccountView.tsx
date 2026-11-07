@@ -8,6 +8,7 @@ import { CosmeticCollectionSection } from '../components/cosmetics/CosmeticColle
 import { AuthPanel } from '../components/AuthPanel';
 import { AccountStatsModal } from '../components/AccountStatsModal';
 import { BadgeCollection } from '../components/BadgeCollection';
+import { IdentityPreview } from '../components/preview/IdentityPreview';
 import { ProfilePlacementStats } from '../components/ProfilePlacementStats';
 import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
 import { queryCache } from '@banpick/shared';
@@ -30,6 +31,7 @@ export const AccountView: React.FC = () => {
   const [avatarInput, setAvatarInput] = useState('');
   const [gameIdInput, setGameIdInput] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [previewDraft, setPreviewDraft] = useState(true);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -302,6 +304,34 @@ export const AccountView: React.FC = () => {
               onAvatarChange={setAvatarInput}
             />
             <p className="mt-1 text-[11px] text-slate-500">Ảnh chỉ được lưu khi bấm “Lưu thay đổi”.</p>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                Xem trước nhận diện
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewDraft((value) => !value)}
+                className="text-[11px] font-bold text-brand-300 hover:text-brand-200"
+              >
+                {previewDraft ? 'Xem bản đang lưu' : 'Xem bản sau khi lưu'}
+              </button>
+            </div>
+            <IdentityPreview
+              displayName={
+                (previewDraft ? displayNameInput : user.displayName) || user.displayName
+              }
+              avatarUrl={previewDraft ? avatarInput : user.avatarUrl}
+              cosmetics={user.cosmetics}
+              size="lg"
+              className="mt-2"
+            />
+            <p className="mt-2 text-[10px] text-slate-500">
+              Khung và tên hiển thị theo ngoại trang đang trang bị; ảnh đại diện trong ô phía
+              trên cố ý không gắn khung.
+            </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">

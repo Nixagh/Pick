@@ -41,6 +41,7 @@ interface BadgeIconProps {
   iconValue: string;
   color: string;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 export const BadgeIcon: React.FC<BadgeIconProps> = ({
@@ -48,6 +49,7 @@ export const BadgeIcon: React.FC<BadgeIconProps> = ({
   iconValue,
   color,
   className = 'h-4 w-4',
+  style,
 }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -62,6 +64,7 @@ export const BadgeIcon: React.FC<BadgeIconProps> = ({
         alt=""
         aria-hidden="true"
         className={`${className} shrink-0 object-contain`}
+        style={style}
         onError={() => setImageFailed(true)}
       />
     );
@@ -69,12 +72,18 @@ export const BadgeIcon: React.FC<BadgeIconProps> = ({
 
   if (iconType === 'EMOJI' && !imageFailed) {
     return (
-      <span aria-hidden="true" className={`${className} inline-flex shrink-0 items-center justify-center leading-none`}>
+      <span
+        aria-hidden="true"
+        className={`${className} inline-flex shrink-0 items-center justify-center leading-none`}
+        style={style}
+      >
         {iconValue}
       </span>
     );
   }
 
   const Glyph = GLYPHS[iconValue as BadgeGlyphKey] || Medal;
-  return <Glyph aria-hidden="true" className={`${className} shrink-0`} style={{ color }} />;
+  return (
+    <Glyph aria-hidden="true" className={`${className} shrink-0`} style={{ color, ...style }} />
+  );
 };

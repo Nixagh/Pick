@@ -3,6 +3,7 @@ import { config } from '../config';
 import {
   CreateBadgeSchema,
   GrantBadgeSchema,
+  PreviewBadgeRuleSchema,
   RecalculateBadgeSchema,
   UpdateBadgeSchema,
 } from '../dtos/badge';
@@ -47,6 +48,38 @@ adminBadgeRouter.post('/', async (req, res) => {
     const dto = validateDto(CreateBadgeSchema, req.body);
     const badge = await badgeService.createDefinition(dto);
     return res.status(201).json({ success: true, badge });
+  } catch (err) {
+    return sendError(res, err);
+  }
+});
+
+const previewRuleHits = new Map<string, number[]>();
+
+const allowPreviewRule = (key: string, limit = 20): boolean => {
+  const now = Date.now();
+  const hits = (previewRuleHits.get(key) || []).filter((at) => at > now - 60_000);
+  if (hits.length >= limit) {
+    previewRuleHits.set(key, hits);
+    return false;
+  }
+  hits.push(now);
+  previewRuleHits.set(key, hits);
+  return true;
+};
+
+adminBadgeRouter.post('/preview-rule', async (req, res) => {
+  try {
+    const actor = String((req as any).authUser?.id || req.ip || 'admin');
+    if (!allowPreviewRule(`preview-rule:${actor}`)) {
+      return res.status(429).json({ error: 'Quá nhiều lần xem trước, thử lại sau ít phút' });
+    }
+    const dto = validateDto(PreviewBadgeRuleSchema, req.body ?? {});
+    const result = await badgeService.previewRule(dto);
+    return res.json({
+      total: result.total,
+      evaluatedAt: result.evaluatedAt,
+      candidates: result.candidates.slice(0, 50),
+    });
   } catch (err) {
     return sendError(res, err);
   }
