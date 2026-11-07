@@ -161,7 +161,7 @@ export const collectRoomStandings = (room: any): RoomStanding[] => {
   }));
 };
 
-const roomLockedAt = (room: any): number => {
+export const roomLockedAt = (room: any): number => {
   const ranking = room?.matchSummary?.ranking as SeriesRanking | undefined;
   const matches = ranking ? lockedMatches(ranking) : [];
   const maxLockedAt = matches.reduce(

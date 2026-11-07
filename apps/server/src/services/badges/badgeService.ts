@@ -1,8 +1,13 @@
 import {
   BADGE_RARITY_WEIGHT,
   BADGE_SEASON_ALL,
+  type BadgeAwardMode,
   type BadgeAwardView,
   type BadgeDefinitionView,
+  type BadgeRule,
+  type BadgeTieBreak,
+  type BadgeTiePolicy,
+  type BadgeTracking,
   type BadgeView,
 } from '@banpick/shared';
 import { BadgeRepository } from '../../repositories/BadgeRepository';
@@ -94,10 +99,20 @@ const ACTIVITY_METRICS = new Set([
   'betCount',
   'betWins',
   'betWinRate',
+  'betDraws',
   'minigamePlays',
   'minigameWins',
+  'minigameWinRate',
+  'reactionBestMs',
+  'mathBestScore',
+  'typingBestMs',
+  'tugBestScore',
+  'stopBarBestError',
   'clanPickCount',
   'clanVariety',
+  'clanRepeatMax',
+  'captainCount',
+  'hostCount',
 ]);
 
 /** Nguồn hoạt động chỉ cần đọc khi có definition thật sự dùng metric của nó. */
@@ -347,6 +362,45 @@ export const badgeService = {
       grantLimit: definition.grantLimit ?? null,
       tiePolicy: definition.tiePolicy,
     };
+  },
+
+  /**
+   * Dry-run rule đang nhập trong form (chưa lưu): dựng definition tạm trong RAM rồi
+   * chạy đúng evaluator, không ghi DB.
+   */
+  async previewRule(input: {
+    rule: BadgeRule | null;
+    awardMode: BadgeAwardMode;
+    tracking: BadgeTracking;
+    grantLimit: number | null;
+    tiePolicy: BadgeTiePolicy;
+    tieBreak: BadgeTieBreak;
+  }): Promise<{ candidates: BadgeCandidate[]; total: number; evaluatedAt: number }> {
+    if (input.awardMode === 'MANUAL' || !input.rule) {
+      return { candidates: [], total: 0, evaluatedAt: Date.now() };
+    }
+
+    const definition = {
+      code: '__PREVIEW__',
+      name: 'Xem trước',
+      description: '',
+      iconType: 'GLYPH',
+      iconValue: 'trophy',
+      color: '#f59e0b',
+      rarity: 'COMMON',
+      awardMode: input.awardMode,
+      tracking: input.tracking,
+      rule: input.rule,
+      grantLimit: input.grantLimit,
+      tiePolicy: input.tiePolicy,
+      tieBreak: input.tieBreak,
+      active: true,
+      sortOrder: 0,
+      seasonId: BADGE_SEASON_ALL,
+    } as unknown as IBadgeDefinition;
+
+    const candidates = await previewCandidates(definition);
+    return { candidates, total: candidates.length, evaluatedAt: Date.now() };
   },
 
   async recalculate(

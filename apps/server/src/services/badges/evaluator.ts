@@ -1,4 +1,5 @@
 import type { BadgeRule, BadgeTieBreak, BadgeTiePolicy } from '@banpick/shared';
+import { isBadgeMinigameBestMetric } from '@banpick/shared';
 import {
   buildMetricContext,
   metricValue,
@@ -39,6 +40,24 @@ const isCountMetric = (metric: string): boolean =>
     'minigameWins',
     'clanPickCount',
     'clanVariety',
+    'betDraws',
+    'roundsPlayed',
+    'currentWinStreak',
+    'bestLossStreak',
+    'bestDrawStreak',
+    'captainCount',
+    'hostCount',
+    'clanRepeatMax',
+    'tokenBalance',
+    'tokenEarned',
+    'gachaLegendaryCount',
+    'gachaMythicCount',
+    'totalPoints',
+    'reactionBestMs',
+    'mathBestScore',
+    'typingBestMs',
+    'tugBestScore',
+    'stopBarBestError',
   ].includes(metric);
 
 const tieCompare = (a: BadgeCandidate, b: BadgeCandidate, tieBreak: BadgeTieBreak): number => {
@@ -92,7 +111,8 @@ export const evaluateRule = (
   const context = buildMetricContext(entries);
   const minSample =
     rule.type === 'TOP_METRIC' || rule.type === 'THRESHOLD'
-      ? rule.minSample ?? (rule.metric === 'avgPoints' ? 1 : 0)
+      ? rule.minSample ??
+        (rule.metric === 'avgPoints' || isBadgeMinigameBestMetric(rule.metric) ? 1 : 0)
       : 0;
   const excludeProvisional =
     (rule.type === 'TOP_METRIC' || rule.type === 'THRESHOLD') &&

@@ -1,20 +1,32 @@
+import type { MiniGameContext, MiniGameId } from '@banpick/shared';
 import { calculateBetSettlement } from '@banpick/shared';
 import { mongoStore } from '../../store/mongoStore';
-import type { BadgeActivityMetrics } from './stats';
+import { roomLockedAt } from '../leaderboard/placements';
+import type { BadgeActivityMetrics, BadgeActivityRecord } from './stats';
 
 export const BADGE_ACTIVITY_TTL_MS = 30 * 60_000;
 
-type MutableActivity = BadgeActivityMetrics & { clanIds: Set<string> };
-
-const emptyActivity = (): MutableActivity => ({
-  betCount: 0,
+/**
+ * Bản ghi hoạt động của một người trong một trận. Giữ chi tiết (không chỉ tổng)
+ * để metric lọc được theo cửa sổ N trận gần nhất, theo trò minigame, tộc/hệ...
+ */
+const emptyRecord = (
+  matchKey: string,
+  lockedAt: number,
+  teamCount: number,
+  isCaptain: boolean,
+  isHost: boolean
+): BadgeActivityRecord => ({
+  matchKey,
+  lockedAt,
+  bets: 0,
   betWins: 0,
   betDraws: 0,
-  minigamePlays: 0,
-  minigameWins: 0,
-  clanPickCount: 0,
-  clanVariety: 0,
-  clanIds: new Set<string>(),
+  minigames: [],
+  clanPicks: [],
+  isCaptain,
+  isHost,
+  teamCount,
 });
 
 /**
@@ -22,21 +34,46 @@ const emptyActivity = (): MutableActivity => ({
  * và số tộc/hệ đội trưởng đã chọn. Trận cũ không có userId/minigames nên không được tính.
  */
 export const buildBadgeActivity = (rooms: any[]): Map<string, BadgeActivityMetrics> => {
-  const acc = new Map<string, MutableActivity>();
-
-  const touch = (userId: unknown): MutableActivity | null => {
-    const key = String(userId || '');
-    if (!key) return null;
-    let entry = acc.get(key);
-    if (!entry) {
-      entry = emptyActivity();
-      acc.set(key, entry);
-    }
-    return entry;
-  };
+  const byUser = new Map<string, Map<string, BadgeActivityRecord>>();
 
   for (const room of rooms) {
     const summary = room?.matchSummary || {};
+    const matchKey = String(room?._id || room?.code || '');
+    if (!matchKey) continue;
+
+    const lockedAt = roomLockedAt(room);
+    const teamCount = Array.isArray(room?.teams) ? room.teams.length : 0;
+    const userIdByPlayerId = new Map(
+      (room.players || []).map((player: any) => [String(player.id), String(player.userId || '')])
+    );
+    const captainUserIds = new Set(
+      (room.captains || [])
+        .map((captain: any) => userIdByPlayerId.get(String(captain.playerId)) || '')
+        .filter(Boolean)
+    );
+    const hostUserId = userIdByPlayerId.get(String(room.hostId || '')) || '';
+
+    const recordFor = (userId: unknown): BadgeActivityRecord | null => {
+      const key = String(userId || '');
+      if (!key) return null;
+      let records = byUser.get(key);
+      if (!records) {
+        records = new Map<string, BadgeActivityRecord>();
+        byUser.set(key, records);
+      }
+      let record = records.get(matchKey);
+      if (!record) {
+        record = emptyRecord(
+          matchKey,
+          lockedAt,
+          teamCount,
+          captainUserIds.has(key),
+          hostUserId === key
+        );
+        records.set(matchKey, record);
+      }
+      return record;
+    };
 
     if (room.betsLocked && Array.isArray(room.bets) && room.bets.length > 0) {
       const settlement = calculateBetSettlement({
@@ -52,29 +89,29 @@ export const buildBadgeActivity = (rooms: any[]): Map<string, BadgeActivityMetri
       });
       if (settlement.state === 'READY') {
         for (const bet of room.bets) {
-          const entry = touch(bet?.userId);
-          if (!entry) continue;
-          entry.betCount += 1;
-          if (settlement.isDraw) entry.betDraws += 1;
-          else if (bet.teamId === settlement.winningTeamId) entry.betWins += 1;
+          const record = recordFor(bet?.userId);
+          if (!record) continue;
+          record.bets += 1;
+          if (settlement.isDraw) record.betDraws += 1;
+          else if (bet.teamId === settlement.winningTeamId) record.betWins += 1;
         }
       }
     }
 
-    for (const record of summary.minigames || []) {
-      for (const player of record.entries || []) {
-        const entry = touch(player?.userId);
-        if (!entry) continue;
-        entry.minigamePlays += 1;
-        if (record.winnerUserId && player.userId === record.winnerUserId) {
-          entry.minigameWins += 1;
-        }
+    for (const game of summary.minigames || []) {
+      for (const player of game.entries || []) {
+        const record = recordFor(player?.userId);
+        if (!record) continue;
+        record.minigames.push({
+          game: game.game as MiniGameId,
+          context: game.context as MiniGameContext,
+          won: !!game.winnerUserId && String(game.winnerUserId) === String(player.userId),
+          score: Number(player.score) || 0,
+          elapsedMs: Number(player.elapsedMs) || 0,
+        });
       }
     }
 
-    const userIdByPlayerId = new Map(
-      (room.players || []).map((player: any) => [String(player.id), player.userId])
-    );
     const captainUserIdByTeam = new Map(
       (room.captains || []).map((captain: any) => [
         Number(captain.teamIndex),
@@ -85,26 +122,48 @@ export const buildBadgeActivity = (rooms: any[]): Map<string, BadgeActivityMetri
       if (!Array.isArray(round?.teamClanIds)) continue;
       round.teamClanIds.forEach((clanId: string, index: number) => {
         if (!clanId) return;
-        const entry = touch(captainUserIdByTeam.get(index + 1));
-        if (!entry) return;
-        entry.clanPickCount += 1;
-        entry.clanIds.add(String(clanId));
+        const record = recordFor(captainUserIdByTeam.get(index + 1));
+        if (!record) return;
+        record.clanPicks.push(String(clanId));
       });
     }
   }
 
   const result = new Map<string, BadgeActivityMetrics>();
-  for (const [userId, entry] of acc) {
+  for (const [userId, records] of byUser) {
+    const list = [...records.values()].sort(
+      (a, b) => b.lockedAt - a.lockedAt || a.matchKey.localeCompare(b.matchKey)
+    );
+    const clanIds = new Set<string>();
+    let betCount = 0;
+    let betWins = 0;
+    let betDraws = 0;
+    let minigamePlays = 0;
+    let minigameWins = 0;
+    let clanPickCount = 0;
+
+    for (const record of list) {
+      betCount += record.bets;
+      betWins += record.betWins;
+      betDraws += record.betDraws;
+      minigamePlays += record.minigames.length;
+      minigameWins += record.minigames.filter((game) => game.won).length;
+      clanPickCount += record.clanPicks.length;
+      for (const clanId of record.clanPicks) clanIds.add(clanId);
+    }
+
     result.set(userId, {
-      betCount: entry.betCount,
-      betWins: entry.betWins,
-      betDraws: entry.betDraws,
-      minigamePlays: entry.minigamePlays,
-      minigameWins: entry.minigameWins,
-      clanPickCount: entry.clanPickCount,
-      clanVariety: entry.clanIds.size,
+      betCount,
+      betWins,
+      betDraws,
+      minigamePlays,
+      minigameWins,
+      clanPickCount,
+      clanVariety: clanIds.size,
+      records: list,
     });
   }
+
   return result;
 };
 

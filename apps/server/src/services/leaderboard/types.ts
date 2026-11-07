@@ -63,6 +63,10 @@ export interface RecentMatchRecord {
   result: 'WIN' | 'LOSS' | 'DRAW' | null;
   lockedAt: number;
   manual?: boolean;
+  /** Vai trò trong trận, chỉ có ở dữ liệu mới — dùng cho bộ lọc huy hiệu. */
+  isCaptain?: boolean;
+  isHost?: boolean;
+  teamCount?: number;
 }
 
 export interface SeriesRecord {
@@ -76,6 +80,9 @@ export interface SeriesRecord {
   result: 'WIN' | 'LOSS' | 'DRAW' | null;
   rounds: number;
   lockedAt: number;
+  isCaptain?: boolean;
+  isHost?: boolean;
+  teamCount?: number;
 }
 
 export interface PlayerHistory {

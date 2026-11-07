@@ -83,15 +83,27 @@ const inferWinningTeamId = (teamPoints: Map<string, number>): string | null | un
   return winners.length === 1 ? winners[0][0] : null;
 };
 
+interface PlayerRole {
+  isCaptain: boolean;
+  isHost: boolean;
+}
+
+type SeriesBase = Omit<
+  SeriesRecord,
+  'playerId' | 'userId' | 'displayName' | 'avatarUrl' | 'points' | 'result' | 'rounds' | 'isCaptain' | 'isHost'
+>;
+
 const recordsFromPlayerResults = (
   ranking: SeriesRanking,
-  base: Omit<SeriesRecord, 'playerId' | 'userId' | 'displayName' | 'avatarUrl' | 'points' | 'result' | 'rounds'>,
-  lockedRoundCount: number
+  base: SeriesBase,
+  lockedRoundCount: number,
+  roleOf: (playerId?: string) => PlayerRole
 ): SeriesRecord[] =>
   (ranking.playerResults || [])
     .filter((player) => !!player?.displayName)
     .map((player) => ({
       ...base,
+      ...roleOf(player.playerId),
       playerId: player.playerId,
       userId: player.userId,
       displayName: player.displayName,
@@ -103,12 +115,14 @@ const recordsFromPlayerResults = (
 
 const recordsFromRounds = (
   lockedMatches: RankedMatch[],
-  base: Omit<SeriesRecord, 'playerId' | 'userId' | 'displayName' | 'avatarUrl' | 'points' | 'result' | 'rounds'>
+  base: SeriesBase,
+  roleOf: (playerId?: string) => PlayerRole
 ): SeriesRecord[] => {
   const winningTeamId = inferWinningTeamId(sumTeamPoints(lockedMatches));
 
   return [...aggregateLockedRounds(lockedMatches).values()].map((player) => ({
     ...base,
+    ...roleOf(player.playerId),
     playerId: player.playerId,
     userId: player.userId,
     displayName: player.displayName,
@@ -136,9 +150,24 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
     if (lockedMatches.length === 0) continue;
 
     const finalizedAt = Number(ranking.finalizedAt) || 0;
+    const captainPlayerIds = new Set(
+      (room?.captains || []).map((captain: any) => String(captain?.playerId || ''))
+    );
+    const hostPlayerId = String(room?.hostId || '');
+    const teamCount = Array.isArray(room?.teams) && room.teams.length > 0
+      ? room.teams.length
+      : undefined;
+    const roleOf = (playerId?: string): PlayerRole => {
+      const key = String(playerId || '');
+      return {
+        isCaptain: !!key && captainPlayerIds.has(key),
+        isHost: !!key && hostPlayerId === key,
+      };
+    };
     const base = {
       roomId: String(room?._id || room?.code || 'room'),
       roomCode: room?.code,
+      teamCount,
       lockedAt:
         finalizedAt ||
         lockedMatches.reduce((max, match) => Math.max(max, Number(match.lockedAt) || 0), 0) ||
@@ -147,13 +176,13 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
     };
 
     if (finalizedAt && Array.isArray(ranking.playerResults) && ranking.playerResults.length > 0) {
-      records.push(...recordsFromPlayerResults(ranking, base, lockedMatches.length));
+      records.push(...recordsFromPlayerResults(ranking, base, lockedMatches.length, roleOf));
       continue;
     }
 
     // Dữ liệu cũ có thể thiếu playerResults dù đã khóa đủ 3 đợt: tự cộng điểm các đợt.
     if (lockedMatches.length < 3) continue;
-    records.push(...recordsFromRounds(lockedMatches, base));
+    records.push(...recordsFromRounds(lockedMatches, base, roleOf));
   }
 
   return records;

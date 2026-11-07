@@ -1,3 +1,5 @@
+import type { MiniGameContext, MiniGameId } from './types';
+
 export const BADGE_GLYPH_KEYS = [
   'trophy',
   'crown',
@@ -51,9 +53,49 @@ export type BadgeMetric =
   | 'minigamePlays'
   | 'minigameWins'
   | 'clanPickCount'
-  | 'clanVariety';
+  | 'clanVariety'
+  | 'winRate'
+  | 'top1Rate'
+  | 'totalPoints'
+  | 'bestPoints'
+  | 'worstPoints'
+  | 'pointsSpread'
+  | 'currentWinStreak'
+  | 'bestLossStreak'
+  | 'bestDrawStreak'
+  | 'roundsPlayed'
+  | 'betDraws'
+  | 'minigameWinRate'
+  | 'reactionBestMs'
+  | 'mathBestScore'
+  | 'typingBestMs'
+  | 'tugBestScore'
+  | 'stopBarBestError'
+  | 'captainCount'
+  | 'hostCount'
+  | 'clanRepeatMax'
+  | 'tokenBalance'
+  | 'tokenEarned'
+  | 'gachaLegendaryCount'
+  | 'gachaMythicCount';
 
 export type BadgeWindow = { kind: 'ALL_TIME' } | { kind: 'LAST_N'; size: number };
+
+export type BadgeMetricRole = 'CAPTAIN' | 'MEMBER' | 'HOST';
+export type BadgeBetOutcome = 'WIN' | 'LOSS' | 'DRAW';
+
+/**
+ * Bộ lọc chiều: cùng một metric nhưng chỉ tính trên nhóm trận/hoạt động khớp điều kiện.
+ * Trận cũ thiếu thông tin (vai trò, số đội) sẽ bị loại khi bật bộ lọc tương ứng.
+ */
+export interface BadgeMetricFilters {
+  role?: BadgeMetricRole;
+  minigame?: MiniGameId;
+  minigameContext?: MiniGameContext;
+  clanId?: string;
+  teamCount?: number;
+  betOutcome?: BadgeBetOutcome;
+}
 
 export interface TopMetricRule {
   type: 'TOP_METRIC';
@@ -63,6 +105,7 @@ export interface TopMetricRule {
   minSample?: number;
   excludeProvisional?: boolean;
   includeManualMatches?: boolean;
+  filters?: BadgeMetricFilters;
 }
 
 export interface ThresholdRule {
@@ -74,6 +117,7 @@ export interface ThresholdRule {
   minSample?: number;
   excludeProvisional?: boolean;
   includeManualMatches?: boolean;
+  filters?: BadgeMetricFilters;
 }
 
 export interface StreakRule {
@@ -92,6 +136,14 @@ export interface Top1CountRule {
 }
 
 export type BadgeRule = TopMetricRule | ThresholdRule | StreakRule | Top1CountRule;
+
+/** Mốc hiển thị bằng chữ trong chip; rule "cao nhất/thấp nhất" không có mốc. */
+export const milestoneFromRule = (rule: BadgeRule | null | undefined): number | undefined => {
+  if (!rule) return undefined;
+  if (rule.type === 'THRESHOLD') return rule.value;
+  if (rule.type === 'STREAK' || rule.type === 'TOP1_COUNT') return rule.count;
+  return undefined;
+};
 
 export const BADGE_SEASON_ALL = 'ALL';
 
@@ -192,7 +244,46 @@ export const BADGE_METRIC_LABELS: Record<BadgeMetric, string> = {
   minigameWins: 'Số phiên minigame thắng',
   clanPickCount: 'Số tộc/hệ đã chọn với vai trò đội trưởng',
   clanVariety: 'Số tộc/hệ khác nhau đã chọn',
+  winRate: 'Tỉ lệ thắng',
+  top1Rate: 'Tỉ lệ đứng nhất trận',
+  totalPoints: 'Tổng điểm các trận',
+  bestPoints: 'Điểm thấp nhất trong một trận',
+  worstPoints: 'Điểm cao nhất trong một trận',
+  pointsSpread: 'Độ dao động điểm (cao nhất − thấp nhất)',
+  currentWinStreak: 'Chuỗi thắng hiện tại',
+  bestLossStreak: 'Chuỗi thua dài nhất',
+  bestDrawStreak: 'Chuỗi hòa dài nhất',
+  roundsPlayed: 'Tổng số ván đã đấu',
+  betDraws: 'Số kèo hòa',
+  minigameWinRate: 'Tỉ lệ thắng minigame',
+  reactionBestMs: 'Phản xạ nhanh nhất (ms)',
+  mathBestScore: 'Toán nhanh: điểm cao nhất',
+  typingBestMs: 'Đua gõ nhanh nhất (ms)',
+  tugBestScore: 'Kéo co: số lần bấm cao nhất',
+  stopBarBestError: 'Giữ thả: sai số thấp nhất',
+  captainCount: 'Số lần làm đội trưởng',
+  hostCount: 'Số lần làm chủ phòng',
+  clanRepeatMax: 'Số lần chọn cùng một tộc/hệ nhiều nhất',
+  tokenBalance: 'Token hiện có',
+  tokenEarned: 'Tổng token đã nhận',
+  gachaLegendaryCount: 'Số lần quay ra Legendary',
+  gachaMythicCount: 'Số lần quay ra Mythic',
 };
+
+/**
+ * Kỷ lục minigame: người chưa chơi có giá trị 0, nên mọi rule dùng nhóm này phải
+ * yêu cầu mẫu tối thiểu ≥ 1 để không trao nhầm cho người chưa chơi.
+ */
+export const BADGE_MINIGAME_BEST_METRICS: BadgeMetric[] = [
+  'reactionBestMs',
+  'mathBestScore',
+  'typingBestMs',
+  'tugBestScore',
+  'stopBarBestError',
+];
+
+export const isBadgeMinigameBestMetric = (metric: BadgeMetric): boolean =>
+  BADGE_MINIGAME_BEST_METRICS.includes(metric);
 
 export const BADGE_TRACKING_LABELS: Record<BadgeTracking, string> = {
   PERMANENT: 'Thành tích vĩnh viễn',

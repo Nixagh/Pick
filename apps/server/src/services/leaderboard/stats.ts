@@ -44,6 +44,9 @@ export const toRecentMatch = (record: SeriesRecord): RecentMatchRecord => ({
   points: record.points,
   result: record.result,
   lockedAt: record.lockedAt,
+  isCaptain: record.isCaptain,
+  isHost: record.isHost,
+  teamCount: record.teamCount,
 });
 
 const byRecency = (a: RecentMatchRecord, b: RecentMatchRecord): number =>

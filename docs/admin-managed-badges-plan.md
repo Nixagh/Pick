@@ -562,3 +562,14 @@ Catalogue gồm 15 huy hiệu:
 Có thể chỉnh catalogue trong `badge-catalog.cjs`; test `badgeCatalog.test.cjs` sẽ kiểm tra DTO, code duy nhất và không lẫn 5 huy hiệu legacy.
 
 Thứ tự độ hiếm dùng khi sắp xếp: `COMMON` < `RARE` < `EPIC` < `LEGENDARY` < `MYTHIC` (Thần thoại) < `UNIQUE` (Độc nhất).
+
+## Cập nhật 2026-11-07 — chỉ số mở rộng, bộ lọc chiều, preview
+
+- **Sửa lỗi cửa sổ thời gian:** trước đây `LAST_N` chỉ áp cho metric suy từ trận; `avgPlacement`/`betCount`/`minigameWins`… vẫn tính toàn thời gian. Nay `placementTotals` và `activityTotals` nhận `windowKeys` (mốc N trận gần nhất của chính người đó, gộp trận + hạng + hoạt động), nên mọi metric tôn trọng "N trận gần nhất".
+- **Hoạt động lưu chi tiết theo trận:** `BadgeActivityRecord` gồm kèo, minigame (game/context/thắng/score/elapsedMs), tộc đã chọn, vai trò đội trưởng/chủ phòng, số đội. Tổng hợp vẫn giữ nguyên field cũ để fixture không vỡ.
+- **26 chỉ số mới:** `winRate`, `top1Rate`, `totalPoints`, `bestPoints`, `worstPoints`, `pointsSpread`, `currentWinStreak`, `bestLossStreak`, `bestDrawStreak`, `roundsPlayed`, `betDraws`, `minigameWinRate`, 5 kỷ lục minigame (`reactionBestMs`, `mathBestScore`, `typingBestMs`, `tugBestScore`, `stopBarBestError`), `captainCount`, `hostCount`, `clanRepeatMax`, `tokenBalance`, `tokenEarned`, `gachaLegendaryCount`, `gachaMythicCount`.
+  - Kỷ lục minigame mặc định cần mẫu ≥ 1 (`isBadgeMinigameBestMetric`) để người chưa chơi không thắng nhờ giá trị 0.
+- **Bộ lọc chiều** (`filters` trong `TOP_METRIC`/`THRESHOLD`): vai trò (đội trưởng/không đội trưởng/chủ phòng), số đội 2–4, trò minigame, bối cảnh minigame, tộc/hệ, kết quả kèo. `RecentMatchRecord`/`SeriesRecord` thêm `isCaptain`/`isHost`/`teamCount`; trận cũ thiếu dữ liệu bị loại khi bật bộ lọc tương ứng. Trận nhập tay bị loại khi có bộ lọc.
+- **Preview trong form admin:** dải icon 14/18/20/32px, chip kèm mốc, chip kèm tên, thẻ bộ sưu tập, hàng ngữ cảnh (avatar + tên + 3 chip) và dòng mô tả rule — tất cả dùng lại component hiển thị thật. Thêm ghi chú "SVG dựng sẵn giữ màu gốc" ở ô màu.
+- **Dry-run ứng viên trước khi lưu:** `POST /api/admin/badges/preview-rule` dựng definition tạm trong RAM, chạy đúng evaluator, không ghi DB; giới hạn 20 lần/phút/admin, trả tối đa 50 ứng viên + tổng.
+- **Test:** `activityBadges.test.cjs` thêm ca cửa sổ `LAST_N`, kỷ lục minigame, vai trò và tộc lặp lại, bộ lọc chiều. Tổng 242 test pass.

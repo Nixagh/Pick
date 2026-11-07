@@ -33,6 +33,30 @@ const BadgeMetricSchema = z.enum([
   'minigameWins',
   'clanPickCount',
   'clanVariety',
+  'winRate',
+  'top1Rate',
+  'totalPoints',
+  'bestPoints',
+  'worstPoints',
+  'pointsSpread',
+  'currentWinStreak',
+  'bestLossStreak',
+  'bestDrawStreak',
+  'roundsPlayed',
+  'betDraws',
+  'minigameWinRate',
+  'reactionBestMs',
+  'mathBestScore',
+  'typingBestMs',
+  'tugBestScore',
+  'stopBarBestError',
+  'captainCount',
+  'hostCount',
+  'clanRepeatMax',
+  'tokenBalance',
+  'tokenEarned',
+  'gachaLegendaryCount',
+  'gachaMythicCount',
 ]);
 
 const OptionalRuleParams = {
@@ -40,6 +64,17 @@ const OptionalRuleParams = {
   excludeProvisional: z.boolean().optional(),
   includeManualMatches: z.boolean().optional(),
 };
+
+const BadgeMetricFiltersSchema = z
+  .object({
+    role: z.enum(['CAPTAIN', 'MEMBER', 'HOST']).optional(),
+    minigame: z.enum(['REACTION', 'MATH', 'TYPING', 'TUG', 'STOP_BAR']).optional(),
+    minigameContext: z.enum(['FIRST_PICK', 'PICK']).optional(),
+    clanId: z.string().trim().min(1).max(80).optional(),
+    teamCount: z.number().int().min(2).max(4).optional(),
+    betOutcome: z.enum(['WIN', 'LOSS', 'DRAW']).optional(),
+  })
+  .strict();
 
 const BadgeRuleSchema = z.discriminatedUnion('type', [
   z
@@ -49,6 +84,7 @@ const BadgeRuleSchema = z.discriminatedUnion('type', [
       order: z.enum(['ASC', 'DESC']),
       window: BadgeWindowSchema,
       ...OptionalRuleParams,
+      filters: BadgeMetricFiltersSchema.optional(),
     })
     .strict(),
   z
@@ -59,6 +95,7 @@ const BadgeRuleSchema = z.discriminatedUnion('type', [
       value: z.number().min(0).max(100000),
       window: BadgeWindowSchema.optional(),
       ...OptionalRuleParams,
+      filters: BadgeMetricFiltersSchema.optional(),
     })
     .strict(),
   z
@@ -181,7 +218,19 @@ export const RecalculateBadgeSchema = z
   })
   .strict();
 
+export const PreviewBadgeRuleSchema = z
+  .object({
+    rule: BadgeRuleSchema.nullable(),
+    awardMode: z.enum(['AUTO', 'MANUAL', 'BOTH']).default('AUTO'),
+    tracking: z.enum(['PERMANENT', 'LIVE']).default('PERMANENT'),
+    grantLimit: z.number().int().min(1).max(1000).nullable().default(null),
+    tiePolicy: z.enum(['ALL_TIED', 'CUT_AT_N']).default('ALL_TIED'),
+    tieBreak: z.enum(['DISPLAY_NAME', 'USER_ID']).default('DISPLAY_NAME'),
+  })
+  .strict();
+
 export type CreateBadgeDto = z.infer<typeof CreateBadgeSchema>;
 export type UpdateBadgeDto = z.infer<typeof UpdateBadgeSchema>;
 export type GrantBadgeDto = z.infer<typeof GrantBadgeSchema>;
 export type RecalculateBadgeDto = z.infer<typeof RecalculateBadgeSchema>;
+export type PreviewBadgeRuleDto = z.infer<typeof PreviewBadgeRuleSchema>;
