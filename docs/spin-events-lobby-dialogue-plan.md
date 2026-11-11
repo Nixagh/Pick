@@ -2,7 +2,7 @@
 
 - Ngày: 2026-11-12
 - Nhánh: `feat/spin-events-lobby-dialogue`
-- Trạng thái: **ĐỀ XUẤT — chưa code**, chờ chốt mục 7.
+- Trạng thái: **ĐÃ CHỐT PHẠM VI (2026-11-12) — chưa code**. Xem mục 7.
 - Gồm 4 mục: (1) lobby, (2) hai màn spin mới, (3) câu thoại, (4) ẩn điểm từng đợt ở Summary.
 
 ---
@@ -52,10 +52,10 @@
 - Copy nguyên pattern chip + tooltip CSS-only của `BetPanel.tsx:206-240`: `PlayerAvatar` `h-7 w-7` **`zoomable={false}`** (tránh sinh `<button>` trong `<span title>`), `<span role="tooltip">` hiện `PlayerName` khi `group-hover`/`group-focus-within`, `tabIndex={0}` để bàn phím tới được, cắt 12 chip + `+N`.
 - Khóa so khớp: `player.userId` → fallback `normalizePlayerName(displayName)` (như `accounts.ts:20`), vì Player cũ có thể thiếu `userId` (`types.ts:51`).
 - Làm mới: key `queryCache` `roster:<roomCode>` TTL ≤60s; **chỉ** refetch khi `room.allPlayers.length` đổi hoặc bấm nút Làm mới — không refetch mỗi `ROOM_STATE_UPDATE` (broadcast dồn dập).
-- Vị trí — **quyết định D2**:
-  - (a) cột phải `LobbyConfigPanel`, đặt **trước** khối sticky `:1026-1064` (đúng nghĩa "màn hình cấu hình phòng", nhưng cột vốn đã dài);
-  - (b) **khuyến nghị**: cuối `LobbyPlayersPanel` (ngay sau lưới người chơi, `:334`) — cùng ngữ cảnh "ai đang/ai chưa ở đây", không dài thêm cột config;
-  - (c) nhét vào section "Nâng cao" của `LobbyConfigPanel.tsx:700-955` nếu muốn gọn mắt.
+- Vị trí — **đã chốt (D2): NGAY TRÊN danh sách người chơi** trong `LobbyPlayersPanel`, tức giữa box thông báo (`:102-104`) và khối điều khiển/lưới (`:106-172`/`:174-334`). Lý do chọn trên thay vì dưới: host mở lobby là muốn biết "ai còn thiếu" trước khi bấm chọn người tham gia, và khối này ngắn (1 hàng chip) nên không đẩy lưới xuống xa.
+  - Khi danh sách trống (mọi người đều đã vào) → ẩn hẳn khối, không hiện khung rỗng.
+  - Khi `truncated` → dòng "còn N người nữa" + nút "Xem hết" mở modal nhỏ dạng danh sách (tái dùng `PlayerIdentity`).
+  - Phương án dự phòng nếu về sau khối này dài: dồn vào section "Nâng cao" của `LobbyConfigPanel.tsx:700-955`.
 - Thêm dòng đếm: "Chưa vào phòng: N" + ghi chú nhỏ "Chỉ hiện tên và ảnh, không hiện điểm".
 
 Chi phí ước tính: 0.5 ngày server + 0.5 ngày UI.
@@ -92,7 +92,7 @@ Chi phí ước tính: 0.5 ngày server + 0.5 ngày UI.
 
 Kịch bản diễn hoạt:
 
-- **skibidi**: `intro` mọi người dạo quanh bồn cầu → `panic` chạy vòng → `freeze` bồn cầu mở nắp → mỗi winner: `lock` (crosshair nước) → `capture` = **xoáy + cuốn tất cả model xuống**, riêng người bị chọn bị **phóng ngược lên** rồi rơi xuống (theo đúng mô tả "bị chọn thì phóng lên lại") → `done`. **Xác nhận D3** cho thứ tự "cuốn hết rồi phóng người trúng lên".
+- **skibidi**: `intro` mọi người dạo quanh bồn cầu → `panic` chạy vòng → `freeze` bồn cầu mở nắp → mỗi winner: `lock` (crosshair nước) → `capture` = **xoáy + cuốn tất cả model xuống**, riêng người bị chọn bị **phóng ngược lên** rồi rơi xuống (theo đúng mô tả "bị chọn thì phóng lên lại") → `done`. **Đã chốt (D3)**: mọi model đều bị nước cuốn xuống, riêng người trúng bị phóng ngược lên rồi rơi xuống.
 - **hunter**: `intro/panic/freeze` giữ nguyên park; `lock` = ống nhắm sweep + zoom vào mục tiêu; `capture` = flash + giật model văng, kèm shell casing rơi; `done`.
 
 ### 2.3 Rủi ro bắt buộc xử lý kèm
@@ -126,7 +126,7 @@ Chi phí ước tính: nền tảng (registry + timeline per-event + plumbing co
 
 - `lock`/`capture` của người bị chọn: "TA ƠI!", "KHÔNG PHẢI TÔI!", "ĐI LÀ ĐI!" (skibidi: "XỐI NƯỚC!!!", hunter: "AIM!", "PHÁP!").
 - `feint` (bị nhấp nhả — server sinh, `spinEngineService.ts:29-51`): "Suýt nữa rồi…", "Trượt à?" — gắn cho decoy đang được nhắm.
-- `done`: câu "tiết lộ người chọn khác" — **chỉ sau khi `SPIN_RESULT`/`done`**, ví dụ "Hoá ra là {tên} bị chọn". **Xác nhận D5**: ý bạn là câu thoại *tiên đoán/trêu* ai sẽ bị chọn tiếp (không lộ kết quả), hay đúng là *công bố* người đã bị chọn?
+- `done`: câu "tiết lộ người chọn khác" — **đã chốt (D5)**: trong `lock`/`feint` chỉ là câu trêu/tiên đoán ("Đừng có mà là tôi nha…"), còn câu công bố thật ("Hoá ra {tên} bị chọn!") chỉ hiện sau phase `done`, khi `SPIN_RESULT` đã về.
 
 ---
 
@@ -172,12 +172,22 @@ Chi phí: ~30–45 phút.
 
 ---
 
-## 7. Quyết định cần chốt
+## 7. Quyết định đã chốt (2026-11-12)
 
-- **D1 — Ai được xem roster "chưa vào phòng"?** Mọi tài khoản đã đăng nhập *(khuyến nghị, đơn giản)*, hay chỉ host/temp-host của phòng đó?
-- **D2 — Đặt vùng đó ở đâu?** Cột người chơi (cuối `LobbyPlayersPanel`, **khuyến nghị**), cột cấu hình (`LobbyConfigPanel` trước thanh sticky), hay nhét vào section "Nâng cao"?
-- **D3 — Kịch bản skibidi:** "cuốn **tất cả** xuống rồi **phóng người bị chọn** lên lại" (đúng chữ bạn viết, **khuyến nghị**), hay chỉ cuốn người bị chọn?
-- **D4 — Thoại ở mức nào?** Chỉ text bubble (L1, **khuyến nghị**), text + 3 câu audio chữ ký (L2, +2–3 ngày), hay thêm TTS experimental (L3)?
-- **D5 — "Tiết lộ người chọn khác":** câu trêu/tiên đoán (không lộ kết quả, **khuyến nghị**) hay công bố thật người đã bị chọn (chỉ sau phase `done`)?
-- **D6 — Ẩn điểm từng đợt:** chỉ `RankingPanel` (Summary, **khuyến nghị cho "chỉ ẩn FE"**), hay đồng nhất cả modal admin và modal lịch sử?
-- **D7 — Chia lại xác suất 7 event** theo đề xuất mục 2.2#3, hay bạn muốn tỉ lệ khác (skibidi/hunter cao hơn)?
+| # | Câu hỏi | Chốt |
+| --- | --- | --- |
+| D1 | Ai xem được roster | Mặc định: **mọi tài khoản đã đăng nhập** (`requireAuth`), endpoint chỉ trả `displayName/avatarUrl/cosmetics`, cap 300 |
+| D2 | Vị trí vùng "chưa vào phòng" | **Ngay trên danh sách người chơi** trong `LobbyPlayersPanel` (giữa box thông báo và lưới), ẩn khi không còn ai thiếu |
+| D3 | Kịch bản skibidi | **Cuốn hết rồi phóng người trúng lên lại** |
+| D4 | Mức thoại | **Chỉ text bubble (L1)** — không audio clip, không TTS |
+| D5 | "Tiết lộ người chọn khác" | Câu **trêu/tiên đoán**, không lộ kết quả; câu công bố thật chỉ xuất hiện sau phase `done` |
+| D6 | Phạm vi ẩn điểm đợt | **Chỉ `RankingPanel`** trong Summary; modal admin và modal lịch sử giữ nguyên |
+| D7 | Chia lại xác suất 7 event | Mặc định mục 2.2#3 (ufo .50 / skibidi .12 / lightning .10 / sunbeam .08 / police .08 / tornado .07 / hunter .05) — tổng đúng 1.0 |
+
+### 7.1 Thứ tự làm đã chốt
+
+1. Mục 4 — gate `seriesFinalized` ở `RankingPanel.tsx:598-632` (~30 phút, commit riêng).
+2. Mục 1 — `GET /api/accounts/roster` + `UserRepository.findIdentities()` (projection) + `LobbyIdlePlayersPanel` đặt trên lưới.
+3. Mục 3 — `packages/shared/src/spinDialogue.ts` + `dialogueSeed` trong `SpinResult` + variant `.park-name-say`.
+4. Mục 2 nền tảng — registry hoá effect/scene, timeline per-event, emit `COMPLETE_SPIN_V2_ANIMATION`, `prefers-reduced-motion` cho khu park, `orbit` mode có cap.
+5. `hunter` → `skibidi`.
