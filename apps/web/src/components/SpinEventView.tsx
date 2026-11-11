@@ -7,7 +7,7 @@ import { PlayerName } from './PlayerName';
 import { ParkFigure, ParkMood, ParkNameTag } from './spin/ParkCharacter';
 import { ParkScene, SCENE_PALETTES } from './spin/ParkScene';
 import { EventEffects, StagePoint } from './spin/EventEffects';
-import { SkibidiScene } from './spin/SkibidiScene';
+import { SkibidiScene, SKIBIDI_WATER } from './spin/SkibidiScene';
 import { useParkWander } from '../hooks/useParkWander';
 import { playSfx, SfxName } from '../lib/sfx';
 import { Crosshair, Disc, ShieldAlert, Sparkles, Sun, Toilet, Trophy, Users, Wind, Zap } from 'lucide-react';
@@ -23,6 +23,14 @@ const CAPTURE_SFX: Record<PickEventType, SfxName> = {
   skibidi: 'capture.skibidi',
   hunter: 'capture.hunter',
 };
+
+/** Hướng phóng lên của từng winner — xoay vòng theo chỉ số để 4 lượt xả không giống nhau. */
+const LAUNCH_VARIANTS = [
+  { dx: -78, dy: -250, spin: 1 },
+  { dx: 64, dy: -306, spin: -1 },
+  { dx: -24, dy: -214, spin: 2 },
+  { dx: 96, dy: -268, spin: -2 },
+] as const;
 
 const EVENT_META = {
   ufo: {
@@ -289,7 +297,8 @@ export const SpinEventView: React.FC = () => {
           setPhase('feint');
           setFeintIndex(feintCursor);
           lockTarget(roundFeints[f].targetId);
-          playSfx('spin.feint');
+          // skibidi không "nhấp nhả" bằng đèn: nước ngập cổ chân mồi rồi rút xuống.
+          playSfx(eventType === 'skibidi' ? 'skibidi.gurgle' : 'spin.feint');
           await sleep(timeline.feintTease);
           if (cancelled) return;
           await sleep(timeline.feintGap);
@@ -304,10 +313,19 @@ export const SpinEventView: React.FC = () => {
         await sleep(isFirst ? timeline.winnerLock : timeline.winnerRevealLock);
         if (cancelled) return;
 
+        const captureDuration = isFirst ? timeline.winnerCapture : timeline.winnerRevealCapture;
         setPhase('capture');
         setIsCapturing(true);
         playSfx(CAPTURE_SFX[eventType]);
-        await sleep(isFirst ? timeline.winnerCapture : timeline.winnerRevealCapture);
+        if (eventType === 'skibidi') {
+          // Tiếng "SKIBIDI DA" rơi đúng lúc model bay lên (60% cú xả), không phải lúc bắt đầu.
+          timeouts.push(
+            window.setTimeout(() => {
+              if (!cancelled) playSfx('skibidi.launch');
+            }, Math.round(captureDuration * 0.6))
+          );
+        }
+        await sleep(captureDuration);
         if (cancelled) return;
 
         setIsCapturing(false);
@@ -362,13 +380,43 @@ export const SpinEventView: React.FC = () => {
   const mood: ParkMood = phase === 'panic' ? 'panic' : phase === 'intro' ? 'calm' : 'frozen';
   const isFrozenPhase = phase === 'freeze' || phase === 'feint' || phase === 'lock';
   const isSkibidi = eventType === 'skibidi';
-  // Cuốn cả công viên xuống ngay lần bắt đầu tiên; người trúng số được phóng lên lại.
-  const hasFlushed = isSkibidi && (capturedIds.length > 0 || (phase === 'capture' && currentWinnerIndex === 0));
+  // Cú xả đầu tiên khởi động cả chuỗi cuốn; người trúng số được phóng lên lại.
+  const flushStarted = isSkibidi && (capturedIds.length > 0 || (phase === 'capture' && currentWinnerIndex === 0));
+  // Cuốn theo đợt chứ không cuốn cả đám cùng lúc: sân khấu vẫn còn người đứng
+  // trong suốt các lần xả, nếu không nửa sau animation chỉ còn mỗi cái bồn cầu.
+  const sinkWaveSize = Math.max(1, Math.ceil(allPlayers.length / Math.max(1, winnerIds.length)));
+  const isTideRising = isSkibidi && (phase === 'panic' || phase === 'freeze');
+  const isInhaling = isSkibidi && phase === 'lock';
   const stageShake =
     isCapturing &&
     (eventType === 'lightning' || eventType === 'tornado' || isSkibidi || eventType === 'hunter')
       ? 'park-shake'
       : '';
+
+  /**
+   * Biến hướng cuốn cho từng model: đích là mặt nước trong lòng cầu, tính bằng %
+   * sân khấu nên phải nhân kích thước thật ra px. Vị trí đã đóng băng từ phase
+   * freeze nên quỹ đạo không đổi khi đang chạy hoạt ảnh.
+   */
+  const skibidiVars = (playerId: string, index: number): React.CSSProperties => {
+    const vars: Record<string, string> = { '--sink-delay': `${(index % 7) * 110}ms` };
+    if (!isSkibidi) return vars as React.CSSProperties;
+
+    const stage = stageRef.current;
+    const position = getPosition(playerId);
+    if (stage && position) {
+      const dx = ((SKIBIDI_WATER.x - position.x) / 100) * stage.clientWidth * 0.86;
+      const dy = ((SKIBIDI_WATER.y - position.y) / 100) * stage.clientHeight * 0.86 - 10;
+      vars['--sink-dx'] = `${dx.toFixed(1)}px`;
+      vars['--sink-dy'] = `${dy.toFixed(1)}px`;
+    }
+    vars['--sink-spin'] = index % 2 === 0 ? '-1' : '1';
+    const launch = LAUNCH_VARIANTS[index % LAUNCH_VARIANTS.length];
+    vars['--launch-dx'] = `${launch.dx}px`;
+    vars['--launch-dy'] = `${launch.dy}px`;
+    vars['--launch-spin'] = String(launch.spin);
+    return vars as React.CSSProperties;
+  };
 
   const phaseCopy = (() => {
     switch (phase) {
@@ -390,9 +438,15 @@ export const SpinEventView: React.FC = () => {
         };
       case 'feint':
         return {
-          kicker: `SUÝT TRÚNG! · NHẤP NHẢ ${feintIndex + 1}/${feints.length}`,
-          title: `${activePlayer?.displayName || 'Ai đó'} suýt bị tóm!`,
-          subtitle: `Lượt ${currentWinnerIndex + 1}/${winnerIds.length} · Thiết bị bất ngờ đổi hướng...`,
+          kicker: isSkibidi
+            ? `SUÝT BỊ XẢ! · NHẤP NHẢ ${feintIndex + 1}/${feints.length}`
+            : `SUÝT TRÚNG! · NHẤP NHẢ ${feintIndex + 1}/${feints.length}`,
+          title: isSkibidi
+            ? `${activePlayer?.displayName || 'Ai đó'} suýt bị hút xuống!`
+            : `${activePlayer?.displayName || 'Ai đó'} suýt bị tóm!`,
+          subtitle: isSkibidi
+            ? `Lượt ${currentWinnerIndex + 1}/${winnerIds.length} · Nước vừa ngập tới gối rồi rút lại...`
+            : `Lượt ${currentWinnerIndex + 1}/${winnerIds.length} · Thiết bị bất ngờ đổi hướng...`,
           tone: 'text-amber-300',
           ring: 'border-amber-300/40 bg-amber-400/10',
         };
@@ -400,7 +454,7 @@ export const SpinEventView: React.FC = () => {
         return {
           kicker: `ĐÃ KHÓA MỤC TIÊU · ${currentWinnerIndex + 1}/${winnerIds.length}`,
           title: activePlayer?.displayName || 'Mục tiêu',
-          subtitle: 'Không thể chạy thoát!',
+          subtitle: isSkibidi ? 'Lòng cầu đang hút xuống, bám gì cũng không nổi!' : 'Không thể chạy thoát!',
           tone: 'text-emerald-300',
           ring: 'border-emerald-400/40 bg-emerald-500/10',
         };
@@ -408,7 +462,9 @@ export const SpinEventView: React.FC = () => {
         return {
           kicker: `${meta.name} · ${currentWinnerIndex + 1}/${winnerIds.length}`,
           title: `${meta.captureTitle} ${activePlayer?.displayName || ''}!`,
-          subtitle: `Đã chọn ${currentWinnerIndex + 1}/${winnerIds.length} chiến binh.`,
+          subtitle: isSkibidi
+            ? `Xả lần ${currentWinnerIndex + 1}/${winnerIds.length} · người này vừa được phóng lên lại.`
+            : `Đã chọn ${currentWinnerIndex + 1}/${winnerIds.length} chiến binh.`,
           tone: meta.text,
           ring: `${meta.soft}`,
         };
@@ -449,7 +505,7 @@ export const SpinEventView: React.FC = () => {
         style={{ borderColor: `${palette.accent}55` }}
       >
         <ParkScene theme={theme} />
-        {isSkibidi && <SkibidiScene flushing={hasFlushed} />}
+        {isSkibidi && <SkibidiScene flushing={flushStarted} rising={isTideRising} inhale={isInhaling} />}
 
         {/* Story caption */}
         <div
@@ -520,7 +576,12 @@ export const SpinEventView: React.FC = () => {
           </div>
         </div>
 
-        <EventEffects eventType={eventType} point={targetPoint} capturing={isCapturing} />
+        <EventEffects
+          eventType={eventType}
+          point={targetPoint}
+          capturing={isCapturing}
+          variant={Math.max(0, currentWinnerIndex)}
+        />
 
         {isFrozenPhase && (
           <div className="park-scanline pointer-events-none absolute inset-x-0 top-0 z-[110] h-24 bg-gradient-to-b from-transparent via-purple-400/10 to-transparent" />
@@ -541,9 +602,13 @@ export const SpinEventView: React.FC = () => {
           const captureDuration = isRevealCapture
             ? timeline.winnerRevealCapture
             : timeline.winnerCapture;
-          // Người chưa bị chọn thì bị xả xuống cống; đích danh mục tiêu đang bay
-          // lên phải được loại khỏi đợt xả để hoạt ảnh capture thấy rõ.
-          const isSinking = hasFlushed && !isCaptured && !(isTarget && phase === 'capture');
+          // Người chưa bị chọn thì bị xả xuống cống theo đợt; đích danh mục tiêu đang
+          // bay lên phải được loại khỏi đợt xả để hoạt ảnh capture thấy rõ.
+          const isSinking =
+            flushStarted &&
+            !isCaptured &&
+            !(isTarget && phase === 'capture') &&
+            capturedIds.length >= Math.floor(index / sinkWaveSize);
           return (
             <div
               key={player.id}
@@ -551,13 +616,13 @@ export const SpinEventView: React.FC = () => {
               className="park-agent"
               data-mood={mood}
               data-target={isTarget ? 'true' : 'false'}
+              style={skibidiVars(player.id, index)}
             >
               <div className="park-agent-inner">
                 <div
                   className={`park-char ${isCaptured ? 'is-captured' : ''} ${
                     phase === 'feint' && isTarget ? 'is-feinting' : ''
                   } ${isSinking ? 'is-sinking' : ''}`}
-                  style={{ '--sink-delay': `${(index % 7) * 110}ms` } as React.CSSProperties}
                 >
                   <ParkNameTag
                     name={player.displayName}
@@ -580,8 +645,18 @@ export const SpinEventView: React.FC = () => {
                       <span className="pointer-events-none absolute -right-4 top-1 z-20 animate-bounce text-xs">💧</span>
                     )}
 
+                    {/* skibidi: nước dâng ngập cổ chân mồi rồi rút xuống trong lượt nhấp nhả */}
+                    {isSkibidi && isTarget && phase === 'feint' && (
+                      <div className="skibidi-ripple" aria-hidden="true">
+                        <span className="skibidi-ripple-ring" />
+                        <span className="skibidi-ripple-water" />
+                      </div>
+                    )}
+
                     <div
-                      className={`park-capture relative z-10 h-[82px] w-[56px] sm:h-[98px] sm:w-[67px] ${captureClass}`}
+                      className={`park-capture relative z-10 h-[82px] w-[56px] sm:h-[98px] sm:w-[67px] ${captureClass}${
+                        isSkibidi && isRevealCapture ? ' is-deep' : ''
+                      }`}
                       style={captureClass ? { animationDuration: `${captureDuration}ms` } : undefined}
                     >
                       <div className="park-facing h-full w-full">

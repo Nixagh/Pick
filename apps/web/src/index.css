@@ -541,6 +541,25 @@ code, .font-mono {
   transition: opacity 0.5s ease 0.6s;
 }
 
+/* Cống xoáy nhỏ hiện đúng chỗ model đang đứng rồi biến theo hướng hút. */
+.park-agent-inner:has(.park-char.is-sinking)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  z-index: -1;
+  width: 72px;
+  height: 20px;
+  margin-left: -36px;
+  border-radius: 50%;
+  border: 2px solid rgba(165, 243, 252, 0.8);
+  background: radial-gradient(ellipse, rgba(34, 211, 238, 0.4), transparent 70%);
+  opacity: 0;
+  animation: skibidiDrainHint 1.1s ease-in forwards;
+  animation-delay: var(--sink-delay, 0ms);
+  pointer-events: none;
+}
+
 .park-target-ring {
   animation: parkTargetSpin 5s linear infinite;
 }
@@ -626,7 +645,12 @@ code, .font-mono {
   animation: parkSkibidiCapture 2.2s cubic-bezier(0.4, 0, 0.6, 1) forwards;
 }
 
-/* Fallback khớp SPIN_V2_TIMELINE.winnerCapture; hunter bị bắn văng rồi trượt xuống. */
+/* Từ winner thứ hai, model đã nằm trong cầu nên cú phóng lên không có đoạn rơi xuống. */
+.park-capture.capture-skibidi.is-deep {
+  animation-name: parkSkibidiDeepCapture;
+}
+
+/* Fallback theo SPIN_V2_TIMELINE.winnerCapture; JS rút xuống 1.25s cho hunter. */
 .park-capture.capture-hunter {
   animation: parkHunterCapture 1.5s ease-in forwards;
 }
@@ -1223,47 +1247,183 @@ code, .font-mono {
 
 /* ---- skibidi: bồn cầu khổng lồ chiếm nền sân khấu ---- */
 .skibidi-tiles {
+  position: absolute;
+  inset: 0;
   background:
     repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.16) 0 1px, transparent 1px 54px),
     repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.16) 0 1px, transparent 1px 54px),
     linear-gradient(180deg, rgba(8, 47, 73, 0.78) 0%, rgba(15, 23, 42, 0.5) 55%, rgba(8, 47, 73, 0.86) 100%);
 }
 
+/* Xoáy nước phủ cả sân khấu, đặt sau model nên chỉ là lớp sáng mờ */
+.skibidi-swirl-field {
+  position: absolute;
+  width: 170%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(
+    from 0deg,
+    rgba(103, 232, 249, 0.12) 0deg,
+    transparent 80deg,
+    rgba(165, 243, 252, 0.14) 170deg,
+    transparent 260deg,
+    rgba(103, 232, 249, 0.12) 360deg
+  );
+  -webkit-mask-image: radial-gradient(circle, #000 26%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 26%, transparent 68%);
+  transition: opacity 0.9s ease;
+  animation: skibidiSwirl 9s linear infinite;
+}
+
+.skibidi-swirl-field.is-rising {
+  opacity: 0.85;
+}
+
+.skibidi-swirl-field.is-flushing {
+  opacity: 1;
+  animation-duration: 2.6s;
+}
+
+/* Thuỷ triều dâng lúc build-up và rút hẳn khi đang xả */
+.skibidi-tide {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 10%;
+  opacity: 0;
+  border-top: 1px solid rgba(165, 243, 252, 0.45);
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.18), rgba(8, 47, 73, 0.5));
+  transition: height 1s ease, opacity 1s ease;
+}
+
+.skibidi-tide.is-rising {
+  height: 40%;
+  opacity: 1;
+}
+
+.skibidi-tide.is-draining {
+  height: 6%;
+  opacity: 0.3;
+  transition-duration: 1.7s;
+}
+
+.skibidi-rig {
+  position: absolute;
+  /* Nhỏ hơn trước để model đứng trước cầu vẫn nhìn thấy được */
+  width: clamp(210px, 33vw, 390px);
+  aspect-ratio: 1.15;
+  transform: translate(-50%, -50%);
+}
+
+.skibidi-rig.is-inhaling {
+  animation: skibidiInhale 0.55s ease-in-out;
+}
+
 .skibidi-tank {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: -16%;
+  height: 38%;
+  border-radius: 18px 18px 10px 10px;
   background: linear-gradient(180deg, #f8fafc 0%, #dbeafe 45%, #94a3b8 100%);
   border: 2px solid rgba(226, 232, 240, 0.7);
   box-shadow: inset 0 -12px 22px rgba(15, 23, 42, 0.3), 0 10px 26px rgba(2, 6, 23, 0.55);
 }
 
 .skibidi-tank-lid {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -19%;
+  height: 7%;
+  border-radius: 10px;
   background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
   border: 1px solid rgba(255, 255, 255, 0.75);
   box-shadow: 0 6px 14px rgba(2, 6, 23, 0.5);
 }
 
 .skibidi-handle {
+  position: absolute;
+  right: 20%;
+  top: -9%;
+  height: 6%;
+  width: 8%;
+  border-radius: 9999px;
   background: linear-gradient(90deg, #e2e8f0, #94a3b8);
   border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
 .skibidi-bowl {
+  position: absolute;
+  inset: 16% 0 6% 0;
+  border-radius: 46% 46% 42% 42% / 38% 38% 62% 62%;
   background: radial-gradient(120% 90% at 50% 8%, #ffffff 0%, #e2e8f0 42%, #94a3b8 78%, #64748b 100%);
   border: 2px solid rgba(248, 250, 252, 0.72);
   box-shadow: inset 0 -26px 40px rgba(15, 23, 42, 0.35), 0 24px 50px rgba(2, 6, 23, 0.6);
 }
 
 .skibidi-seat {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 8%;
+  height: 34%;
+  border-radius: 50%;
   background: transparent;
   border: clamp(10px, 1.4vw, 18px) solid rgba(241, 245, 249, 0.92);
   box-shadow: 0 10px 20px rgba(2, 6, 23, 0.45), inset 0 0 18px rgba(148, 163, 184, 0.65);
 }
 
+/* Nắp cầu dựng ra phía sau, chỉ là chi tiết để cầu trông "thật" */
+.skibidi-lid {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: -2%;
+  height: 30%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.95), rgba(148, 163, 184, 0.75));
+  border: 2px solid rgba(226, 232, 240, 0.7);
+  box-shadow: 0 8px 18px rgba(2, 6, 23, 0.45);
+}
+
 .skibidi-water {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 14%;
+  height: 22%;
+  overflow: hidden;
+  border-radius: 50%;
   background: radial-gradient(ellipse at 50% 30%, #a5f3fc 0%, #22d3ee 40%, #0e7490 100%);
   box-shadow: inset 0 6px 16px rgba(2, 6, 23, 0.65), inset 0 -8px 18px rgba(8, 145, 178, 0.85);
 }
 
+.skibidi-waterline {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: 0;
+  height: 18%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(34, 211, 238, 0.15));
+  transition: height 1.1s ease;
+}
+
+.skibidi-water.is-rising .skibidi-waterline {
+  height: 62%;
+}
+
+.skibidi-water.is-flushing .skibidi-waterline {
+  height: 8%;
+  transition-duration: 1.5s;
+}
+
 .skibidi-vortex {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
   background: conic-gradient(
     from 0deg,
     rgba(255, 255, 255, 0.85) 0deg,
@@ -1277,39 +1437,72 @@ code, .font-mono {
   animation: skibidiSwirl 3.2s linear infinite;
 }
 
-.skibidi-vortex.is-flushing {
+.skibidi-water.is-flushing .skibidi-vortex {
   opacity: 0.95;
   animation-duration: 0.55s;
 }
 
 .skibidi-vortex--inner {
+  inset: 24%;
   animation-direction: reverse;
   opacity: 0.35;
 }
 
-.skibidi-vortex--inner.is-flushing {
+.skibidi-water.is-flushing .skibidi-vortex--inner {
   opacity: 0.8;
 }
 
 .skibidi-drain {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 18%;
+  width: 22%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
   background: radial-gradient(circle, #082f49 0%, rgba(8, 47, 73, 0.6) 60%, transparent 100%);
+  transition: transform 0.6s ease;
+}
+
+.skibidi-water.is-flushing .skibidi-drain {
+  transform: translate(-50%, -50%) scale(1.5);
 }
 
 .skibidi-pedestal {
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: -4%;
+  height: 16%;
+  border-radius: 0 0 18px 18px;
   background: linear-gradient(180deg, #cbd5e1, #64748b);
   border: 2px solid rgba(226, 232, 240, 0.6);
 }
 
 .skibidi-grime {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 14%;
   background: linear-gradient(180deg, transparent, rgba(2, 6, 23, 0.6));
 }
 
 .skibidi-steam {
+  position: absolute;
   opacity: 0;
   animation: skibidiSteam 3.4s ease-in-out infinite;
 }
 
+/* ---- skibidi: hiệu ứng khi xả (EventEffects) ---- */
+.skibidi-maw {
+  position: absolute;
+  width: clamp(120px, 17vw, 220px);
+  aspect-ratio: 2.1;
+  transform: translate(-50%, -50%);
+}
+
 .skibidi-swirl {
+  position: absolute;
+  border-radius: 50%;
   border: 2px solid rgba(165, 243, 252, 0.5);
   border-bottom-color: rgba(255, 255, 255, 0.85);
   border-top-color: transparent;
@@ -1323,13 +1516,90 @@ code, .font-mono {
 }
 
 .skibidi-splash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   border: 4px solid rgba(255, 255, 255, 0.75);
   animation: skibidiSplash 0.7s ease-out forwards;
 }
 
 .skibidi-drop {
+  position: absolute;
+  font-size: 1rem;
   opacity: 0;
   animation: skibidiDrop 0.9s ease-out forwards;
+}
+
+/* Con dấu "SKIBIDI DA!" bật ra giữa cú xả */
+.skibidi-stamp {
+  position: absolute;
+  z-index: 4;
+  padding: 0.3rem 0.9rem;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 0.7rem;
+  background: rgba(8, 145, 178, 0.85);
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6);
+  color: #ecfeff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  opacity: 0;
+  animation: skibidiStamp 0.75s cubic-bezier(0.2, 1.2, 0.4, 1) 0.95s forwards;
+}
+
+/* Cú xả đầu dài 2.2s: dấu phải bật đúng lúc model bay lên (66% = ~1.45s). */
+.skibidi-stamp.is-first {
+  animation-delay: 1.36s;
+}
+
+/* Tấm nước phủ toàn khung đúng lúc lòng cầu hút */
+.skibidi-sheet {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, rgba(165, 243, 252, 0.24), rgba(8, 47, 73, 0.1) 46%, transparent 72%);
+  animation: skibidiFlushFlash 0.6s ease-out;
+}
+
+/* Vòng nước báo người sắp bị rút - nằm trên model nên không bị ẩn khi model đã chìm */
+.skibidi-aim {
+  position: absolute;
+  width: 74px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px dashed rgba(165, 243, 252, 0.7);
+  transform: translate(-50%, -50%);
+  animation: skibidiAim 1.1s ease-in-out infinite;
+}
+
+/* Lượt nhấp nhả: nước ngập cổ chân mồi rồi rút */
+.skibidi-ripple {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  z-index: 12;
+  width: 78px;
+  height: 26px;
+  transform: translateX(-50%);
+}
+
+.skibidi-ripple-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(165, 243, 252, 0.75);
+  animation: skibidiRippleRing 0.65s ease-out infinite;
+}
+
+.skibidi-ripple-water {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: 0;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.6), rgba(14, 116, 144, 0.8));
+  animation: skibidiRippleWater 0.65s ease-in-out infinite;
 }
 
 /* ---- hunter: ống nhắm ---- */
@@ -1411,14 +1681,98 @@ code, .font-mono {
 
 @keyframes skibidiDrop {
   0% {
-    transform: translate(-50%, 0) scale(0.6);
+    transform: translate(-50%, 0) scale(0.55);
     opacity: 0;
   }
-  25% {
+  22% {
     opacity: 1;
   }
   100% {
-    transform: translate(-50%, -130px) scale(1.1);
+    transform: translate(calc(-50% + var(--drop-dx, 0px)), -140px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes skibidiStamp {
+  0% {
+    transform: translate(-50%, -50%) rotate(var(--stamp-rot, -8deg)) scale(0.2);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  40% {
+    transform: translate(-50%, -50%) rotate(var(--stamp-rot, -8deg)) scale(1.22);
+  }
+  78% {
+    transform: translate(-50%, -50%) rotate(var(--stamp-rot, -8deg)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -54%) rotate(var(--stamp-rot, -8deg)) scale(1.04);
+    opacity: 0;
+  }
+}
+
+@keyframes skibidiAim {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.86);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes skibidiRippleRing {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes skibidiRippleWater {
+  0%,
+  100% {
+    transform: translateY(6px) scaleY(0.6);
+    opacity: 0.5;
+  }
+  45% {
+    transform: translateY(-6px) scaleY(1.1);
+    opacity: 0.95;
+  }
+}
+
+/* Bồn cầu "hít" một cái trước mỗi cú xả */
+@keyframes skibidiInhale {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  40% {
+    transform: translate(-50%, -50%) scale(1.05, 0.94);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Cống xoáy nhỏ hiện dưới chân từng model khi bị cuốn */
+@keyframes skibidiDrainHint {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35);
     opacity: 0;
   }
 }
@@ -1449,46 +1803,86 @@ code, .font-mono {
   }
 }
 
+/* Người không trúng số: xoáy về lòng cầu rồi biến mất vào mặt nước */
 @keyframes parkSink {
   0% {
-    transform: translateY(0) scale(1) rotate(0deg);
+    transform: translate(0, 0) scale(1) rotate(0deg);
     opacity: 1;
   }
-  18% {
-    transform: translateY(3px) scale(1.05) rotate(-10deg);
+  16% {
+    transform: translate(calc(var(--sink-dx, 0px) * 0.05), -8px) scale(1.06)
+      rotate(calc(var(--sink-spin, -1) * -12deg));
   }
   100% {
-    transform: translateY(48px) scale(0.04) rotate(-700deg);
+    transform: translate(var(--sink-dx, 0px), var(--sink-dy, 0px)) scale(0.03)
+      rotate(calc(var(--sink-spin, -1) * -760deg));
     opacity: 0;
   }
 }
 
+/* Winner đầu tiên: đang đứng cũng bị hút xuống cầu, rồi phóng lên lại */
 @keyframes parkSkibidiCapture {
   0% {
-    transform: translateY(0) scale(1) rotate(0deg);
+    transform: translate(0, 0) scale(1) rotate(0deg);
     opacity: 1;
   }
-  10% {
-    transform: translateY(8px) scale(1.1) rotate(-12deg);
-    filter: brightness(1.4) drop-shadow(0 0 16px rgba(103, 232, 249, 0.9));
+  8% {
+    transform: translate(calc(var(--sink-dx, 0px) * 0.06), -10px) scale(1.12)
+      rotate(calc(var(--sink-spin, -1) * -14deg));
+    filter: brightness(1.4) drop-shadow(0 0 18px rgba(103, 232, 249, 0.95));
   }
-  42% {
-    transform: translateY(48px) scale(0.05) rotate(-640deg);
+  40% {
+    transform: translate(var(--sink-dx, 0px), var(--sink-dy, 0px)) scale(0.04)
+      rotate(calc(var(--sink-spin, -1) * -660deg));
     opacity: 0;
   }
-  58% {
-    transform: translateY(48px) scale(0.05) rotate(-700deg);
+  56% {
+    transform: translate(var(--sink-dx, 0px), var(--sink-dy, 0px)) scale(0.04)
+      rotate(calc(var(--sink-spin, -1) * -720deg));
+    opacity: 0;
+  }
+  66% {
+    transform: translate(calc(var(--sink-dx, 0px) + var(--launch-dx, 0px) * 0.12), calc(var(--sink-dy, 0px) - 16px))
+      scale(1.24) rotate(calc(var(--launch-spin, 1) * -22deg));
+    opacity: 1;
+    filter: brightness(1.6) drop-shadow(0 0 26px rgba(165, 243, 252, 1));
+  }
+  100% {
+    transform: translate(calc(var(--sink-dx, 0px) + var(--launch-dx, 0px)), calc(var(--sink-dy, 0px) + var(--launch-dy, -250px)))
+      scale(0.46) rotate(calc(var(--launch-spin, 1) * 34deg));
+    opacity: 0;
+    filter: brightness(1.15) blur(2px);
+  }
+}
+
+/* Các winner sau: model đã nằm trong cầu từ đợt xả đầu, chỉ việc bị phóng ra */
+@keyframes parkSkibidiDeepCapture {
+  0% {
+    transform: translate(var(--sink-dx, 0px), var(--sink-dy, 0px)) scale(0.04) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    transform: translate(var(--sink-dx, 0px), var(--sink-dy, 0px)) scale(0.13)
+      rotate(calc(var(--sink-spin, -1) * -180deg));
+    opacity: 0.85;
+    filter: brightness(1.5) drop-shadow(0 0 18px rgba(103, 232, 249, 0.95));
+  }
+  44% {
+    transform: translate(var(--sink-dx, 0px), var(--sink-dy, 0px)) scale(0.05)
+      rotate(calc(var(--sink-spin, -1) * -360deg));
     opacity: 0;
   }
   70% {
-    transform: translateY(-10px) scale(1.2) rotate(-40deg);
+    transform: translate(calc(var(--sink-dx, 0px) + var(--launch-dx, 0px) * 0.12), calc(var(--sink-dy, 0px) - 16px))
+      scale(1.22) rotate(calc(var(--launch-spin, 1) * -18deg));
     opacity: 1;
-    filter: brightness(1.6) drop-shadow(0 0 24px rgba(165, 243, 252, 0.95));
+    filter: brightness(1.6) drop-shadow(0 0 26px rgba(165, 243, 252, 1));
   }
   100% {
-    transform: translateY(-250px) scale(0.52) rotate(16deg);
+    transform: translate(calc(var(--sink-dx, 0px) + var(--launch-dx, 0px)), calc(var(--sink-dy, 0px) + var(--launch-dy, -250px)))
+      scale(0.46) rotate(calc(var(--launch-spin, 1) * 34deg));
     opacity: 0;
-    filter: brightness(1.2) blur(2px);
+    filter: brightness(1.15) blur(2px);
   }
 }
 
@@ -1617,12 +2011,24 @@ code, .font-mono {
   .park-lamp-glow,
   .skibidi-vortex,
   .skibidi-swirl,
+  .skibidi-swirl-field,
+  .skibidi-aim,
+  .skibidi-ripple-ring,
+  .skibidi-ripple-water,
   .skibidi-steam,
   .skibidi-drop,
   .skibidi-splash,
+  .skibidi-rig.is-inhaling,
   .hunter-scope,
   .hunter-muzzle {
     animation: none !important;
+  }
+
+  /* Con dấu là thông tin, không phải trang trí: giữ nguyên chữ, chỉ bỏ nhịp bật. */
+  .skibidi-stamp {
+    animation: none !important;
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--stamp-rot, -8deg));
   }
 }
 

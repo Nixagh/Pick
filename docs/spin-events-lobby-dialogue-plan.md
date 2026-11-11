@@ -222,3 +222,34 @@ Thêm một sự kiện giờ chỉ cần: 1 dòng trong `SPIN_EVENT_TYPES` + x�
 1 entry `EVENT_META`/`EVENT_STORY`/`CAPTURE_SFX`, 1 component hiệu ứng trong `EVENT_EFFECT`,
 1 keyframe capture. Mọi bảng đều là `Record<PickEventType, …>` nên **thiếu là build đỏ**, không
 chạy được tới lúc lỗi lúc quay.
+
+---
+
+## 9. Bản skibidi đã làm lại sau khi xem ảnh chụp (2026-11-12)
+
+Ảnh chụp màn skibidi cho thấy hai lỗi thật mà DOM không nói: bồn cầu chiếm ~40% chiều
+rộng nên model đứng trước bị che, và **cả đám chìm cùng lúc** nên từ giữa animation sân
+khấu chỉ còn mỗi cái bồn cầu → vẫn đơn điệu.
+
+| # | Thay đổi | File |
+| --- | --- | --- |
+| 1 | Model cuốn **về lòng cầu** thay vì xoáy tại chỗ: `--sink-dx/--sink-dy` tính từ `getPosition()` × kích thước sân khấu thật, đích là `SKIBIDI_WATER` (86% quãng đường để không chồng lên một điểm) | `SpinEventView.tsx` (`skibidiVars`), `index.css` (`parkSink`) |
+| 2 | Build-up: **thuỷ triều dâng** lúc panic/freeze rồi rút khi xả, xoáy phủ sân khấu, mực nước trong cầu dâng, nắp/vành cầu "hít" một cái ở phase lock | `SkibidiScene.tsx`, `index.css` (`.skibidi-tide`, `.skibidi-swirl-field`, `.skibidi-waterline`, `skibidiInhale`) |
+| 3 | Mỗi winner một kiểu: `LAUNCH_VARIANTS` đổi hướng/góc phóng theo chỉ số, vòng xoáy đổi chiều theo người, bọt bắn khác nhau, con dấu **"SKIBIDI DA!"** bật đúng lúc model bay lên; winner từ 2 trở đi dùng `parkSkibidiDeepCapture` (đã ở trong cầu, không nhảy lại vị trí cũ) | `SpinEventView.tsx`, `EventEffects.tsx` (`variant`), `index.css` |
+| 4 | Cuốn **theo đợt** (`sinkWaveSize = ceil(số người / số winner)`): cú xả đầu chỉ ~2 người chìm, còn người đứng trên sàn tới các lần sau | `SpinEventView.tsx` (`isSinking`) |
+| 5 | Feint riêng của skibidi: nước ngập cổ chân mồi + vòng gợn (`skibidiRippleRing/Water`) và sfx `skibidi.gurgle` thay cho `spin.feint` | `SpinEventView.tsx`, `index.css`, `sfx.ts` |
+| 6 | Âm: `skibidi.launch` (motif da-da-da + bọt nước) đặt đúng 60% cú xả | `sfx.ts`, `SpinEventView.tsx` |
+| — | Nhỏ lại bồn cầu (40vw → 33vw) và nâng tâm 58% → 56% để model không bị che | `SkibidiScene.tsx`, `index.css` |
+
+Kiểm chứng lại trên phòng QA (5 người, Top N=4, skibidi=100%):
+
+- freeze: 5/5 model còn nhìn thấy, `.skibidi-tide` cao 222px, `.skibidi-swirl-field` opacity 0.85,
+  waterline 38.6px, rig rộng 326px.
+- lock: `skibidiInhale` chạy, `.skibidi-aim` hiện đúng vị trí mục tiêu (left 22.2%).
+- capture 1: `sinking = 2` (trước khi sửa là 4), `--sink-dx` khác nhau cho từng người
+  (-33.1 / 56.4 / -122.5px), `--sink-spin` đổi chiều, cống xoáy `::after` chạy `skibidiDrainHint`,
+  model trúng dùng `parkSkibidiCapture` 2200ms với `--launch-dx 96px / --launch-dy -268px`.
+- capture 2+: `parkSkibidiDeepCapture` 1450ms, dấu "SKIBIDI DA!" delay 1.36s (bản đầu) / 0.95s (bản sau).
+- feint: caption "SUÝT BỊ XẢ! · NHẤP NHẢ 1/1", ripple `skibidiRippleWater` + `skibidiRippleRing`.
+
+Ảnh chụp cho thấy model nằm ngay trong lòng cầu với vòng xoáy quanh — đúng chất skibidi.

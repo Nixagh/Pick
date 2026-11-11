@@ -1,16 +1,25 @@
 import React from 'react';
 import { PickEventType } from '@banpick/shared';
-import { SKIBIDI_BOWL } from './SkibidiScene';
+import { SKIBIDI_BOWL, SKIBIDI_WATER } from './SkibidiScene';
 
 export interface StagePoint {
   x: number;
   y: number;
 }
 
+interface EffectProps {
+  point: StagePoint;
+  capturing: boolean;
+  /** Chỉ số lượt bắt hiện tại, để vài sự kiện đổi hướng bay/màu theo winner. */
+  variant: number;
+}
+
 interface EventEffectsProps {
   eventType: PickEventType;
+  /** null khi chưa khoá mục tiêu: màn hình vẫn có nền/event khác nhưng không vẽ hiệu ứng. */
   point: StagePoint | null;
   capturing: boolean;
+  variant: number;
 }
 
 const Beam: React.FC<{ point: StagePoint; capturing: boolean; color: string; width?: string }> = ({
@@ -353,60 +362,70 @@ const HunterEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ poi
 );
 
 /**
- * Skibidi: xoáy nước đặt ở tâm bồn cầu (SKIBIDI_BOWL) chứ không theo model, vì
- * hiệu ứng là cả công viên bị cuốn xuống cùng một chỗ duy nhất.
+ * Skibidi: mọi thứ quy về lòng cầu (SKIBIDI_BOWL) thay vì theo model, vì hiệu
+ * ứng là cả công viên bị hút vào một chỗ. `variant` (chỉ số winner) đổi hướng
+ * bắn bọt và con dấu "SKIBIDI DA!" để các lượt xả không giống nhau.
  */
-const SkibidiEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ point, capturing }) => (
-  <>
-    <div
-      className="absolute"
-      style={{
-        left: `${SKIBIDI_BOWL.x}%`,
-        top: `${SKIBIDI_BOWL.y}%`,
-        width: 'clamp(150px, 24vw, 290px)',
-        aspectRatio: '2.1',
-        transform: 'translate(-50%, -50%)',
-      }}
-    >
-      {[0, 1, 2].map((index) => (
-        <div
-          key={index}
-          className={`skibidi-swirl absolute rounded-[50%] ${capturing ? 'is-flushing' : ''}`}
-          style={{ inset: `${index * 13}%`, animationDelay: `${index * 0.28}s` }}
-        />
-      ))}
-      {capturing && <div className="skibidi-splash absolute inset-0 rounded-[50%]" />}
-    </div>
+const SKIBIDI_DROP_ARCS = [
+  [-15, -6, 7, 16],
+  [-17, -8, 9, 15],
+  [-11, -2, 12, 19],
+] as const;
 
-    {capturing && (
-      <>
-        {['💧', '💦', '🫧', '💧'].map((symbol, index) => (
-          <span
+const SkibidiEffect: React.FC<EffectProps> = ({ point, capturing, variant }) => {
+  const arcs = SKIBIDI_DROP_ARCS[Math.abs(variant) % SKIBIDI_DROP_ARCS.length];
+  const stampSide = variant % 2 === 0 ? -1 : 1;
+
+  return (
+    <>
+      <div
+        className="skibidi-maw absolute"
+        style={{ left: `${SKIBIDI_BOWL.x}%`, top: `${SKIBIDI_WATER.y}%` }}
+      >
+        {[0, 1, 2, 3].map((index) => (
+          <div
             key={index}
-            className="skibidi-drop absolute text-base sm:text-xl"
+            className={`skibidi-swirl ${capturing ? 'is-flushing' : ''}`}
+            style={{ inset: `${index * 11}%`, animationDelay: `${index * 0.22}s` }}
+          />
+        ))}
+        {capturing && <div className="skibidi-splash" />}
+      </div>
+
+      {capturing && (
+        <>
+          {['💧', '💦', '🫧', '💦'].map((symbol, index) => (
+            <span
+              key={index}
+              className="skibidi-drop"
+              style={{
+                left: `${SKIBIDI_BOWL.x + arcs[index]}%`,
+                top: `${SKIBIDI_WATER.y - 2}%`,
+                animationDelay: `${index * 0.12}s`,
+                ['--drop-dx' as string]: `${(index % 2 === 0 ? -1 : 1) * (18 + index * 9)}px`,
+              }}
+            >
+              {symbol}
+            </span>
+          ))}
+          <div
+            className={`skibidi-stamp${variant === 0 ? ' is-first' : ''}`}
             style={{
-              left: `${SKIBIDI_BOWL.x + [-13, -5, 6, 14][index]}%`,
-              top: `${SKIBIDI_BOWL.y - 4}%`,
-              animationDelay: `${index * 0.13}s`,
+              left: `${SKIBIDI_BOWL.x + stampSide * 15}%`,
+              top: `${SKIBIDI_WATER.y - 22}%`,
+              ['--stamp-rot' as string]: `${stampSide * 9}deg`,
             }}
           >
-            {symbol}
-          </span>
-        ))}
-        <div className="absolute inset-0 bg-cyan-200/10" style={{ animation: 'skibidiFlushFlash 0.5s ease-out' }} />
-      </>
-    )}
+            SKIBIDI DA!
+          </div>
+          <div className="skibidi-sheet" />
+        </>
+      )}
 
-    {!capturing && (
-      <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 text-lg"
-        style={{ left: `${point.x}%`, top: `${point.y - 12}%` }}
-      >
-        🚽
-      </span>
-    )}
-  </>
-);
+      {!capturing && <div className="skibidi-aim" style={{ left: `${point.x}%`, top: `${point.y}%` }} />}
+    </>
+  );
+};
 
 const PoliceEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ point, capturing }) => {
   const coneHeight = Math.max(10, 82 - point.y);
@@ -458,7 +477,7 @@ const PoliceEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ poi
   );
 };
 
-const EVENT_EFFECT: Record<PickEventType, React.FC<{ point: StagePoint; capturing: boolean }>> = {
+const EVENT_EFFECT: Record<PickEventType, React.FC<EffectProps>> = {
   ufo: UfoEffect,
   lightning: LightningEffect,
   sunbeam: SunbeamEffect,
@@ -468,12 +487,12 @@ const EVENT_EFFECT: Record<PickEventType, React.FC<{ point: StagePoint; capturin
   hunter: HunterEffect,
 };
 
-export const EventEffects: React.FC<EventEffectsProps> = ({ eventType, point, capturing }) => {
+export const EventEffects: React.FC<EventEffectsProps> = ({ eventType, point, capturing, variant }) => {
   if (!point) return null;
   const Effect = EVENT_EFFECT[eventType];
   return (
     <div className="pointer-events-none absolute inset-0 z-[120]">
-      <Effect point={point} capturing={capturing} />
+      <Effect point={point} capturing={capturing} variant={variant} />
     </div>
   );
 };

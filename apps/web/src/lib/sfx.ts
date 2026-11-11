@@ -19,6 +19,8 @@ export type SfxName =
   | 'capture.police'
   | 'capture.tornado'
   | 'capture.skibidi'
+  | 'skibidi.gurgle'
+  | 'skibidi.launch'
   | 'capture.hunter'
   | 'draft.turn'
   | 'draft.tick'
@@ -262,6 +264,44 @@ const PLAYERS: Record<SfxName, Player> = {
       toFreq: 3600,
       volume: 0.05,
       type: 'highpass',
+    });
+  },
+  'skibidi.gurgle': (ctx, dest, start) => {
+    // Nước ngập tới gối rồi rút: ba bọt khí đi xuống, kết bằng tiếng "ực" trầm.
+    [620, 470, 350].forEach((freq, index) => {
+      playNote(ctx, dest, {
+        freq,
+        endFreq: freq * 0.55,
+        type: 'sine',
+        start: start + index * 0.09,
+        duration: 0.14,
+        volume: 0.07,
+        lowpass: 1400,
+      });
+    });
+    playNote(ctx, dest, { freq: 150, endFreq: 78, type: 'triangle', start: start + 0.28, duration: 0.2, volume: 0.08, lowpass: 600 });
+  },
+  'skibidi.launch': (ctx, dest, start) => {
+    // Motif "da-da-da" ngắn + bọt nước bắn theo lúc model bay lên.
+    [392, 392, 523.25].forEach((freq, index) => {
+      playNote(ctx, dest, {
+        freq,
+        type: 'square',
+        start: start + index * 0.1,
+        duration: 0.1,
+        volume: 0.06,
+        lowpass: 2400,
+      });
+    });
+    playNote(ctx, dest, { freq: 783.99, type: 'triangle', start: start + 0.3, duration: 0.3, volume: 0.08 });
+    [0, 0.12, 0.24].forEach((offset, index) => {
+      playNoise(ctx, dest, {
+        start: start + 0.3 + offset,
+        duration: 0.1,
+        fromFreq: 2400 + index * 700,
+        toFreq: 900,
+        volume: 0.04,
+      });
     });
   },
   'capture.hunter': (ctx, dest, start) => {
