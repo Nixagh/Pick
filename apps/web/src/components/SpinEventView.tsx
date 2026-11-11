@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { PickEventType, SPIN_V2_TIMELINE, SpinTheme } from '@banpick/shared';
+import { PickEventType, SPIN_V2_TIMELINE, SpinTheme, dialogueSeedFor, speakDialogue } from '@banpick/shared';
 import { useRoomStore } from '../store/useRoomStore';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayerName } from './PlayerName';
@@ -113,6 +113,41 @@ export const SpinEventView: React.FC = () => {
   const meta = EVENT_META[eventType];
   const palette = SCENE_PALETTES[theme];
   const EventIcon = meta.icon;
+  const dialogueSeed = spinResult?.dialogueSeed ?? 0;
+
+  // Thoại là phụ đề diễn cảm; seed do server phát nên mọi máy cùng một câu.
+  const speechByPlayer = useMemo(() => {
+    const lines: Record<string, string> = {};
+    if (phase === 'intro' || phase === 'panic') {
+      for (const player of allPlayers) {
+        const seed = dialogueSeedFor(dialogueSeed, `${player.id}:tease`);
+        // Chỉ khoảng 1/4 số người lên tiếng để màn hình không loạn chữ.
+        if (seed % 4 !== 0) continue;
+        const line = speakDialogue(eventType, 'tease', seed);
+        if (line) lines[player.id] = line;
+      }
+      return lines;
+    }
+    if (!activeTargetId) return lines;
+    if (phase === 'feint') {
+      const line = speakDialogue(
+        eventType,
+        'feint',
+        dialogueSeedFor(dialogueSeed, activeTargetId)
+      );
+      if (line) lines[activeTargetId] = line;
+      return lines;
+    }
+    if (phase === 'lock' || phase === 'capture') {
+      const line = speakDialogue(
+        eventType,
+        'picked',
+        dialogueSeedFor(dialogueSeed, activeTargetId)
+      );
+      if (line) lines[activeTargetId] = line;
+    }
+    return lines;
+  }, [phase, activeTargetId, allPlayers, dialogueSeed, eventType]);
 
   const timelineKey = spinResult
     ? [
@@ -306,14 +341,23 @@ export const SpinEventView: React.FC = () => {
           tone: meta.text,
           ring: `${meta.soft}`,
         };
-      case 'done':
+      case 'done': {
+        const firstCaptured = allPlayers.find((player) => player.id === capturedIds[0]);
         return {
           kicker: 'HOÀN TẤT',
           title: 'Danh sách chiến binh đã lộ diện!',
-          subtitle: 'Chuẩn bị bước sang bổ nhiệm đội trưởng.',
+          subtitle: firstCaptured
+            ? speakDialogue(
+                eventType,
+                'reveal',
+                dialogueSeedFor(dialogueSeed, `${firstCaptured.id}:reveal`),
+                firstCaptured.displayName
+              )
+            : 'Chuẩn bị bước sang bổ nhiệm đội trưởng.',
           tone: 'text-emerald-300',
           ring: 'border-emerald-400/40 bg-emerald-500/10',
         };
+      }
       case 'intro':
       default:
         return {
@@ -444,6 +488,7 @@ export const SpinEventView: React.FC = () => {
                     surePick={player.isSurePick}
                     isTarget={isTarget}
                     mood={mood}
+                    speech={speechByPlayer[player.id]}
                   />
 
                   <div className="relative">

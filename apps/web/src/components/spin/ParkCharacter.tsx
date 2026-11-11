@@ -14,6 +14,8 @@ interface ParkNameTagProps {
   surePick?: boolean;
   isTarget?: boolean;
   mood: ParkMood;
+  /** Câu thoại (phụ đề) — hiện trong bong bóng riêng, không thay tên. */
+  speech?: string;
 }
 
 interface CharacterStyle {
@@ -270,13 +272,21 @@ const ParkNameTagBase: React.FC<ParkNameTagProps> = ({
   surePick,
   isTarget,
   mood,
+  speech,
 }) => (
-  <div className={`park-name-tag ${isTarget ? 'is-target' : ''}`}>
-    {surePick && <span className="park-crown">♛</span>}
-    <span className="max-w-[94px] truncate text-xs font-bold" title={name}>{name}</span>
-    {mood === 'panic' && <span className="park-name-alert">!</span>}
-    <span className="park-name-tail" />
-  </div>
+  <>
+    {speech && (
+      <div className="park-name-say" role="status" aria-label={`${name} nói: ${speech}`}>
+        {speech}
+      </div>
+    )}
+    <div className={`park-name-tag ${isTarget ? 'is-target' : ''}`}>
+      {surePick && <span className="park-crown">♛</span>}
+      <span className="max-w-[94px] truncate text-xs font-bold" title={name}>{name}</span>
+      {mood === 'panic' && <span className="park-name-alert">!</span>}
+      <span className="park-name-tail" />
+    </div>
+  </>
 );
 
 export const ParkNameTag = React.memo(ParkNameTagBase);

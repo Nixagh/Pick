@@ -11,3 +11,4 @@ export * from './betSettlement';
 export * from './clans';
 export * from './tiers';
 export { SPIN_V2_TIMELINE, getSpinV2DurationMs } from './spinTimeline';
+export * from './spinDialogue';

@@ -186,6 +186,8 @@ export interface SpinResult {
   event: PickEventType;
   feints: Feint[];
   theme: SpinTheme;
+  /** Seed thoại để mọi client cùng chọn một câu (không random phía trình duyệt). */
+  dialogueSeed?: number;
 }
 
 export interface RankedMatchEntry {

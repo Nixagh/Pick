@@ -93,6 +93,7 @@ export const buildSpinResult = (
     event: spinEngineService.rollEvent(room.config.eventProbabilities),
     feints,
     theme: room.config.spinTheme || 'GLOOMY',
+    dialogueSeed: randomInt(1, 1_000_000),
   };
 };
 
