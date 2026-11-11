@@ -2,7 +2,7 @@
 
 - Ngày: 2026-11-12
 - Nhánh: `feat/spin-events-lobby-dialogue`
-- Trạng thái: **ĐÃ CHỐT PHẠM VI (2026-11-12) — chưa code**. Xem mục 7.
+- Trạng thái: **ĐÃ TRIỂN KHAI XONG (2026-11-12)** — 4 mục, build/test/lint xanh, đã kiểm chứng trên trình duyệt. Xem mục 7 và 8.
 - Gồm 4 mục: (1) lobby, (2) hai màn spin mới, (3) câu thoại, (4) ẩn điểm từng đợt ở Summary.
 
 ---
@@ -191,3 +191,34 @@ Chi phí: ~30–45 phút.
 3. Mục 3 — `packages/shared/src/spinDialogue.ts` + `dialogueSeed` trong `SpinResult` + variant `.park-name-say`.
 4. Mục 2 nền tảng — registry hoá effect/scene, timeline per-event, emit `COMPLETE_SPIN_V2_ANIMATION`, `prefers-reduced-motion` cho khu park, `orbit` mode có cap.
 5. `hunter` → `skibidi`.
+
+---
+
+## 8. Kết quả triển khai (2026-11-12)
+
+Commit theo thứ tự trên nhánh `feat/spin-events-lobby-dialogue`: `8acf2cb` (mục 4) →
+`38151f7` (mục 1) → `691e582` (mục 3) → `bbf0e68` (mục 2: skibidi + hunter + nền tảng).
+
+| Mục | Đã làm | Ghi chú kiểm chứng (server QA port 4000, phòng thật + partner socket) |
+| --- | --- | --- |
+| 1 · Ẩn điểm từng đợt | `RankingPanel.tsx:598-638` gate toàn bộ thẻ "Điểm hạng theo đội" theo `seriesFinalized`; khi chưa đủ thì hiện dòng nhắc | Server chỉ set `finalizedAt` khi cả 3 đợt `LOCKED` (`services/room/ranking.ts:188-193`) nên cờ này đúng nghĩa "đủ 3 trận". BE + API giữ nguyên, chỉ đổi FE |
+| 2 · Vùng "chưa vào phòng" | `GET /api/accounts/roster?room=` (requireAuth) + `buildIdleRoster` + `LobbyIdlePlayersPanel` đặt **trên** lưới người chơi; cache 60s + nút "Làm mới"; `findAccounts()` thêm projection `-passwordHash -gachaPity` | Phòng `ZXDHU3`: 9 → **5** khi 4 partner vào phòng; bấm "Làm mới" giảm ngay từ 9 (stale) xuống 5 |
+| 3 · Thoại model | `packages/shared/src/spinDialogue.ts` (4 moments/event), `SpinResult.dialogueSeed` do server sinh, `.park-name-say` + `ParkNameTag.speech` | Bắt gặp trực tiếp: "Đừng giật nước nha." (tease), "Đạn lạc, còn sống." (feint), "VIÊN ĐÂU TIÊN LÀ CỦA TÔI!" / "NẰM XUỐNG!" (picked), "KIA?!" (skibidi picked) |
+| 4 · skibidi + hunter | Registry `SPIN_EVENT_TYPES`/`DEFAULT_SPIN_EVENT_PROBABILITIES`/`normalizeEventProbabilities`; timeline per-event (`spinTimelineFor`, `getSpinV2DurationMs(feints, winners, event)`); `EVENT_EFFECT` registry; `SkibidiScene`; `capture.skibidi`/`capture.hunter`; label admin | **skibidi**: 3 vòng xoáy + splash + 4 giọt nước, 4 model `is-sinking` (delay 110ms…), model trúng chạy `parkSkibidiCapture` 2.2s, stage shake, vortex `is-flushing` 0.55s; người không trúng ở lại dưới cống. **hunter**: `.hunter-scope.is-firing` 11/24 mẫu, muzzle + tracer + dấu đạn `hunter-cross`, lens `box-shadow 0 0 0 516px rgba(2,6,23,.76)` làm tối cả nền, `parkHunterCapture` 1250ms, HUD "XẠ THỦ NGẮM BẮN" |
+
+### 8.1 Hai chỗ làm khác kế hoạch (có lý do)
+
+- **Không emit `COMPLETE_SPIN_V2_ANIMATION` từ web.** Server đã tính thời lượng theo đúng event
+  (`getSpinV2DurationMs(..., spinResult.event)`), và luôn chờ lâu hơn client đúng `resultHold` 2.5s
+  để người chơi đọc kết quả. Emit ngay lúc client xong animation sẽ cắt mất phần đệm này; handler
+  server giữ nguyên như đường dự phòng.
+- **Không thêm `orbit` mode cho `useParkWander`.** "Xoay vòng rồi bị cuốn" diễn đạt bằng keyframes
+  trên từng model (`parkSink` xoay -700deg + thu về 0.04, `parkSkibidiCapture` cuốn xuống rồi phóng
+  lên), không đụng engine di chuyển → 5 sự kiện cũ không có nguy cơ lệch quỹ đạo/va nhau.
+
+### 8.2 Nền tảng mới thêm (để lần sau thêm event rẻ hơn)
+
+Thêm một sự kiện giờ chỉ cần: 1 dòng trong `SPIN_EVENT_TYPES` + xác suất mặc định, 1 pack thoại,
+1 entry `EVENT_META`/`EVENT_STORY`/`CAPTURE_SFX`, 1 component hiệu ứng trong `EVENT_EFFECT`,
+1 keyframe capture. Mọi bảng đều là `Record<PickEventType, …>` nên **thiếu là build đỏ**, không
+chạy được tới lúc lỗi lúc quay.

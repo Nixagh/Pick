@@ -3,6 +3,24 @@
 ## TỔNG QUAN
 Tích hợp cơ chế spin mới (UFO, Events, Feints) vào hệ thống BanPick AutoChess, thay thế cho SpinView hiện tại.
 
+> **Cập nhật 2026-11-12 — tài liệu này là thiết kế gốc.** Phần code bên dưới vẫn giữ nguyên
+> văn phong thiết kế ban đầu (có snippet chưa khớp tên file/thuộc tính thật). Trạng thái hiện tại:
+>
+> - **7 sự kiện**: `ufo, lightning, sunbeam, police, tornado, skibidi, hunter`. Danh sách + xác suất
+>   mặc định ở `packages/shared/src/spinEvents.ts` (`SPIN_EVENT_TYPES`,
+>   `DEFAULT_SPIN_EVENT_PROBABILITIES`, `normalizeEventProbabilities`). `spinEngineService.rollEvent`
+>   cộng dồn theo đúng thứ tự mảng này nên client và server không lệch bucket.
+> - **Phòng/cấu hình cũ chỉ có 5 key** vẫn dùng được: mọi chỗ đọc `eventProbabilities` đều đi qua
+>   `normalizeEventProbabilities` (bù key thiếu bằng mặc định, chuẩn hoá tổng về 1.0).
+> - **Timeline riêng theo sự kiện**: `SPIN_V2_TIMELINE_OVERRIDES` + `spinTimelineFor(event)` trong
+>   `packages/shared/src/spinTimeline.ts`; `getSpinV2DurationMs(feints, winners, event)` để server chờ
+>   đúng lúc client xong animation (skibidi cuốn lâu hơn, hunter khoá lâu hơn nhưng nổ nhanh hơn).
+> - **Thoại nhân vật**: `packages/shared/src/spinDialogue.ts`, seed do server phát
+>   (`SpinResult.dialogueSeed`) nên mọi máy cùng một câu.
+> - Code thật: `apps/web/src/components/SpinEventView.tsx`, `components/spin/EventEffects.tsx`
+>   (registry `EVENT_EFFECT`, bắt buộc đủ key khi build), `components/spin/SkibidiScene.tsx`,
+>   `apps/web/src/lib/sfx.ts` (`capture.skibidi`, `capture.hunter`).
+
 ---
 
 ## 1. THAY ĐỔI CƠ CHẾ SPIN
@@ -13,7 +31,7 @@ Tích hợp cơ chế spin mới (UFO, Events, Feints) vào hệ thống BanPick
 |--------|-------------------|-------------------|
 | **Component** | SpinView | SpinViewV2 (SpinEventView) |
 | **Logic** | Fisher-Yates đơn giản | Server-side với events |
-| **Events** | Không có | UFO, Lightning, Sunbeam, Police, Tornado |
+| **Events** | Không có | UFO, Lightning, Sunbeam, Police, Tornado, Skibidi, Xạ Thủ |
 | **Feints** | Không có | 0-3 lượt nhấp nhả ngẫu nhiên |
 | **Theme** | Neutral | 3 themes (Day/Night/Gloomy) |
 | **Audio** | Không có | Web Audio API |
@@ -47,14 +65,8 @@ export interface RoomConfig {
   // Spin mode selection
   spinMode?: 'TRADITIONAL' | 'NEW_V2';
   
-  // Event probabilities (sum = 1.0)
-  eventProbabilities?: {
-    ufo: number;        // Default: 0.72
-    lightning: number;  // Default: 0.07
-    sunbeam: number;    // Default: 0.07
-    police: number;     // Default: 0.07
-    tornado: number;    // Default: 0.07
-  };
+  // Event probabilities (sum = 1.0) — mọi key đều optional vì phòng cũ chỉ có 5 sự kiện
+  eventProbabilities?: Partial<Record<PickEventType, number>>;
   
   // Theme
   spinTheme?: 'DAY' | 'NIGHT' | 'GLOOMY';
@@ -81,13 +93,8 @@ export class AdminService {
 }
 
 const DEFAULT_SPIN_CONFIG: SpinConfig = {
-  eventProbabilities: {
-    ufo: 0.72,
-    lightning: 0.07,
-    sunbeam: 0.07,
-    police: 0.07,
-    tornado: 0.07
-  },
+  eventProbabilities: DEFAULT_SPIN_EVENT_PROBABILITIES, // ufo .50, skibidi .12, lightning .10,
+  //                                                        sunbeam .08, police .08, tornado .07, hunter .05
   defaultSpinMode: 'TRADITIONAL',
   defaultTheme: 'DAY'
 };
@@ -536,21 +543,27 @@ export const soundManager = new SoundManager();
 ### 8.1. SpinConfig Collection
 
 ```typescript
-// repositories/SpinConfigRepository.ts
-export interface SpinConfigDoc {
-  _id: string;
+// apps/server/src/models/SpinConfig.model.ts (mô phỏng theo bản đã triển khai)
+export interface ISpinConfig extends Document {
+  key: string;                       // 'default'
   eventProbabilities: {
     ufo: number;
     lightning: number;
     sunbeam: number;
     police: number;
     tornado: number;
+    skibidi?: number;                // thêm sau này -> không required, có default khi ghi
+    hunter?: number;
   };
   defaultSpinMode: 'TRADITIONAL' | 'NEW_V2';
   defaultTheme: 'DAY' | 'NIGHT' | 'GLOOMY';
-  updatedAt: number;
+  selectionHistoryWindow: number;    // 1..20
+  selectionFullWindowPolicy: 'ALLOW' | 'REST';
 }
 ```
+
+Bản ghi cũ (5 key) không cần migration: `spinConfigService.hydrate` đọc DB rồi đưa qua
+`normalizeEventProbabilities`, nên cache trong RAM luôn đủ 7 key và tổng bằng 1.0.
 
 ---
 

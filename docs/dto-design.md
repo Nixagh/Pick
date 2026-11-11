@@ -42,7 +42,8 @@ export const RoomConfigPatchSchema = z.object({
   teamColors: z.tuple([z.string().min(1).max(20), z.string().min(1).max(20)]).optional(),
   spinMode: z.enum(['TRADITIONAL', 'NEW_V2']).optional(),
   spinTheme: z.enum(['DAY', 'NIGHT', 'GLOOMY']).optional(),
-  eventProbabilities: z.object({ /* ufo, lightning, sunbeam, police, tornado: 0..1 */ }).optional(),
+  // 7 sự kiện, mỗi key optional để host/client cũ chỉ gửi 5 key vẫn patch được
+  eventProbabilities: z.object({ /* ufo, lightning, sunbeam, police, tornado, skibidi, hunter: 0..1, optional */ }).optional(),
 }).strict();
 
 export type RoomConfigPatch = z.infer<typeof RoomConfigPatchSchema>;

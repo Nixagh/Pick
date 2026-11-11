@@ -50,20 +50,26 @@ Thay thế vòng quay may mắn truyền thống nhàm chán bằng một **th�
 ### 3.1. Bảng phân phối xác suất chế độ Ngẫu Nhiên (Auto Mode)
 
 ```typescript
-export type PickEventType = 'ufo' | 'lightning' | 'sunbeam' | 'police' | 'tornado';
+export type PickEventType =
+  | 'ufo' | 'lightning' | 'sunbeam' | 'police' | 'tornado' | 'skibidi' | 'hunter';
 
-function rollEvent(mode: string): PickEventType {
-  if (mode !== 'auto') {
-    return mode as PickEventType;
-  }
+// Danh sách sự kiện và xác suất mặc định nằm ở một chỗ duy nhất:
+// packages/shared/src/spinEvents.ts (SPIN_EVENT_TYPES + DEFAULT_SPIN_EVENT_PROBABILITIES).
+// rollEvent cộng dồn theo đúng thứ tự SPIN_EVENT_TYPES nên server và client không lệch bucket.
+function rollEvent(probabilities?: Partial<Record<PickEventType, number>>): PickEventType {
+  const probs = normalizeEventProbabilities(probabilities); // bù key còn thiếu + chuẩn hoá tổng về 1
   const roll = Math.random();
-  if (roll < 0.72) return 'ufo';        // 72%: UFO tiêu chuẩn
-  if (roll < 0.79) return 'lightning';  // 7%:  Sét đánh (Hiếm)
-  if (roll < 0.86) return 'sunbeam';    // 7%:  Hào quang thiên đàng (Hiếm)
-  if (roll < 0.93) return 'police';     // 7%:  Cảnh sát bắt (Hiếm)
-  return 'tornado';                     // 7%:  Cơn lốc xoáy (Hiếm)
+  let cumulative = 0;
+  for (const eventType of SPIN_EVENT_TYPES) {
+    cumulative += probs[eventType];
+    if (roll < cumulative) return eventType;
+  }
+  return SPIN_EVENT_TYPES[SPIN_EVENT_TYPES.length - 1];
 }
 ```
+
+Xác suất mặc định (tổng đúng 1.0, admin đổi được trong tab Spin):
+`ufo .50 · skibidi .12 · lightning .10 · sunbeam .08 · police .08 · tornado .07 · hunter .05`.
 
 ### 3.2. Bảng ma trận kịch bản các sự kiện
 
@@ -74,6 +80,8 @@ function rollEvent(mode: string): PickEventType {
 | **Hào Quang** | ☀️ | Mặt trời vàng rực rỡ tỏa tia nắng thần | `playHeavenlyHarp` (đàn hạc) | Mọc cánh thiên thần 🪽, vòng thánh 😇, bay êm ái lên trời | `☀️ Hào Quang Chiếu` |
 | **Cảnh Sát** | 🚓 | Trực thăng trên trời + Xe cảnh sát mini chạy trên đường | `playPoliceSiren`, `playTireScreech` | Còng tay 🚨, đưa lên xe cảnh sát chạy vụt đi | `🚓 Cảnh Sát Bắt` |
 | **Lốc Xoáy** | 🌪️ | Phễu gió lốc xoáy xanh ngọc + lá bay | `playTornado` (gió rít) | Xoay tít 360 độ cuốn vút vào mây | `🌪️ Cơn Lốc Cuốn` |
+| **Bồn Cầu Skibidi** | 🚽 | Bồn cầu khổng lồ chiếm nền sân khấu + xoáy nước trong lòng cầu | `capture.skibidi` (sục xả trầm rồi phóng lên) | Cả công viên xoay tròn bị xả xuống cống, người trúng số bị cuốn xuống rồi phóng ngược lên | `🚽 Xả Nước Cuốn Đi` |
+| **Xạ Thủ** | 🎯 | Ống nhắm: lens sáng đúng mục tiêu, cả màn hình tối quanh lens | `capture.hunter` (tách + nổ súng + vỏ đạn) | Giật nảy vì đạn, xoay và trượt xuống khỏi khung hình | `🎯 Trúng Phát Đạn Đầu` |
 
 ---
 
