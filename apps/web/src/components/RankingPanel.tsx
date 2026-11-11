@@ -595,41 +595,47 @@ export const RankingPanel: React.FC = () => {
             </div>
 
             <aside className="space-y-4">
-              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
-                <div>
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                    Điểm hạng theo đội
-                  </h4>
-                  <p className="text-[10px] text-slate-500 mt-0.5">
-                    Tổng điểm thấp hơn thắng · {dirty ? 'đang tạm tính' : 'theo dữ liệu đã lưu'}
-                  </p>
-                </div>
-                {displayedTeamResults.map((teamResult) => {
-                  const team = teamById.get(teamResult.teamId);
-                  return (
-                    <div
-                      key={teamResult.teamId}
-                      className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${teamBadgeClass(
-                        teamColor(teamResult.teamId)
-                      )}`}
-                    >
-                      <div className="min-w-0">
-                        <span className="block text-xs font-bold truncate">
-                          #{teamResult.rank} {team?.name || teamResult.teamName}
-                        </span>
-                        <span className="block text-[10px] opacity-80">
-                          {teamResult.result === 'WIN'
-                            ? 'Thắng trận này'
-                            : teamResult.result === 'LOSS'
-                              ? 'Thua trận này'
-                              : 'Hòa'}
-                        </span>
+              {seriesFinalized ? (
+                <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+                  <div>
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                      Điểm hạng theo đội
+                    </h4>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Tổng điểm thấp hơn thắng · {dirty ? 'đang tạm tính' : 'theo dữ liệu đã lưu'}
+                    </p>
+                  </div>
+                  {displayedTeamResults.map((teamResult) => {
+                    const team = teamById.get(teamResult.teamId);
+                    return (
+                      <div
+                        key={teamResult.teamId}
+                        className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${teamBadgeClass(
+                          teamColor(teamResult.teamId)
+                        )}`}
+                      >
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold truncate">
+                            #{teamResult.rank} {team?.name || teamResult.teamName}
+                          </span>
+                          <span className="block text-[10px] opacity-80">
+                            {teamResult.result === 'WIN'
+                              ? 'Thắng trận này'
+                              : teamResult.result === 'LOSS'
+                                ? 'Thua trận này'
+                                : 'Hòa'}
+                          </span>
+                        </div>
+                        <span className="text-lg font-black tabular-nums">{teamResult.totalPoints}</span>
                       </div>
-                      <span className="text-lg font-black tabular-nums">{teamResult.totalPoints}</span>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed border-slate-800 px-3 py-2 text-[10px] text-slate-500">
+                  Điểm hạng theo đội từng đợt hiện sau khi khóa đủ 3 trận.
+                </p>
+              )}
 
               {isHost && (
                 <div className="space-y-2">
