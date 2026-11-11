@@ -1,5 +1,6 @@
 import React from 'react';
 import { PickEventType } from '@banpick/shared';
+import { SKIBIDI_BOWL } from './SkibidiScene';
 
 export interface StagePoint {
   x: number;
@@ -300,6 +301,113 @@ const TornadoEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ po
   );
 };
 
+/**
+ * Hunter: cả màn hình bị thu gọn qua ống nhắm. Vòng lens giữ sáng đúng vùng mục
+ * tiêu, phần còn lại bị khối shadow 100vmax nhấn tối nên không cần mask ảnh nền.
+ */
+const HunterEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ point, capturing }) => (
+  <>
+    {capturing && (
+      <>
+        <svg
+          className="absolute inset-0 h-full w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <line x1="100" y1="0" x2={point.x} y2={point.y} className="hunter-tracer" />
+        </svg>
+        <div className="hunter-muzzle absolute right-0 top-0" />
+        <div className="hunter-hitmarker absolute" style={{ left: `${point.x}%`, top: `${point.y}%` }}>
+          <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+            <path d="M34 34 L43 43 M66 34 L57 43 M34 66 L43 57 M66 66 L57 57" className="hunter-cross" />
+          </svg>
+        </div>
+      </>
+    )}
+
+    <div className={`hunter-scope absolute ${capturing ? 'is-firing' : ''}`} style={{ left: `${point.x}%`, top: `${point.y}%` }}>
+      <div className="hunter-lens absolute inset-0 rounded-full" />
+
+      {/* chữ thập: hai nửa mỗi cạnh để hở tâm cho dot mục tiêu */}
+      <div className="absolute left-[7%] right-[55%] top-1/2 h-px bg-emerald-200/75" />
+      <div className="absolute left-[55%] right-[7%] top-1/2 h-px bg-emerald-200/75" />
+      <div className="absolute bottom-[55%] left-1/2 top-[7%] w-px bg-emerald-200/75" />
+      <div className="absolute bottom-[7%] left-1/2 top-[55%] w-px bg-emerald-200/75" />
+
+      {/* vạch chia khoảng cách dọc dưới tâm */}
+      {[58, 66, 74, 82].map((top, index) => (
+        <div
+          key={top}
+          className="absolute left-1/2 bg-emerald-200/60"
+          style={{ top: `${top}%`, height: '1px', width: index % 2 === 0 ? '14%' : '8%', marginLeft: index % 2 === 0 ? '-7%' : '-4%' }}
+        />
+      ))}
+
+      <div className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-emerald-200/80" />
+      <div className="absolute left-1/2 top-1/2 h-[3px] w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-400 shadow-[0_0_10px_#fb7185]" />
+
+      {capturing && <div className="hunter-flash absolute inset-0 rounded-full" />}
+    </div>
+  </>
+);
+
+/**
+ * Skibidi: xoáy nước đặt ở tâm bồn cầu (SKIBIDI_BOWL) chứ không theo model, vì
+ * hiệu ứng là cả công viên bị cuốn xuống cùng một chỗ duy nhất.
+ */
+const SkibidiEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ point, capturing }) => (
+  <>
+    <div
+      className="absolute"
+      style={{
+        left: `${SKIBIDI_BOWL.x}%`,
+        top: `${SKIBIDI_BOWL.y}%`,
+        width: 'clamp(150px, 24vw, 290px)',
+        aspectRatio: '2.1',
+        transform: 'translate(-50%, -50%)',
+      }}
+    >
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          className={`skibidi-swirl absolute rounded-[50%] ${capturing ? 'is-flushing' : ''}`}
+          style={{ inset: `${index * 13}%`, animationDelay: `${index * 0.28}s` }}
+        />
+      ))}
+      {capturing && <div className="skibidi-splash absolute inset-0 rounded-[50%]" />}
+    </div>
+
+    {capturing && (
+      <>
+        {['💧', '💦', '🫧', '💧'].map((symbol, index) => (
+          <span
+            key={index}
+            className="skibidi-drop absolute text-base sm:text-xl"
+            style={{
+              left: `${SKIBIDI_BOWL.x + [-13, -5, 6, 14][index]}%`,
+              top: `${SKIBIDI_BOWL.y - 4}%`,
+              animationDelay: `${index * 0.13}s`,
+            }}
+          >
+            {symbol}
+          </span>
+        ))}
+        <div className="absolute inset-0 bg-cyan-200/10" style={{ animation: 'skibidiFlushFlash 0.5s ease-out' }} />
+      </>
+    )}
+
+    {!capturing && (
+      <span
+        className="absolute -translate-x-1/2 -translate-y-1/2 text-lg"
+        style={{ left: `${point.x}%`, top: `${point.y - 12}%` }}
+      >
+        🚽
+      </span>
+    )}
+  </>
+);
+
 const PoliceEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ point, capturing }) => {
   const coneHeight = Math.max(10, 82 - point.y);
   return (
@@ -350,15 +458,22 @@ const PoliceEffect: React.FC<{ point: StagePoint; capturing: boolean }> = ({ poi
   );
 };
 
+const EVENT_EFFECT: Record<PickEventType, React.FC<{ point: StagePoint; capturing: boolean }>> = {
+  ufo: UfoEffect,
+  lightning: LightningEffect,
+  sunbeam: SunbeamEffect,
+  police: PoliceEffect,
+  tornado: TornadoEffect,
+  skibidi: SkibidiEffect,
+  hunter: HunterEffect,
+};
+
 export const EventEffects: React.FC<EventEffectsProps> = ({ eventType, point, capturing }) => {
   if (!point) return null;
+  const Effect = EVENT_EFFECT[eventType];
   return (
     <div className="pointer-events-none absolute inset-0 z-[120]">
-      {eventType === 'ufo' && <UfoEffect point={point} capturing={capturing} />}
-      {eventType === 'lightning' && <LightningEffect point={point} capturing={capturing} />}
-      {eventType === 'sunbeam' && <SunbeamEffect point={point} capturing={capturing} />}
-      {eventType === 'tornado' && <TornadoEffect point={point} capturing={capturing} />}
-      {eventType === 'police' && <PoliceEffect point={point} capturing={capturing} />}
+      <Effect point={point} capturing={capturing} />
     </div>
   );
 };

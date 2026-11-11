@@ -274,6 +274,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           const totalDuration = getSpinV2DurationMs(
             spinResult.feints?.length || 0,
             spinResult.winnerIds.length,
+            spinResult.event,
           );
           console.log(
             `[SPIN_V2] event=${spinResult.event} winners=${spinResult.winnerIds.length} feints=${spinResult.feints?.length || 0} duration=${totalDuration}ms`,

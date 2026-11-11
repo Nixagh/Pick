@@ -1,19 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { PickEventType, SPIN_V2_TIMELINE, SpinTheme, dialogueSeedFor, speakDialogue } from '@banpick/shared';
+import { PickEventType, spinTimelineFor, SpinTheme, dialogueSeedFor, speakDialogue } from '@banpick/shared';
 import { useRoomStore } from '../store/useRoomStore';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayerName } from './PlayerName';
 import { ParkFigure, ParkMood, ParkNameTag } from './spin/ParkCharacter';
 import { ParkScene, SCENE_PALETTES } from './spin/ParkScene';
 import { EventEffects, StagePoint } from './spin/EventEffects';
+import { SkibidiScene } from './spin/SkibidiScene';
 import { useParkWander } from '../hooks/useParkWander';
 import { playSfx, SfxName } from '../lib/sfx';
-import { Disc, ShieldAlert, Sparkles, Sun, Trophy, Users, Wind, Zap } from 'lucide-react';
+import { Crosshair, Disc, ShieldAlert, Sparkles, Sun, Toilet, Trophy, Users, Wind, Zap } from 'lucide-react';
 
 type Phase = 'intro' | 'panic' | 'freeze' | 'feint' | 'lock' | 'capture' | 'done';
-
-const TIMELINE = SPIN_V2_TIMELINE;
 
 const CAPTURE_SFX: Record<PickEventType, SfxName> = {
   ufo: 'capture.ufo',
@@ -21,6 +20,8 @@ const CAPTURE_SFX: Record<PickEventType, SfxName> = {
   sunbeam: 'capture.sunbeam',
   police: 'capture.police',
   tornado: 'capture.tornado',
+  skibidi: 'capture.skibidi',
+  hunter: 'capture.hunter',
 };
 
 const EVENT_META = {
@@ -64,7 +65,69 @@ const EVENT_META = {
     soft: 'bg-teal-500/15 border-teal-400/40',
     captureTitle: 'LỐC XOÁY ĐANG CUỐN',
   },
-} as const;
+  skibidi: {
+    name: 'BỒN CẦU SKIBIDI',
+    badge: 'XẢ NƯỚC CUỐN ĐI',
+    icon: Toilet,
+    text: 'text-cyan-200',
+    soft: 'bg-cyan-500/15 border-cyan-300/40',
+    captureTitle: 'BỒN CẦU ĐANG XẢ',
+  },
+  hunter: {
+    name: 'XẠ THỦ NGẮM BẮN',
+    badge: 'TRÚNG PHÁT ĐẠN ĐẦU',
+    icon: Crosshair,
+    text: 'text-rose-300',
+    soft: 'bg-rose-500/15 border-rose-400/40',
+    captureTitle: 'XẠ THỦ ĐANG NGẮM',
+  },
+} as const satisfies Record<PickEventType, {
+  name: string;
+  badge: string;
+  icon: React.ComponentType<{ className?: string }>;
+  text: string;
+  soft: string;
+  captureTitle: string;
+}>;
+
+/** Lời dẫn chuyện ba pha đầu, riêng cho từng sự kiện. */
+const EVENT_STORY = {
+  ufo: {
+    intro: 'Một luồng khí lạ đang tràn qua công viên.',
+    panic: 'Có thứ gì đó vừa lượn qua bầu trời công viên...',
+    freeze: 'Mục tiêu đang bị quét từ trên cao.',
+  },
+  lightning: {
+    intro: 'Mây đen kéo tới, không khí đứng lại.',
+    panic: 'Trời gầm một tiếng, mọi người tá hỏa!',
+    freeze: 'Tia sét đang chọn chỗ giáng xuống.',
+  },
+  sunbeam: {
+    intro: 'Một vệt sáng kỳ lạ chạm xuống đám đông.',
+    panic: 'Ánh sáng chói lòa, không ai đứng yên được!',
+    freeze: 'Hào quang đang soi tìm người xứng đáng.',
+  },
+  police: {
+    intro: 'Đèn xanh đỏ hắt lên hàng cây cuối công viên.',
+    panic: 'Còi báo động rú lên, mọi người chạy tứ tán!',
+    freeze: 'Xe đang cập bờ, mục tiêu bị soi.',
+  },
+  tornado: {
+    intro: 'Trời quay vòng vòng, lá cuốn thành từng dải.',
+    panic: 'Một cột xoáy khổng lồ vừa chạm đất!',
+    freeze: 'Cơn lốc đang khoanh vùng từng người.',
+  },
+  skibidi: {
+    intro: 'Một chiếc bồn cầu khổng lồ vừa mọc giữa công viên.',
+    panic: 'Nước xiết quá, chân mọi người trượt hết rồi!',
+    freeze: 'Cả đám đang xoáy tròn quanh lòng cầu.',
+  },
+  hunter: {
+    intro: 'Có ai đó đang quan sát công viên từ rất xa.',
+    panic: 'Một đường ngắm vừa quét ngang qua đầu!',
+    freeze: 'Ống nhắm đang dò từng người một.',
+  },
+} as const satisfies Record<PickEventType, { intro: string; panic: string; freeze: string }>;
 
 export const SpinEventView: React.FC = () => {
   const { roomState } = useRoomStore();
@@ -82,6 +145,7 @@ export const SpinEventView: React.FC = () => {
   const spinResult = roomState?.spinState?.spinResult;
   const theme: SpinTheme = spinResult?.theme || roomState?.config?.spinTheme || 'GLOOMY';
   const eventType: PickEventType = spinResult?.event || 'ufo';
+  const timeline = useMemo(() => spinTimelineFor(eventType), [eventType]);
   const feints = useMemo(() => spinResult?.feints || [], [spinResult]);
   const winnerIds = useMemo(
     () => spinResult?.winnerIds || roomState?.spinResultPlayerIds || [],
@@ -111,6 +175,7 @@ export const SpinEventView: React.FC = () => {
 
   const activePlayer = allPlayers.find((player) => player.id === activeTargetId);
   const meta = EVENT_META[eventType];
+  const story = EVENT_STORY[eventType];
   const palette = SCENE_PALETTES[theme];
   const EventIcon = meta.icon;
   const dialogueSeed = spinResult?.dialogueSeed ?? 0;
@@ -190,17 +255,17 @@ export const SpinEventView: React.FC = () => {
       setCurrentWinnerIndex(-1);
       setShowCelebration(false);
 
-      await sleep(TIMELINE.intro);
+      await sleep(timeline.intro);
       if (cancelled) return;
 
       setPhase('panic');
       playSfx('spin.panic');
-      await sleep(TIMELINE.panic);
+      await sleep(timeline.panic);
       if (cancelled) return;
 
       setPhase('freeze');
       playSfx('spin.freeze');
-      await sleep(TIMELINE.freeze);
+      await sleep(timeline.freeze);
       if (cancelled) return;
 
       if (winnerIds.length === 0) {
@@ -225,9 +290,9 @@ export const SpinEventView: React.FC = () => {
           setFeintIndex(feintCursor);
           lockTarget(roundFeints[f].targetId);
           playSfx('spin.feint');
-          await sleep(TIMELINE.feintTease);
+          await sleep(timeline.feintTease);
           if (cancelled) return;
-          await sleep(TIMELINE.feintGap);
+          await sleep(timeline.feintGap);
           if (cancelled) return;
           feintCursor += 1;
         }
@@ -236,18 +301,18 @@ export const SpinEventView: React.FC = () => {
         setPhase('lock');
         lockTarget(winnerId);
         playSfx('spin.lock');
-        await sleep(isFirst ? TIMELINE.winnerLock : TIMELINE.winnerRevealLock);
+        await sleep(isFirst ? timeline.winnerLock : timeline.winnerRevealLock);
         if (cancelled) return;
 
         setPhase('capture');
         setIsCapturing(true);
         playSfx(CAPTURE_SFX[eventType]);
-        await sleep(isFirst ? TIMELINE.winnerCapture : TIMELINE.winnerRevealCapture);
+        await sleep(isFirst ? timeline.winnerCapture : timeline.winnerRevealCapture);
         if (cancelled) return;
 
         setIsCapturing(false);
         setCapturedIds((previous) => [...previous, winnerId]);
-        await sleep(TIMELINE.winnerGap);
+        await sleep(timeline.winnerGap);
         if (cancelled) return;
       }
 
@@ -255,7 +320,7 @@ export const SpinEventView: React.FC = () => {
       setTargetPoint(null);
       setPhase('done');
       playSfx('spin.winner');
-      await sleep(TIMELINE.celebrateDelay);
+      await sleep(timeline.celebrateDelay);
       if (cancelled) return;
       setShowCelebration(true);
     };
@@ -296,8 +361,14 @@ export const SpinEventView: React.FC = () => {
 
   const mood: ParkMood = phase === 'panic' ? 'panic' : phase === 'intro' ? 'calm' : 'frozen';
   const isFrozenPhase = phase === 'freeze' || phase === 'feint' || phase === 'lock';
+  const isSkibidi = eventType === 'skibidi';
+  // Cuốn cả công viên xuống ngay lần bắt đầu tiên; người trúng số được phóng lên lại.
+  const hasFlushed = isSkibidi && (capturedIds.length > 0 || (phase === 'capture' && currentWinnerIndex === 0));
   const stageShake =
-    isCapturing && (eventType === 'lightning' || eventType === 'tornado') ? 'park-shake' : '';
+    isCapturing &&
+    (eventType === 'lightning' || eventType === 'tornado' || isSkibidi || eventType === 'hunter')
+      ? 'park-shake'
+      : '';
 
   const phaseCopy = (() => {
     switch (phase) {
@@ -305,7 +376,7 @@ export const SpinEventView: React.FC = () => {
         return {
           kicker: 'HOẢNG SỢ!',
           title: 'Mọi người tá hỏa tháo chạy!',
-          subtitle: 'Có thứ gì đó vừa lượn qua bầu trời công viên...',
+          subtitle: story.panic,
           tone: 'text-rose-300',
           ring: 'border-rose-400/40 bg-rose-500/10',
         };
@@ -313,7 +384,7 @@ export const SpinEventView: React.FC = () => {
         return {
           kicker: 'ĐỨNG YÊN!',
           title: 'Cả công viên nín thở...',
-          subtitle: 'Mục tiêu đang bị quét từ trên cao.',
+          subtitle: story.freeze,
           tone: 'text-amber-200',
           ring: 'border-amber-300/40 bg-amber-400/10',
         };
@@ -363,7 +434,7 @@ export const SpinEventView: React.FC = () => {
         return {
           kicker: 'CÔNG VIÊN ÂM U',
           title: 'Mọi người đang dạo chơi...',
-          subtitle: 'Một luồng khí lạ đang tràn qua công viên.',
+          subtitle: story.intro,
           tone: 'text-purple-200',
           ring: 'border-purple-300/30 bg-purple-500/10',
         };
@@ -378,6 +449,7 @@ export const SpinEventView: React.FC = () => {
         style={{ borderColor: `${palette.accent}55` }}
       >
         <ParkScene theme={theme} />
+        {isSkibidi && <SkibidiScene flushing={hasFlushed} />}
 
         {/* Story caption */}
         <div
@@ -467,8 +539,11 @@ export const SpinEventView: React.FC = () => {
           const capturedIndex = capturedIds.indexOf(player.id);
           const isRevealCapture = isCapturing && isTarget ? currentWinnerIndex > 0 : capturedIndex > 0;
           const captureDuration = isRevealCapture
-            ? TIMELINE.winnerRevealCapture
-            : TIMELINE.winnerCapture;
+            ? timeline.winnerRevealCapture
+            : timeline.winnerCapture;
+          // Người chưa bị chọn thì bị xả xuống cống; đích danh mục tiêu đang bay
+          // lên phải được loại khỏi đợt xả để hoạt ảnh capture thấy rõ.
+          const isSinking = hasFlushed && !isCaptured && !(isTarget && phase === 'capture');
           return (
             <div
               key={player.id}
@@ -481,7 +556,8 @@ export const SpinEventView: React.FC = () => {
                 <div
                   className={`park-char ${isCaptured ? 'is-captured' : ''} ${
                     phase === 'feint' && isTarget ? 'is-feinting' : ''
-                  }`}
+                  } ${isSinking ? 'is-sinking' : ''}`}
+                  style={{ '--sink-delay': `${(index % 7) * 110}ms` } as React.CSSProperties}
                 >
                   <ParkNameTag
                     name={player.displayName}

@@ -1,19 +1,17 @@
 import { Schema, model, Document } from 'mongoose';
-import type { FullWindowParticipationPolicy, SpinMode, SpinTheme } from '@banpick/shared';
+import {
+  DEFAULT_SPIN_EVENT_PROBABILITIES,
+  FullWindowParticipationPolicy,
+  SpinEventProbabilities,
+  SpinMode,
+  SpinTheme,
+} from '@banpick/shared';
 
 export const SPIN_CONFIG_KEY = 'default';
 
-export interface ISpinEventProbabilities {
-  ufo: number;
-  lightning: number;
-  sunbeam: number;
-  police: number;
-  tornado: number;
-}
-
 export interface ISpinConfig extends Document {
   key: string;
-  eventProbabilities: ISpinEventProbabilities;
+  eventProbabilities: SpinEventProbabilities;
   defaultSpinMode: SpinMode;
   defaultTheme: SpinTheme;
   selectionHistoryWindow: number;
@@ -22,13 +20,16 @@ export interface ISpinConfig extends Document {
   updatedAt: Date;
 }
 
-const SpinEventProbabilitiesSchema = new Schema<ISpinEventProbabilities>(
+const SpinEventProbabilitiesSchema = new Schema<SpinEventProbabilities>(
   {
     ufo: { type: Number, required: true },
     lightning: { type: Number, required: true },
     sunbeam: { type: Number, required: true },
     police: { type: Number, required: true },
     tornado: { type: Number, required: true },
+    // Hai sự kiện thêm sau này: bản ghi cũ không có, mặc định phải tự bù khi ghi.
+    skibidi: { type: Number, default: DEFAULT_SPIN_EVENT_PROBABILITIES.skibidi },
+    hunter: { type: Number, default: DEFAULT_SPIN_EVENT_PROBABILITIES.hunter },
   },
   { _id: false },
 );

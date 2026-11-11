@@ -528,6 +528,19 @@ code, .font-mono {
   pointer-events: none;
 }
 
+/* skibidi: cả công viên bị cuốn xuống cống, chỉ người trúng số được phóng lên lại. */
+.park-char.is-sinking {
+  animation: parkSink 1.1s cubic-bezier(0.55, 0, 0.85, 0.4) forwards;
+  animation-delay: var(--sink-delay, 0ms);
+  pointer-events: none;
+}
+
+/* Bóng nước dưới chân tắt theo model đã bị xả đi (:has được bỏ qua nếu trình duyệt cũ). */
+.park-agent-inner:has(.park-char.is-sinking)::before {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.6s;
+}
+
 .park-target-ring {
   animation: parkTargetSpin 5s linear infinite;
 }
@@ -606,6 +619,16 @@ code, .font-mono {
 
 .park-capture.capture-police {
   animation: parkPoliceCapture 1.5s ease-in forwards;
+}
+
+/* Fallback khớp SPIN_V2_TIMELINE_OVERRIDES.skibidi.winnerCapture; JS override theo sự kiện. */
+.park-capture.capture-skibidi {
+  animation: parkSkibidiCapture 2.2s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+/* Fallback khớp SPIN_V2_TIMELINE.winnerCapture; hunter bị bắn văng rồi trượt xuống. */
+.park-capture.capture-hunter {
+  animation: parkHunterCapture 1.5s ease-in forwards;
 }
 
 .park-leg,
@@ -1192,6 +1215,415 @@ code, .font-mono {
   15% { opacity: 0.55; }
   85% { opacity: 0.4; }
   100% { transform: translateY(560%); opacity: 0; }
+}
+
+/* ==========================================================
+   Spin V2 · sự kiện skibidi toilet và hunter
+   ========================================================== */
+
+/* ---- skibidi: bồn cầu khổng lồ chiếm nền sân khấu ---- */
+.skibidi-tiles {
+  background:
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.16) 0 1px, transparent 1px 54px),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.16) 0 1px, transparent 1px 54px),
+    linear-gradient(180deg, rgba(8, 47, 73, 0.78) 0%, rgba(15, 23, 42, 0.5) 55%, rgba(8, 47, 73, 0.86) 100%);
+}
+
+.skibidi-tank {
+  background: linear-gradient(180deg, #f8fafc 0%, #dbeafe 45%, #94a3b8 100%);
+  border: 2px solid rgba(226, 232, 240, 0.7);
+  box-shadow: inset 0 -12px 22px rgba(15, 23, 42, 0.3), 0 10px 26px rgba(2, 6, 23, 0.55);
+}
+
+.skibidi-tank-lid {
+  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 6px 14px rgba(2, 6, 23, 0.5);
+}
+
+.skibidi-handle {
+  background: linear-gradient(90deg, #e2e8f0, #94a3b8);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.skibidi-bowl {
+  background: radial-gradient(120% 90% at 50% 8%, #ffffff 0%, #e2e8f0 42%, #94a3b8 78%, #64748b 100%);
+  border: 2px solid rgba(248, 250, 252, 0.72);
+  box-shadow: inset 0 -26px 40px rgba(15, 23, 42, 0.35), 0 24px 50px rgba(2, 6, 23, 0.6);
+}
+
+.skibidi-seat {
+  background: transparent;
+  border: clamp(10px, 1.4vw, 18px) solid rgba(241, 245, 249, 0.92);
+  box-shadow: 0 10px 20px rgba(2, 6, 23, 0.45), inset 0 0 18px rgba(148, 163, 184, 0.65);
+}
+
+.skibidi-water {
+  background: radial-gradient(ellipse at 50% 30%, #a5f3fc 0%, #22d3ee 40%, #0e7490 100%);
+  box-shadow: inset 0 6px 16px rgba(2, 6, 23, 0.65), inset 0 -8px 18px rgba(8, 145, 178, 0.85);
+}
+
+.skibidi-vortex {
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.85) 0deg,
+    rgba(165, 243, 252, 0.12) 70deg,
+    rgba(255, 255, 255, 0.7) 150deg,
+    rgba(14, 116, 144, 0.25) 240deg,
+    rgba(255, 255, 255, 0.8) 360deg
+  );
+  opacity: 0.5;
+  filter: blur(0.5px);
+  animation: skibidiSwirl 3.2s linear infinite;
+}
+
+.skibidi-vortex.is-flushing {
+  opacity: 0.95;
+  animation-duration: 0.55s;
+}
+
+.skibidi-vortex--inner {
+  animation-direction: reverse;
+  opacity: 0.35;
+}
+
+.skibidi-vortex--inner.is-flushing {
+  opacity: 0.8;
+}
+
+.skibidi-drain {
+  background: radial-gradient(circle, #082f49 0%, rgba(8, 47, 73, 0.6) 60%, transparent 100%);
+}
+
+.skibidi-pedestal {
+  background: linear-gradient(180deg, #cbd5e1, #64748b);
+  border: 2px solid rgba(226, 232, 240, 0.6);
+}
+
+.skibidi-grime {
+  background: linear-gradient(180deg, transparent, rgba(2, 6, 23, 0.6));
+}
+
+.skibidi-steam {
+  opacity: 0;
+  animation: skibidiSteam 3.4s ease-in-out infinite;
+}
+
+.skibidi-swirl {
+  border: 2px solid rgba(165, 243, 252, 0.5);
+  border-bottom-color: rgba(255, 255, 255, 0.85);
+  border-top-color: transparent;
+  opacity: 0.7;
+  animation: skibidiSwirl 2.4s linear infinite;
+}
+
+.skibidi-swirl.is-flushing {
+  opacity: 1;
+  animation-duration: 0.6s;
+}
+
+.skibidi-splash {
+  border: 4px solid rgba(255, 255, 255, 0.75);
+  animation: skibidiSplash 0.7s ease-out forwards;
+}
+
+.skibidi-drop {
+  opacity: 0;
+  animation: skibidiDrop 0.9s ease-out forwards;
+}
+
+/* ---- hunter: ống nhắm ---- */
+.hunter-scope {
+  width: clamp(230px, 44%, 520px);
+  aspect-ratio: 1;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+}
+
+.hunter-scope.is-firing {
+  animation: hunterScopeRecoil 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.hunter-lens {
+  border: 2px solid rgba(226, 232, 240, 0.55);
+  background: radial-gradient(circle at 38% 30%, rgba(167, 243, 208, 0.12), rgba(2, 6, 23, 0) 62%);
+  /* shadow spread cực lớn = vùng tối quanh lens, khỏi cần mask ảnh nền */
+  box-shadow: 0 0 0 100vmax rgba(2, 6, 23, 0.76), inset 0 0 80px rgba(0, 0, 0, 0.9),
+    0 0 30px rgba(16, 185, 129, 0.22);
+}
+
+.hunter-flash {
+  opacity: 0;
+  background: radial-gradient(circle, rgba(255, 228, 230, 0.85) 0%, rgba(244, 63, 94, 0.35) 45%, transparent 70%);
+  animation: hunterFlash 0.4s ease-out forwards;
+}
+
+.hunter-muzzle {
+  width: 110px;
+  height: 110px;
+  opacity: 0;
+  transform: translate(30%, -30%);
+  background: radial-gradient(circle, #fff7ed 0%, #fbbf24 35%, rgba(249, 115, 22, 0.35) 60%, transparent 76%);
+  animation: hunterMuzzle 0.3s ease-out forwards;
+}
+
+.hunter-tracer {
+  fill: none;
+  stroke: #fecaca;
+  stroke-width: 0.4;
+  opacity: 0;
+  animation: hunterTracer 0.4s ease-out forwards;
+}
+
+.hunter-hitmarker {
+  width: clamp(120px, 18vw, 220px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+
+.hunter-cross {
+  fill: none;
+  stroke: #fff1f2;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px #f43f5e);
+  animation: hunterHitmark 0.55s ease-out forwards;
+}
+
+/* ---- keyframes ---- */
+@keyframes skibidiSwirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes skibidiSplash {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes skibidiDrop {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -130px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes skibidiSteam {
+  0% {
+    transform: translateY(10px) scale(0.8);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-70px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes skibidiFlushFlash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes parkSink {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  18% {
+    transform: translateY(3px) scale(1.05) rotate(-10deg);
+  }
+  100% {
+    transform: translateY(48px) scale(0.04) rotate(-700deg);
+    opacity: 0;
+  }
+}
+
+@keyframes parkSkibidiCapture {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  10% {
+    transform: translateY(8px) scale(1.1) rotate(-12deg);
+    filter: brightness(1.4) drop-shadow(0 0 16px rgba(103, 232, 249, 0.9));
+  }
+  42% {
+    transform: translateY(48px) scale(0.05) rotate(-640deg);
+    opacity: 0;
+  }
+  58% {
+    transform: translateY(48px) scale(0.05) rotate(-700deg);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(-10px) scale(1.2) rotate(-40deg);
+    opacity: 1;
+    filter: brightness(1.6) drop-shadow(0 0 24px rgba(165, 243, 252, 0.95));
+  }
+  100% {
+    transform: translateY(-250px) scale(0.52) rotate(16deg);
+    opacity: 0;
+    filter: brightness(1.2) blur(2px);
+  }
+}
+
+@keyframes parkHunterCapture {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  6% {
+    transform: translate(0, 0) rotate(0deg);
+    filter: brightness(3) drop-shadow(0 0 20px rgba(244, 63, 94, 0.95));
+  }
+  24% {
+    transform: translate(-10px, -8px) rotate(-16deg) scale(1.05);
+    filter: brightness(2) drop-shadow(0 0 16px rgba(244, 63, 94, 0.8));
+  }
+  50% {
+    transform: translate(-16px, 20px) rotate(-66deg) scale(0.96);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-24px, 100px) rotate(-106deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes hunterScopeRecoil {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  12% {
+    transform: translate(-50%, -55%) scale(1.07);
+  }
+  34% {
+    transform: translate(-49%, -48%) scale(0.97);
+  }
+  60% {
+    transform: translate(-51%, -51%) scale(1.02);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes hunterFlash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes hunterMuzzle {
+  0% {
+    opacity: 1;
+    transform: translate(30%, -30%) scale(0.5) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(30%, -30%) scale(1.5) rotate(35deg);
+  }
+}
+
+@keyframes hunterTracer {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes hunterHitmark {
+  0% {
+    opacity: 0;
+    stroke-width: 6;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 1.5;
+  }
+}
+
+/* Park chỉ có animation trang trí: tắt vòng lặp vô hạn khi người dùng hạn chế chuyển động,
+   còn các pha biến mất một lần vẫn chạy vì chúng tải thông tin kết quả. */
+@media (prefers-reduced-motion: reduce) {
+  .park-bob,
+  .park-leg-left,
+  .park-leg-right,
+  .park-arm-left,
+  .park-arm-right,
+  .park-target-ring,
+  .park-scanline,
+  .park-shake,
+  .park-ufo,
+  .park-storm-cloud,
+  .park-beam-mote,
+  .park-bolt,
+  .park-bolt-preview,
+  .park-holy-rays,
+  .park-sparkle,
+  .park-ion-ring,
+  .park-abduct-ring,
+  .park-tornado-sway,
+  .park-tornado-spin,
+  .park-tornado-dust,
+  .park-tornado-debris,
+  .park-tornado-flash,
+  .park-name-alert,
+  .park-cloud,
+  .park-star,
+  .park-moon,
+  .park-firefly,
+  .park-sign,
+  .park-bus,
+  .park-swing,
+  .park-dais,
+  .park-stage-ring,
+  .park-fog,
+  .park-lamp-glow,
+  .skibidi-vortex,
+  .skibidi-swirl,
+  .skibidi-steam,
+  .skibidi-drop,
+  .skibidi-splash,
+  .hunter-scope,
+  .hunter-muzzle {
+    animation: none !important;
+  }
 }
 
 /* Nameplate animations */

@@ -48,6 +48,18 @@ export const SPIN_DIALOGUE: Record<PickEventType, SpinDialoguePack> = {
     tease: ['Lốc tới hướng nào?', 'Nắm chặt tay vào.', 'Trời quay vòng vòng.'],
     reveal: ['Lốc cuốn {name} đi!', '{name} bị xoáy hút rồi!', 'Còn mình {name} bay trong lốc.'],
   },
+  skibidi: {
+    picked: ['KIA?!', 'CUỐN TÔI XUỐNG BỒN CẦU RỒI!', 'XẢ NƯỚC ĐÓ À?!', 'TÔI VỪA QUA MỘT LẦN!'],
+    feint: ['Hụt, chưa bị cuốn.', 'Trượt xuống rìa thôi.', 'Thoát nạn, tim ơi đừng nhảy.'],
+    tease: ['Sao toàn bộ nền là bồn cầu vậy?', 'Ngửi thấy mùi lạ lắm.', 'Đừng giật nước nha.'],
+    reveal: ['{name} bị cuốn xuống bồn cầu rồi phóng lên!', '{name} vừa tắm xong, sạch bóng!', 'Xả nước một cái, {name} bay ngược lên.'],
+  },
+  hunter: {
+    picked: ['CÓ NGƯỜI NGẮM TÔI!', 'VIÊN ĐÂU TIÊN LÀ CỦA TÔI!', 'NẰM XUỐNG!'],
+    feint: ['Đạn lạc, còn sống.', 'Ống nhắm vừa lướt qua mặt.', 'Thở lại được rồi.'],
+    tease: ['Kính nhắm đang quét đâu rồi?', 'Đứng thẳng là ăn đạn.', 'Ai đó nằm xuống đi.'],
+    reveal: ['{name} trúng phát đạn đầu tiên!', 'Súng đã hạ {name}!', 'Từ đầu đến đuôi ống nhắm, {name} là mục tiêu.'],
+  },
 };
 
 /**

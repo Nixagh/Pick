@@ -18,6 +18,8 @@ export type SfxName =
   | 'capture.sunbeam'
   | 'capture.police'
   | 'capture.tornado'
+  | 'capture.skibidi'
+  | 'capture.hunter'
   | 'draft.turn'
   | 'draft.tick'
   | 'draft.pick'
@@ -245,6 +247,37 @@ const PLAYERS: Record<SfxName, Player> = {
   'capture.tornado': (ctx, dest, start) => {
     playNoise(ctx, dest, { start, duration: 0.75, fromFreq: 400, toFreq: 3000, volume: 0.09 });
     playNote(ctx, dest, { freq: 180, endFreq: 900, type: 'sine', start, duration: 0.8, volume: 0.07 });
+  },
+  'capture.skibidi': (ctx, dest, start) => {
+    // Cuốn xuống: sục nước đi dần từ âm cao xuống trầm, rồi một tiếng "bõm".
+    playNoise(ctx, dest, { start, duration: 1.15, fromFreq: 2200, toFreq: 260, volume: 0.1 });
+    playNote(ctx, dest, { freq: 430, endFreq: 88, type: 'sine', start, duration: 1.15, volume: 0.09, lowpass: 900 });
+    playNote(ctx, dest, { freq: 70, endFreq: 44, type: 'triangle', start: start + 1.1, duration: 0.22, volume: 0.14 });
+    // Phóng ngược lên: cầu trượt đi lên nhanh kèm chút bọt nước.
+    playNote(ctx, dest, { freq: 160, endFreq: 880, type: 'sine', start: start + 1.35, duration: 0.5, volume: 0.1 });
+    playNoise(ctx, dest, {
+      start: start + 1.4,
+      duration: 0.4,
+      fromFreq: 500,
+      toFreq: 3600,
+      volume: 0.05,
+      type: 'highpass',
+    });
+  },
+  'capture.hunter': (ctx, dest, start) => {
+    // Kính nhắm "tách" một cái rồi mới nổ súng, vỏ đạn rơi loảng xoảng.
+    playNote(ctx, dest, { freq: 2100, type: 'square', start, duration: 0.03, volume: 0.04, lowpass: 3400 });
+    playNoise(ctx, dest, { start: start + 0.09, duration: 0.16, fromFreq: 5200, toFreq: 620, volume: 0.17 });
+    playNote(ctx, dest, {
+      freq: 120,
+      endFreq: 42,
+      type: 'sawtooth',
+      start: start + 0.09,
+      duration: 0.28,
+      volume: 0.14,
+      lowpass: 420,
+    });
+    playNote(ctx, dest, { freq: 1750, endFreq: 1320, type: 'triangle', start: start + 0.4, duration: 0.22, volume: 0.05 });
   },
   'draft.turn': (ctx, dest, start) => {
     playNote(ctx, dest, { freq: 587.33, type: 'triangle', start, duration: 0.14, volume: 0.1 });

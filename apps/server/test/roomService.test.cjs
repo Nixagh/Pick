@@ -220,7 +220,15 @@ describe('cấu hình spin mặc định', () => {
 
     try {
       spinConfigService.update({
-        eventProbabilities: { ufo: 0.5, lightning: 0.1, sunbeam: 0.1, police: 0.1, tornado: 0.2 },
+        eventProbabilities: {
+          ufo: 0.4,
+          lightning: 0.08,
+          sunbeam: 0.08,
+          police: 0.08,
+          tornado: 0.16,
+          skibidi: 0.15,
+          hunter: 0.05,
+        },
         defaultSpinMode: 'NEW_V2',
         defaultTheme: 'NIGHT',
       });
@@ -229,7 +237,8 @@ describe('cấu hình spin mặc định', () => {
       const config = service.getRoom(code).config;
       assert.equal(config.spinMode, 'NEW_V2');
       assert.equal(config.spinTheme, 'NIGHT');
-      assert.equal(config.eventProbabilities.ufo, 0.5);
+      assert.equal(config.eventProbabilities.ufo, 0.4);
+      assert.equal(config.eventProbabilities.skibidi, 0.15);
 
       const { room: overrideRoom } = service.createRoom(
         { displayName: 'Host 2', score: 10 },

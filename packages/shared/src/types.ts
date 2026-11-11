@@ -99,13 +99,7 @@ export interface RoomConfig {
   // New Spin Method V2 config
   spinMode?: SpinMode; // Default: 'TRADITIONAL'
   spinTheme?: SpinTheme; // Default: 'GLOOMY'
-  eventProbabilities?: {
-    ufo: number;
-    lightning: number;
-    sunbeam: number;
-    police: number;
-    tornado: number;
-  };
+  eventProbabilities?: Partial<Record<PickEventType, number>>;
 
   /** Snapshot lựa chọn Top: mode host, còn N/policy do admin cấu hình khi tạo phòng. */
   playerSelectionMode?: PlayerSelectionMode;
@@ -164,7 +158,14 @@ export interface DraftState {
 }
 
 export type BalanceTier = 'FAIR' | 'BALANCED' | 'SKILL_GAP';
-export type PickEventType = 'ufo' | 'lightning' | 'sunbeam' | 'police' | 'tornado';
+export type PickEventType =
+  | 'ufo'
+  | 'lightning'
+  | 'sunbeam'
+  | 'police'
+  | 'tornado'
+  | 'skibidi'
+  | 'hunter';
 export type SpinTheme = 'DAY' | 'NIGHT' | 'GLOOMY';
 export type SpinMode = 'TRADITIONAL' | 'NEW_V2';
 

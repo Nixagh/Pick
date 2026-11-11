@@ -34,6 +34,8 @@ export interface IRoom extends Document {
       sunbeam: number;
       police: number;
       tornado: number;
+      skibidi: number;
+      hunter: number;
     };
     playerSelectionMode?: 'UNIFORM' | 'RECENT_WINDOW';
     playerSelectionWindowSize?: number;
@@ -84,11 +86,13 @@ const ConfigSchema = new Schema({
   spinMode: { type: String, enum: ['TRADITIONAL', 'NEW_V2'], default: 'TRADITIONAL' },
   spinTheme: { type: String, enum: ['DAY', 'NIGHT', 'GLOOMY'], default: 'GLOOMY' },
   eventProbabilities: {
-    ufo: { type: Number, default: 0.72 },
-    lightning: { type: Number, default: 0.07 },
-    sunbeam: { type: Number, default: 0.07 },
-    police: { type: Number, default: 0.07 },
+    ufo: { type: Number, default: 0.5 },
+    lightning: { type: Number, default: 0.1 },
+    sunbeam: { type: Number, default: 0.08 },
+    police: { type: Number, default: 0.08 },
     tornado: { type: Number, default: 0.07 },
+    skibidi: { type: Number, default: 0.12 },
+    hunter: { type: Number, default: 0.05 },
   },
   playerSelectionMode: { type: String, enum: ['UNIFORM', 'RECENT_WINDOW'], default: 'RECENT_WINDOW' },
   playerSelectionWindowSize: { type: Number, default: 5, min: 1, max: 20 },

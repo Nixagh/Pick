@@ -1,25 +1,19 @@
-import { Feint, PickEventType } from '@banpick/shared';
+import { Feint, PickEventType, SPIN_EVENT_TYPES, normalizeEventProbabilities } from '@banpick/shared';
 
 export class SpinEngineService {
-  /** Roll event based on probabilities */
-  public rollEvent(probabilities?: { [key in PickEventType]?: number }): PickEventType {
-    const probs = probabilities || {
-      ufo: 0.72,
-      lightning: 0.07,
-      sunbeam: 0.07,
-      police: 0.07,
-      tornado: 0.07,
-    };
+  /** Roll event based on probabilities — bucket cộng dồn theo SPIN_EVENT_TYPES. */
+  public rollEvent(probabilities?: Partial<Record<PickEventType, number>>): PickEventType {
+    const probs = normalizeEventProbabilities(probabilities);
 
     const roll = Math.random();
     let cumulative = 0;
 
-    for (const [eventType, prob] of Object.entries(probs)) {
-      cumulative += prob;
-      if (roll < cumulative) return eventType as PickEventType;
+    for (const eventType of SPIN_EVENT_TYPES) {
+      cumulative += probs[eventType];
+      if (roll < cumulative) return eventType;
     }
 
-    return 'ufo';
+    return SPIN_EVENT_TYPES[SPIN_EVENT_TYPES.length - 1];
   }
 
   /**

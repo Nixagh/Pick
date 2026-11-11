@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
+import {
+  DEFAULT_SPIN_EVENT_PROBABILITIES,
+  PickEventType,
+  SPIN_EVENT_TYPES,
+  SpinEventProbabilities,
+  normalizeEventProbabilities,
+} from '@banpick/shared';
 import { notify } from '../../store/useToastStore';
 import { adminFetch } from '../../lib/adminApi';
 
@@ -9,26 +16,22 @@ type SpinMode = 'TRADITIONAL' | 'NEW_V2';
 type SpinTheme = 'DAY' | 'NIGHT' | 'GLOOMY';
 type FullWindowParticipationPolicy = 'ALLOW' | 'REST';
 
-const EVENT_LABELS = {
+const EVENT_LABELS: Record<PickEventType, string> = {
   ufo: 'UFO',
   lightning: 'Sét',
   sunbeam: 'Hào quang',
   police: 'Cảnh sát',
   tornado: 'Lốc xoáy',
-} as const;
-
-type EventKey = keyof typeof EVENT_LABELS;
-
-const DEFAULT_PROBABILITIES: Record<EventKey, number> = {
-  ufo: 0.72,
-  lightning: 0.07,
-  sunbeam: 0.07,
-  police: 0.07,
-  tornado: 0.07,
+  skibidi: 'Bồn cầu Skibidi',
+  hunter: 'Xạ thủ',
 };
 
+const EVENT_KEYS = SPIN_EVENT_TYPES;
+
 export const AdminSpinTab: React.FC = () => {
-  const [spinProbs, setSpinProbs] = useState<Record<EventKey, number>>(DEFAULT_PROBABILITIES);
+  const [spinProbs, setSpinProbs] = useState<SpinEventProbabilities>({
+    ...DEFAULT_SPIN_EVENT_PROBABILITIES,
+  });
   const [defaultSpinMode, setDefaultSpinMode] = useState<SpinMode>('TRADITIONAL');
   const [defaultSpinTheme, setDefaultSpinTheme] = useState<SpinTheme>('GLOOMY');
   const [selectionHistoryWindow, setSelectionHistoryWindow] = useState(5);
@@ -42,7 +45,7 @@ export const AdminSpinTab: React.FC = () => {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data?.config) return;
-        if (data.config.eventProbabilities) setSpinProbs(data.config.eventProbabilities);
+        if (data.config.eventProbabilities) setSpinProbs(normalizeEventProbabilities(data.config.eventProbabilities));
         if (data.config.defaultSpinMode) setDefaultSpinMode(data.config.defaultSpinMode);
         if (data.config.defaultTheme) setDefaultSpinTheme(data.config.defaultTheme);
         if (Number.isInteger(data.config.selectionHistoryWindow)) {
@@ -133,8 +136,8 @@ export const AdminSpinTab: React.FC = () => {
 
       <div>
         <p className="text-xs font-semibold text-slate-300 mb-2">Xác suất sự kiện (%)</p>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 max-w-3xl">
-          {(Object.keys(EVENT_LABELS) as EventKey[]).map((key) => (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl">
+          {EVENT_KEYS.map((key) => (
             <label key={key} className="block text-[11px] font-semibold text-slate-400">
               {EVENT_LABELS[key]}
               <input

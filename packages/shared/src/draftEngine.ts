@@ -1,4 +1,5 @@
 import { BalanceTier, FullWindowParticipationPolicy, MatchSummary, PlayerSelectionMode, RoomConfig, Team } from './types';
+import { DEFAULT_SPIN_EVENT_PROBABILITIES } from './spinEvents';
 
 export const PLAYER_SELECTION_WINDOW_DEFAULT = 5;
 export const PLAYER_SELECTION_WINDOW_MIN = 1;
@@ -58,13 +59,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   // New Spin Method V2 defaults
   spinMode: 'TRADITIONAL', // Default to traditional for backward compatibility
   spinTheme: 'GLOOMY', // Default theme
-  eventProbabilities: {
-    ufo: 0.72,
-    lightning: 0.07,
-    sunbeam: 0.07,
-    police: 0.07,
-    tornado: 0.07
-  },
+  eventProbabilities: { ...DEFAULT_SPIN_EVENT_PROBABILITIES },
 
   playerSelectionMode: 'RECENT_WINDOW',
   playerSelectionWindowSize: PLAYER_SELECTION_WINDOW_DEFAULT,

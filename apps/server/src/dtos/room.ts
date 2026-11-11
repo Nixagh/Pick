@@ -25,13 +25,17 @@ export const RoomConfigPatchSchema = z.object({
   teamColors: z.array(z.string().trim().min(1).max(20)).min(2).max(10).optional(),
   spinMode: z.enum(['TRADITIONAL', 'NEW_V2']).optional(),
   spinTheme: z.enum(['DAY', 'NIGHT', 'GLOOMY']).optional(),
-  eventProbabilities: z.object({
-    ufo: z.number().min(0).max(1),
-    lightning: z.number().min(0).max(1),
-    sunbeam: z.number().min(0).max(1),
-    police: z.number().min(0).max(1),
-    tornado: z.number().min(0).max(1),
-  }).optional(),
+  eventProbabilities: z
+    .object({
+      ufo: z.number().min(0).max(1).optional(),
+      lightning: z.number().min(0).max(1).optional(),
+      sunbeam: z.number().min(0).max(1).optional(),
+      police: z.number().min(0).max(1).optional(),
+      tornado: z.number().min(0).max(1).optional(),
+      skibidi: z.number().min(0).max(1).optional(),
+      hunter: z.number().min(0).max(1).optional(),
+    })
+    .optional(),
 }).strict();
 
 export type RoomConfigPatch = z.infer<typeof RoomConfigPatchSchema>;

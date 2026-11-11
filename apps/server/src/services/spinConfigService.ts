@@ -1,8 +1,12 @@
 import mongoose from 'mongoose';
 import {
+  DEFAULT_SPIN_EVENT_PROBABILITIES,
+  SPIN_EVENT_TYPES,
+  SpinEventProbabilities,
   clampPlayerSelectionWindow,
   FullWindowParticipationPolicy,
   PLAYER_SELECTION_WINDOW_DEFAULT,
+  normalizeEventProbabilities,
 } from '@banpick/shared';
 import { SPIN_CONFIG_KEY, SpinConfigModel } from '../models/SpinConfig.model';
 
@@ -10,29 +14,17 @@ export type SpinMode = 'TRADITIONAL' | 'NEW_V2';
 export type SpinTheme = 'DAY' | 'NIGHT' | 'GLOOMY';
 
 export interface SpinConfig {
-  eventProbabilities: {
-    ufo: number;
-    lightning: number;
-    sunbeam: number;
-    police: number;
-    tornado: number;
-  };
+  eventProbabilities: SpinEventProbabilities;
   defaultSpinMode: SpinMode;
   defaultTheme: SpinTheme;
   selectionHistoryWindow: number;
   selectionFullWindowPolicy: FullWindowParticipationPolicy;
 }
 
-const EVENT_KEYS = ['ufo', 'lightning', 'sunbeam', 'police', 'tornado'] as const;
+const EVENT_KEYS = SPIN_EVENT_TYPES;
 
 const DEFAULT_SPIN_CONFIG: SpinConfig = {
-  eventProbabilities: {
-    ufo: 0.72,
-    lightning: 0.07,
-    sunbeam: 0.07,
-    police: 0.07,
-    tornado: 0.07,
-  },
+  eventProbabilities: { ...DEFAULT_SPIN_EVENT_PROBABILITIES },
   defaultSpinMode: 'TRADITIONAL',
   defaultTheme: 'GLOOMY',
   selectionHistoryWindow: PLAYER_SELECTION_WINDOW_DEFAULT,
@@ -48,12 +40,6 @@ function cloneConfig(config: SpinConfig): SpinConfig {
     selectionFullWindowPolicy: config.selectionFullWindowPolicy,
   };
 }
-
-const readProbability = (value: unknown, fallback: number): number => {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) return fallback;
-  return parsed;
-};
 
 const readTheme = (value: unknown): SpinTheme =>
   value === 'DAY' || value === 'NIGHT' || value === 'GLOOMY' ? value : DEFAULT_SPIN_CONFIG.defaultTheme;
@@ -89,24 +75,8 @@ export const spinConfigService = {
     try {
       const doc = await SpinConfigModel.findOne({ key: SPIN_CONFIG_KEY }).lean();
       if (!doc) return;
-      const probabilities = doc.eventProbabilities;
       currentConfig = {
-        eventProbabilities: {
-          ufo: readProbability(probabilities?.ufo, DEFAULT_SPIN_CONFIG.eventProbabilities.ufo),
-          lightning: readProbability(
-            probabilities?.lightning,
-            DEFAULT_SPIN_CONFIG.eventProbabilities.lightning,
-          ),
-          sunbeam: readProbability(
-            probabilities?.sunbeam,
-            DEFAULT_SPIN_CONFIG.eventProbabilities.sunbeam,
-          ),
-          police: readProbability(probabilities?.police, DEFAULT_SPIN_CONFIG.eventProbabilities.police),
-          tornado: readProbability(
-            probabilities?.tornado,
-            DEFAULT_SPIN_CONFIG.eventProbabilities.tornado,
-          ),
-        },
+        eventProbabilities: normalizeEventProbabilities(doc.eventProbabilities),
         defaultSpinMode: doc.defaultSpinMode === 'NEW_V2' ? 'NEW_V2' : 'TRADITIONAL',
         defaultTheme: readTheme(doc.defaultTheme),
         selectionHistoryWindow: clampPlayerSelectionWindow(
