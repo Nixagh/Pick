@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { Player } from '@banpick/shared';
 import { requireAuth, AuthedRequest } from '../middleware/auth';
 import { HttpError } from '../utils/httpError';
 import {
@@ -13,10 +14,15 @@ import {
   buildRivals,
 } from '../services/leaderboard/placements';
 import { badgeService } from '../services/badges/badgeService';
+import { RoomService } from '../services/roomService';
+import { buildIdleRoster } from '../services/room/idleRoster';
 
 export const accountRouter = Router();
 
+const roomService = new RoomService();
+
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+const ROOM_CODE_REGEX = /^[A-Z0-9]{6}$/;
 
 const readWindow = (raw: unknown): number => {
   const value = Number(raw);
@@ -58,9 +64,43 @@ const sendError = (res: any, err: any): any => {
   return res.status(status).json({ error: err?.message || 'Đã xảy ra lỗi' });
 };
 
-// Huy hiệu công khai cho danh sách người chơi (recap trận); không lộ dữ liệu tài khoản khác.
-accountRouter.get('/badges', async (req, res) => {
+/**
+ * Danh tính những tài khoản chưa vào phòng, cho lobby hiển thị "ai còn thiếu".
+ * Chỉ trả tên + avatar + ngoại trang, không điểm, không game ID; requireAuth vì
+ * vào phòng vốn đã cần cookie đăng nhập (socketHandler JOIN_ROOM).
+ */
+accountRouter.get('/roster', requireAuth, async (req, res) => {
   try {
+    const code = String(req.query.room || '').trim().toUpperCase();
+    if (!ROOM_CODE_REGEX.test(code)) throw new HttpError('Mã phòng không hợp lệ', 400);
+    const room = roomService.getRoom(code);
+    if (!room) throw new HttpError('Phòng không tồn tại', 404);
+
+    const source = await getLeaderboardSource();
+    const accounts = buildAccountLookup(source.users);
+    const identities = [...accounts.byId.values()].map((account) => ({
+      id: account.id,
+      displayName: account.displayName,
+      ...(account.avatarUrl ? { avatarUrl: account.avatarUrl } : {}),
+      ...(account.cosmetics ? { cosmetics: account.cosmetics } : {}),
+    }));
+
+    return res.json(
+      buildIdleRoster(
+        identities,
+        room.allPlayers.map((player: Player) => ({
+          userId: player.userId,
+          displayName: player.displayName,
+        }))
+      )
+    );
+  } catch (err: any) {
+    return sendError(res, err);
+  }
+});
+
+// Huy hiệu công khai cho danh sách người chơi (recap trận); không lộ dữ liệu tài khoản khác.
+accountRouter.get('/badges', async (req, res) => {  try {
     const ids = [
       ...new Set(
         String(req.query.ids || '')

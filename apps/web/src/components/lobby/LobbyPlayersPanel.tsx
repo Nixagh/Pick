@@ -18,6 +18,7 @@ import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerName } from '../PlayerName';
 import { PlayerTierBadge } from '../PlayerTierBadge';
 import { RoomPlayerInfoButton } from '../room/RoomPlayerInfoButton';
+import { LobbyIdlePlayersPanel } from './LobbyIdlePlayersPanel';
 import { playSfx } from '../../lib/sfx';
 
 type SortMode = 'DEFAULT' | 'SCORE_DESC' | 'SCORE_ASC';
@@ -102,6 +103,8 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
         <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/40 px-3.5 py-2.5 text-xs text-slate-400">
           Chỉ người chơi đã đăng nhập và vào phòng bằng mã phòng mới có thể tham gia.
         </div>
+
+        <LobbyIdlePlayersPanel roomCode={room.code} memberCount={players.length} />
 
         {players.length > 0 && (
           <div className="mt-4 p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2.5">

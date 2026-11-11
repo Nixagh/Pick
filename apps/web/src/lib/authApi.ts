@@ -205,6 +205,36 @@ export const fetchMyStats = async (
     options.force === true
   );
 
+export interface IdleRosterEntry {
+  id: string;
+  displayName: string;
+  avatarUrl?: string;
+  cosmetics?: PlayerCosmetics;
+}
+
+export interface IdleRoster {
+  total: number;
+  truncated: boolean;
+  entries: IdleRosterEntry[];
+}
+
+/** Những tài khoản chưa vào phòng — lobby dùng để host biết ai còn thiếu. */
+export const fetchIdleRoster = async (
+  roomCode: string,
+  options: { force?: boolean } = {}
+): Promise<IdleRoster> => {
+  const key = queryKeys.idleRoster(roomCode);
+  if (!options.force && queryCache.isFresh(key, CACHE_TTL.idleRoster)) {
+    const cached = queryCache.get<IdleRoster>(key);
+    if (cached) return cached.data;
+  }
+  const entry = await queryCache.fetch(key, async () => {
+    const res = await authFetch(`/api/accounts/roster?room=${encodeURIComponent(roomCode)}`);
+    return parseJson<IdleRoster>(res, 'Không tải được danh sách người chưa vào phòng');
+  });
+  return entry.data;
+};
+
 export const updateProfileRequest = async (input: {
   displayName: string;
   avatarUrl?: string;

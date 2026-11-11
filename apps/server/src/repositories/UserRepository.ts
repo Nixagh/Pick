@@ -103,6 +103,8 @@ export class UserRepository {
 
   async findAccounts(): Promise<any[]> {
     const userDocs = await UserModel.find({ username: { $exists: true, $ne: null } })
+      // Snapshot leaderboard/badge/roster chỉ cần danh tính: bỏ hash + pity để khỏi kéo vô việc.
+      .select('-passwordHash -gachaPity')
       .sort({ createdAt: -1 })
       .lean<IUser[]>();
     return userDocs.map(doc => this.mapToUser(doc));

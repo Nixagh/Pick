@@ -7,6 +7,7 @@ export const CACHE_TTL = {
   history: 30_000,
   historyDetail: 60_000,
   adminList: 20_000,
+  idleRoster: 60_000,
 } as const;
 
 export const queryKeys = {
@@ -16,6 +17,7 @@ export const queryKeys = {
     `cheatsheet:${window}:${limit}:${from}:${to}`,
   history: (page: number): string => `history:${page}`,
   historyDetail: (roomCode: string): string => `historyDetail:${roomCode.toUpperCase()}`,
+  idleRoster: (roomCode: string): string => `idleRoster:${roomCode.toUpperCase()}`,
   accountStats: (userId: string, window: number): string =>
     `accountStats:${userId}:${window}`,
   adminUsers: (page: number, search: string): string =>
