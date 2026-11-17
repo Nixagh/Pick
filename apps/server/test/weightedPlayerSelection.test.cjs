@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 const { RoomService } = require('../dist/services/roomService');
 const { spinConfigService } = require('../dist/services/spinConfigService');
-const { buildInitialConfig } = require('../dist/services/room/config');
+const { buildInitialConfig, cloneConfig } = require('../dist/services/room/config');
 const {
   buildPlayerSelectionProfiles,
   extractRoomParticipantKeys,
@@ -18,8 +18,48 @@ const { spinEngineService } = require('../dist/services/spinEngineService');
 const { mongoStore } = require('../dist/store/mongoStore');
 const { UpdateRoomConfigSchema } = require('../dist/dtos/room');
 const { validateDto, ValidationError } = require('../dist/dtos/validation');
+const { SpinConfigModel } = require('../dist/models/SpinConfig.model');
+const mongoose = require('mongoose');
+const {
+  buildDefaultSelectionWeights,
+  PLAYER_SELECTION_DECAY,
+  PLAYER_SELECTION_MIN_WEIGHT,
+  resizeSelectionWeights,
+  resolvePlayerSelectionWeight,
+} = require('@banpick/shared');
 
 mongoStore.saveRoomWhenFinished = async () => {};
+
+/** PRNG tái lập được; LCG thường lệch vì bit thấp tương quan nên dùng mulberry32. */
+const makeSeededRandom = (seed) => {
+  let state = seed >>> 0;
+  return (maxExclusive) => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return Math.floor(((t ^ (t >>> 14)) >>> 0) / 4294967296 * maxExclusive);
+  };
+};
+
+/** Sửa cấu hình admin rồi trả lại nguyên trạng, tránh rò rỉ sang test khác. */
+const withSpinConfig = async (patch, fn) => {
+  const before = spinConfigService.get();
+  try {
+    spinConfigService.update(patch);
+    return await fn();
+  } finally {
+    spinConfigService.update({
+      eventProbabilities: before.eventProbabilities,
+      defaultSpinMode: before.defaultSpinMode,
+      defaultTheme: before.defaultTheme,
+      selectionHistoryWindow: before.selectionHistoryWindow,
+      selectionFullWindowPolicy: before.selectionFullWindowPolicy,
+      selectionWeights: before.selectionWeights,
+      selectionZeroGuarantee: before.selectionZeroGuarantee,
+    });
+  }
+};
 
 const makeCandidate = (overrides = {}) => ({
   id: overrides.id || 'player',
@@ -428,5 +468,274 @@ describe('feint Spin V2', () => {
       spinEngineService.generateFeints(['w1', 'w2'], ['w1', 'w2'], () => 0),
       []
     );
+  });
+});
+
+describe('dãy trọng số admin chỉnh được', () => {
+  it('mặc định N=5 sinh đúng dãy 65/42.25/27.46/17.85/15', () => {
+    assert.deepEqual(buildDefaultSelectionWeights(5), [65, 42.25, 27.46, 17.85, 15]);
+  });
+
+  it('không truyền dãy thì weight y hệt công thức cũ', () => {
+    const legacy = (k) =>
+      Math.max(PLAYER_SELECTION_MIN_WEIGHT, Math.round(PLAYER_SELECTION_DECAY ** k * 10000) / 10000);
+    const defaults = buildDefaultSelectionWeights(5);
+    for (let k = 0; k <= 8; k += 1) {
+      assert.equal(resolvePlayerSelectionWeight(k), legacy(k), `k=${k} không dãy`);
+      assert.equal(resolvePlayerSelectionWeight(k, defaults), legacy(k), `k=${k} dãy mặc định`);
+    }
+  });
+
+  it('dãy tùy chỉnh áp đúng theo k và kẹp ở ô cuối', () => {
+    const weights = [90, 10, 10, 10, 10];
+    assert.equal(resolvePlayerSelectionWeight(0, weights), 1);
+    assert.equal(resolvePlayerSelectionWeight(1, weights), 0.9);
+    assert.equal(resolvePlayerSelectionWeight(2, weights), 0.1);
+    assert.equal(resolvePlayerSelectionWeight(7, weights), 0.1);
+  });
+
+  it('từ chối ô ngoài 1..100, ô không phải số và mảng rỗng', () => {
+    assert.throws(() => spinConfigService.update({ selectionWeights: [] }), /mảng số/);
+    assert.throws(() => spinConfigService.update({ selectionWeights: '65' }), /mảng số/);
+    assert.throws(() => spinConfigService.update({ selectionWeights: [0, 50] }), /Trọng số k=1 không hợp lệ/);
+    assert.throws(() => spinConfigService.update({ selectionWeights: [50, 101] }), /Trọng số k=2 không hợp lệ/);
+    assert.throws(() => spinConfigService.update({ selectionWeights: [50, -5] }), /Trọng số k=2 không hợp lệ/);
+    assert.throws(() => spinConfigService.update({ selectionWeights: [50, '20'] }), /Trọng số k=2 không hợp lệ/);
+    assert.throws(() => spinConfigService.update({ selectionWeights: [50, NaN] }), /Trọng số k=2 không hợp lệ/);
+    assert.throws(
+      () => spinConfigService.update({ selectionZeroGuarantee: 'yes' }),
+      /chắc chắn vào khi 0\/N không hợp lệ/
+    );
+  });
+
+  it('độ dài lệch N thì co giãn: tăng lấy ô cuối, giảm cắt bớt', () => {
+    assert.deepEqual(
+      resizeSelectionWeights([90, 80, 70, 60, 50], 8),
+      [90, 80, 70, 60, 50, 50, 50, 50]
+    );
+    assert.deepEqual(resizeSelectionWeights([90, 80, 70, 60, 50], 3), [90, 80, 70]);
+    assert.deepEqual(resizeSelectionWeights(undefined, 2), [65, 42.25]);
+    assert.deepEqual(resizeSelectionWeights([], 3), buildDefaultSelectionWeights(3));
+  });
+
+  it('đổi N trong cùng một lần lưu thì dãy co giãn theo N mới', async () => {
+    await withSpinConfig(
+      { selectionHistoryWindow: 5, selectionWeights: [90, 80, 70, 60, 50] },
+      async () => {
+        const grown = spinConfigService.update({ selectionHistoryWindow: 8 });
+        assert.deepEqual(grown.selectionWeights, [90, 80, 70, 60, 50, 50, 50, 50]);
+        const shrunk = spinConfigService.update({ selectionHistoryWindow: 3 });
+        assert.deepEqual(shrunk.selectionWeights, [90, 80, 70]);
+      }
+    );
+  });
+
+  it('phòng mới snapshot dãy và toggle của admin', async () => {
+    await withSpinConfig(
+      {
+        selectionHistoryWindow: 5,
+        selectionWeights: [90, 20, 20, 20, 20],
+        selectionZeroGuarantee: true,
+      },
+      async () => {
+        const config = buildInitialConfig();
+        assert.deepEqual(config.playerSelectionWeights, [90, 20, 20, 20, 20]);
+        assert.equal(config.playerSelectionZeroGuarantee, true);
+      }
+    );
+  });
+
+  it('hydrate doc cũ chưa có dãy thì tự sinh theo N đã lưu', async () => {
+    const before = spinConfigService.get();
+    const originalFindOne = SpinConfigModel.findOne;
+    const descriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+    SpinConfigModel.findOne = () => ({ lean: async () => ({ selectionHistoryWindow: 3 }) });
+    try {
+      await spinConfigService.hydrate();
+      const config = spinConfigService.get();
+      assert.equal(config.selectionHistoryWindow, 3);
+      assert.deepEqual(config.selectionWeights, [65, 42.25, 27.46]);
+      assert.equal(config.selectionZeroGuarantee, false);
+    } finally {
+      SpinConfigModel.findOne = originalFindOne;
+      if (descriptor) Object.defineProperty(mongoose.connection, 'readyState', descriptor);
+      else delete mongoose.connection.readyState;
+      spinConfigService.update({ ...before });
+    }
+  });
+
+  it('cloneConfig copy sâu dãy trọng số', () => {
+    const base = buildInitialConfig();
+    const copy = cloneConfig(base);
+    assert.notEqual(copy.playerSelectionWeights, base.playerSelectionWeights);
+    copy.playerSelectionWeights[0] = 1;
+    assert.equal(base.playerSelectionWeights[0], 65);
+  });
+
+  it('host không patch được dãy trọng số hay toggle guarantee', () => {
+    assert.throws(
+      () => validateDto(UpdateRoomConfigSchema, { playerSelectionWeights: [90, 10] }),
+      ValidationError
+    );
+    assert.throws(
+      () => validateDto(UpdateRoomConfigSchema, { playerSelectionZeroGuarantee: true }),
+      ValidationError
+    );
+  });
+});
+
+describe('guarantee chắc chắn vào khi 0/N', () => {
+  const selectionConfig = (overrides = {}) => ({
+    playerSelectionMode: 'RECENT_WINDOW',
+    playerSelectionWindowSize: 2,
+    playerSelectionFullWindowPolicy: 'ALLOW',
+    playerSelectionWeights: buildDefaultSelectionWeights(2),
+    playerSelectionZeroGuarantee: true,
+    ...overrides,
+  });
+
+  const createRoom = async (overrides = {}) => {
+    const service = new RoomService();
+    const { room, hostPlayer } = service.createRoom(
+      { displayName: 'Host', score: 10 },
+      { numCaptains: 2, maxPlayers: 2, draftPattern: [1, 1], ...overrides }
+    );
+    for (let index = 0; index < 3; index += 1) {
+      await service.joinRoom(room.code, `Player ${index + 1}`, `socket-${index + 1}`, 10);
+    }
+    return { service, room, hostPlayer };
+  };
+
+  it('người 0/N luôn vào Top qua 200 lần chạy', async () => {
+    const { service, room } = await createRoom();
+    const candidates = service.getRoom(room.code).allPlayers;
+    Object.assign(room.config, selectionConfig());
+    candidates.forEach((player, index) => {
+      player.userId = `u-${index}`;
+    });
+    const busy = candidates.slice(1);
+    const history = Array.from({ length: 2 }, (_, round) =>
+      makeRoomDoc(busy.map((player, index) => ({
+        id: `history-${round}-${index}`,
+        userId: player.userId,
+        displayName: `Busy ${index}`,
+      })))
+    );
+    mongoStore.findRecentParticipationRooms = async () => history;
+
+    const freshId = candidates[0].id;
+    for (let run = 0; run < 200; run += 1) {
+      const result = await selectTopPlayersWithHistory(room, candidates);
+      assert.equal(result.topPlayers.length, 2);
+      assert.ok(
+        result.topPlayers.some((player) => player.id === freshId),
+        `lần chạy ${run} thiếu người 0/N`
+      );
+    }
+
+    const profiles = buildPlayerSelectionProfiles(candidates, history, room.config);
+    assert.equal(profiles.find((profile) => profile.playerId === freshId).guaranteed, true);
+    assert.ok(
+      profiles.filter((profile) => profile.playerId !== freshId).every((profile) => !profile.guaranteed)
+    );
+  });
+
+  it('danh tính mơ hồ không được guarantee', () => {
+    const candidates = [
+      makeCandidate({ id: 'same-1', displayName: 'Same' }),
+      makeCandidate({ id: 'same-2', displayName: 'Same' }),
+    ];
+    const profiles = buildPlayerSelectionProfiles(
+      candidates,
+      [makeRoomDoc([{ id: 'old', displayName: 'Same' }])],
+      selectionConfig()
+    );
+
+    assert.ok(profiles.every((profile) => profile.recentCount === 0));
+    assert.ok(profiles.every((profile) => profile.ambiguousIdentity));
+    assert.ok(profiles.every((profile) => profile.guaranteed === false));
+  });
+
+  it('UNIFORM bỏ qua guarantee và không đọc lịch sử', async () => {
+    let calls = 0;
+    mongoStore.findRecentParticipationRooms = async () => {
+      calls += 1;
+      return [];
+    };
+    const { service, room } = await createRoom();
+    Object.assign(room.config, selectionConfig({ playerSelectionMode: 'UNIFORM' }));
+
+    const result = await selectTopPlayersWithHistory(room, service.getRoom(room.code).allPlayers);
+
+    assert.equal(calls, 0);
+    assert.deepEqual(result.profiles, []);
+    assert.equal(result.topPlayers.length, 2);
+  });
+
+  it('ALLOW + candidate vừa đủ slot vẫn đọc lịch sử khi guarantee bật', async () => {
+    let calls = 0;
+    mongoStore.findRecentParticipationRooms = async () => {
+      calls += 1;
+      return [];
+    };
+    const { service, room } = await createRoom({ maxPlayers: 4, draftPattern: [1, 1, 1, 1] });
+    const candidates = service.getRoom(room.code).allPlayers;
+    Object.assign(room.config, selectionConfig());
+    assert.equal(candidates.length, 4);
+
+    const withGuarantee = await selectTopPlayersWithHistory(room, candidates);
+    assert.equal(calls, 1);
+    assert.equal(withGuarantee.profiles.length, 4);
+
+    room.config.playerSelectionZeroGuarantee = false;
+    const withoutGuarantee = await selectTopPlayersWithHistory(room, candidates);
+    assert.equal(calls, 1);
+    assert.deepEqual(withoutGuarantee.profiles, []);
+  });
+
+  it('nhóm ưu tiên vượt slot thì xáo đều, không thiên vị sure-pick', () => {
+    const players = [
+      ...['g1', 'g2', 'g3'].map((id) => makeCandidate({ id })),
+      ...['s1', 's2'].map((id) => makeCandidate({ id, isSurePick: true })),
+      ...['o1', 'o2', 'o3'].map((id) => makeCandidate({ id })),
+    ];
+    const weights = new Map(players.map((player) => [player.id, 1]));
+    const guaranteedIds = new Set(['g1', 'g2', 'g3']);
+    const counts = new Map(players.map((player) => [player.id, 0]));
+
+    for (let run = 0; run < 400; run += 1) {
+      const selected = selectTopPlayers(players, 2, {
+        weights,
+        guaranteedIds,
+        nextInt: makeSeededRandom(run + 1),
+      });
+      assert.equal(selected.length, 2);
+      assert.ok(selected.every((player) => guaranteedIds.has(player.id) || player.isSurePick === true));
+      selected.forEach((player) => counts.set(player.id, counts.get(player.id) + 1));
+    }
+
+    for (const id of ['g1', 'g2', 'g3', 's1', 's2']) {
+      assert.ok(counts.get(id) > 0, `${id} không bao giờ được chọn`);
+      assert.ok(counts.get(id) < 300, `${id} bị thiên vị: ${counts.get(id)}/400`);
+    }
+    assert.ok(['o1', 'o2', 'o3'].every((id) => counts.get(id) === 0));
+  });
+
+  it('REST vẫn thắng guarantee: người đủ N/N không được ưu tiên', () => {
+    const candidates = [makeCandidate({ id: 'busy', displayName: 'Busy', isSurePick: true })];
+    const rooms = [
+      makeRoomDoc([{ id: 'x', displayName: 'Busy' }]),
+      makeRoomDoc([{ id: 'y', displayName: 'Busy' }]),
+    ];
+    const profiles = buildPlayerSelectionProfiles(
+      candidates,
+      rooms,
+      selectionConfig({ playerSelectionFullWindowPolicy: 'REST' })
+    );
+
+    assert.equal(profiles[0].restRequired, true);
+    assert.equal(profiles[0].eligible, false);
+    assert.equal(profiles[0].guaranteed, false);
   });
 });

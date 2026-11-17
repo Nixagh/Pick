@@ -559,6 +559,8 @@ export interface ISpinConfig extends Document {
   defaultTheme: 'DAY' | 'NIGHT' | 'GLOOMY';
   selectionHistoryWindow: number;    // 1..20
   selectionFullWindowPolicy: 'ALLOW' | 'REST';
+  selectionWeights?: number[];       // % theo k=1..N, admin chỉnh được (2026-11-17); thiếu → sinh từ 0.65^k, sàn 15%
+  selectionZeroGuarantee?: boolean;  // bật: k=0 được ưu tiên cứng vào Top (default false)
 }
 ```
 

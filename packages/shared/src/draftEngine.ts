@@ -6,6 +6,8 @@ export const PLAYER_SELECTION_WINDOW_MIN = 1;
 export const PLAYER_SELECTION_WINDOW_MAX = 20;
 export const PLAYER_SELECTION_DECAY = 0.65;
 export const PLAYER_SELECTION_MIN_WEIGHT = 0.15;
+/** Ô trọng số thấp nhất admin được nhập; 0% sẽ nói dối vì sampler kẹp sàn 0.01. */
+export const PLAYER_SELECTION_WEIGHT_MIN_PERCENT = 1;
 
 export const clampPlayerSelectionWindow = (value: number): number => {
   if (!Number.isFinite(value)) return PLAYER_SELECTION_WINDOW_DEFAULT;
@@ -15,13 +17,72 @@ export const clampPlayerSelectionWindow = (value: number): number => {
   );
 };
 
-export const resolvePlayerSelectionWeight = (recentCount: number): number => {
-  const count = Math.max(0, Number.isFinite(recentCount) ? recentCount : 0);
+/**
+ * Dãy trọng số admin chỉnh được, đơn vị phần trăm, phần tử thứ i ứng với k = i + 1.
+ * k = 0 luôn 100% nên không nằm trong dãy. Làm tròn 2 chữ số để mặc định sinh ra
+ * trùng khớp từng giá trị của công thức cũ (0.65, 0.4225, 0.2746, 0.1785, 0.15).
+ */
+export const buildDefaultSelectionWeights = (windowSize: number): number[] => {
+  const size = clampPlayerSelectionWindow(windowSize);
+  return Array.from({ length: size }, (_, index) => {
+    const weight = Math.max(PLAYER_SELECTION_MIN_WEIGHT, PLAYER_SELECTION_DECAY ** (index + 1));
+    return Math.round(weight * 10000) / 100;
+  });
+};
+
+/**
+ * Đổi N thì co giãn dãy tại chỗ: thêm ô lấy giá trị ô cuối, bớt ô thì cắt.
+ * Không sinh lại toàn bộ để không âm thầm xoá phần admin đã chỉnh tay.
+ */
+export const resizeSelectionWeights = (
+  weights: readonly number[] | undefined | null,
+  windowSize: number,
+): number[] => {
+  const size = clampPlayerSelectionWindow(windowSize);
+  const fallback = buildDefaultSelectionWeights(size);
+  const source = Array.isArray(weights) ? weights : [];
+  // Chưa có dãy (phòng cũ, admin chưa sửa) thì dùng trọn mặc định, không kéo dài ô đầu.
+  if (source.length === 0) return fallback;
+  const resized = source.slice(0, size).map((value, index) => {
+    const raw = Number(value);
+    if (!Number.isFinite(raw) || raw < PLAYER_SELECTION_WEIGHT_MIN_PERCENT || raw > 100) {
+      return fallback[index];
+    }
+    return Math.round(raw * 100) / 100;
+  });
+  while (resized.length < size) {
+    resized.push(resized[resized.length - 1] ?? fallback[resized.length]);
+  }
+  return resized;
+};
+
+export const resolvePlayerSelectionWeight = (
+  recentCount: number,
+  weights?: readonly number[],
+): number => {
+  const count = Math.max(0, Number.isFinite(recentCount) ? Math.trunc(recentCount) : 0);
+  if (Array.isArray(weights) && weights.length > 0) {
+    if (count === 0) return 1;
+    const percent = Number(weights[Math.min(count, weights.length) - 1]);
+    const safe = Number.isFinite(percent) ? percent : PLAYER_SELECTION_MIN_WEIGHT * 100;
+    return Math.round(safe * 100) / 10000;
+  }
   return Math.max(
     PLAYER_SELECTION_MIN_WEIGHT,
     Math.round(PLAYER_SELECTION_DECAY ** count * 10000) / 10000,
   );
 };
+
+/**
+ * Ưu tiên cứng cho người chưa vào Top trận nào trong cửa sổ. Danh tính mơ hồ
+ * (trùng tên, không userId) cũng có recentCount = 0 nên phải loại riêng, nếu không
+ * hai người trùng tên sẽ luôn chắc chắn vào Top.
+ */
+export const isZeroWindowGuaranteed = (
+  recentCount: number,
+  options: { enabled: boolean; eligible: boolean; ambiguousIdentity: boolean },
+): boolean =>
+  options.enabled && options.eligible && !options.ambiguousIdentity && recentCount === 0;
 
 export const isFullWindowRestRequired = (
   recentCount: number,
@@ -31,7 +92,11 @@ export const isFullWindowRestRequired = (
 
 export type PlayerSelectionConfig = Pick<
   RoomConfig,
-  'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'
+  | 'playerSelectionMode'
+  | 'playerSelectionWindowSize'
+  | 'playerSelectionFullWindowPolicy'
+  | 'playerSelectionWeights'
+  | 'playerSelectionZeroGuarantee'
 >;
 
 export const resolvePlayerSelectionMode = (config: PlayerSelectionConfig): PlayerSelectionMode =>
@@ -42,6 +107,13 @@ export const resolvePlayerSelectionWindowSize = (config: PlayerSelectionConfig):
 
 export const resolveFullWindowPolicy = (config: PlayerSelectionConfig): FullWindowParticipationPolicy =>
   config.playerSelectionFullWindowPolicy ?? 'ALLOW';
+
+/** Dãy trọng số của phòng; phòng cũ chưa snapshot dãy thì sinh từ công thức gốc. */
+export const resolveSelectionWeights = (config: PlayerSelectionConfig): number[] =>
+  resizeSelectionWeights(config.playerSelectionWeights, resolvePlayerSelectionWindowSize(config));
+
+export const resolveZeroWindowGuarantee = (config: PlayerSelectionConfig): boolean =>
+  config.playerSelectionZeroGuarantee === true;
 
 export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
@@ -64,6 +136,8 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   playerSelectionMode: 'RECENT_WINDOW',
   playerSelectionWindowSize: PLAYER_SELECTION_WINDOW_DEFAULT,
   playerSelectionFullWindowPolicy: 'ALLOW',
+  playerSelectionWeights: buildDefaultSelectionWeights(PLAYER_SELECTION_WINDOW_DEFAULT),
+  playerSelectionZeroGuarantee: false,
   minigameEnabled: false,
   minigameMode: 'FIRST_PICK',
   clanPickMode: 'HOST_REROLL',

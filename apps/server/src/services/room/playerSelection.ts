@@ -1,7 +1,9 @@
 import {
   FullWindowParticipationPolicy,
   isFullWindowRestRequired,
+  isZeroWindowGuaranteed,
   Player,
+  PlayerSelectionConfig,
   PlayerSelectionMode,
   PlayerSelectionProfile,
   PlayerSelectionPreview,
@@ -9,7 +11,8 @@ import {
   resolvePlayerSelectionMode,
   resolvePlayerSelectionWeight,
   resolvePlayerSelectionWindowSize,
-  RoomConfig,
+  resolveSelectionWeights,
+  resolveZeroWindowGuarantee,
   RoomState,
 } from '@banpick/shared';
 import { mongoStore } from '../../store/mongoStore';
@@ -59,11 +62,14 @@ export const extractRoomParticipantKeys = (room: ParticipationRoomProjection): S
 export const buildPlayerSelectionProfiles = (
   candidates: readonly Player[],
   recentRooms: readonly ParticipationRoomProjection[],
-  config: Pick<RoomConfig, 'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'>
+  config: PlayerSelectionConfig
 ): PlayerSelectionProfile[] => {
   const mode = resolvePlayerSelectionMode(config);
   const windowSize = resolvePlayerSelectionWindowSize(config);
   const policy = resolveFullWindowPolicy(config);
+  const weights = resolveSelectionWeights(config);
+  // UNIFORM không đọc lịch sử nên guarantee cũng vô nghĩa ở mode đó.
+  const zeroGuarantee = mode === 'RECENT_WINDOW' && resolveZeroWindowGuarantee(config);
   const roomKeys = recentRooms.map(extractRoomParticipantKeys);
 
   const keyOwners = new Map<string, number>();
@@ -79,14 +85,20 @@ export const buildPlayerSelectionProfiles = (
       ? roomKeys.reduce((count, set) => (reliableKeys.some((key) => set.has(key)) ? count + 1 : count), 0)
       : 0;
     const restRequired = isFullWindowRestRequired(recentCount, windowSize, policy);
+    const ambiguousIdentity = reliableKeys.length === 0 && keys.length > 0;
     return {
       playerId: player.id,
       recentCount,
       windowSize,
-      weight: mode === 'UNIFORM' ? 1 : resolvePlayerSelectionWeight(recentCount),
+      weight: mode === 'UNIFORM' ? 1 : resolvePlayerSelectionWeight(recentCount, weights),
       eligible: !restRequired,
       restRequired,
-      ambiguousIdentity: reliableKeys.length === 0 && keys.length > 0,
+      ambiguousIdentity,
+      guaranteed: isZeroWindowGuaranteed(recentCount, {
+        enabled: zeroGuarantee,
+        eligible: !restRequired,
+        ambiguousIdentity,
+      }),
     };
   });
 };
@@ -146,7 +158,9 @@ export async function selectTopPlayersWithHistory(
   }
 
   const needsHistory =
-    policy === 'REST' || candidatePlayers.length > targetLimit;
+    policy === 'REST' ||
+    resolveZeroWindowGuarantee(room.config) ||
+    candidatePlayers.length > targetLimit;
   const recentRooms = needsHistory ? await loadRecentRooms(room.code, windowSize) : [];
   const profiles = needsHistory
     ? buildPlayerSelectionProfiles(candidatePlayers, recentRooms, room.config)
@@ -177,9 +191,12 @@ export async function selectTopPlayersWithHistory(
   const weights = new Map(
     profiles.map((profile) => [profile.playerId, profile.weight])
   );
+  const guaranteedIds = new Set(
+    profiles.filter((profile) => profile.guaranteed).map((profile) => profile.playerId)
+  );
 
   return {
-    topPlayers: selectTopPlayers(eligiblePlayers, target, { weights }),
+    topPlayers: selectTopPlayers(eligiblePlayers, target, { weights, guaranteedIds }),
     profiles,
   };
 }

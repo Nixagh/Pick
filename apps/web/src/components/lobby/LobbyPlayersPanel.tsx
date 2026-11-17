@@ -266,16 +266,24 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     {showSelection && selectionProfile && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         <span
-                          title={`Hệ số quay ${selectionProfile.weight} dựa trên ${selectionProfile.recentCount}/${selectionProfile.windowSize} trận gần nhất`}
+                          title={
+                            selectionProfile.guaranteed
+                              ? 'Chưa vào Top trận nào trong cửa sổ nên được ưu tiên cứng vào Top (cấu hình admin)'
+                              : `Hệ số quay ${selectionProfile.weight} dựa trên ${selectionProfile.recentCount}/${selectionProfile.windowSize} trận gần nhất`
+                          }
                           className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
                             selectionProfile.eligible
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                              ? `border-emerald-500/30 bg-emerald-500/10 text-emerald-300 ${
+                                  selectionProfile.guaranteed ? 'ring-1 ring-emerald-500/40' : ''
+                                }`
                               : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
                           }`}
                         >
-                          {selectionProfile.eligible
-                            ? `${selectionProfile.recentCount}/${selectionProfile.windowSize} trận · x${selectionProfile.weight.toFixed(2)}`
-                            : `Đủ ${selectionProfile.windowSize}/${selectionProfile.windowSize} · nghỉ`}
+                          {!selectionProfile.eligible
+                            ? `Đủ ${selectionProfile.windowSize}/${selectionProfile.windowSize} · nghỉ`
+                            : selectionProfile.guaranteed
+                              ? `${selectionProfile.recentCount}/${selectionProfile.windowSize} · chắc chắn vào`
+                              : `${selectionProfile.recentCount}/${selectionProfile.windowSize} trận · x${selectionProfile.weight.toFixed(2)}`}
                         </span>
                         {selectionProfile.ambiguousIdentity && (
                           <span
@@ -297,9 +305,11 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (!selectionProfile?.restRequired) onToggleSurePick(p.id);
+                          if (!selectionProfile?.restRequired && !selectionProfile?.guaranteed) {
+                            onToggleSurePick(p.id);
+                          }
                         }}
-                        disabled={Boolean(selectionProfile?.restRequired)}
+                        disabled={Boolean(selectionProfile?.restRequired || selectionProfile?.guaranteed)}
                         className={`p-1.5 rounded-lg transition-all disabled:cursor-not-allowed disabled:opacity-30 ${
                           p.isSurePick
                             ? 'text-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-500/40'
@@ -308,9 +318,11 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                         title={
                           selectionProfile?.restRequired
                             ? 'Người này đang phải nghỉ theo cân bằng lượt chơi'
-                            : p.isSurePick
-                              ? 'Hủy chọn chắc chắn vào Top'
-                              : 'Chọn chắc chắn vào Top'
+                            : selectionProfile?.guaranteed
+                              ? 'Đã chắc chắn vào theo cân bằng lượt chơi (0/N), không cần sure-pick'
+                              : p.isSurePick
+                                ? 'Hủy chọn chắc chắn vào Top'
+                                : 'Chọn chắc chắn vào Top'
                         }
                       >
                         <CircleCheck className={`w-4 h-4 ${p.isSurePick ? 'fill-emerald-500/20' : ''}`} />

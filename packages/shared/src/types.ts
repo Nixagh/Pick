@@ -29,6 +29,8 @@ export interface PlayerSelectionProfile {
   eligible: boolean;
   restRequired: boolean;
   ambiguousIdentity: boolean;
+  /** Được ưu tiên cứng vào Top vì chưa vào Top trận nào trong cửa sổ (0/N). */
+  guaranteed: boolean;
 }
 
 export interface PlayerSelectionPreview {
@@ -101,10 +103,14 @@ export interface RoomConfig {
   spinTheme?: SpinTheme; // Default: 'GLOOMY'
   eventProbabilities?: Partial<Record<PickEventType, number>>;
 
-  /** Snapshot lựa chọn Top: mode host, còn N/policy do admin cấu hình khi tạo phòng. */
+  /** Snapshot lựa chọn Top: mode host, còn N/policy/dãy trọng số do admin cấu hình khi tạo phòng. */
   playerSelectionMode?: PlayerSelectionMode;
   playerSelectionWindowSize?: number;
   playerSelectionFullWindowPolicy?: FullWindowParticipationPolicy;
+  /** Dãy % trọng số theo số lần vào Top trong cửa sổ, phần tử thứ i ứng với k = i + 1. */
+  playerSelectionWeights?: number[];
+  /** Bật thì người 0/N trận được ưu tiên cứng vào Top, ngang hàng sure-pick. */
+  playerSelectionZeroGuarantee?: boolean;
 
   /** Minigame trước Ban/Pick; loại game/đối tượng/thời lượng do definition quy định. */
   minigameEnabled?: boolean;

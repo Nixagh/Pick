@@ -3,6 +3,7 @@ import {
   DEFAULT_ROOM_CONFIG,
   ensureTeamColors,
   ensureTeamNames,
+  resizeSelectionWeights,
   RoomConfig,
 } from '@banpick/shared';
 import { SpinConfig, spinConfigService } from '../spinConfigService';
@@ -36,18 +37,39 @@ export const buildInitialConfig = (overrides?: Partial<RoomConfig>): RoomConfig 
   return { ...withNames, teamColors: ensureTeamColors(withNames) };
 };
 
-/** N cửa sổ và chính sách nghỉ là setting admin; host chỉ được đổi mode. */
+/** N cửa sổ, chính sách nghỉ, dãy trọng số và guarantee là setting admin; host chỉ được đổi mode. */
+type SelectionSnapshot = Pick<
+  RoomConfig,
+  | 'playerSelectionMode'
+  | 'playerSelectionWindowSize'
+  | 'playerSelectionFullWindowPolicy'
+  | 'playerSelectionWeights'
+  | 'playerSelectionZeroGuarantee'
+>;
+
 export const resolveSelectionSettings = (
-  adminConfig: Pick<SpinConfig, 'selectionHistoryWindow' | 'selectionFullWindowPolicy'>,
-  config: Pick<RoomConfig, 'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'>
-): Pick<RoomConfig, 'playerSelectionMode' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy'> => ({
-  playerSelectionMode: config.playerSelectionMode ?? DEFAULT_ROOM_CONFIG.playerSelectionMode ?? 'RECENT_WINDOW',
-  playerSelectionWindowSize: normalizeSelectionWindow(
+  adminConfig: Pick<
+    SpinConfig,
+    'selectionHistoryWindow' | 'selectionFullWindowPolicy' | 'selectionWeights' | 'selectionZeroGuarantee'
+  >,
+  config: SelectionSnapshot
+): SelectionSnapshot => {
+  const windowSize = normalizeSelectionWindow(
     config.playerSelectionWindowSize ?? adminConfig.selectionHistoryWindow
-  ),
-  playerSelectionFullWindowPolicy:
-    config.playerSelectionFullWindowPolicy ?? adminConfig.selectionFullWindowPolicy ?? 'ALLOW',
-});
+  );
+  return {
+    playerSelectionMode: config.playerSelectionMode ?? DEFAULT_ROOM_CONFIG.playerSelectionMode ?? 'RECENT_WINDOW',
+    playerSelectionWindowSize: windowSize,
+    playerSelectionFullWindowPolicy:
+      config.playerSelectionFullWindowPolicy ?? adminConfig.selectionFullWindowPolicy ?? 'ALLOW',
+    playerSelectionWeights: resizeSelectionWeights(
+      config.playerSelectionWeights ?? adminConfig.selectionWeights,
+      windowSize
+    ),
+    playerSelectionZeroGuarantee:
+      config.playerSelectionZeroGuarantee ?? adminConfig.selectionZeroGuarantee ?? false,
+  };
+};
 
 export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): RoomConfig => {
   const nextConfig: RoomConfig = {
@@ -104,4 +126,7 @@ export const cloneConfig = (config: RoomConfig): RoomConfig => ({
   teamColors: [...config.teamColors],
   ...(config.teamNames ? { teamNames: [...config.teamNames] } : {}),
   ...(config.eventProbabilities ? { eventProbabilities: { ...config.eventProbabilities } } : {}),
+  ...(config.playerSelectionWeights
+    ? { playerSelectionWeights: [...config.playerSelectionWeights] }
+    : {}),
 });

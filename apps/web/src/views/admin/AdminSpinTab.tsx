@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
+import { RotateCcw, Save } from 'lucide-react';
 import {
+  buildDefaultSelectionWeights,
   DEFAULT_SPIN_EVENT_PROBABILITIES,
   PickEventType,
+  PLAYER_SELECTION_WEIGHT_MIN_PERCENT,
+  resizeSelectionWeights,
   SPIN_EVENT_TYPES,
   SpinEventProbabilities,
   normalizeEventProbabilities,
 } from '@banpick/shared';
 import { notify } from '../../store/useToastStore';
+import { confirmAction } from '../../store/useConfirmStore';
 import { adminFetch } from '../../lib/adminApi';
+import { playSfx } from '../../lib/sfx';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
 
@@ -28,6 +33,39 @@ const EVENT_LABELS: Record<PickEventType, string> = {
 
 const EVENT_KEYS = SPIN_EVENT_TYPES;
 
+const SelectionToggle: React.FC<{
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  hint: string;
+}> = ({ checked, onChange, label, hint }) => (
+  <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+    <div className="min-w-0">
+      <p className="text-xs font-semibold text-slate-200">{label}</p>
+      <p className="text-[11px] leading-relaxed text-slate-500 mt-0.5">{hint}</p>
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => {
+        onChange(!checked);
+        playSfx('ui.click');
+      }}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer ${
+        checked ? 'bg-brand-500' : 'bg-slate-700'
+      }`}
+    >
+      <span
+        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
+          checked ? 'left-[18px]' : 'left-0.5'
+        }`}
+      />
+    </button>
+  </div>
+);
+
 export const AdminSpinTab: React.FC = () => {
   const [spinProbs, setSpinProbs] = useState<SpinEventProbabilities>({
     ...DEFAULT_SPIN_EVENT_PROBABILITIES,
@@ -37,6 +75,10 @@ export const AdminSpinTab: React.FC = () => {
   const [selectionHistoryWindow, setSelectionHistoryWindow] = useState(5);
   const [selectionFullWindowPolicy, setSelectionFullWindowPolicy] =
     useState<FullWindowParticipationPolicy>('ALLOW');
+  const [selectionWeights, setSelectionWeights] = useState<number[]>(() =>
+    buildDefaultSelectionWeights(5)
+  );
+  const [selectionZeroGuarantee, setSelectionZeroGuarantee] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -50,10 +92,16 @@ export const AdminSpinTab: React.FC = () => {
         if (data.config.defaultTheme) setDefaultSpinTheme(data.config.defaultTheme);
         if (Number.isInteger(data.config.selectionHistoryWindow)) {
           setSelectionHistoryWindow(data.config.selectionHistoryWindow);
+          setSelectionWeights(
+            resizeSelectionWeights(data.config.selectionWeights, data.config.selectionHistoryWindow)
+          );
+        } else if (Array.isArray(data.config.selectionWeights)) {
+          setSelectionWeights(resizeSelectionWeights(data.config.selectionWeights, 5));
         }
         if (data.config.selectionFullWindowPolicy === 'ALLOW' || data.config.selectionFullWindowPolicy === 'REST') {
           setSelectionFullWindowPolicy(data.config.selectionFullWindowPolicy);
         }
+        setSelectionZeroGuarantee(data.config.selectionZeroGuarantee === true);
       })
       .catch((err) => console.error('Failed to load spin config:', err));
     return () => {
@@ -72,6 +120,22 @@ export const AdminSpinTab: React.FC = () => {
       notify.warning('Số trận gần nhất phải là số nguyên từ 1 đến 20');
       return;
     }
+    if (selectionWeights.length !== selectionHistoryWindow) {
+      notify.warning(`Dãy trọng số phải có đúng ${selectionHistoryWindow} ô (k=1..${selectionHistoryWindow})`);
+      return;
+    }
+    const badIndex = selectionWeights.findIndex(
+      (value) =>
+        !Number.isFinite(value) ||
+        value < PLAYER_SELECTION_WEIGHT_MIN_PERCENT ||
+        value > 100
+    );
+    if (badIndex >= 0) {
+      notify.warning(
+        `Trọng số k=${badIndex + 1} phải từ ${PLAYER_SELECTION_WEIGHT_MIN_PERCENT} đến 100%`
+      );
+      return;
+    }
 
     setSaving(true);
     try {
@@ -84,9 +148,16 @@ export const AdminSpinTab: React.FC = () => {
           defaultTheme: defaultSpinTheme,
           selectionHistoryWindow,
           selectionFullWindowPolicy,
+          selectionWeights,
+          selectionZeroGuarantee,
         }),
       });
       if (res.ok) {
+        const data = await res.json().catch(() => null);
+        // Server co giãn dãy theo N; đọc lại để ô nhập khớp giá trị thật đã lưu.
+        if (Array.isArray(data?.config?.selectionWeights)) {
+          setSelectionWeights(data.config.selectionWeights);
+        }
         notify.success('Đã lưu cấu hình Spin thành công!');
       } else {
         const data = await res.json().catch(() => ({}));
@@ -97,6 +168,33 @@ export const AdminSpinTab: React.FC = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleWindowChange = (next: number) => {
+    setSelectionHistoryWindow(next);
+    // Giữ ô admin đã sửa: tăng N thì lấy ô cuối, giảm N thì cắt bớt.
+    if (Number.isInteger(next) && next >= 1 && next <= 20) {
+      setSelectionWeights((prev) => resizeSelectionWeights(prev, next));
+    }
+  };
+
+  const handleWeightChange = (index: number, raw: string) => {
+    const percent = Number(raw);
+    setSelectionWeights((prev) =>
+      prev.map((value, i) => (i === index ? (Number.isFinite(percent) ? percent : 0) : value))
+    );
+  };
+
+  const handleRegenerateWeights = async () => {
+    const confirmed = await confirmAction({
+      title: 'Sinh lại dãy trọng số?',
+      message: `Toàn bộ ${selectionHistoryWindow} ô sẽ trở về mặc định cấp số nhân 0.65 (sàn 15%). Giá trị bạn đã sửa sẽ mất.`,
+      confirmLabel: 'Sinh lại',
+      tone: 'warning',
+    });
+    if (!confirmed) return;
+    setSelectionWeights(buildDefaultSelectionWeights(selectionHistoryWindow));
+    notify.success('Đã sinh lại dãy mặc định. Bấm Lưu cấu hình để áp dụng.');
   };
 
   return (
@@ -171,37 +269,93 @@ export const AdminSpinTab: React.FC = () => {
         <div>
           <h3 className="text-sm font-bold text-white">Cân bằng lượt chơi toàn hệ thống</h3>
           <p className="text-xs text-slate-500 mt-1">
-            Áp dụng cho phòng tạo mới. Host trong lobby chỉ chọn bật/tắt chế độ, không đổi N hay policy.
+            Áp dụng cho phòng tạo mới. Host trong lobby chỉ bật/tắt chế độ, không đổi N, dãy trọng số hay hai toggle này.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
-          <label className="block text-xs font-semibold text-slate-300">
-            Số trận FINISHED gần nhất
-            <input
-              type="number"
-              min={1}
-              max={20}
-              step={1}
-              value={selectionHistoryWindow}
-              onChange={(e) => setSelectionHistoryWindow(Number(e.target.value))}
-              className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500"
-            />
-          </label>
-          <label className="block text-xs font-semibold text-slate-300">
-            Khi đã vào Top đủ N/N
-            <select
-              value={selectionFullWindowPolicy}
-              onChange={(e) => setSelectionFullWindowPolicy(e.target.value as FullWindowParticipationPolicy)}
-              className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500"
+
+        <label className="block text-xs font-semibold text-slate-300 max-w-xs">
+          Số trận FINISHED gần nhất (N)
+          <input
+            type="number"
+            min={1}
+            max={20}
+            step={1}
+            value={selectionHistoryWindow}
+            onChange={(e) => handleWindowChange(Number(e.target.value))}
+            className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500"
+          />
+        </label>
+
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <p className="text-xs font-semibold text-slate-300">
+              Trọng số theo số lần vào Top (%)
+            </p>
+            <button
+              type="button"
+              onClick={handleRegenerateWeights}
+              className="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-brand-500 text-[11px] font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <option value="ALLOW">Vẫn cho phép, chỉ giảm trọng số</option>
-              <option value="REST">Bắt buộc nghỉ lượt tiếp theo</option>
-            </select>
-          </label>
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Sinh lại theo cấp số nhân 0.65</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-w-3xl">
+            {selectionWeights.map((percent, index) => {
+              const invalid =
+                !Number.isFinite(percent) ||
+                percent < PLAYER_SELECTION_WEIGHT_MIN_PERCENT ||
+                percent > 100;
+              return (
+                <label key={index} className="block text-[11px] font-semibold text-slate-400">
+                  k={index + 1}
+                  <div className="relative mt-1">
+                    <input
+                      type="number"
+                      min={PLAYER_SELECTION_WEIGHT_MIN_PERCENT}
+                      max={100}
+                      step={0.01}
+                      value={Number.isFinite(percent) ? percent : ''}
+                      onChange={(e) => handleWeightChange(index, e.target.value)}
+                      className={`w-full pl-2.5 pr-7 py-1.5 bg-slate-950 border rounded-lg text-sm text-white font-mono focus:outline-none ${
+                        invalid
+                          ? 'border-rose-500/60 focus:border-rose-500'
+                          : 'border-slate-800 focus:border-brand-500'
+                      }`}
+                    />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500 pointer-events-none">
+                      %
+                    </span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-[11px] leading-relaxed text-slate-500 mt-2">
+            <code className="text-slate-300">k</code> = số trận đã vào Top trong N trận gần nhất. Người chưa vào Top
+            trận nào (k=0) luôn 100% và không chỉnh được. Mỗi ô từ {PLAYER_SELECTION_WEIGHT_MIN_PERCENT} đến 100%,
+            tổng không cần bằng 100. Đổi N thì ô mới lấy giá trị ô cuối, bớt N thì cắt từ cuối.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+          <SelectionToggle
+            checked={selectionFullWindowPolicy === 'REST'}
+            onChange={(next) => setSelectionFullWindowPolicy(next ? 'REST' : 'ALLOW')}
+            label="Chắc chắn nghỉ khi đủ N/N"
+            hint="Người đã vào Top cả N trận bị loại khỏi lượt quay kế tiếp. Ràng buộc cứng — sure-pick của host cũng không ghi đè được."
+          />
+          <SelectionToggle
+            checked={selectionZeroGuarantee}
+            onChange={setSelectionZeroGuarantee}
+            label="Chắc chắn vào khi 0/N"
+            hint="Người chưa vào Top trận nào trong cửa sổ được ưu tiên cứng vào Top, ngang hàng sure-pick. Chỉ áp dụng ở chế độ giảm trọng số."
+          />
         </div>
         <p className="text-[11px] leading-relaxed text-slate-500">
-          Trọng số giảm theo cấp số nhân với mỗi lần vào Top trong cửa sổ; khi một trận cũ rời cửa sổ,
-          người nghỉ sẽ dần phục hồi cơ hội. Policy <code className="text-slate-300">REST</code> không cho sure-pick ghi đè.
+          Hai toggle độc lập, bật cả hai là hợp lệ (hai đầu của cửa sổ). Khi bật &quot;chắc chắn vào&quot;, nếu số
+          người 0/N đông hơn số slot Top thì họ chiếm hết slot — người chơi dày chỉ trở lại khi trận cũ rời cửa sổ.
+          Phòng ít người vẫn đọc lịch sử để tính guarantee; chế độ quay đồng đều thì bỏ qua hoàn toàn.
         </p>
       </div>
 

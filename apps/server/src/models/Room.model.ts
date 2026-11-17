@@ -40,6 +40,8 @@ export interface IRoom extends Document {
     playerSelectionMode?: 'UNIFORM' | 'RECENT_WINDOW';
     playerSelectionWindowSize?: number;
     playerSelectionFullWindowPolicy?: 'ALLOW' | 'REST';
+    playerSelectionWeights?: number[];
+    playerSelectionZeroGuarantee?: boolean;
     minigameEnabled?: boolean;
     minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
     clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
@@ -97,6 +99,8 @@ const ConfigSchema = new Schema({
   playerSelectionMode: { type: String, enum: ['UNIFORM', 'RECENT_WINDOW'], default: 'RECENT_WINDOW' },
   playerSelectionWindowSize: { type: Number, default: 5, min: 1, max: 20 },
   playerSelectionFullWindowPolicy: { type: String, enum: ['ALLOW', 'REST'], default: 'ALLOW' },
+  playerSelectionWeights: { type: [Number], default: undefined },
+  playerSelectionZeroGuarantee: { type: Boolean, default: false },
   minigameEnabled: { type: Boolean, default: false },
   minigameMode: { type: String, enum: ['FIRST_PICK', 'EACH_PICK'], default: 'FIRST_PICK' },
   clanPickMode: { type: String, enum: ['HOST_REROLL', 'CAPTAIN_PICK'], default: 'HOST_REROLL' },

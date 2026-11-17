@@ -288,8 +288,11 @@ export const LobbyConfigPanel: React.FC<Props> = ({
     config.playerSelectionFullWindowPolicy ??
     selectionPreview?.policy ??
     "ALLOW";
+  const zeroWindowGuarantee = config.playerSelectionZeroGuarantee === true;
   const restingCount =
     selectionPreview?.profiles.filter((profile) => profile.restRequired).length ?? 0;
+  const guaranteedCount =
+    selectionPreview?.profiles.filter((profile) => profile.guaranteed).length ?? 0;
 
   const [showAdvanced, setShowAdvanced] = useState(() => {
     try {
@@ -759,11 +762,25 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   Đủ {selectionWindowSize}/{selectionWindowSize}:{" "}
                   {selectionPolicy === "REST" ? "bắt buộc nghỉ" : "vẫn cho chơi"}
                 </span>
+                <span className="text-slate-600">·</span>
+                <span>
+                  0/{selectionWindowSize}:{" "}
+                  {zeroWindowGuarantee ? "chắc chắn vào" : "bốc theo trọng số"}
+                </span>
               </div>
               {playerSelectionMode === "RECENT_WINDOW" && (
                 <p className="mt-1">
-                  Mỗi lần vào Top trong cửa sổ giảm cơ hội theo cấp số nhân;
-                  sure-pick không bị phạt trừ khi policy REST bắt buộc nghỉ.
+                  Trọng số từng mức do admin chỉnh; sure-pick không bị phạt trừ
+                  khi policy REST bắt buộc nghỉ.
+                  {zeroWindowGuarantee
+                    ? " Người 0/N được ưu tiên cứng, ngang hàng sure-pick."
+                    : ""}
+                </p>
+              )}
+              {playerSelectionMode === "RECENT_WINDOW" && guaranteedCount > 0 && (
+                <p className="mt-1 text-emerald-300">
+                  {guaranteedCount} người chưa vào Top trận nào trong cửa sổ đang
+                  được ưu tiên cứng vào Top.
                 </p>
               )}
               {selectionPreview?.unavailable && (
@@ -1031,6 +1048,15 @@ export const LobbyConfigPanel: React.FC<Props> = ({
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
                 {restingCount} người phải nghỉ vì đã vào Top đủ{" "}
                 {selectionWindowSize}/{selectionWindowSize} trận gần nhất.
+              </div>
+            )}
+            {playerSelectionMode === "RECENT_WINDOW" && guaranteedCount > 0 && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-200">
+                {guaranteedCount} người chưa vào Top trận nào được chắc chắn vào
+                Top.
+                {guaranteedCount >= config.maxPlayers
+                  ? " Đủ chiếm hết slot — người chơi dày sẽ trượt lượt này."
+                  : ""}
               </div>
             )}
             {isHost ? (

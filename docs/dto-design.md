@@ -54,6 +54,11 @@ export const UpdateRoomConfigSchema = RoomConfigPatchSchema.refine(...);
 
 `.strict()` từ chối field lạ, nên client không thể âm thầm ghi dữ liệu ngoài schema.
 
+Các field cân bằng lượt chơi chỉ dành cho admin (`playerSelectionWeights`, `playerSelectionZeroGuarantee`,
+cùng `playerSelectionWindowSize`/`playerSelectionFullWindowPolicy` snapshot từ SpinConfig) **cố ý không
+khai báo** trong schema này — host patch sẽ bị `.strict()` từ chối. Chúng chỉ được đặt qua
+`POST /api/admin/spin-config` và snapshot vào phòng lúc tạo (xem `selection-weight-config-plan.md`).
+
 Các payload còn lại (tạo phòng, vào phòng, gán đội trưởng, pick) được validate ngay trong
 `roomService` / `socketHandler` bằng guard nghiệp vụ (quyền host/captain, trạng thái phòng,
 giới hạn chỗ) thay vì schema riêng.

@@ -1,8 +1,8 @@
 # Kế hoạch: chỉnh dãy trọng số chọn Top theo từng trận + toggle "chắc chắn vào" / "chắc chắn nghỉ"
 
 - Ngày: 2026-11-17
-- Nhánh: `docs/selection-weight-config`
-- Trạng thái: **CHỜ DUYỆT — chưa code**
+- Nhánh: `feat/selection-weight-config`
+- Trạng thái: **ĐÃ TRIỂN KHAI + KIỂM CHỨNG** (kết quả ở mục 11)
 - Phạm vi: **cân bằng lượt chơi** (chọn ai vào Top N ở Lobby). Không đụng tới % cửa sự kiện Spin V2, không đụng timeline/animation.
 - Tiền thân: `docs/weighted-player-selection-plan.md` (2026-10-26) đã triển khai phần cửa sổ N trận + trọng số lũy tiến + policy REST. Plan này chỉ mở rộng phần cấu hình.
 
@@ -46,7 +46,7 @@ Mặc định của cả ba phải **tái tạo đúng hành vi hiện tại** (
 ### 2.1 Hình dạng dữ liệu
 
 ```ts
-// SpinConfig (admin, Mongo) — đơn vị PHẦN TRĂM nguyên
+// SpinConfig (admin, Mongo) — đơn vị PHẦN TRĂM, tối đa 2 chữ số thập phân
 selectionWeights: number[];   // độ dài đúng N; phần tử thứ i ↔ k = i + 1
 
 // RoomConfig (snapshot theo phòng)
@@ -84,12 +84,13 @@ export const resolvePlayerSelectionWeight = (recentCount: number, weights?: read
 | Tăng N (5 → 8) | Thêm 3 ô, mỗi ô mới lấy giá trị **ô cuối cùng** (sàn hiện tại) |
 | Giảm N (8 → 3) | Cắt bỏ ô thừa; giữ nguyên 3 ô đầu |
 | N không đổi | Giữ nguyên dãy admin đã sửa |
+| Dãy rỗng/thiếu (phòng cũ, admin chưa sửa) | Dùng **trọn dãy mặc định** theo N, không kéo dài ô đầu |
 
 Lý do: admin thường chỉ muốn "phạt mạnh hơn ở các nấc sau"; sinh lại toàn bộ theo công thức sẽ âm thầm xoá công sức chỉnh tay. Đánh đổi: dãy có thể không còn đơn điệu giảm — chấp nhận, vì đó là chủ ý admin.
 
-### 2.4 Khoảng giá trị ô nhập (D1)
+### 2.4 Khoảng giá trị ô nhập (D1 — đã chốt khi triển khai)
 
-Đề xuất **1..100, số nguyên**. Không cho 0 vì sampler đang kẹp sàn `0.01` (`spin.ts:39`) — ô 0% sẽ nói dối admin rằng người đó bị loại, trong khi vẫn có cơ hội nhỏ. Nếu thật sự muốn loại cứng thì đã có `REST`.
+**1..100, bước 0.01** (2 chữ số thập phân). Bản nháp đề xuất số nguyên, nhưng làm tròn nguyên sẽ lệch công thức cũ (`0.65^2 = 42.25%`); giữ 2 chữ số để dãy mặc định `[65, 42.25, 27.46, 17.85, 15]` tái tạo **chính xác từng bit** hành vi legacy. Không cho 0 vì sampler đang kẹp sàn `0.01` (`spin.ts:39`) — ô 0% sẽ nói dối admin rằng người đó bị loại, trong khi vẫn có cơ hội nhỏ. Nếu thật sự muốn loại cứng thì đã có `REST`.
 
 ### 2.5 UI admin
 
@@ -203,10 +204,10 @@ Không đụng: `spinEvents.ts`, `spinTimeline.ts`, `spinDialogue.ts`, `SpinEven
 
 Thuần server, không cần browser; stub `mongoStore.findRecentParticipationRooms` như test sẵn có.
 
-1. Dãy mặc định sinh từ N=5 cho đúng `[65, 42, 27, 18, 15]` (làm tròn 4 chữ số như hàm cũ).
+1. Dãy mặc định sinh từ N=5 cho đúng `[65, 42.25, 27.46, 17.85, 15]` (2 chữ số thập phân, khớp công thức cũ từng bit).
 2. `resolvePlayerSelectionWeight(k)` không truyền dãy → kết quả **y hệt** trước khi refactor (chống regression).
 3. Dãy tùy chỉnh `[90, 10, 10, 10, 10]` → người k=1 weight 0.9, k=2 weight 0.1.
-4. Validate: thiếu ô, thừa ô, ô ngoài 1..100, ô không nguyên → ném lỗi tiếng Việt đúng regex.
+4. Validate: thiếu ô, thừa ô, ô ngoài 1..100, ô không phải số → ném lỗi tiếng Việt đúng regex.
 5. Đổi N 5→8: dãy dài 8, 3 ô mới = ô cuối; 8→3: cắt còn 3, giữ giá trị đầu.
 6. `hydrate` doc cũ không có `selectionWeights` → tự sinh dãy theo N đã lưu, không ném lỗi.
 7. Guarantee bật + một người k=0 + 5 người k≥1, slot 2 → người k=0 **luôn** vào Top qua 200 lần chạy với `nextInt` giả.
@@ -234,17 +235,17 @@ Thứ tự đề xuất: shared (hàm + type) → server config/model → server
 
 ---
 
-## 9. Quyết định mở — cần chốt trước khi code
+## 9. Quyết định mở — ĐÃ CHỐT (triển khai theo đề xuất, riêng D1 đổi sang 2 chữ số thập phân)
 
-| Mã | Câu hỏi | Đề xuất của mình |
+| Mã | Câu hỏi | Chốt |
 | --- | --- | --- |
-| D1 | Ô trọng số nhận khoảng nào? | Số nguyên **1..100**; không cho 0 vì sampler kẹp sàn 0.01, ô 0% sẽ nói dối |
-| D2 | `k = 0` có cho chỉnh không? | **Cố định 100%**, dãy chỉ từ k=1 (đúng dãy 65/42/27/18/15 user nêu) |
-| D3 | Đổi N thì dãy co giãn ra sao? | Tăng: ô mới = ô cuối; giảm: cắt bỏ; không sinh lại toàn bộ |
+| D1 | Ô trọng số nhận khoảng nào? | **1..100, bước 0.01** (đổi so với đề xuất số nguyên — xem §2.4); không cho 0 vì sampler kẹp sàn 0.01 |
+| D2 | `k = 0` có cho chỉnh không? | **Cố định 100%**, dãy chỉ từ k=1 |
+| D3 | Đổi N thì dãy co giãn ra sao? | Tăng: ô mới = ô cuối; giảm: cắt bỏ; dãy rỗng → trọn mặc định |
 | D4 | Guarantee và sure-pick ai trước? | **Gộp một nhóm ưu tiên**, vượt slot thì xáo đều trong nhóm |
-| D5 | Có nút "sinh lại theo 0.65" không? | Có, kèm xác nhận — admin chỉnh hỏng thì có đường về |
-| D6 | Người đã guarantee thì nút sure-pick của host? | Vô hiệu + title giải thích (tránh hiểu nhầm thành hai lượt ưu tiên) |
-| D7 | Guarantee có nên tự tắt khi số người k=0 quá đông? | **Không** — đúng ngữ nghĩa "chắc chắn"; chỉ cảnh báo trong UI admin |
+| D5 | Có nút "sinh lại theo 0.65" không? | Có, kèm modal xác nhận tone warning |
+| D6 | Người đã guarantee thì nút sure-pick của host? | Vô hiệu + title giải thích |
+| D7 | Guarantee có nên tự tắt khi số người k=0 quá đông? | **Không** — chỉ cảnh báo trong UI lobby/admin |
 
 ---
 
@@ -260,3 +261,41 @@ Thứ tự đề xuất: shared (hàm + type) → server config/model → server
 | Build/lint/verify ảnh chụp + docs | ~0.25 ngày |
 
 Tổng ~2.5 ngày làm việc, không có rủi ro dữ liệu (không migration, không xoá gì trên PROD).
+
+---
+
+## 11. Kết quả triển khai (2026-11-17)
+
+### 11.1 Test tự động
+
+- `apps/server/test/weightedPlayerSelection.test.cjs`: **38/38 pass** (22 cũ + 16 mới phủ đủ 14 ca mục 7, thêm regression legacy k=0..8 cả hai đường có/không dãy và hydrate doc cũ).
+- Toàn bộ suite server: **277/277 pass**. Lint toàn monorepo sạch.
+- Hai lỗi thật bị test bắt và đã sửa:
+  1. `resizeSelectionWeights` với dãy rỗng kéo dài ô đầu (`[65,65]` ở N=2) thay vì trọn mặc định → thêm nhánh `source.length === 0 → fallback`.
+  2. Test phân phối xáo đều dùng LCG tự chế bị thiên vị bit thấp (s1 = 0/400) — lỗi của **PRNG test**, không phải app; đổi sang mulberry32 thì đều (s1 ≈ 148/400, crypto ≈ 159/400).
+
+### 11.2 Kiểm chứng API thật (server QA, DB test)
+
+- `GET /api/admin/spin-config` trả `selectionWeights` + `selectionZeroGuarantee`.
+- POST dãy tùy chỉnh + guarantee → 200; đổi N 5→8 tự nối ô cuối; ô 0% và guarantee không phải boolean → 400 thông báo tiếng Việt.
+- Field API là `selectionFullWindowPolicy` (khác key RoomConfig `playerSelectionFullWindowPolicy`) — khi viết script QA nhớ dùng đúng key API.
+
+### 11.3 Kiểm chứng browser (Playwright, viewport 1440, ảnh thật)
+
+Admin (`tmp/qa-selection-20261117-2/admin/`, 6 ảnh + report):
+- Ô nhập đọc/ghi đúng, đổi N co giãn tại chỗ, ô ngoài khoảng hiện viền đỏ + toast "Trọng số k=1 phải từ 1 đến 100%".
+- Nút sinh lại có modal xác nhận warning, bấm xong dãy về `[65, 42.25, 27.46, 17.85, 15, …]`.
+- Hai toggle bật/tắt độc lập, lưu thành công, 0 lỗi console.
+- Nit đã sửa: ô invalid đang focus bị `focus:border-brand-500` đè viền đỏ → thêm `focus:border-rose-500` có điều kiện.
+
+Lobby (`tmp/qa-selection-20261117-4/lobby/`, phòng thật 4 người, N=1 để ép k=0):
+- Chip xanh `0/1 · chắc chắn vào` cho 2 người k=0; chip `1/1 trận · x0.90` cho người k=1 (dãy [90]).
+- Nút sure-pick của người guarantee bị vô hiệu, title "Đã chắc chắn vào theo cân bằng lượt chơi (0/N), không cần sure-pick".
+- Dòng tóm tắt admin có "0/1: chắc chắn vào" + dòng đếm "2 người chưa vào Top trận nào trong cửa sổ đang được ưu tiên cứng vào Top."
+- Khối sticky quay có notice "2 người chưa vào Top trận nào được chắc chắn vào Top." 0 lỗi console.
+- Đã trả cấu hình QA về mặc định (N=5, dãy mặc định, guarantee tắt, ALLOW) và dọn harness/server sau kiểm chứng.
+
+### 11.4 Ghi chú vận hành
+
+- Mặc định tái tạo legacy từng bit → deploy không đổi luật chơi cho tới khi admin sửa; không migration/backfill.
+- PROD cần restart (shared + server dist đổi); web chỉ cần đẩy file.

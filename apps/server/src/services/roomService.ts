@@ -698,12 +698,15 @@ export class RoomService {
         const eligibleCount = profiles.filter((profile) => profile.eligible).length;
         const weightedCount = profiles.filter((profile) => profile.weight < 1).length;
         const restCount = profiles.filter((profile) => profile.restRequired).length;
+        const guaranteedCount = profiles.filter((profile) => profile.guaranteed).length;
         console.log(
           `[SELECTION] room=${currentRoom.code} mode=${currentRoom.config.playerSelectionMode ?? 'UNIFORM'}`
             + ` window=${currentRoom.config.playerSelectionWindowSize ?? 5}`
             + ` policy=${currentRoom.config.playerSelectionFullWindowPolicy ?? 'ALLOW'}`
+            + ` zeroGuarantee=${currentRoom.config.playerSelectionZeroGuarantee === true}`
             + ` candidates=${candidatePlayers.length} eligible=${eligibleCount}`
-            + ` weighted=${weightedCount} resting=${restCount} top=${topPlayerIds.length}`
+            + ` weighted=${weightedCount} resting=${restCount} guaranteed=${guaranteedCount}`
+            + ` top=${topPlayerIds.length}`
         );
       }
 

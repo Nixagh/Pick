@@ -18,6 +18,8 @@ const WEIGHT_FLOAT_PRECISION = 1_000_000_000;
 export interface TopPlayerSelectionOptions {
   weights?: ReadonlyMap<string, number>;
   nextInt?: (maxExclusive: number) => number;
+  /** Người được ưu tiên cứng (0/N trận); gộp chung nhóm với sure-pick của host. */
+  guaranteedIds?: ReadonlySet<string>;
 }
 
 const randomIntInRange = (maxExclusive: number): number => randomInt(maxExclusive);
@@ -46,36 +48,38 @@ export const sampleWeightedWithoutReplacement = <T extends { id: string }>(
     .map((entry) => entry.player);
 };
 
-/** Sure pick luôn vào Top trước, phần còn lại bốc ngẫu nhiên cho tới khi đủ maxPlayers. */
+/** Sure-pick và guarantee 0/N cùng vào Top trước, phần còn lại bốc theo trọng số tới khi đủ maxPlayers. */
 export const selectTopPlayers = (
   candidatePlayers: Player[],
   maxPlayers: number,
   options: TopPlayerSelectionOptions = {}
 ): Player[] => {
   const targetSize = Math.min(Math.max(0, maxPlayers), candidatePlayers.length);
-  const surePlayers = candidatePlayers.filter((p) => p.isSurePick);
-  const otherPlayers = candidatePlayers.filter((p) => !p.isSurePick);
+  const isPriority = (player: Player): boolean =>
+    player.isSurePick === true || options.guaranteedIds?.has(player.id) === true;
+  const priorityPlayers = candidatePlayers.filter(isPriority);
+  const otherPlayers = candidatePlayers.filter((player) => !isPriority(player));
 
   if (!options.weights) {
-    const shuffledSure = shuffle(surePlayers, options.nextInt);
+    const shuffledPriority = shuffle(priorityPlayers, options.nextInt);
     const shuffledOthers = shuffle(otherPlayers, options.nextInt);
     const topPlayers: Player[] = [];
-    for (const player of [...shuffledSure, ...shuffledOthers]) {
+    for (const player of [...shuffledPriority, ...shuffledOthers]) {
       if (topPlayers.length < targetSize) topPlayers.push(player);
     }
     return topPlayers;
   }
 
-  // Nếu sure-pick vượt số slot, vẫn cần ngẫu nhiên đều để chọn subset như cũ.
-  if (surePlayers.length >= targetSize) {
-    return shuffle(surePlayers, options.nextInt).slice(0, targetSize);
+  // Nhóm ưu tiên vượt số slot thì bốc đều trong nhóm, không thiên vị sure-pick hay guarantee.
+  if (priorityPlayers.length >= targetSize) {
+    return shuffle(priorityPlayers, options.nextInt).slice(0, targetSize);
   }
 
-  const selectedSure = shuffle(surePlayers, options.nextInt).slice(0, targetSize);
-  const selectedIds = new Set(selectedSure.map((p) => p.id));
+  const selectedPriority = shuffle(priorityPlayers, options.nextInt).slice(0, targetSize);
+  const selectedIds = new Set(selectedPriority.map((p) => p.id));
   const remaining = otherPlayers.filter((p) => !selectedIds.has(p.id));
-  const remainingCount = targetSize - selectedSure.length;
-  return [...selectedSure, ...sampleWeightedWithoutReplacement(remaining, remainingCount, options.weights, options.nextInt)];
+  const remainingCount = targetSize - selectedPriority.length;
+  return [...selectedPriority, ...sampleWeightedWithoutReplacement(remaining, remainingCount, options.weights, options.nextInt)];
 };
 
 /** Chế độ NEW_V2 cần soạn sự kiện + mồi quay trước khi phát animation. */

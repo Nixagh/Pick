@@ -16,6 +16,8 @@ export interface ISpinConfig extends Document {
   defaultTheme: SpinTheme;
   selectionHistoryWindow: number;
   selectionFullWindowPolicy: FullWindowParticipationPolicy;
+  selectionWeights?: number[];
+  selectionZeroGuarantee?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,6 +49,9 @@ const SpinConfigSchema = new Schema<ISpinConfig>(
       required: true,
       default: 'ALLOW',
     },
+    // Dãy % trọng số theo k = 1..N. Bản ghi cũ chưa có → hydrate tự sinh từ công thức gốc.
+    selectionWeights: { type: [Number], default: undefined },
+    selectionZeroGuarantee: { type: Boolean, default: false },
   },
   { timestamps: true, versionKey: false },
 );

@@ -1,7 +1,7 @@
 # Kế hoạch giảm xác suất chọn ngưới đã tham gia nhiều trận gần đây
 
 - Ngày lập: 2026-10-26
-- Cập nhật: bổ sung Traditional/Spin V2, feint, admin config và quy tắc nghỉ N/N
+- Cập nhật: bổ sung Traditional/Spin V2, feint, admin config và quy tắc nghỉ N/N; 2026-11-17 dãy trọng số thành cấu hình admin chỉnh được + toggle "chắc chắn vào khi 0/N" (xem `selection-weight-config-plan.md`)
 - Trạng thái: **Đã triển khai code trên `feat/weighted-player-selection`; chưa commit**
 - Phạm vi: chọn Top N ngưới vào trận/vòng Draft ở Lobby cho cả quay Truyền thống và Spin V2; sửa decoy/feint của Spin V2
 - Mục tiêu: ngưới đã vào Top nhiều trong các trận gần nhất có trọng số thấp hơn ở lần quay tiếp theo; admin có thể cấu hình cửa sổ lịch sử và chính sách nghỉ khi đủ N/N
@@ -69,6 +69,8 @@ Như vậy trọng số ảnh hưởng cơ hội **vào trận**, không âm th�
 **Cửa sổ phải là N trận chung của hệ thống, không phải N trận gần nhất của từng ngưới.** Nếu lấy theo từng ngưới, một ngưới nghỉ lâu vẫn giữ nguyên các trận cũ trong lịch sử cá nhân và trọng số không bao giờ phục hồi. Với cửa sổ chung, mỗi trận mới diễn ra đều đẩy một trận cũ ra ngoài, kể cả khi candidate không tham gia trận mới đó.
 
 ### 2.3 Công thức trọng số
+
+> **Từ 2026-11-17:** công thức dưới đây chỉ còn là **bộ sinh mặc định**. Dãy phần trăm theo k (`selectionWeights`, mặc định `[65, 42.25, 27.46, 17.85, 15]`) do admin chỉnh trực tiếp trong SpinConfig; k=0 cố định 100%. Chi tiết và quy tắc co giãn khi đổi N: `selection-weight-config-plan.md`.
 
 Đề xuất:
 

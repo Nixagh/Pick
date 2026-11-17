@@ -3,10 +3,13 @@ import {
   DEFAULT_SPIN_EVENT_PROBABILITIES,
   SPIN_EVENT_TYPES,
   SpinEventProbabilities,
+  buildDefaultSelectionWeights,
   clampPlayerSelectionWindow,
   FullWindowParticipationPolicy,
+  PLAYER_SELECTION_WEIGHT_MIN_PERCENT,
   PLAYER_SELECTION_WINDOW_DEFAULT,
   normalizeEventProbabilities,
+  resizeSelectionWeights,
 } from '@banpick/shared';
 import { SPIN_CONFIG_KEY, SpinConfigModel } from '../models/SpinConfig.model';
 
@@ -19,6 +22,10 @@ export interface SpinConfig {
   defaultTheme: SpinTheme;
   selectionHistoryWindow: number;
   selectionFullWindowPolicy: FullWindowParticipationPolicy;
+  /** Dãy % trọng số, phần tử thứ i ứng với người đã vào Top i+1 trận trong cửa sổ. */
+  selectionWeights: number[];
+  /** Người chưa vào Top trận nào trong cửa sổ được ưu tiên cứng vào Top. */
+  selectionZeroGuarantee: boolean;
 }
 
 const EVENT_KEYS = SPIN_EVENT_TYPES;
@@ -29,6 +36,8 @@ const DEFAULT_SPIN_CONFIG: SpinConfig = {
   defaultTheme: 'GLOOMY',
   selectionHistoryWindow: PLAYER_SELECTION_WINDOW_DEFAULT,
   selectionFullWindowPolicy: 'ALLOW',
+  selectionWeights: buildDefaultSelectionWeights(PLAYER_SELECTION_WINDOW_DEFAULT),
+  selectionZeroGuarantee: false,
 };
 
 function cloneConfig(config: SpinConfig): SpinConfig {
@@ -38,6 +47,8 @@ function cloneConfig(config: SpinConfig): SpinConfig {
     defaultTheme: config.defaultTheme,
     selectionHistoryWindow: config.selectionHistoryWindow,
     selectionFullWindowPolicy: config.selectionFullWindowPolicy,
+    selectionWeights: [...config.selectionWeights],
+    selectionZeroGuarantee: config.selectionZeroGuarantee,
   };
 }
 
@@ -61,6 +72,36 @@ const parseSelectionPolicy = (value: unknown): FullWindowParticipationPolicy => 
   return value;
 };
 
+/**
+ * Chỉ validate giá trị từng ô; độ dài lệch N thì để resizeSelectionWeights co giãn
+ * (tăng N lấy ô cuối, giảm N cắt bớt) thay vì bắt admin nhập lại từ đầu.
+ */
+const parseSelectionWeights = (value: unknown): number[] => {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error('Dãy trọng số không hợp lệ: phải là mảng số');
+  }
+  return value.map((raw, index) => {
+    if (
+      typeof raw !== 'number' ||
+      !Number.isFinite(raw) ||
+      raw < PLAYER_SELECTION_WEIGHT_MIN_PERCENT ||
+      raw > 100
+    ) {
+      throw new Error(
+        `Trọng số k=${index + 1} không hợp lệ: phải từ ${PLAYER_SELECTION_WEIGHT_MIN_PERCENT} đến 100%`,
+      );
+    }
+    return Math.round(raw * 100) / 100;
+  });
+};
+
+const parseZeroGuarantee = (value: unknown): boolean => {
+  if (typeof value !== 'boolean') {
+    throw new Error('Cấu hình chắc chắn vào khi 0/N không hợp lệ');
+  }
+  return value;
+};
+
 // Cache in-memory để buildInitialConfig() và vòng quay đọc được đồng bộ theo từng phòng.
 let currentConfig = cloneConfig(DEFAULT_SPIN_CONFIG);
 
@@ -75,14 +116,17 @@ export const spinConfigService = {
     try {
       const doc = await SpinConfigModel.findOne({ key: SPIN_CONFIG_KEY }).lean();
       if (!doc) return;
+      const window = clampPlayerSelectionWindow(
+        doc.selectionHistoryWindow ?? DEFAULT_SPIN_CONFIG.selectionHistoryWindow,
+      );
       currentConfig = {
         eventProbabilities: normalizeEventProbabilities(doc.eventProbabilities),
         defaultSpinMode: doc.defaultSpinMode === 'NEW_V2' ? 'NEW_V2' : 'TRADITIONAL',
         defaultTheme: readTheme(doc.defaultTheme),
-        selectionHistoryWindow: clampPlayerSelectionWindow(
-          doc.selectionHistoryWindow ?? DEFAULT_SPIN_CONFIG.selectionHistoryWindow,
-        ),
+        selectionHistoryWindow: window,
         selectionFullWindowPolicy: readPolicy(doc.selectionFullWindowPolicy),
+        selectionWeights: resizeSelectionWeights(doc.selectionWeights, window),
+        selectionZeroGuarantee: doc.selectionZeroGuarantee === true,
       };
     } catch (err) {
       console.error('Không đọc được cấu hình spin từ DB, dùng cấu hình mặc định:', err);
@@ -109,6 +153,8 @@ export const spinConfigService = {
       defaultTheme?: unknown;
       selectionHistoryWindow?: unknown;
       selectionFullWindowPolicy?: unknown;
+      selectionWeights?: unknown;
+      selectionZeroGuarantee?: unknown;
     };
     const next = cloneConfig(currentConfig);
 
@@ -151,6 +197,17 @@ export const spinConfigService = {
     if (body.selectionFullWindowPolicy !== undefined) {
       next.selectionFullWindowPolicy = parseSelectionPolicy(body.selectionFullWindowPolicy);
     }
+
+    if (body.selectionWeights !== undefined) {
+      next.selectionWeights = parseSelectionWeights(body.selectionWeights);
+    }
+
+    if (body.selectionZeroGuarantee !== undefined) {
+      next.selectionZeroGuarantee = parseZeroGuarantee(body.selectionZeroGuarantee);
+    }
+
+    // Đổi N trong cùng một lần lưu thì dãy phải co giãn theo N mới.
+    next.selectionWeights = resizeSelectionWeights(next.selectionWeights, next.selectionHistoryWindow);
 
     currentConfig = next;
     return cloneConfig(currentConfig);
