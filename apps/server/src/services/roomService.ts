@@ -387,7 +387,9 @@ export class RoomService {
     const preset = await roomPresetService.getById(presetId);
     if (!preset) throw new Error('Preset không tồn tại');
 
-    room.config = mergeConfig(room.config, preset.config as Partial<RoomConfig>);
+    // Preset mang toàn bộ RoomConfig; clone sâu để phòng không dùng chung mảng với bản ghi preset.
+    const presetConfig = JSON.parse(JSON.stringify(preset.config)) as Partial<RoomConfig>;
+    room.config = mergeConfig(room.config, presetConfig);
     Object.values(room.teams).forEach((team) => {
       team.name = resolveTeamName(room.config, team.teamIndex - 1);
     });

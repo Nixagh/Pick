@@ -427,11 +427,8 @@ export interface RoomState {
   posterVersion?: number;
 }
 
-/** Các field cấu hình host được phép áp từ preset (không gồm cấu hình admin như event %/trọng số). */
-export type RoomPresetConfig = Omit<
-  Partial<RoomConfig>,
-  'eventProbabilities' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy' | 'playerSelectionWeights' | 'playerSelectionZeroGuarantee'
->;
+/** Preset lưu TOÀN BỘ cấu hình phòng (kể cả cấu hình admin như % sự kiện, cân bằng lượt chơi). */
+export type RoomPresetConfig = RoomConfig;
 
 export interface RoomPreset {
   id: string;

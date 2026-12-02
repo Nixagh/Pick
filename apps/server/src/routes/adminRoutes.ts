@@ -167,6 +167,19 @@ adminRouter.get('/room-presets', async (_req, res) => {
   }
 });
 
+// Chụp toàn bộ cấu hình phòng đang sống để admin lưu thành preset
+adminRouter.get('/room-presets/config-from-room/:code', async (req, res) => {
+  try {
+    const room = roomService.getRoom(req.params.code);
+    if (!room) {
+      return res.status(404).json({ error: 'Phòng không còn trong bộ nhớ (có thể đã quá 6 giờ)' });
+    }
+    return res.json(roomPresetService.snapshotFromRoom(room));
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
 adminRouter.post('/room-presets', async (req, res) => {
   try {
     const input = validateDto(RoomPresetInputSchema, req.body);

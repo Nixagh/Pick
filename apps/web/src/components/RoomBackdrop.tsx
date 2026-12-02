@@ -32,7 +32,7 @@ export const RoomBackdrop: React.FC<Props> = ({ posterUrl }) => {
         src={posterUrl}
         alt=""
         className="h-full w-full object-cover"
-        style={{ filter: 'blur(2px)', transform: 'scale(1.02)' }}
+        style={{ filter: 'blur(0.5px)', transform: 'scale(1.02)' }}
         draggable={false}
       />
       <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-slate-950/55 to-transparent" />

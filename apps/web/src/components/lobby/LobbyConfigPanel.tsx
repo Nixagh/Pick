@@ -390,7 +390,9 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   }, [config.maxPlayers, teamCount]);
 
   const teamLabel = (size: number) =>
-    Array.from({ length: teamCount }, () => size / teamCount).join(" vs ");
+    size % teamCount === 0
+      ? Array.from({ length: teamCount }, () => size / teamCount).join(" vs ")
+      : `${size} người`;
 
   const applyCustomPattern = () => {
     const parts = patternCustomInput

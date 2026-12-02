@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-02
 - Nhánh: `feat/room-poster-presets`
-- Trạng thái: rev 1 **đã triển khai + kiểm chứng** (mục 8); rev 2 **đã triển khai + kiểm chứng** (mục 9 + 9.8) — poster rõ, panel glass liquid
+- Trạng thái: rev 1 **đã triển khai + kiểm chứng** (mục 8); rev 2 **đã triển khai + kiểm chứng** (mục 9); rev 3 **đã triển khai + kiểm chứng** (mục 10) — preset full-config, bỏ mặc định
 - Phạm vi: hai tính năng độc lập nhưng ship chung một đợt được:
   1. **Poster phòng**: host gắn ảnh nền lúc cấu hình phòng, ảnh lưu dạng data URL base64 trên phòng, hiển thị nền cho toàn bộ người trong phòng ở mọi phase và ở lịch sử trận.
   2. **Preset cấu hình nhanh**: vài bộ cấu hình dựng sẵn, admin quản lý; host áp một chạm trong Lobby.
@@ -354,3 +354,24 @@ Không đổi: màu nhấn brand/emerald/rose của nút, trạng thái disabled
 - **Fix tương phản tìm qua ảnh chụp**: chip chọn đội bán trong suốt (`bg-blue-500/20`) trên kính sáng quá nhạt → trong glass mode đậm hoá 0.78 và đổi chữ `text-blue-400`→`blue-100` (đỏ tương tự); chữ phụ `.text-slate-400` trong phòng sáng lên slate-300.
 - **QA**: `tmp/qa-glass-20261202/` — 10 poster sáng lobby, 11 lightbox, 12 không poster (UI đặc y nguyên), 13 poster tối, 14 Spin, 15/15b Captain; report JSON: thuộc tính `data-poster-on/tone` đúng, panel bg/backdrop-filter đúng, lightbox mở/đóng, 0 lỗi console.
 - Lint 0 error (16 warning cũ); server không đổi — test suite giữ 291/291.
+
+---
+
+## 10. Bản cập nhật rev 3 (2026-12-02): preset = toàn bộ cấu hình phòng, bỏ preset mặc định
+
+### 10.1 Thay đổi
+
+- **Bỏ hoàn toàn 3 preset mặc định** (`default:*`) trong code: DB trống ⇒ `GET /api/room-presets` trả `[]`; Lobby ẩn khối "Preset nhanh", Admin hiện gợi ý "Chưa có preset nào".
+- **Preset lưu TOÀN BỘ `RoomConfig`**, gồm cả cấu hình admin: `eventProbabilities` 7 sự kiện, `playerSelectionWindowSize/FullWindowPolicy/Weights/ZeroGuarantee`. `RoomPresetConfig = RoomConfig` (shared).
+- **DTO** `RoomPresetConfigSchema` mở rộng đủ key, validate: xác suất 0..1 từng sự kiện; `playerSelectionWeights` dài đúng bằng `playerSelectionWindowSize` (nếu cùng có); vẫn `.strict()` chặn field lạ và chặn `numCaptains > maxPlayers` khi lưu.
+- **Áp preset ghi đè cả snapshot admin của phòng** (chủ đích mới): preset do admin tạo nên được phép đổi % sự kiện/trọng số; clone sâu để phòng không dùng chung mảng với bản ghi preset.
+- **Chụp cấu hình từ phòng**: `GET /api/admin/room-presets/config-from-room/:code` trả snapshot `{ code, status, config }` của phòng đang sống (deep clone + sanitize). Admin UI có ô mã phòng + nút "Nạp cấu hình" để đổ toàn bộ cấu hình host vừa chỉnh trong Lobby vào form, rồi sửa thêm và lưu.
+- **Admin editor full**: form đủ mọi field — Top N, số đội + tên/màu từng đội, cách chia đội, chọn/hạng đội trưởng, snake pattern, đếm ngược, pick trước, spin mode/theme, 7 ô % sự kiện, minigame, tộc/hệ, cân bằng lượt chơi (chế độ, N, policy, dãy trọng số, guarantee). Bỏ nút "Khôi phục mặc định" (không còn gì để khôi phục).
+- **Sửa label có sẵn**: Top N không chia hết cho số đội (vd 8 người/3 đội) giờ hiện "8 người" thay vì "2.666… vs".
+
+### 10.2 Kiểm chứng
+
+- `roomPresets.test.cjs` viết lại (10 ca): list rỗng khi DB trống; id `default:*` trả null; sanitize giữ cấu hình admin, bỏ field lạ; DTO nhận full config, chặn xác suất >1 và dãy trọng số lệch N; snapshot deep clone (sửa snapshot không đổi phòng); áp preset full ghi đè cả event %/policy/weights và clone mảng.
+- Toàn bộ suite: **292/292 pass**; lint 0 error.
+- Browser (Playwright, `tmp/qa-preset-full-20261202/`): tạo phòng 3 đội + spin V2 → Admin nạp cấu hình (form hiện đúng V2, tên "Phòng …") → sửa 12s/N=7 → lưu → host reload thấy chip mới → bấm chip: toast "Đã áp preset", khối cân bằng hiện N=7, preset xoá sạch sau test (`cleanupLeft = 0`).
+- PROD cần `restart` (shared + server dist đổi).
