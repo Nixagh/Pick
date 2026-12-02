@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRoomStore } from "../store/useRoomStore";
 import { socket } from "../socket";
 import { Player, PlayerSelectionPreview } from "@banpick/shared";
 import { LobbyPlayersPanel } from "./lobby/LobbyPlayersPanel";
 import { LobbyConfigPanel } from "./lobby/LobbyConfigPanel";
 import { playSfx } from "../lib/sfx";
+import { Eye, EyeOff } from "lucide-react";
+
+const UI_HIDDEN_KEY = "banpick.lobby.hideUi";
 
 export const LobbyView: React.FC = () => {
   const { roomState, currentRole, myPlayerId, setRoomState } = useRoomStore();
@@ -13,6 +17,23 @@ export const LobbyView: React.FC = () => {
   >([]);
   const [selectionPreview, setSelectionPreview] =
     useState<PlayerSelectionPreview | null>(null);
+  // Ẩn/hiện toàn bộ panel Lobby — lưu theo trình duyệt nên mỗi người tự chọn riêng.
+  const [uiHidden, setUiHidden] = useState(() => {
+    try {
+      return window.localStorage.getItem(UI_HIDDEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleUiHidden = () => {
+    const next = !uiHidden;
+    setUiHidden(next);
+    try {
+      window.localStorage.setItem(UI_HIDDEN_KEY, next ? "1" : "0");
+    } catch {}
+    playSfx("ui.click");
+  };
 
   const lobbyParticipantIds = roomState?.lobbyParticipantIds;
   const allPlayers = roomState?.allPlayers;
@@ -189,6 +210,21 @@ export const LobbyView: React.FC = () => {
   };
 
   return (
+    <>
+      {createPortal(
+        <button
+          type="button"
+          onClick={toggleUiHidden}
+          aria-pressed={uiHidden}
+          aria-label={uiHidden ? "Hiện giao diện" : "Ẩn giao diện để ngắm poster"}
+          title={uiHidden ? "Hiện giao diện" : "Ẩn giao diện để ngắm poster"}
+          className="glass-chrome fixed bottom-6 left-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-slate-700 bg-slate-900/90 text-slate-200 shadow-lg backdrop-blur transition-colors hover:bg-slate-800 hover:text-white"
+        >
+          {uiHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+        </button>,
+        document.body
+      )}
+    {!uiHidden && (
     <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
       <LobbyPlayersPanel
         room={room}
@@ -212,5 +248,8 @@ export const LobbyView: React.FC = () => {
         onStartSpin={handleStartSpin}
       />
     </div>
+    )}
+      {uiHidden && <span data-lobby-focus hidden />}
+    </>
   );
 };

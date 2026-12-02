@@ -375,3 +375,11 @@ Không đổi: màu nhấn brand/emerald/rose của nút, trạng thái disabled
 - Toàn bộ suite: **292/292 pass**; lint 0 error.
 - Browser (Playwright, `tmp/qa-preset-full-20261202/`): tạo phòng 3 đội + spin V2 → Admin nạp cấu hình (form hiện đúng V2, tên "Phòng …") → sửa 12s/N=7 → lưu → host reload thấy chip mới → bấm chip: toast "Đã áp preset", khối cân bằng hiện N=7, preset xoá sạch sau test (`cleanupLeft = 0`).
 - PROD cần `restart` (shared + server dist đổi).
+
+---
+
+## 11. Bản cập nhật rev 3.1 (2026-12-02): poster nét hơn + ẩn giao diện Lobby
+
+- **Nét hơn**: độ phân giải lưu tăng 1280×720 → **1920×1080** (chất lượng JPEG 0.82→0.5, trần URL 900k ký tự; server nâng trần 950k vẫn dưới body 1MB). Bỏ `transform: scale(1.02)` ở backdrop — phóng toàn màn 1440–1920px trước đây phải upscale ảnh 1280 nên bị mềm dù không blur.
+- **Ẩn/hiện giao diện (per-user)**: nút nổi "Ẩn giao diện" ở góc trái-dưới Lobby; ẩn cả 2 panel, giữ header (mã phòng, Poster, rời phòng). Trạng thái lưu `localStorage banpick.lobby.hideUi` theo trình duyệt — mỗi người tự chọn, không ảnh hưởng người khác. Khi ẩn, bỏ luôn scrim radial tối ở `main` (`main:has([data-lobby-focus])`) để poster sáng rõ tối đa; nút "Hiện giao diện" để quay lại.
+- QA `tmp/qa-sharp-hideui-20261202/`: ảnh upload ra 1920×1080 (380KB URL), backdrop không filter/transform; ẩn UI → panel biến mất, reload + rejoin vẫn ẩn; hiện lại bình thường. Test 292/292, lint 0 error.

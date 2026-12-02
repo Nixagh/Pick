@@ -99,7 +99,7 @@ export const LobbyPosterSection: React.FC<Props> = ({ roomCode, isHost, posterVe
               onChange={(e) => void handleFile(e.target.files?.[0])}
             />
             <p className="text-[11px] leading-relaxed text-slate-500">
-              Hiển thị nền mờ cho mọi người trong phòng ở mọi màn. Tự nén 1280×720.
+              Hiển thị nền mờ cho mọi người trong phòng ở mọi màn. Tự nén 1920×1080.
             </p>
           </div>
         ) : (

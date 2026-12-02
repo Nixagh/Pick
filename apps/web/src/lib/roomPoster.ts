@@ -5,9 +5,9 @@ export interface RoomPosterPayload {
   posterThumbUrl: string;
 }
 
-const POSTER_WIDTH = 1280;
-const POSTER_HEIGHT = 720;
-const POSTER_MAX_LENGTH = 450_000;
+const POSTER_WIDTH = 1920;
+const POSTER_HEIGHT = 1080;
+const POSTER_MAX_LENGTH = 900_000;
 const THUMB_WIDTH = 240;
 const THUMB_HEIGHT = 135;
 const THUMB_MAX_LENGTH = 40_000;
@@ -63,7 +63,7 @@ export async function imageFileToPosterPayload(file: File): Promise<RoomPosterPa
       bitmap,
       POSTER_WIDTH,
       POSTER_HEIGHT,
-      [0.75, 0.68, 0.6, 0.5],
+      [0.82, 0.75, 0.68, 0.6, 0.5],
       POSTER_MAX_LENGTH
     );
     const posterThumbUrl = renderCover(

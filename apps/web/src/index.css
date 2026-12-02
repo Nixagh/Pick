@@ -2201,3 +2201,8 @@ code, .font-mono {
 [data-poster-on] .glass-panel .bg-red-500\/20 .text-red-400 {
   color: #fee2e2;
 }
+
+/* Chế độ ngắm poster ở Lobby (ẩn giao diện): bỏ scrim tối vùng nội dung */
+[data-poster-on] main:has([data-lobby-focus]) {
+  background: none;
+}

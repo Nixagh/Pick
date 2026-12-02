@@ -2,7 +2,7 @@ import type { RoomState } from '@banpick/shared';
 
 const POSTER_DATA_URL_REGEX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
-export const MAX_POSTER_DATA_URL_LENGTH = 600_000;
+export const MAX_POSTER_DATA_URL_LENGTH = 950_000;
 export const MAX_POSTER_THUMB_DATA_URL_LENGTH = 60_000;
 
 const assertImageDataUrl = (value: string, maxLength: number, label: string): string => {
