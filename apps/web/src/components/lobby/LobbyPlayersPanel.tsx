@@ -77,7 +77,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
 
   return (
     <div className="lg:col-span-7 space-y-6">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <div className="glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
@@ -107,7 +107,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
         <LobbyIdlePlayersPanel roomCode={room.code} memberCount={players.length} />
 
         {players.length > 0 && (
-          <div className="mt-4 p-3 bg-slate-950/40 border border-slate-800 rounded-xl space-y-2.5">
+          <div className="mt-4 p-3 glass-card bg-slate-950/40 border border-slate-800 rounded-xl space-y-2.5">
             {isHost && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
                 <div className="flex items-center gap-2">
@@ -199,7 +199,7 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     onToggleParticipant(p.id);
                   }
                 }}
-                className={`m-1 p-3.5 bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all animate-card-in ${
+                className={`m-1 p-3.5 glass-card bg-slate-950/80 border rounded-xl flex items-center justify-between transition-all animate-card-in ${
                   isHost
                     ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50'
                     : ''

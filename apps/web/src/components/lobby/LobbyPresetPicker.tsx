@@ -78,7 +78,7 @@ export const LobbyPresetPicker: React.FC<{ roomCode: string }> = ({ roomCode }) 
   if (!presets.length) return null;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2.5 space-y-2">
+    <div className="glass-card rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2.5 space-y-2">
       <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
         <Layers className="w-3.5 h-3.5 text-purple-300" />
         Preset nhanh

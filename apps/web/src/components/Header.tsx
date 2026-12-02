@@ -1,21 +1,25 @@
 import React, { useState } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
 import { socket } from '../socket';
-import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2, Settings as SettingsIcon, Crown, Star, Coins } from 'lucide-react';
+import { Shield, Copy, Check, Wifi, WifiOff, LogOut, Link2, Settings as SettingsIcon, Crown, Star, Coins, Maximize2 } from 'lucide-react';
 import { confirmAction } from '../store/useConfirmStore';
 import { SettingsModal } from './SettingsModal';
+import { PosterLightbox } from './PosterLightbox';
+import { useRoomPoster } from '../lib/roomPoster';
 import { useAuthStore } from '../store/useAuthStore';
 import { GachaModal } from './cosmetics/GachaModal';
 import { copyText } from '../lib/browser';
 import { notify } from '../store/useToastStore';
 
 export const Header: React.FC = () => {
-  const { roomState, currentRole, isConnected, leaveRoom } = useRoomStore();
+  const { roomState, currentRole, isConnected, leaveRoom, posterVersion } = useRoomStore();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gachaOpen, setGachaOpen] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
   const authUser = useAuthStore((state) => state.user);
+  const roomPosterUrl = useRoomPoster(roomState?.code, posterVersion);
 
   const flashCopied = (setter: (value: boolean) => void) => {
     setter(true);
@@ -55,7 +59,7 @@ export const Header: React.FC = () => {
   const statusInfo = getStatusLabel();
 
   return (
-    <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-3 sm:px-4 lg:px-8 py-2.5">
+    <header className="glass-chrome border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-3 sm:px-4 lg:px-8 py-2.5">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* Brand */}
         <div className="flex shrink-0 items-center gap-2.5">
@@ -149,6 +153,19 @@ export const Header: React.FC = () => {
                   </>
                 )}
               </button>
+
+              {roomPosterUrl && (
+                <button
+                  type="button"
+                  onClick={() => setPosterOpen(true)}
+                  title="Xem poster phòng"
+                  aria-label="Xem poster phòng"
+                  className="px-2 py-1 bg-slate-900/60 hover:bg-slate-700/80 text-xs font-semibold text-slate-300 hover:text-white rounded-md transition-all flex items-center gap-1 cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-brand-400" />
+                  <span className="hidden lg:inline text-[11px]">Poster</span>
+                </button>
+              )}
             </div>
 
             <button
@@ -223,6 +240,9 @@ export const Header: React.FC = () => {
       </div>
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} showDanmaku />
       <GachaModal open={gachaOpen} onClose={() => setGachaOpen(false)} />
+      {posterOpen && roomPosterUrl && (
+        <PosterLightbox posterUrl={roomPosterUrl} onClose={() => setPosterOpen(false)} />
+      )}
     </header>
   );
 };

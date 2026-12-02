@@ -31,7 +31,7 @@ const TeamColumn: React.FC<{
   const { palette } = view;
   const team = view.team;
   return (
-    <div className={`bg-slate-900 border ${palette.border} rounded-2xl p-4 shadow-xl flex flex-col justify-between`}>
+    <div className={`glass-card bg-slate-900 border ${palette.border} rounded-2xl p-4 shadow-xl flex flex-col justify-between`}>
       <div>
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
           <div className="flex items-center gap-2">
@@ -282,7 +282,7 @@ export const DraftArenaView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
       {/* 1. Header Bar: Roadmap & Countdown Timer */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <div className="glass-panel bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Active Turn Announcement */}
           <div key={turnKey} className="flex items-center gap-3 animate-turn-in">
@@ -357,7 +357,7 @@ export const DraftArenaView: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-3 bg-slate-950/60 rounded-xl border border-slate-800">
+            <div className="flex items-center gap-1.5 overflow-x-auto py-1 px-3 glass-card bg-slate-950/60 rounded-xl border border-slate-800">
             {pattern.map((count, idx) => {
               const captainIdx =
                 ((draftState.firstPickCaptainIndex || 0) + idx) % teamViews.length;
@@ -389,7 +389,7 @@ export const DraftArenaView: React.FC = () => {
           )}
 
           {/* Turn Countdown Timer */}
-          <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl">
+          <div className="flex items-center gap-2 glass-card bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl">
             <Clock
               className={`w-5 h-5 ${
                 isUrgentWindow
@@ -426,7 +426,7 @@ export const DraftArenaView: React.FC = () => {
         )}
 
         {/* Center Available Player Pool */}
-        <div className={`${isTwoTeams ? "lg:col-span-6" : "lg:col-span-12"} bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col`}>
+        <div className={`${isTwoTeams ? "lg:col-span-6" : "lg:col-span-12"} glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col`}>
           <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-3 mb-4 gap-2">
             <div>
               <h3 className="font-extrabold text-white text-base flex items-center gap-2">
@@ -443,7 +443,7 @@ export const DraftArenaView: React.FC = () => {
             </div>
 
             {/* Quick Sort Buttons */}
-            <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
+            <div className="flex items-center gap-1 glass-card bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
               <button
                 type="button"
                 onClick={() => {
@@ -509,8 +509,8 @@ export const DraftArenaView: React.FC = () => {
                         ? "bg-amber-500/10 border-amber-500/30"
                         : `${playerTeam?.palette.bgSoft} ${playerTeam?.palette.border}`
                       : isMyTurn
-                        ? "bg-slate-950 border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10 hover:animate-pulse"
-                        : "bg-slate-950 border-slate-800 opacity-90"
+                        ? "glass-card bg-slate-950 border-brand-500/40 hover:border-brand-400 hover:shadow-lg hover:shadow-brand-500/10 hover:animate-pulse"
+                        : "glass-card bg-slate-950 border-slate-800 opacity-90"
                   } ${
                     player.id === myPlayerId
                       ? "bg-purple-950/60 outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"

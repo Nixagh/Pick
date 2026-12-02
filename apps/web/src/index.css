@@ -2112,3 +2112,92 @@ code, .font-mono {
     animation: none !important;
   }
 }
+
+/* ===== Poster rev 2: glass liquid (chỉ bật khi phòng có poster) ===== */
+:root {
+  --glass-panel-bg: rgba(15, 23, 42, 0.46);
+  --glass-card-bg: rgba(2, 6, 23, 0.38);
+  --glass-chrome-bg: rgba(15, 23, 42, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-blur: 18px;
+}
+
+[data-poster-tone='light'] {
+  --glass-panel-bg: rgba(15, 23, 42, 0.56);
+  --glass-card-bg: rgba(2, 6, 23, 0.48);
+  --glass-chrome-bg: rgba(15, 23, 42, 0.70);
+}
+
+[data-poster-on] .glass-panel {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 42%),
+    var(--glass-panel-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  box-shadow:
+    0 8px 32px rgba(2, 6, 23, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-poster-on] .glass-chrome {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 45%),
+    var(--glass-chrome-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+}
+
+[data-poster-on] .glass-card {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
+    var(--glass-card-bg);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-poster-on] .glass-panel,
+  [data-poster-on] .glass-chrome {
+    background: rgba(2, 6, 23, 0.92);
+  }
+}
+
+/* Vùng nội dung: scrim trung tâm giữ chữ đọc được khi poster sáng, mép vẫn lộ ảnh */
+[data-poster-on] main {
+  background: radial-gradient(
+    ellipse 78% 62% at 50% 42%,
+    rgba(2, 6, 23, 0.62),
+    rgba(2, 6, 23, 0.38) 62%,
+    rgba(2, 6, 23, 0.06) 90%
+  );
+}
+
+[data-poster-on] main h1,
+[data-poster-on] main h2 {
+  text-shadow: 0 2px 16px rgba(2, 6, 23, 0.7);
+}
+
+/* Chữ phụ sáng hơn một bậc để không chìm vào poster */
+[data-poster-on] main .text-slate-400 {
+  color: rgb(203 213 225);
+}
+
+/* Chip màu đội bán trong suốt khó đọc trên kính sáng: đậm hoá trong panel glass */
+[data-poster-on] .glass-panel .bg-blue-500\/20 {
+  background-color: rgba(30, 58, 138, 0.65);
+}
+[data-poster-on] .glass-panel .bg-red-500\/20 {
+  background-color: rgba(127, 29, 29, 0.65);
+}
+[data-poster-on] .glass-panel .bg-blue-500\/20 {
+  background-color: rgba(30, 58, 138, 0.78);
+}
+[data-poster-on] .glass-panel .bg-red-500\/20 {
+  background-color: rgba(127, 29, 29, 0.78);
+}
+[data-poster-on] .glass-panel .bg-blue-500\/20 .text-blue-400 {
+  color: #dbeafe;
+}
+[data-poster-on] .glass-panel .bg-red-500\/20 .text-red-400 {
+  color: #fee2e2;
+}

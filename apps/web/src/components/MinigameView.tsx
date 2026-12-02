@@ -271,7 +271,7 @@ export const MinigameView: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="space-y-5 rounded-3xl border border-purple-500/30 bg-slate-900 p-5 shadow-2xl sm:p-7">
+      <div className="space-y-5 glass-panel rounded-3xl border border-purple-500/30 bg-slate-900 p-5 shadow-2xl sm:p-7">
         <div className="space-y-2 text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-4 py-1.5 text-xs font-bold text-purple-300">
             MINIGAME · {definition.name.toUpperCase()}
@@ -306,7 +306,7 @@ export const MinigameView: React.FC = () => {
         </div>
 
         {winnerCaptain && (
-          <div className="rounded-2xl border border-purple-500/25 bg-slate-950/60 p-4">
+          <div className="glass-card rounded-2xl border border-purple-500/25 bg-slate-950/60 p-4">
             <p className="text-center text-sm font-bold text-white">
               {teamLabel(winnerCaptain)} thắng — quyền pick thuộc về đội này
             </p>
@@ -348,7 +348,7 @@ export const MinigameView: React.FC = () => {
         )}
 
         {!isFinished && remaining > 0 && (
-          <div className="rounded-2xl border border-slate-700 bg-slate-950/70 p-6 text-center">
+          <div className="glass-card rounded-2xl border border-slate-700 bg-slate-950/70 p-6 text-center">
             <p className="text-4xl font-black text-white">{Math.ceil(remaining / 1000)}</p>
             <p className="mt-1 text-xs text-slate-400">Chuẩn bị...</p>
           </div>
@@ -415,7 +415,7 @@ export const MinigameView: React.FC = () => {
                   className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${
                     isWinner
                       ? 'border-emerald-500/40 bg-emerald-500/10'
-                      : 'border-slate-800 bg-slate-950/50'
+                      : 'glass-card border-slate-800 bg-slate-950/50'
                   }`}
                 >
                   <PlayerAvatar

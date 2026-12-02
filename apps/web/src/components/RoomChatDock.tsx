@@ -72,10 +72,10 @@ export const RoomChatDock: React.FC = () => {
     >
       {isOpen && (
         <div
-          className="w-80 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+          className="w-80 max-w-[calc(100vw-2rem)] glass-panel bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
           style={{ maxHeight: 'min(420px, calc(100dvh - 96px))' }}
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/95">
+          <div className="glass-chrome flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/95">
             <span className="font-bold text-white text-sm flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-brand-400" /> Chat phòng {roomCode}
             </span>

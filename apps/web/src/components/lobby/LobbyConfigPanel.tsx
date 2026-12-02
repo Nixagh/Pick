@@ -444,7 +444,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
 
   return (
     <div className="lg:col-span-5 space-y-6">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+      <div className="glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
         <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
           <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
             <Settings className="w-5 h-5" />
@@ -688,7 +688,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           )}
 
           {/* Advanced: nhóm ít dùng, gập lại để host không phải cuộn qua mỗi lần mở phòng */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40">
+          <div className="glass-card rounded-xl border border-slate-800 bg-slate-950/40">
             <button
               ref={advancedToggleRef}
               type="button"
@@ -764,7 +764,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 ),
               )}
             </div>
-            <div className="mt-2.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+            <div className="mt-2.5 glass-card rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-semibold text-slate-300">Admin:</span>
                 <span>{selectionWindowSize} trận gần nhất</span>
@@ -1051,7 +1051,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
           </div>
 
           {/* Start Spin */}
-          <div className="sticky bottom-0 z-30 -mx-6 -mb-6 space-y-2 rounded-b-2xl border-t border-slate-800 bg-slate-900/95 px-6 pb-6 pt-3 backdrop-blur">
+          <div className="glass-chrome sticky bottom-0 z-30 -mx-6 -mb-6 space-y-2 rounded-b-2xl border-t border-slate-800 bg-slate-900/95 px-6 pb-6 pt-3 backdrop-blur">
             <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               {configSummary}
             </p>

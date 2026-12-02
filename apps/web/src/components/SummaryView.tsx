@@ -97,7 +97,7 @@ const SummaryNav: React.FC<{ sectionIds: string[] }> = ({ sectionIds }) => {
       {createPortal(
         <nav
           aria-label="Điều hướng Summary"
-          className="fixed left-3 top-1/2 z-[70] hidden w-28 -translate-y-1/2 flex-col gap-2 rounded-2xl border border-slate-800 bg-slate-900/85 p-2 shadow-xl backdrop-blur xl:flex"
+          className="fixed left-3 top-1/2 z-[70] hidden w-28 -translate-y-1/2 flex-col gap-2 glass-chrome rounded-2xl border border-slate-800 bg-slate-900/85 p-2 shadow-xl backdrop-blur xl:flex"
         >
           {visible.map((section) => (
             <button
@@ -118,7 +118,7 @@ const SummaryNav: React.FC<{ sectionIds: string[] }> = ({ sectionIds }) => {
       {/* Bản ngang dính đỉnh cho màn hình hẹp, nơi không còn chỗ cho rail */}
       <nav
         aria-label="Điều hướng Summary"
-        className="sticky top-0 z-40 -mx-4 border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur xl:hidden"
+        className="sticky top-0 z-40 -mx-4 glass-chrome border-b border-slate-800 bg-slate-950/90 px-4 py-2 backdrop-blur xl:hidden"
       >
         <div className="flex gap-2 overflow-x-auto">
           {visible.map((section) => (
@@ -244,7 +244,7 @@ ${teamBlocks}
           >
             {tier.label}
           </span>
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono glass-card bg-slate-900 px-3 py-1 rounded-full border border-slate-800">
             <Scale className="w-3.5 h-3.5 text-slate-300" />
             <span>
               Chênh lệch:{" "}
@@ -322,7 +322,7 @@ ${teamBlocks}
             <div
               key={view.id}
               style={{ animationDelay: `${index * 80}ms` }}
-              className={`bg-slate-900 border-2 ${palette.border} rounded-2xl shadow-2xl relative overflow-hidden animate-card-in ${
+              className={`glass-card bg-slate-900 border-2 ${palette.border} rounded-2xl shadow-2xl relative overflow-hidden animate-card-in ${
                 isSealed ? "p-3.5" : "p-6"
               }`}
             >
@@ -381,7 +381,7 @@ ${teamBlocks}
                     <span
                       key={p.id}
                       title={p.isCaptain ? `${p.displayName} (Captain)` : p.displayName}
-                      className={`flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-950/80 py-1 pl-1 pr-2 ${
+                      className={`flex items-center gap-1.5 rounded-full glass-card border border-slate-800 bg-slate-950/80 py-1 pl-1 pr-2 ${
                         p.id === myPlayerId
                           ? "outline outline-2 outline-emerald-300 outline-offset-2"
                           : ""
@@ -412,7 +412,7 @@ ${teamBlocks}
                   <div
                     key={p.id}
                     style={{ animationDelay: `${120 + idx * 30}ms` }}
-                    className={`p-3 bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
+                    className={`p-3 glass-card bg-slate-950/80 border border-slate-800 rounded-xl flex items-center justify-between animate-card-in ${
                       p.id === myPlayerId
                         ? "outline outline-2 outline-emerald-300 outline-offset-2 shadow-lg shadow-emerald-400/20"
                         : ""
@@ -462,7 +462,7 @@ ${teamBlocks}
       <BetPanel />
 
       {/* Bet Lock Control */}
-      <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center gap-3 animate-card-in">
+      <div className="glass-card bg-slate-900 border border-amber-500/20 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center gap-3 animate-card-in">
         <div
           className={`p-2.5 rounded-xl border shrink-0 ${
             roomState.betsLocked
@@ -512,7 +512,7 @@ ${teamBlocks}
 
       {/* Draft Timeline / Audit Log */}
       {summary.draftHistory && summary.draftHistory.length > 0 && (
-        <div id="summary-timeline" className="scroll-mt-24 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <div id="summary-timeline" className="scroll-mt-24 glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
           <div className="flex items-center gap-2.5 border-b border-slate-800 pb-3">
             <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
               <History className="w-4 h-4" />

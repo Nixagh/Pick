@@ -138,3 +138,39 @@ export function useRoomPoster(
 
   return url;
 }
+
+const toneCache = new Map<string, 'light' | 'dark'>();
+
+/** Đo độ sáng trung bình (canvas 1×1) để chọn alpha panel phù hợp. */
+export async function loadPosterTone(posterUrl: string): Promise<'light' | 'dark'> {
+  const cached = toneCache.get(posterUrl);
+  if (cached) return cached;
+
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      try {
+        const size = 16;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext('2d');
+        if (!context) return resolve('dark');
+        context.drawImage(image, 0, 0, size, size);
+        const { data } = context.getImageData(0, 0, size, size);
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          sum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+        }
+        const luminance = sum / (data.length / 4);
+        const tone = luminance >= 0.5 ? 'light' : 'dark';
+        toneCache.set(posterUrl, tone);
+        resolve(tone);
+      } catch {
+        resolve('dark');
+      }
+    };
+    image.onerror = () => resolve('dark');
+    image.src = posterUrl;
+  });
+}

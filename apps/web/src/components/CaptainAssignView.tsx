@@ -195,7 +195,7 @@ export const CaptainAssignView: React.FC = () => {
               className={`p-5 rounded-2xl border transition-all cursor-pointer relative overflow-hidden animate-card-in ${
                 isSelected || isAlreadyCaptain
                   ? "bg-gradient-to-b from-amber-500/20 to-slate-900 border-amber-500 shadow-xl shadow-amber-500/10 ring-2 ring-amber-500/40 scale-102"
-                  : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                  : "glass-card bg-slate-900 border-slate-800 hover:border-slate-700"
               } ${!isHost && "cursor-default"} ${
                 player.id === myPlayerId
                   ? "bg-purple-950/60 outline outline-2 outline-emerald-300 outline-offset-2 shadow-emerald-400/20"
@@ -262,7 +262,7 @@ export const CaptainAssignView: React.FC = () => {
       {/* Team Assignment & Swap Widget */}
       {(selectedCaptainIds.length === numCaptains ||
         roomState.captains.length >= 2) && (
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl max-w-2xl mx-auto w-full space-y-4 animate-card-in">
+        <div className="glass-panel bg-slate-900 border border-slate-800 p-5 rounded-2xl max-w-2xl mx-auto w-full space-y-4 animate-card-in">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <h4 className="font-bold text-white text-sm flex items-center gap-2">
@@ -340,7 +340,7 @@ export const CaptainAssignView: React.FC = () => {
       {/* First Pick Selection */}
       {isHost &&
         (selectedCaptainIds.length === numCaptains || !isHostSelect) && (
-          <div className="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl max-w-lg mx-auto w-full space-y-3 text-center">
+          <div className="glass-panel bg-slate-900/90 border border-slate-800 p-5 rounded-2xl max-w-lg mx-auto w-full space-y-3 text-center">
             <div className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-center gap-2">
               <span>🎯 Đội trưởng nào được quyền Pick trước lượt đầu?</span>
             </div>
@@ -394,7 +394,7 @@ export const CaptainAssignView: React.FC = () => {
             </span>
           </button>
         ) : (
-          <div className="text-sm text-slate-400 flex items-center gap-2 bg-slate-900 border border-slate-800 px-4 py-2.5 rounded-xl">
+          <div className="text-sm text-slate-400 flex items-center gap-2 glass-card bg-slate-900 border border-slate-800 px-4 py-2.5 rounded-xl">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
             <span>Đang chờ Host bắt đầu vòng đấu Ban/Pick...</span>
           </div>

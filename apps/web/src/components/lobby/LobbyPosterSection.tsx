@@ -54,7 +54,7 @@ export const LobbyPosterSection: React.FC<Props> = ({ roomCode, isHost, posterVe
   };
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-2">
+    <div className="glass-card rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <ImageIcon className="w-3.5 h-3.5 text-indigo-300" />

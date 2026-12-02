@@ -1,12 +1,28 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useRoomStore } from '../store/useRoomStore';
-import { useRoomPoster } from '../lib/roomPoster';
+import { loadPosterTone } from '../lib/roomPoster';
 
-/** Nền poster mờ cho toàn bộ phase trong phòng; không có poster thì không render gì. */
-export const RoomBackdrop: React.FC = () => {
-  const roomCode = useRoomStore((s) => s.roomState?.code);
-  const posterVersion = useRoomStore((s) => s.posterVersion);
-  const posterUrl = useRoomPoster(roomCode, posterVersion);
+interface Props {
+  posterUrl: string | null;
+}
+
+/** Nền poster gần nguyên bản; chỉ hai dải scrim cục bộ cho header và thanh quay. */
+export const RoomBackdrop: React.FC<Props> = ({ posterUrl }) => {
+  const setPosterTone = useRoomStore((s) => s.setPosterTone);
+
+  useEffect(() => {
+    if (!posterUrl) {
+      setPosterTone(null);
+      return;
+    }
+    let cancelled = false;
+    loadPosterTone(posterUrl).then((tone) => {
+      if (!cancelled) setPosterTone(tone);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [posterUrl, setPosterTone]);
 
   if (!posterUrl) return null;
 
@@ -15,10 +31,12 @@ export const RoomBackdrop: React.FC = () => {
       <img
         src={posterUrl}
         alt=""
-        className="h-full w-full scale-105 object-cover blur-[14px]"
+        className="h-full w-full object-cover"
+        style={{ filter: 'blur(2px)', transform: 'scale(1.02)' }}
         draggable={false}
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/75 to-slate-950/90" />
+      <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-slate-950/55 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-slate-950/55 to-transparent" />
     </div>
   );
 };

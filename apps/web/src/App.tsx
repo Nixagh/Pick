@@ -22,6 +22,7 @@ import { AccountView } from './views/AccountView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { RoomBackdrop } from './components/RoomBackdrop';
+import { useRoomPoster } from './lib/roomPoster';
 import { unlockAudio } from './lib/audioEngine';
 import { setMusicSlot } from './lib/bgm';
 import { invalidateCosmeticCache, invalidateCosmeticCatalog } from './lib/cosmeticCatalog';
@@ -37,6 +38,8 @@ export const App: React.FC = () => {
     roomState,
     setRoomState,
     setPosterVersion,
+    posterVersion,
+    posterTone,
     setCurrentRole,
     setMyDisplayName,
     setMyScore,
@@ -45,6 +48,7 @@ export const App: React.FC = () => {
     setIsConnected,
   } = useRoomStore();
   const { user, initialized, fetchMe } = useAuthStore();
+  const roomPosterUrl = useRoomPoster(roomState?.code, posterVersion);
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialUrlRoom = urlParams.get('room') || '';
@@ -395,8 +399,12 @@ export const App: React.FC = () => {
   // If inside a room, render the phase components
   if (roomState) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col relative isolate">
-        <RoomBackdrop />
+      <div
+        className="min-h-screen bg-slate-950 flex flex-col relative isolate"
+        data-poster-on={roomPosterUrl ? '1' : undefined}
+        data-poster-tone={roomPosterUrl ? posterTone ?? undefined : undefined}
+      >
+        <RoomBackdrop posterUrl={roomPosterUrl} />
         <LiveDanmakuOverlay />
         <RoomChatDock />
         <Header />
