@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-02
 - Nhánh: `feat/room-poster-presets`
-- Trạng thái: **ĐÃ TRIỂN KHAI + KIỂM CHỨNG** (kết quả ở mục 8)
+- Trạng thái: rev 1 **đã triển khai + kiểm chứng** (mục 8); **rev 2 (mục 9) CHỜ TRIỂN KHAI** — poster phải nhìn rõ, panel chuyển glass liquid
 - Phạm vi: hai tính năng độc lập nhưng ship chung một đợt được:
   1. **Poster phòng**: host gắn ảnh nền lúc cấu hình phòng, ảnh lưu dạng data URL base64 trên phòng, hiển thị nền cho toàn bộ người trong phòng ở mọi phase và ở lịch sử trận.
   2. **Preset cấu hình nhanh**: vài bộ cấu hình dựng sẵn, admin quản lý; host áp một chạm trong Lobby.
@@ -252,3 +252,94 @@ Tổng ~2.5 ngày; có thể ship poster trước (ưu tiên cảm giác "phòng
 - Không migration/seed; preset fallback trong code; xoá hết bản ghi preset = quay về mặc định.
 - Poster chỉ nằm RAM khi phòng đang chạy (mất nếu restart giữa trận — cùng mức với toàn bộ state phòng), ghi Mongo một lần khi trận FINISHED.
 - PROD cần `restart` vì `apps/server/dist` + `packages/shared/dist` đổi.
+
+---
+
+## 9. Bản cập nhật rev 2 (2026-12-02): poster phải rõ — UI chuyển "glass liquid"
+
+Ảnh tham chiếu: `tmp/tos_common_ticket_2026_11_22_1795340851_219913.jpg` (poster anime sáng, nhiều chi tiết xanh/trắng). Rev 1 làm nền **blur 14px + overlay 85–90%** nên poster gần như biến mất — trái với mục tiêu "phòng có cá tính". Rev 2 đảo ngược tỷ lệ: **poster rõ, panel là kính mờ**.
+
+### 9.1 Nguyên tắc thị giác
+
+1. **Poster là nhân vật chính**: nền hiển thị gần nguyên bản — bỏ blur toàn màn hình, chỉ phủ các dải gradient cục bộ (dưới header, sau thanh quay) để chrome đọc được.
+2. **Panel = kính liquid**: nền tối bán trong suốt + `backdrop-filter: blur + saturate`, viền sáng mảnh, sheen góc trên trái; poster nhìn xuyên qua nhưng chữ vẫn đủ tương phản.
+3. **Không có poster → giữ UI đặc như hiện tại** (không bắt buộc glass khi nền trơn, tránh "kính trên không khí" vô nghĩa và tốn GPU).
+4. Poster **rất sáng** không được làm chữ mất đọc: hệ thống tự đo độ sáng trung bình của ảnh và tăng alpha nền panel (xem 9.3).
+
+### 9.2 Token glass (đề xuất)
+
+```css
+/* index.css — dùng CSS vars để đổi alpha theo tone poster */
+:root {
+  --glass-panel-bg: rgba(15, 23, 42, 0.42);   /* slate-950 @ 42% */
+  --glass-card-bg: rgba(2, 6, 23, 0.35);      /* card lồng trong panel */
+  --glass-chrome-bg: rgba(15, 23, 42, 0.60);  /* header / thanh sticky */
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-sheen: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 42%);
+  --glass-blur: 18px;
+}
+/* Poster sáng: data-poster-tone="light" trên wrapper phòng → tăng alpha */
+[data-poster-tone="light"] {
+  --glass-panel-bg: rgba(15, 23, 42, 0.52);
+  --glass-card-bg: rgba(2, 6, 23, 0.45);
+  --glass-chrome-bg: rgba(15, 23, 42, 0.68);
+}
+```
+
+Ba cấp:
+- **Chrome** (header, sticky thanh quay, chat dock): alpha cao hơn, blur 12px — nơi có nút hành động.
+- **Panel** (khung lớn Lobby/Draft/Summary): alpha vừa, blur 18px, viền + sheen.
+- **Card** (card người chơi, option button, ô số): alpha thấp hơn, **không thêm `backdrop-filter` lần hai** để tránh blur lồng blur (GPU đắt); chỉ kế thừa độ mờ của panel.
+- Input/select và modal xác nhận: giữ nền đặc (alpha ≥ 0.75) để chữ và trạng thái lỗi không bị nền phá.
+
+### 9.3 Backdrop mới + tự điều chỉnh theo độ sáng poster
+
+- `RoomBackdrop.tsx`:
+  - `img` **không blur** (hoặc `blur(2px)` tối đa), `object-cover`, không scale.
+  - Thay overlay toàn màn bằng 2 dải: `linear-gradient(slate-950/55 → transparent)` cao ~140px dưới header, và một dải mờ nhẹ ở đáy cho sticky bar; vùng giữa để trống cho poster.
+  - Đo tone: vẽ ảnh vào canvas 1×1 (downscale) → luminance trung bình; `> 0.6` ⇒ `data-poster-tone="light"` gắn lên wrapper phòng; client-side, chạy một lần mỗi posterVersion.
+  - Nút nhỏ "Xem poster" (icon Maximize) ở header hoặc góc phải dưới thanh quay: mở **lightbox** toàn màn hình (ảnh gốc, nền đen 90%, Esc/click để đóng). Poster luôn xem được trọn vẹn dù panel che.
+- Lobby: khối "Poster nền phòng" tăng preview lên full-width 16:9 (cao ~140px trong panel cấu hình) thay vì thumb 96×54.
+
+### 9.4 Danh sách bề mặt chuyển glass (chỉ khi phòng có poster)
+
+| Màn | Thành phần | Hiện tại | Rev 2 |
+| --- | --- | --- | --- |
+| Header phòng | `Header.tsx:58` | `bg-slate-900/80 backdrop-blur-md` | `glass-chrome` + viền dưới trắng 8% |
+| Lobby – Người chơi | `LobbyPlayersPanel.tsx:80` | `bg-slate-900 border-slate-800` | `glass-panel`; card người chơi → `glass-card` |
+| Lobby – Cấu hình | `LobbyConfigPanel.tsx:447` | `bg-slate-900` | `glass-panel`; các khối con `bg-slate-950/40` → `glass-card` |
+| Lobby – Thanh quay sticky | `LobbyConfigPanel.tsx:1054` | `bg-slate-900/95` | `glass-chrome` |
+| Draft | khung chọn/turn, cột đội, pool | `bg-slate-900`/`bg-slate-950` | `glass-panel` + `glass-card` |
+| Captain / Minigame | card gán đội trưởng, HUD tiến độ | nền đặc | `glass-panel`/`glass-card` |
+| Summary | card kết quả, bảng ranking, thẻ kết án | nền đặc | `glass-panel`, hàng bảng giữ alpha ≥ 0.5 |
+| Spin V2 | chỉ HUD/chip/panel phụ | nền đặc | glass nhẹ; **sân khấu 3D giữ nguyên** |
+| Chat dock / toast | panel chat | nền đặc | `glass-chrome`; toast giữ nguyên (đã nổi) |
+| Modal xác nhận / nhập liệu | — | nền đặc | **giữ đặc** (an toàn thao tác) |
+| Trang Lịch sử / Admin | — | — | **không đổi** (ngoài phòng, không có poster) |
+
+Không đổi: màu nhấn brand/emerald/rose của nút, trạng thái disabled, badge tier, icon.
+
+### 9.5 Cách triển khai
+
+1. `index.css`: thêm biến + utility `.glass-panel`, `.glass-card`, `.glass-chrome` (Tailwind `@layer components`), kèm `@supports not (backdrop-filter: blur(1px))` fallback `background: rgba(2,6,23,.92)`.
+2. `RoomBackdrop.tsx`: bỏ blur/overlay cũ, thêm scrim cục bộ + đo tone + expose `posterTone` qua store (cùng chỗ `posterVersion`).
+3. Thay class ở các file trong bảng 9.4 — **chỉ render glass khi `posterUrl` tồn tại** (component đọc store); không poster thì giữ class cũ, tránh regression giao diện thường.
+4. Lightbox `PosterLightbox.tsx` + nút mở; đóng bằng Esc/click, khóa scroll (dùng pattern modal sẵn có).
+5. QA bằng 3 ảnh: poster sáng (ảnh tham chiếu), poster tối (accessory webp), không poster; đo tương phản chữ panel ≥ 4.5:1 bằng script; chụp ảnh từng phase.
+
+### 9.6 Rủi ro & cách chặn
+
+- **Chữ mờ trên poster sáng** → alpha theo tone + test contrast tự động; panel nhỏ (option button) alpha tối thiểu 0.35.
+- **GPU nặng do blur lồng** → chỉ blur ở cấp panel/chrome; card dùng nền alpha, không `backdrop-filter`.
+- **Rối thị giác khi poster nhiều chi tiết** → sheen thấp (10%), viền 1px trắng/12, bo góc 2xl; không thêm animation nền.
+- **Screenshot/regression test cũ** tham chiếu class `blur-` của backdrop → cập nhật QA script tương ứng (backdrop giờ chỉ có `data-poster-tone`).
+- Poster rất tối → `data-poster-tone="dark"` giữ alpha gốc; không cần tăng.
+
+### 9.7 Quyết định chờ chốt khi triển khai rev 2
+
+| Mã | Câu hỏi | Đề xuất |
+| --- | --- | --- |
+| D7 | Blur nền poster | 0–2px (gần như rõ hoàn toàn); không blur toàn màn |
+| D8 | Alpha panel | 0.42 / sáng +0.10 tự động; card 0.35 |
+| D9 | Lightbox xem poster | Có, nút ở header + Esc/click đóng |
+| D10 | Phạm vi glass | Toàn bộ phase trong phòng (trừ modal nhập liệu/confirm), không đổi Lịch sử/Admin |
