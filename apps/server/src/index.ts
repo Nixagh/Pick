@@ -7,6 +7,7 @@ import { config } from "./config";
 import { connectMongoDB, mongoose } from "./store/mongoService";
 import { createRateLimiter } from "./middleware/rateLimit";
 import { roomRouter } from "./routes/roomRoutes";
+import { roomPresetRouter } from "./routes/roomPresetRoutes";
 import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
 import { leaderboardRouter } from "./routes/leaderboardRoutes";
@@ -146,6 +147,7 @@ app.use("/media/cosmetics", (_req, res) => res.status(404).end());
 
 // routes
 app.use("/api/rooms", roomRouter);
+app.use("/api/room-presets", roomPresetRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/bgm", bgmRouter);
 app.use("/api/badges", badgeRouter);

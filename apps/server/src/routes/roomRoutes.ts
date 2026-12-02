@@ -96,6 +96,8 @@ roomRouter.get('/history', async (req, res) => {
         winningTeamId: r.matchSummary?.winningTeamId || null,
         betCount: r.bets?.length || 0,
         betsLocked: !!r.betsLocked,
+        hasPoster: !!r.posterUrl,
+        posterThumbUrl: r.posterThumbUrl || null,
         ranking: ranking
           ? {
               finalized: !!ranking.finalizedAt,
@@ -124,6 +126,28 @@ roomRouter.get('/history', async (req, res) => {
       page: page || 1,
       totalPages: limit ? Math.ceil(total / limit) : 1,
     });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// Poster nền phòng: phòng đang sống đọc từ RAM, phòng đã kết thúc fallback Mongo.
+// Ảnh tách khỏi ROOM_STATE_UPDATE để mỗi gói tin realtime không mang theo base64.
+roomRouter.get('/:code/poster', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase();
+    const live = roomService.getPoster(code);
+    if (live) return res.json(live);
+
+    const finished = await mongoStore.getFinishedRoomById(code);
+    if (finished?.posterUrl) {
+      return res.json({
+        posterUrl: finished.posterUrl,
+        posterThumbUrl: finished.posterThumbUrl,
+        posterVersion: finished.posterVersion,
+      });
+    }
+    return res.status(404).json({ error: 'Phòng không có poster' });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }

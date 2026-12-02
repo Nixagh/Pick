@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 import { PlayerSelectionPreview, RoomState } from "@banpick/shared";
 import { notify } from "../../store/useToastStore";
+import { useRoomStore } from "../../store/useRoomStore";
 import { buildTeamViews } from "../../lib/teamUi";
+import { LobbyPresetPicker } from "./LobbyPresetPicker";
+import { LobbyPosterSection } from "./LobbyPosterSection";
 
 interface Props {
   room: RoomState;
@@ -301,6 +304,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
       return false;
     }
   });
+  const posterVersion = useRoomStore((store) => store.posterVersion);
   useEffect(() => {
     try {
       window.localStorage.setItem(ADVANCED_OPEN_KEY, showAdvanced ? "1" : "0");
@@ -454,6 +458,13 @@ export const LobbyConfigPanel: React.FC<Props> = ({
         </div>
 
         <div className="space-y-4">
+          {isHost && <LobbyPresetPicker roomCode={room.code} />}
+          <LobbyPosterSection
+            roomCode={room.code}
+            isHost={isHost}
+            posterVersion={posterVersion}
+          />
+
           {/* Team Count Presets */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">

@@ -212,8 +212,17 @@ export const HistoryView: React.FC = () => {
                       </span>
                       <span className="text-[11px] text-slate-400">Host: {room.hostDisplayName}</span>
                     </div>
-                    <span className="text-[11px] text-slate-500 flex items-center gap-1 font-mono">
-                      <Clock className="w-3 h-3" /> {dateStr}
+                    <span className="text-[11px] text-slate-500 flex items-center gap-2 font-mono">
+                      {room.posterThumbUrl && (
+                        <img
+                          src={room.posterThumbUrl}
+                          alt={`Poster phòng ${room.code}`}
+                          className="h-7 w-12 rounded-md border border-slate-700 object-cover"
+                        />
+                      )}
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" /> {dateStr}
+                      </span>
                     </span>
                   </div>
 

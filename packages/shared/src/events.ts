@@ -46,6 +46,22 @@ export interface ClientToServerEvents {
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
+  /** Host đặt/xóa poster nền phòng (chỉ khi WAITING). Ảnh gửi kèm dạng data URL. */
+  UPDATE_ROOM_POSTER: (
+    payload: {
+      roomCode: string;
+      posterUrl: string;
+      posterThumbUrl?: string;
+    },
+    callback?: (res: { success: boolean; error?: string }) => void
+  ) => void;
+
+  /** Host áp preset cấu hình phòng (chỉ khi WAITING); server sanitize whitelist. */
+  APPLY_ROOM_PRESET: (
+    payload: { roomCode: string; presetId: string },
+    callback?: (res: { success: boolean; error?: string; name?: string }) => void
+  ) => void;
+
   REMOVE_PLAYER: (
     payload: {
       roomCode: string;
@@ -251,6 +267,8 @@ export type DataScope =
 
 export interface ServerToClientEvents {
   ROOM_STATE_UPDATE: (payload: { state: RoomState; role?: 'HOST' | 'CAPTAIN' | 'PLAYER'; playerId?: string }) => void;
+  /** Poster phòng vừa đổi; client tải lại qua GET /api/rooms/:code/poster. */
+  ROOM_POSTER_UPDATED: (payload: { code: string; posterVersion: number }) => void;
   SPIN_STARTED: (payload: { durationMs: number }) => void;
   SPIN_RESULT: (payload: { topPlayers: Player[]; nextStep: 'HOST_ASSIGN' | 'RANDOM_CAPTAINS' }) => void;
   CAPTAINS_ASSIGNED: (payload: { captains: CaptainInfo[]; draftReady: boolean }) => void;

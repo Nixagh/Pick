@@ -136,6 +136,17 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
           </div>
         </div>
 
+        {room.posterUrl && (
+          <div className="relative h-40 sm:h-52 overflow-hidden bg-slate-950">
+            <img
+              src={room.posterUrl}
+              alt={`Poster phòng ${room.code}`}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-900/10 via-slate-900/40 to-slate-900" />
+          </div>
+        )}
+
         {/* Team Matchup Overview */}
         <div className="p-6 sm:p-8 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -186,6 +186,9 @@ export class RoomRepository {
       bets: doc.bets || [],
       betsLocked: doc.betsLocked || false,
       betsLockedAt: doc.betsLockedAt,
+      posterUrl: doc.posterUrl,
+      posterThumbUrl: doc.posterThumbUrl,
+      posterVersion: doc.posterVersion,
       serverTimeMs: doc.serverTimeMs || Date.now(),
     };
   }
@@ -208,6 +211,9 @@ export class RoomRepository {
       bets: room.bets || [],
       betsLocked: room.betsLocked === true,
       betsLockedAt: room.betsLockedAt,
+      posterUrl: room.posterUrl,
+      posterThumbUrl: room.posterThumbUrl,
+      posterVersion: room.posterVersion,
       serverTimeMs: room.serverTimeMs || Date.now(),
     };
   }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, Disc, History as HistoryIcon, Music2, Palette, Swords, Users } from 'lucide-react';
+import { Award, Disc, History as HistoryIcon, Layers, Music2, Palette, Swords, Users } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
 import { PlayerAvatar } from '../components/PlayerAvatar';
@@ -14,14 +14,16 @@ import { AdminUsersTab } from './admin/AdminUsersTab';
 import { AdminBgmTab } from './admin/AdminBgmTab';
 import { AdminBadgesTab } from './admin/AdminBadgesTab';
 import { AdminCosmeticsTab } from './admin/AdminCosmeticsTab';
+import { AdminPresetsTab } from './admin/AdminPresetsTab';
 
-type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'BGM' | 'BADGES' | 'COSMETICS';
+type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'PRESETS' | 'BGM' | 'BADGES' | 'COSMETICS';
 
 const TAB_LABEL: Record<AdminTab, string> = {
   USERS: 'Người dùng & Hồ sơ',
   HISTORY: 'Lịch sử trận',
   CLANS: 'Tộc / Hệ',
   SPIN: 'Spin Method V2',
+  PRESETS: 'Preset phòng',
   BGM: 'Nhạc nền',
   BADGES: 'Huy hiệu',
   COSMETICS: 'Ngoại trang',
@@ -32,12 +34,13 @@ const TAB_ICON: Record<AdminTab, React.ReactNode> = {
   HISTORY: <HistoryIcon className="w-4 h-4" />,
   CLANS: <Swords className="w-4 h-4" />,
   SPIN: <Disc className="w-4 h-4" />,
+  PRESETS: <Layers className="w-4 h-4" />,
   BGM: <Music2 className="w-4 h-4" />,
   BADGES: <Award className="w-4 h-4" />,
   COSMETICS: <Palette className="w-4 h-4" />,
 };
 
-const TABS: AdminTab[] = ['USERS', 'HISTORY', 'CLANS', 'SPIN', 'BGM', 'BADGES', 'COSMETICS'];
+const TABS: AdminTab[] = ['USERS', 'HISTORY', 'CLANS', 'SPIN', 'PRESETS', 'BGM', 'BADGES', 'COSMETICS'];
 
 export const AdminView: React.FC = () => {
   const { user } = useAuthStore();
@@ -151,6 +154,7 @@ export const AdminView: React.FC = () => {
           />
         )}
         {activeTab === 'SPIN' && <AdminSpinTab />}
+        {activeTab === 'PRESETS' && <AdminPresetsTab />}
         {activeTab === 'BGM' && <AdminBgmTab />}
         {activeTab === 'BADGES' && <AdminBadgesTab />}
         {activeTab === 'COSMETICS' && <AdminCosmeticsTab />}

@@ -416,4 +416,28 @@ export interface RoomState {
     startTimeMs: number;
     spinResult?: SpinResult;
   };
+
+  /**
+   * Poster phòng: ảnh data URL nằm trên room object nhưng KHÔNG enumerable (bị JSON.stringify
+   * bỏ qua) để mỗi ROOM_STATE_UPDATE không mang theo ~300KB ảnh; client tải qua
+   * GET /api/rooms/:code/poster và refresh khi posterVersion đổi.
+   */
+  posterUrl?: string;
+  posterThumbUrl?: string;
+  posterVersion?: number;
 }
+
+/** Các field cấu hình host được phép áp từ preset (không gồm cấu hình admin như event %/trọng số). */
+export type RoomPresetConfig = Omit<
+  Partial<RoomConfig>,
+  'eventProbabilities' | 'playerSelectionWindowSize' | 'playerSelectionFullWindowPolicy' | 'playerSelectionWeights' | 'playerSelectionZeroGuarantee'
+>;
+
+export interface RoomPreset {
+  id: string;
+  name: string;
+  description?: string;
+  order: number;
+  config: RoomPresetConfig;
+}
+

@@ -56,6 +56,8 @@ export const copyRoomIdentity = (fromCode: string, toCode: string): void => {
 
 interface RoomStoreState {
   roomState: RoomState | null;
+  /** Version poster gần nhất (từ state hoặc event ROOM_POSTER_UPDATED) để tải lại ảnh nền. */
+  posterVersion: number | null;
   currentRole: 'HOST' | 'CAPTAIN' | 'PLAYER';
   myPlayerId: string | null; // ID này chỉ dùng trong socket session
   myDisplayName: string;
@@ -65,6 +67,7 @@ interface RoomStoreState {
   isSpinning: boolean;
 
   setRoomState: (state: RoomState | null) => void;
+  setPosterVersion: (version: number | null) => void;
   setCurrentRole: (role: 'HOST' | 'CAPTAIN' | 'PLAYER') => void;
   setMyPlayerId: (id: string | null) => void;
   setMyDisplayName: (name: string) => void;
@@ -78,6 +81,7 @@ interface RoomStoreState {
 
 export const useRoomStore = create<RoomStoreState>((set) => ({
   roomState: null,
+  posterVersion: null,
   currentRole: 'PLAYER',
   myPlayerId: null, // Socket session ID, reset mỗi khi vào room mới
   myDisplayName: '',
@@ -87,6 +91,7 @@ export const useRoomStore = create<RoomStoreState>((set) => ({
   isSpinning: false,
 
   setRoomState: (roomState) => set({ roomState }),
+  setPosterVersion: (posterVersion) => set({ posterVersion }),
   setCurrentRole: (currentRole) => set({ currentRole }),
   setMyPlayerId: (myPlayerId) => {
     if (myPlayerId) safeSet('banpick_player_id', myPlayerId);
@@ -116,7 +121,7 @@ export const useRoomStore = create<RoomStoreState>((set) => ({
     url.searchParams.delete('room');
     window.history.pushState({}, '', url.toString());
     
-    set({ roomState: null, currentRole: 'PLAYER', myPlayerId: null });
+    set({ roomState: null, posterVersion: null, currentRole: 'PLAYER', myPlayerId: null });
   },
   setFullProfile: (profile) => {
     if (profile.myDisplayName) safeSet('banpick_player_name', profile.myDisplayName);

@@ -10,6 +10,8 @@ import { adminBadgeRouter } from './adminBadgeRoutes';
 import { adminCosmeticRouter } from './adminCosmeticRoutes';
 import { validateDto, ValidationError } from '../dtos/validation';
 import { OfflineMatchSchema } from '../dtos/offlineMatch';
+import { RoomPresetInputSchema } from '../dtos/roomPreset';
+import { roomPresetService } from '../services/roomPresetService';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
@@ -153,6 +155,61 @@ adminRouter.post('/spin-config', async (req, res) => {
   } catch (err: any) {
     const isValidationError = /không hợp lệ|Xác suất|Tổng xác suất/.test(err.message || '');
     return res.status(isValidationError ? 400 : 500).json({ error: err.message });
+  }
+});
+
+// ----- Preset cấu hình phòng -----
+adminRouter.get('/room-presets', async (_req, res) => {
+  try {
+    return res.json({ presets: await roomPresetService.list() });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+adminRouter.post('/room-presets', async (req, res) => {
+  try {
+    const input = validateDto(RoomPresetInputSchema, req.body);
+    const preset = await roomPresetService.create(input);
+    return res.status(201).json({ success: true, preset });
+  } catch (err: any) {
+    const status = err instanceof ValidationError || /không hợp lệ|không được lớn hơn/.test(err.message || '') ? 400 : 500;
+    return res.status(status).json({ error: err.message });
+  }
+});
+
+adminRouter.put('/room-presets/:id', async (req, res) => {
+  try {
+    const input = validateDto(RoomPresetInputSchema, req.body);
+    const preset = await roomPresetService.update(req.params.id, input);
+    if (!preset) {
+      return res.status(404).json({ error: 'Không tìm thấy preset để sửa' });
+    }
+    return res.json({ success: true, preset });
+  } catch (err: any) {
+    const status = err instanceof ValidationError || /không hợp lệ|không được lớn hơn/.test(err.message || '') ? 400 : 500;
+    return res.status(status).json({ error: err.message });
+  }
+});
+
+adminRouter.delete('/room-presets', async (_req, res) => {
+  try {
+    const count = await roomPresetService.deleteAll();
+    return res.json({ success: true, count });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+adminRouter.delete('/room-presets/:id', async (req, res) => {
+  try {
+    const success = await roomPresetService.delete(req.params.id);
+    if (!success) {
+      return res.status(404).json({ error: 'Không tìm thấy preset để xóa' });
+    }
+    return res.json({ success: true });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
   }
 });
 // Admin xếp hạng / khóa trận trên màn hình Summary (dự phòng khi Host không thao tác được)

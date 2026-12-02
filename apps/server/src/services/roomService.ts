@@ -34,6 +34,8 @@ import {
   pickCaptainIds,
 } from './room/spin';
 import { refreshRoomTiers } from './room/tiers';
+import { applyPosterToRoom, normalizePoster } from './room/poster';
+import { roomPresetService } from './roomPresetService';
 import {
   getPlayerSelectionPreview,
   selectTopPlayersWithHistory,
@@ -333,6 +335,64 @@ export class RoomService {
 
     this.roomStore.saveRoom(room);
     return room;
+  }
+
+  /** Host đặt/đổi/xóa poster nền phòng khi phòng còn chờ. */
+  public updatePoster(
+    roomCode: string,
+    hostPlayerId: string,
+    posterUrl: unknown,
+    posterThumbUrl: unknown
+  ): RoomState {
+    const room = this.requireRoom(roomCode);
+    this.requireHost(room, hostPlayerId, 'đặt poster phòng');
+    if (room.status !== 'WAITING') {
+      throw new Error('Chỉ có thể đổi poster khi phòng đang chờ');
+    }
+
+    const normalized = normalizePoster(posterUrl, posterThumbUrl);
+    applyPosterToRoom(room, normalized.posterUrl, normalized.posterThumbUrl);
+    room.posterVersion = Date.now();
+    this.roomStore.saveRoom(room);
+    return room;
+  }
+
+  public getPoster(
+    roomCode: string
+  ): { posterUrl: string; posterThumbUrl?: string; posterVersion?: number } | null {
+    const room = this.roomStore.getRoom(roomCode);
+    if (!room?.posterUrl) return null;
+    return {
+      posterUrl: room.posterUrl,
+      posterThumbUrl: room.posterThumbUrl,
+      posterVersion: room.posterVersion,
+    };
+  }
+
+  /** Áp preset cấu hình (chỉ field host được phép) khi phòng còn chờ. */
+  public async applyPreset(
+    roomCode: string,
+    hostPlayerId: string,
+    presetId: string
+  ): Promise<{ room: RoomState; name: string }> {
+    const room = this.requireRoom(roomCode);
+    this.requireHost(room, hostPlayerId, 'áp preset');
+    if (room.status !== 'WAITING') {
+      throw new Error('Chỉ có thể áp preset khi phòng đang chờ');
+    }
+    if (typeof presetId !== 'string' || !presetId) {
+      throw new Error('Preset không hợp lệ');
+    }
+
+    const preset = await roomPresetService.getById(presetId);
+    if (!preset) throw new Error('Preset không tồn tại');
+
+    room.config = mergeConfig(room.config, preset.config as Partial<RoomConfig>);
+    Object.values(room.teams).forEach((team) => {
+      team.name = resolveTeamName(room.config, team.teamIndex - 1);
+    });
+    this.roomStore.saveRoom(room);
+    return { room, name: preset.name };
   }
 
   public async finishClanReroll(

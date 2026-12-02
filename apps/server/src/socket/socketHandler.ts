@@ -248,6 +248,39 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
+    // 3b. UPDATE_ROOM_POSTER — ảnh không đi kèm ROOM_STATE_UPDATE
+    safeOn(socket, 'UPDATE_ROOM_POSTER', async ({ roomCode, posterUrl, posterThumbUrl }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const updatedRoom = roomService.updatePoster(roomCode, player.id, posterUrl, posterThumbUrl);
+        io.to(roomCode.toUpperCase()).emit('ROOM_POSTER_UPDATED', {
+          code: updatedRoom.code,
+          posterVersion: updatedRoom.posterVersion ?? Date.now(),
+        });
+        if (callback) callback({ success: true });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
+    // 3c. APPLY_ROOM_PRESET — preset chỉ chứa field host được phép
+    safeOn(socket, 'APPLY_ROOM_PRESET', async ({ roomCode, presetId }, callback) => {
+      try {
+        const { player } = requireHost(socket, roomCode);
+        const { room: updatedRoom, name } = await roomService.applyPreset(
+          roomCode,
+          player.id,
+          presetId
+        );
+        io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
+        if (callback) callback({ success: true, name });
+      } catch (err: any) {
+        if (callback) callback({ success: false, error: err.message });
+        socket.emit('ERROR_NOTIFICATION', { message: err.message });
+      }
+    });
+
     // 4. REMOVE_PLAYER
     safeOn(socket, 'REMOVE_PLAYER', async ({ roomCode, playerId }, callback) => {
       try {

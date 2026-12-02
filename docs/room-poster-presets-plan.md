@@ -1,8 +1,8 @@
 # Kế hoạch: poster nền cho phòng + preset cấu hình phòng nhanh
 
 - Ngày: 2026-12-02
-- Nhánh: `docs/room-poster-presets`
-- Trạng thái: **ĐÃ CHỐT QUYẾT ĐỊNH (D1–D4, D6) — chờ lệnh triển khai**
+- Nhánh: `feat/room-poster-presets`
+- Trạng thái: **ĐÃ TRIỂN KHAI + KIỂM CHỨNG** (kết quả ở mục 8)
 - Phạm vi: hai tính năng độc lập nhưng ship chung một đợt được:
   1. **Poster phòng**: host gắn ảnh nền lúc cấu hình phòng, ảnh lưu dạng data URL base64 trên phòng, hiển thị nền cho toàn bộ người trong phòng ở mọi phase và ở lịch sử trận.
   2. **Preset cấu hình nhanh**: vài bộ cấu hình dựng sẵn, admin quản lý; host áp một chạm trong Lobby.
@@ -214,3 +214,41 @@ Browser (Playwright, ảnh thật):
 | Test + verify browser + docs | ~0.5 ngày |
 
 Tổng ~2.5 ngày; có thể ship poster trước (ưu tiên cảm giác "phòng có cá tính"), preset sau.
+
+---
+
+## 8. Kết quả triển khai (2026-12-02)
+
+### 8.1 Khác biệt so với bản nháp
+
+| Điểm | Bản nháp | Đã làm | Lý do |
+| --- | --- | --- | --- |
+| Poster trên room object | field thường, chỉ tách khỏi `RoomState` broadcast | field `posterUrl/posterThumbUrl` gắn bằng `Object.defineProperty(enumerable:false)` | Room object **chính là** payload `ROOM_STATE_UPDATE`; JSON.stringify bỏ qua non-enumerable nên không phải sửa 20+ điểm emit, vẫn đọc được trực tiếp để ghi Mongo khi trận kết thúc. `RoomState` chỉ khai báo `posterVersion`. |
+| Lấy poster | `GET /api/rooms/:code/poster` | Giữ nguyên + fallback Mongo cho phòng FINISHED | Ảnh chỉ nằm RAM khi phòng sống; lịch sử đọc từ Mongo. |
+| Preset lưu | collection DB | `room_presets` (name/description/order/config Mixed, validate DTO) | — |
+| Endpoint admin | `/api/admin/room-presets` | GET list, POST, PUT `/:id`, DELETE `/:id`, DELETE tất cả (khôi phục mặc định) | Nút "Khôi phục mặc định" xoá hết bản ghi → API trả 3 preset code. |
+| 3 preset mặc định | gợi ý | `default:2v2-nhanh` (Top 4, 20s), `default:4-doi-8-nguoi` (Top 8, 4 đội, minigame), `default:giao-luu-12` (12 người, AUTO_TIER, spin V2 NIGHT) | — |
+| Lịch sử list | `hasPoster` + thumb | giữ nguyên; detail có `posterUrl` qua `mapToRoomState` | List 8 phòng chỉ tải thumb ~5KB mỗi cái. |
+| Nhãn admin | — | select preset dùng nhãn tiếng Việt (`Đội trưởng chọn người`, `Ngẫu nhiên đều`...) | Đồng bộ ngôn ngữ UI. |
+
+### 8.2 Test tự động
+
+- `apps/server/test/roomPoster.test.cjs` (6 ca): đặt/đọc/xoá poster, version tăng, **assert JSON của room không chứa posterUrl/ảnh**, regex MIME, giới hạn 600k/60k, chỉ host + chỉ WAITING.
+- `apps/server/test/roomPresets.test.cjs` (8 ca): fallback 3 presets khi DB trống; DB có bản ghi thì chỉ trả bản ghi; sanitize bỏ field admin; DTO strict từ chối `eventProbabilities`/`playerSelectionWeights`; `numCaptains > maxPlayers` bị chặn; áp preset mặc định đổi field host và **giữ nguyên event %/trọng số/N**; preset lạ/non-host/đã chạy bị từ chối; preset 4 đội ghi đúng `teamNames/teamColors`.
+- Toàn bộ suite: **291/291 pass**; lint 0 error (16 warning cũ có sẵn).
+
+### 8.3 Kiểm chứng browser (Playwright, ảnh thật, DB QA)
+
+- **Lobby host** (`tmp/qa-poster-presets-20261202/01-host-lobby-poster.png`): dải chip preset hiển thị 3 preset; bấm "2v2 nhanh" → toast "Đã áp preset 2v2 nhanh", Top N đổi thành 4; upload ảnh webp → preview hiện, ảnh nén còn ~31–71KB, nền blur phủ toàn sảnh.
+- **Người chơi thứ hai** (`02-partner-backdrop.png`): join bằng mã thấy cùng nền blur; phần poster ghi "Ảnh nền do Host đặt cho phòng."
+- **Reload + rejoin host**: bấm "Gia Nhập Phòng Đấu" → poster vẫn còn (RAM room giữ poster, JOIN trả `posterVersion`).
+- **Xoá poster**: cả host và partner mất nền ngay sau event, preview về ô "16:9", toast "Đã xoá poster phòng".
+- **Lịch sử** (`04-history-card-thumb.png`, `05-history-detail-hero.png`, room giả lập QAPOSTER đã xoá sau test): card có thumb 48×27 cạnh giờ; modal chi tiết có hero 16:9 mờ dần xuống nội dung.
+- **Admin** (`03-admin-presets.png`): tab "Preset phòng" liệt kê 3 preset mặc định (badge "mặc định", chỉ đọc), tạo "QA Preset 6" thành công, xoá sạch sau test; lobby tải lại danh sách qua `invalidatePresetCache`.
+- API lịch sử: list trả `hasPoster=true` + thumb, **không kèm posterUrl đầy đủ**; detail trả `posterUrl`; `GET /api/rooms/QAPOSTER/poster` fallback Mongo trả 200. 0 lỗi console (ngoài 2 fetch 404 hợp lệ khi phòng chưa có poster).
+
+### 8.4 Vận hành
+
+- Không migration/seed; preset fallback trong code; xoá hết bản ghi preset = quay về mặc định.
+- Poster chỉ nằm RAM khi phòng đang chạy (mất nếu restart giữa trận — cùng mức với toàn bộ state phòng), ghi Mongo một lần khi trận FINISHED.
+- PROD cần `restart` vì `apps/server/dist` + `packages/shared/dist` đổi.

@@ -21,6 +21,7 @@ import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
+import { RoomBackdrop } from './components/RoomBackdrop';
 import { unlockAudio } from './lib/audioEngine';
 import { setMusicSlot } from './lib/bgm';
 import { invalidateCosmeticCache, invalidateCosmeticCatalog } from './lib/cosmeticCatalog';
@@ -35,6 +36,7 @@ export const App: React.FC = () => {
   const {
     roomState,
     setRoomState,
+    setPosterVersion,
     setCurrentRole,
     setMyDisplayName,
     setMyScore,
@@ -161,6 +163,7 @@ export const App: React.FC = () => {
             saveRoomIdentity(currentRoom.code, res.playerId, res.playerToken);
           }
           setRoomState(res.state);
+          setPosterVersion(res.state.posterVersion ?? null);
         } else if (res?.error) {
           console.warn('[Socket] Rejoin failed:', res.error);
           notify.error(res.error);
@@ -175,6 +178,7 @@ export const App: React.FC = () => {
 
     socket.on('ROOM_STATE_UPDATE', ({ state, role, playerId }) => {
       setRoomState(state);
+      setPosterVersion(state.posterVersion ?? null);
       const store = useRoomStore.getState();
       if (playerId) setMyPlayerId(playerId);
       const myId = playerId || store.myPlayerId;
@@ -195,6 +199,10 @@ export const App: React.FC = () => {
         store.setMyScore(String(myPlayer.score));
         store.setMyAvatarUrl(myPlayer.avatarUrl || '');
       }
+    });
+
+    socket.on('ROOM_POSTER_UPDATED', ({ posterVersion }) => {
+      setPosterVersion(posterVersion);
     });
 
     socket.on('DATA_CHANGED', ({ scopes }) => {
@@ -269,6 +277,7 @@ export const App: React.FC = () => {
       socket.off('connect');
       socket.off('disconnect');
       socket.off('ROOM_STATE_UPDATE');
+      socket.off('ROOM_POSTER_UPDATED');
       socket.off('DATA_CHANGED');
       socket.off('ERROR_NOTIFICATION');
       socket.off('ROOM_REMOVED');
@@ -386,7 +395,8 @@ export const App: React.FC = () => {
   // If inside a room, render the phase components
   if (roomState) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col relative">
+      <div className="min-h-screen bg-slate-950 flex flex-col relative isolate">
+        <RoomBackdrop />
         <LiveDanmakuOverlay />
         <RoomChatDock />
         <Header />

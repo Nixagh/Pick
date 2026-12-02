@@ -66,6 +66,9 @@ export interface IRoom extends Document {
   }[];
   betsLocked?: boolean;
   betsLockedAt?: number;
+  posterUrl?: string;
+  posterThumbUrl?: string;
+  posterVersion?: number;
   serverTimeMs: number;
   createdAt: Date;
   updatedAt: Date;
@@ -134,6 +137,9 @@ export const RoomSchema = new Schema<IRoom>({
   bets: { type: [BetSchema], default: [] },
   betsLocked: { type: Boolean, default: false },
   betsLockedAt: { type: Number },
+  posterUrl: { type: String, default: undefined },
+  posterThumbUrl: { type: String, default: undefined },
+  posterVersion: { type: Number, default: undefined },
   serverTimeMs: { type: Number, default: Date.now },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
