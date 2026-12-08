@@ -144,6 +144,7 @@ export const SummaryView: React.FC = () => {
   const [recapOpen, setRecapOpen] = useState(false);
 
   const summary = roomState?.matchSummary;
+  const manyTeams = Object.keys(summary?.teams || {}).length >= 8;
   const isHost = currentRole === "HOST";
 
   useEffect(() => {
@@ -323,18 +324,18 @@ ${teamBlocks}
               key={view.id}
               style={{ animationDelay: `${index * 80}ms` }}
               className={`glass-card bg-slate-900 border-2 ${palette.border} rounded-2xl shadow-2xl relative overflow-hidden animate-card-in ${
-                isSealed ? "p-3.5" : "p-6"
+                isSealed || manyTeams ? "p-3.5" : "p-6"
               }`}
             >
               <div
                 className={`flex items-center justify-between border-b border-slate-800 ${
-                  isSealed ? "mb-2.5 gap-2 pb-2.5" : "mb-4 pb-4"
+                  isSealed || manyTeams ? "mb-2.5 gap-2 pb-2.5" : "mb-4 pb-4"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <div
                     className={`shrink-0 rounded-xl ${palette.bg} ${palette.textStrong} border ${palette.border} flex items-center justify-center font-black ${
-                      isSealed ? "h-8 w-8 text-sm" : "h-12 w-12 text-xl"
+                      isSealed || manyTeams ? "h-8 w-8 text-sm" : "h-12 w-12 text-xl"
                     }`}
                   >
                     {String.fromCharCode(65 + index)}
@@ -342,7 +343,7 @@ ${teamBlocks}
                   <div className="min-w-0">
                     <h3
                       className={`truncate font-extrabold text-white ${
-                        isSealed ? "text-sm" : "text-lg"
+                        isSealed || manyTeams ? "text-sm" : "text-lg"
                       }`}
                     >
                       {view.name}
@@ -356,15 +357,15 @@ ${teamBlocks}
                 </div>
                 <div
                   className={`shrink-0 ${
-                    isSealed ? "flex items-baseline gap-1" : "text-right"
+                    isSealed || manyTeams ? "flex items-baseline gap-1" : "text-right"
                   }`}
                 >
-                  {!isSealed && (
+                  {!isSealed && !manyTeams && (
                     <span className="text-xs text-slate-400 block">Tổng điểm</span>
                   )}
                   <span
                     className={`font-mono font-black ${palette.textStrong} ${
-                      isSealed ? "text-sm" : "text-2xl"
+                      isSealed || manyTeams ? "text-sm" : "text-2xl"
                     }`}
                   >
                     {team?.totalScore ?? 0}

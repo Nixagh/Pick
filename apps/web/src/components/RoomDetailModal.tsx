@@ -28,6 +28,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
   const summary = room.matchSummary;
   const teams = room.teams ? (Array.isArray(room.teams) ? room.teams : Object.values(room.teams)) : [];
   const teamViews = buildTeamViews(room.config, teams as any, room.config?.numCaptains);
+  const manyTeams = teamViews.length >= 8;
   const clanSource: ClanRollResult[] = Array.isArray(summary?.clanResults)
     ? summary.clanResults
     : [];
@@ -149,7 +150,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
 
         {/* Team Matchup Overview */}
         <div className="p-6 sm:p-8 space-y-6">
-        <div className={`grid grid-cols-1 gap-4 ${teamViews.length >= 8 ? "sm:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-2"}`}>
+        <div className={`grid grid-cols-1 gap-3 ${manyTeams ? "sm:grid-cols-2" : "md:grid-cols-2"}`}>
           {teamViews.map((view) => {
             const team = view.team;
             const { palette } = view;
@@ -157,18 +158,18 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
             return (
               <div
                 key={view.id}
-                className={`p-4 rounded-xl border space-y-3 transition-all ${isWinner ? `${palette.bg} ${palette.borderStrong} ring-2 ring-white/20` : palette.panel}`}
+                className={`${manyTeams ? "p-3" : "p-4"} rounded-xl border ${manyTeams ? "space-y-2" : "space-y-3"} transition-all ${isWinner ? `${palette.bg} ${palette.borderStrong} ring-2 ring-white/20` : palette.panel}`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <h3 className={`font-bold ${palette.textStrong} text-base`}>{view.name}</h3>
+                <div className={`flex ${manyTeams ? "flex-wrap" : "items-center"} items-center justify-between gap-1.5`}>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <h3 className={`font-bold ${palette.textStrong} ${manyTeams ? "text-sm break-words" : "text-base"}`}>{view.name}</h3>
                     {isWinner && (
                       <span className={`px-2 py-0.5 rounded-full ${palette.solid} text-[10px] font-black flex items-center gap-1 shadow-md`}>
                         <Trophy className="w-3 h-3" /> ĐỘI THẮNG
                       </span>
                     )}
                   </div>
-                  <span className={`text-xs font-mono font-bold ${palette.text} ${palette.bgSoft} px-2 py-0.5 rounded-md border ${palette.border}`}>
+                  <span className={`${manyTeams ? "text-[10px]" : "text-xs"} whitespace-nowrap font-mono font-bold ${palette.text} ${palette.bgSoft} px-2 py-0.5 rounded-md border ${palette.border}`}>
                     Tổng: {team?.totalScore ?? 0} MMR
                   </span>
                 </div>
@@ -176,18 +177,18 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                   {(team?.players || []).map((p: any) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs"
+                      className={`flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/60 border border-slate-800/80 text-xs`}
                     >
-                      <div className="flex items-center gap-2">
-                        <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} cosmetics={p.cosmetics} className="w-6 h-6 rounded-full" />
-                        <PlayerName displayName={p.displayName} cosmetics={p.cosmetics} className="font-medium text-white" />
+                      <div className="flex min-w-0 items-center gap-2">
+                        <PlayerAvatar displayName={p.displayName} avatarUrl={p.avatarUrl} cosmetics={p.cosmetics} className="w-6 h-6 shrink-0 rounded-full" />
+                        <PlayerName displayName={p.displayName} cosmetics={p.cosmetics} className={`min-w-0 font-medium text-white ${manyTeams ? "truncate max-w-[110px]" : ""}`} />
                         {p.isCaptain && (
                           <span className="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1 rounded">
                             Captain
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <span className="text-right font-mono text-slate-400 font-bold tabular-nums">
                           {p.score} MMR
                         </span>
