@@ -134,7 +134,8 @@ export const LobbyView: React.FC = () => {
           (player) => profileById.get(player.id)?.eligible ?? true,
         )
       : effectiveParticipants;
-  const canStartSpin = eligibleParticipants.length >= config.numCaptains;
+  const requiredPlayers = config.teamFormat ? 8 : config.numCaptains;
+  const canStartSpin = eligibleParticipants.length >= requiredPlayers;
 
   const emitSelection = (participantIds: string[]) =>
     socket.emit("UPDATE_LOBBY_SELECTION", {
@@ -167,11 +168,18 @@ export const LobbyView: React.FC = () => {
     emitSelection([]);
   };
 
-  const handleUpdateConfig = (key: string, value: any) => {
+  const handleUpdateConfig = (
+    key: string,
+    value: any,
+    options?: { resetAssignment?: boolean },
+  ) => {
     playSfx("ui.click");
     socket.emit("UPDATE_CONFIG", {
       roomCode: room.code,
-      config: { [key]: value },
+      config: {
+        [key]: value,
+        ...(options?.resetAssignment ? { teamAssignmentMode: "CAPTAIN_DRAFT" } : {}),
+      },
     });
   };
 

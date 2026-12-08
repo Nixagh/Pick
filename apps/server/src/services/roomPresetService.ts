@@ -5,6 +5,7 @@ import { RoomPresetConfigSchema } from '../dtos/roomPreset';
 import { HttpError } from '../utils/httpError';
 
 const PRESET_CONFIG_KEYS = [
+  'teamFormat',
   'maxPlayers',
   'numCaptains',
   'captainSelectionMethod',

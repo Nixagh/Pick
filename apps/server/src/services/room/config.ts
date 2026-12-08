@@ -5,10 +5,49 @@ import {
   ensureTeamNames,
   resizeSelectionWeights,
   RoomConfig,
+  TEAM_FORMAT_SPECS,
 } from '@banpick/shared';
 import { SpinConfig, spinConfigService } from '../spinConfigService';
 
 const normalizeSelectionWindow = clampPlayerSelectionWindow;
+
+/**
+ * Ép ràng buộc của thể thức 8 người: SOLO/DUO/SQUAD cố định số đội + Top N;
+ * RANDOM cố định chia tự động + captain ngẫu nhiên và chờ server chốt sau khi quay.
+ */
+export const applyTeamFormatConstraints = (config: RoomConfig): RoomConfig => {
+  if (!config.teamFormat) return config;
+
+  const next: RoomConfig = { ...config };
+  if (config.teamFormat === 'RANDOM') {
+    next.teamAssignmentMode = 'AUTO_TIER';
+    next.captainSelectionMethod = 'RANDOM';
+    next.maxPlayers = 8;
+    next.resolvedTeamFormat = undefined;
+  } else {
+    const spec = TEAM_FORMAT_SPECS[config.teamFormat];
+    next.numCaptains = spec.numCaptains;
+    next.maxPlayers = spec.maxPlayers;
+    next.resolvedTeamFormat = config.teamFormat;
+    if (config.teamFormat === 'SOLO') {
+      next.teamAssignmentMode = 'AUTO_TIER';
+      next.captainSelectionMethod = 'RANDOM';
+    }
+  }
+  if (next.numCaptains !== 2) {
+    next.minigameEnabled = false;
+    next.minigameMode = 'FIRST_PICK';
+  }
+
+  const teamNames = ensureTeamNames(next);
+  const named: RoomConfig = {
+    ...next,
+    teamNames,
+    team1Name: teamNames[0] ?? next.team1Name,
+    team2Name: teamNames[1] ?? next.team2Name,
+  };
+  return { ...named, teamColors: ensureTeamColors(named) };
+};
 
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -34,7 +73,8 @@ export const buildInitialConfig = (overrides?: Partial<RoomConfig>): RoomConfig 
   const selection = resolveSelectionSettings(spinDefaults, overrides ?? {});
   const withSelection = { ...config, ...selection };
   const withNames = { ...withSelection, teamNames: ensureTeamNames(withSelection) };
-  return { ...withNames, teamColors: ensureTeamColors(withNames) };
+  const withAll = { ...withNames, teamColors: ensureTeamColors(withNames) };
+  return applyTeamFormatConstraints(withAll);
 };
 
 /** N cửa sổ, chính sách nghỉ, dãy trọng số và guarantee là setting admin; host chỉ được đổi mode. */

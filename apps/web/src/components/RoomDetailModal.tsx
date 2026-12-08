@@ -149,7 +149,7 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
 
         {/* Team Matchup Overview */}
         <div className="p-6 sm:p-8 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={`grid grid-cols-1 gap-4 ${teamViews.length >= 8 ? "sm:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-2"}`}>
           {teamViews.map((view) => {
             const team = view.team;
             const { palette } = view;

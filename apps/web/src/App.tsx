@@ -313,7 +313,7 @@ export const App: React.FC = () => {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ config: { teamFormat: 'SQUAD' } }),
       });
 
       if (!res.ok) {

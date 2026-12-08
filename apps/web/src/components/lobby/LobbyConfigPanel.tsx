@@ -10,7 +10,12 @@ import {
   Shuffle,
   Sparkles,
 } from "lucide-react";
-import { PlayerSelectionPreview, RoomState } from "@banpick/shared";
+import {
+  PlayerSelectionPreview,
+  RoomState,
+  TEAM_FORMAT_OPTIONS,
+  TEAM_FORMAT_SPECS,
+} from "@banpick/shared";
 import { notify } from "../../store/useToastStore";
 import { useRoomStore } from "../../store/useRoomStore";
 import { buildTeamViews } from "../../lib/teamUi";
@@ -24,7 +29,11 @@ interface Props {
   eligibleParticipantCount: number;
   canStartSpin: boolean;
   selectionPreview: PlayerSelectionPreview | null;
-  onUpdateConfig: (key: string, value: any) => void;
+  onUpdateConfig: (
+    key: string,
+    value: any,
+    options?: { resetAssignment?: boolean },
+  ) => void;
   onStartSpin: () => void;
 }
 
@@ -274,6 +283,14 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   const config = room.config;
   const isAutoAssign = config.teamAssignmentMode === "AUTO_TIER";
   const teamCount = Math.max(2, config.numCaptains || 2);
+  const teamFormat = config.teamFormat;
+  const isNewFormat = Boolean(teamFormat);
+  const isSoloFormat = teamFormat === "SOLO";
+  const isRandomFormat = teamFormat === "RANDOM";
+  const hideDraftSections = isSoloFormat || isRandomFormat;
+  const requiredPlayers = isNewFormat ? 8 : config.numCaptains;
+  const formatSpec =
+    teamFormat && teamFormat !== "RANDOM" ? TEAM_FORMAT_SPECS[teamFormat] : null;
   const isEachPick =
     !isAutoAssign &&
     teamCount === 2 &&
@@ -467,97 +484,170 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             posterVersion={posterVersion}
           />
 
-          {/* Team Count Presets */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Thể thức chia đội ({teamCount} đội)
-            </label>
-            <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
-              {teamCount === 2
-                ? "Đối kháng 2 bên."
-                : teamCount === 4
-                  ? "SanHai tranh bá."
-                  : `Thi đấu theo thể thức ${teamCount} đội.`}
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { count: 2, title: "2 Đội" },
-                { count: 3, title: "3 Đội" },
-                { count: 4, title: "4 Đội" },
-              ].map(({ count, title }) => (
-                <button
-                  key={count}
-                  type="button"
-                  disabled={!isHost}
-                  onClick={() => applyTeamPreset(count)}
-                  className={`w-full ${optionButtonClass(
-                    teamCount === count,
-                    "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
-                  )}`}
-                >
-                  <span className="block text-xs font-bold text-white">
-                    {title}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Max Players */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {isAutoAssign
-                ? "Số người vào trận (Top N)"
-                : "Số người lấy vào vòng Draft (Top N)"}
-            </label>
-            <select
-              disabled={!isHost}
-              value={config.maxPlayers}
-              onChange={(e) =>
-                onUpdateConfig("maxPlayers", parseInt(e.target.value, 10))
-              }
-              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
-            >
-              {draftSizeOptions.map((size) => (
-                <option key={size} value={size}>
-                  {size} người chơi ({teamLabel(size)})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Team Assignment Mode */}
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label className="block text-xs font-semibold text-slate-300">
-                Cách chia đội
+          {/* Thể thức chia đội: 4 lựa chọn mới, cả 3 thể thức đều đúng 8 người */}
+          {isNewFormat ? (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Thể thức chia đội
               </label>
-              <OptionTooltip description={TEAM_ASSIGNMENT_HELP} />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {TEAM_ASSIGNMENT_MODES.map(
-                ({ value, title, icon: Icon, iconClass, activeClass }) => (
+              <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
+                Cả ba thể thức đều cần đúng 8 người tham gia.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {TEAM_FORMAT_OPTIONS.map(({ value, label, hint }) => (
                   <button
                     key={value}
                     type="button"
                     disabled={!isHost}
-                    onClick={() => onUpdateConfig("teamAssignmentMode", value)}
+                    onClick={() =>
+                      onUpdateConfig("teamFormat", value, {
+                        resetAssignment: value !== "RANDOM" && config.teamFormat === "RANDOM",
+                      })
+                    }
                     className={`w-full ${optionButtonClass(
-                      (config.teamAssignmentMode || "CAPTAIN_DRAFT") === value,
-                      activeClass,
+                      teamFormat === value,
+                      "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
                     )}`}
                   >
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+                    <div className="text-xs font-bold text-white">{label}</div>
+                    <div className="mt-0.5 text-[10px] leading-tight text-slate-400">
+                      {hint}
                     </div>
                   </button>
-                ),
+                ))}
+              </div>
+              {formatSpec && (
+                <p className="mt-1.5 text-[10px] text-slate-500">
+                  {formatSpec.numCaptains} đội × {formatSpec.teamSize} người · tổng 8 người.
+                </p>
               )}
             </div>
-          </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Thể thức chia đội ({teamCount} đội)
+              </label>
+              <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
+                {teamCount === 2
+                  ? "Đối kháng 2 bên."
+                  : teamCount === 4
+                    ? "SanHai tranh bá."
+                    : `Thi đấu theo thể thức ${teamCount} đội.`}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { count: 2, title: "2 Đội" },
+                  { count: 3, title: "3 Đội" },
+                  { count: 4, title: "4 Đội" },
+                ].map(({ count, title }) => (
+                  <button
+                    key={count}
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => applyTeamPreset(count)}
+                    className={`w-full ${optionButtonClass(
+                      teamCount === count,
+                      "bg-brand-500/10 border-brand-500 shadow-lg shadow-brand-500/10",
+                    )}`}
+                  >
+                    <span className="block text-xs font-bold text-white">
+                      {title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-          {/* Captain Selection Mode */}
-          {!isAutoAssign && (
+          {isNewFormat ? (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Người tham gia
+              </label>
+              <div className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-200">
+                8 người cố định
+                {isRandomFormat
+                  ? " · thể thức chốt sau khi quay"
+                  : formatSpec
+                    ? ` · ${formatSpec.teamSize} người/đội`
+                    : ""}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                {isAutoAssign
+                  ? "Số người vào trận (Top N)"
+                  : "Số người lấy vào vòng Draft (Top N)"}
+              </label>
+              <select
+                disabled={!isHost}
+                value={config.maxPlayers}
+                onChange={(e) =>
+                  onUpdateConfig("maxPlayers", parseInt(e.target.value, 10))
+                }
+                className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-60"
+              >
+                {draftSizeOptions.map((size) => (
+                  <option key={size} value={size}>
+                    {size} người chơi ({teamLabel(size)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Cách chia đội: SOLO ẩn; RANDOM khóa ở Tự động */}
+          {!isSoloFormat && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Cách chia đội
+                </label>
+                <OptionTooltip description={TEAM_ASSIGNMENT_HELP} />
+              </div>
+              {isRandomFormat ? (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
+                  Tự động chia đội (cố định khi chọn Ngẫu nhiên)
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {TEAM_ASSIGNMENT_MODES.map(
+                    ({ value, title, icon: Icon, iconClass, activeClass }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        disabled={!isHost}
+                        onClick={() => onUpdateConfig("teamAssignmentMode", value)}
+                        className={`w-full ${optionButtonClass(
+                          (config.teamAssignmentMode || "CAPTAIN_DRAFT") === value,
+                          activeClass,
+                        )}`}
+                      >
+                        <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <Icon className={`w-3.5 h-3.5 ${iconClass}`} /> {title}
+                        </div>
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {isRandomFormat && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Hình thức chọn Đội trưởng (Captains)
+              </label>
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
+                Ngẫu nhiên (cố định khi chọn Ngẫu nhiên)
+              </div>
+            </div>
+          )}
+
+          {/* Captain Selection Mode (Đôi/Đội chọn tay) */}
+          {!isRandomFormat && !isAutoAssign && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label className="block text-xs font-semibold text-slate-300">
@@ -864,36 +954,37 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             )}
           </div>
 
-          {/* Team Names */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Cấu hình Tên {teamCount} Đội
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {teamViews.map((team, index) => (
-                <input
-                  key={team.id}
-                  disabled={!isHost}
-                  type="text"
-                  placeholder={`Tên Đội ${index + 1}`}
-                  value={teamNameDrafts[index] ?? ""}
-                  maxLength={30}
-                  onChange={(e) =>
-                    setTeamNameDrafts((prev) => {
-                      const next = [...prev];
-                      next[index] = e.target.value;
-                      return next;
-                    })
-                  }
-                  onBlur={(e) => commitTeamName(index, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                  }}
-                  className={`w-full px-3 py-2 bg-slate-950 border rounded-xl text-xs focus:outline-none disabled:opacity-60 font-semibold ${team.palette.border} ${team.palette.text} ${team.palette.hoverBorder}`}
-                />
-              ))}
-            </div>
-          </div>
+          {!hideDraftSections && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Cấu hình Tên {teamCount} Đội
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {teamViews.map((team, index) => (
+                    <input
+                      key={team.id}
+                      disabled={!isHost}
+                      type="text"
+                      placeholder={`Tên Đội ${index + 1}`}
+                      value={teamNameDrafts[index] ?? ""}
+                      maxLength={30}
+                      onChange={(e) =>
+                        setTeamNameDrafts((prev) => {
+                          const next = [...prev];
+                          next[index] = e.target.value;
+                          return next;
+                        })
+                      }
+                      onBlur={(e) => commitTeamName(index, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      className={`w-full px-3 py-2 bg-slate-950 border rounded-xl text-xs focus:outline-none disabled:opacity-60 font-semibold ${team.palette.border} ${team.palette.text} ${team.palette.hoverBorder}`}
+                    />
+                  ))}
+                </div>
+              </div>
+          )}
 
           {/* First Pick Captain */}
           {!isAutoAssign && !isEachPick && (
@@ -1070,6 +1161,11 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 {guaranteedCount >= config.maxPlayers
                   ? " Đủ chiếm hết slot — người chơi dày sẽ trượt lượt này."
                   : ""}
+              </div>
+            )}
+            {isHost && isNewFormat && !canStartSpin && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
+                Cần đủ {requiredPlayers} người hợp lệ để bắt đầu thể thức này (hiện {eligibleParticipantCount}).
               </div>
             )}
             {isHost ? (

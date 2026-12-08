@@ -277,8 +277,12 @@ describe('cấu hình phòng', () => {
     assert.equal(updated.config.eventProbabilities.tornado, 0.2);
   });
 
-  it('tự bù tên đội gợi ý khi tăng số đội', () => {
+  it('tự bù tên đội gợi ý khi tăng số đội (phòng legacy 3/4 đội)', () => {
     const { service, code, hostId } = createRoom({ maxPlayers: 8 });
+    // Phòng cũ không có teamFormat — nhánh 3/4 đội vẫn phải chạy như trước.
+    const legacyRoom = service.getRoom(code);
+    delete legacyRoom.config.teamFormat;
+    delete legacyRoom.config.resolvedTeamFormat;
 
     const three = service.updateConfig(code, hostId, { numCaptains: 3 });
     assert.deepEqual(three.config.teamNames, ['Team Xanh', 'Team Đỏ', 'Team Xanh Lá']);
@@ -294,8 +298,11 @@ describe('cấu hình phòng', () => {
     ]);
   });
 
-  it('giữ tên đội host đã nhập khi tăng số đội', () => {
+  it('giữ tên đội host đã nhập khi tăng số đội (legacy)', () => {
     const { service, code, hostId } = createRoom({ maxPlayers: 8 });
+    const legacyRoom = service.getRoom(code);
+    delete legacyRoom.config.teamFormat;
+    delete legacyRoom.config.resolvedTeamFormat;
 
     service.updateConfig(code, hostId, { teamNames: ['Alpha', 'Beta'] });
     const updated = service.updateConfig(code, hostId, { numCaptains: 3 });

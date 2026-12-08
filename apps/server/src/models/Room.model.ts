@@ -16,6 +16,8 @@ export interface IRoom extends Document {
   config: {
     maxPlayers: number;
     numCaptains: number;
+    teamFormat?: 'SOLO' | 'DUO' | 'SQUAD' | 'RANDOM';
+    resolvedTeamFormat?: 'SOLO' | 'DUO' | 'SQUAD';
     captainSelectionMethod: CaptainSelectionMethod;
     captainTierPickMode?: CaptainTierPickMode;
     teamAssignmentMode?: 'CAPTAIN_DRAFT' | 'AUTO_TIER';
@@ -78,6 +80,8 @@ export interface IRoom extends Document {
 const ConfigSchema = new Schema({
   maxPlayers: { type: Number, required: true, min: 2, max: 20 },
   numCaptains: { type: Number, required: true, min: 1, max: 10 },
+  teamFormat: { type: String, enum: ['SOLO', 'DUO', 'SQUAD', 'RANDOM'], default: undefined },
+  resolvedTeamFormat: { type: String, enum: ['SOLO', 'DUO', 'SQUAD'], default: undefined },
   captainSelectionMethod: { type: String, enum: ['HOST_SELECT', 'RANDOM', 'RANDOM_SAME_TIER'], required: true },
   captainTierPickMode: { type: String, enum: ['RANDOM', 'TIER_1', 'TIER_2'], default: 'RANDOM' },
   teamAssignmentMode: { type: String, enum: ['CAPTAIN_DRAFT', 'AUTO_TIER'], default: 'CAPTAIN_DRAFT' },

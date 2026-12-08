@@ -9,6 +9,7 @@ const eventProbability = z.number().min(0).max(1);
  * phòng đang cấu hình hoặc nhập tay trong tab Preset.
  */
 export const RoomPresetConfigSchema = RoomConfigPatchSchema.extend({
+  teamFormat: z.enum(['SOLO', 'DUO', 'SQUAD', 'RANDOM']).optional(),
   eventProbabilities: z
     .object({
       ufo: eventProbability.optional(),

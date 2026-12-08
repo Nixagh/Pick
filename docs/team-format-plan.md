@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-02
 - Nhánh: `docs/team-format-plan`
-- Trạng thái: **ĐÃ CHỐT QUYẾT ĐỊNH — chờ lệnh triển khai**
+- Trạng thái: **ĐÃ TRIỂN KHAI + KIỂM CHỨNG** (kết quả mục 9)
 - Phạm vi: thay khối "Thể thức chia đội (N đội)" ở Lobby bằng 3 cách chia **8 người**: Đơn (8 đội × 1), Đôi (4 đội × 2), Đội (2 đội × 4) + lựa chọn **Ngẫu nhiên**; khi Ngẫu nhiên thì cố định chia tự động + captain ngẫu nhiên và ẩn các khối Ban/Pick; Đôi/Đội vẫn cho chọn `CAPTAIN_DRAFT`; kết quả hiển thị được tới 8 đội.
 
 ---
@@ -135,3 +135,40 @@ teamFormat?: 'SOLO' | 'DUO' | 'SQUAD' | 'RANDOM'; // RoomConfig
 | Test + verify browser + docs | ~0.5 ngày |
 
 Tổng ~2.5–3 ngày. Rủi ro chính: bố cục 8 đội ở Summary/lịch sử và kiểm tra draft 4 đội ×2.
+
+---
+
+## 9. Kết quả triển khai (2026-12-02)
+
+### 9.1 Đã làm
+
+- **Shared**: `teamFormat`/`resolvedTeamFormat` + `TEAM_FORMAT_SPECS` (SOLO 8×1, DUO 4×2, SQUAD 2×4) + `TEAM_FORMAT_OPTIONS`. `DEFAULT_ROOM_CONFIG` giữ **legacy** (không teamFormat) để phòng cũ/preset cũ chạy như trước; **web gửi `config.teamFormat='SQUAD'` khi tạo phòng** nên phòng mới mặc định Đội 2×4.
+- **Server**: `applyTeamFormatConstraints` ép ràng buộc (SOLO khóa auto+random; RANDOM khóa auto+random, max 8; mọi thể thức tắt minigame khi ≠2 đội); gọi trong `buildInitialConfig`, `updateConfig`, `applyPreset`; DTO nhận `teamFormat`; preset whitelist + schema có `teamFormat`.
+- **Đủ 8 người**: `startSpin` chặn khi candidate < 8 và chặn nếu Top chọn ra ≠ 8; **RANDOM** chọn ngẫu nhiên 1 trong 3 cách chia ngay sau khi có 8 người, lưu `resolvedTeamFormat` + số đội, rồi chia T1/T2 tự động và FINISHED như AUTO_TIER cũ.
+- **Legacy preset**: preset không có `teamFormat` khi áp sẽ gỡ `teamFormat/resolvedTeamFormat` của phòng — tái hiện đúng cấu hình 2/3/4 đội cũ.
+- **Lobby UI**: 4 nút Đơn/Đôi/Đội/Ngẫu nhiên (3/4 đội ẩn nhưng code giữ); Top N đổi thành dòng tĩnh "8 người cố định"; SOLO ẩn Cách chia đội/Captains/Ban-Pick/pick trước/snake/tên đội; RANDOM hiện 2 hàng khóa + ẩn 4 khối; Đôi/Đội hiện đầy đủ (Đôi có 4 ô tên đội, sau khi rời RANDOM tự trả `CAPTAIN_DRAFT`). Nút quay khóa + hint "Cần đủ 8 người…" khi thiếu.
+- **Kết quả 8 đội**: Summary lưới 4 cột khi ≥8 đội, lịch sử chip 2→4 cột, modal chi tiết lưới 4 cột; ranking/bet dùng engine `teamResults` N đội sẵn có.
+- **Admin preset**: select "Thể thức 8 người" (tự set số đội/Top N) và hiển thị thể thức trong danh sách preset.
+
+### 9.2 Kiểm chứng
+
+- `teamFormats.test.cjs` (11 ca): chuẩn hóa SOLO/DUO/RANDOM/legacy, updateConfig ép lại field xung đột, chặn <8 người, SOLO 8 đội ×1 hoàn tất sau quay, DUO auto 4 đội ×2 chia đủ 8, RANDOM 30 vòng ra đủ 3 cách chia và `numCaptains` đúng.
+- Toàn bộ suite **301/301 pass**; lint 0 error.
+- Browser (Playwright, `tmp/qa-team-format-20261202/`): ảnh 60-squad / 61-random + report — SQUAD hiện đủ control 2 ô tên; SOLO ẩn sạch; RANDOM khóa 2 hàng + ẩn 4 khối; Đôi 4 ô tên và draft quay lại sau khi rời RANDOM; nút quay khóa kèm hint khi 1 người.
+
+### 9.3 Ghi chú / rủi ro còn lại
+
+- Chưa chạy full trận 8 người thật trên browser (tránh ghi lịch sử QA); engine đã được test end-to-end ở mức service (spin → chia đội → FINISHED).
+- Ranking/bet N đội dùng lại component hiện có; nếu bố cục 2 cột lộ vấn đề với 8 đội thì chỉnh tiếp khi test thật.
+- PROD cần `restart` (shared + server dist đổi).
+
+### 9.4 Quyết định đã chốt
+
+| Mã | Chốt |
+| --- | --- |
+| D1 | Đơn 8 đội ×1; Đôi 4 đội ×2; Đội 2 đội ×4 — tất cả đúng 8 người |
+| D2 | Đôi/Đội cho CAPTAIN_DRAFT; Đơn không draft |
+| D3 | Ngẫu nhiên chọn sau khi đủ 8; thiếu 8 khóa quay; không dư người |
+| D4 | Ẩn tên 2 đội với Đơn và Ngẫu nhiên |
+| D5 | Kết quả mở rộng đủ 8 đội |
+| D6 | Phòng mới mặc định SQUAD (do web gửi khi tạo), phòng cũ/legacy giữ nguyên |

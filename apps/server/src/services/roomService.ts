@@ -14,12 +14,19 @@ import {
   RoomState,
 } from '@banpick/shared';
 import { randomInt } from 'crypto';
+import { shuffle } from '../utils/random';
 import { v4 as uuidv4 } from 'uuid';
 import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
 import { ClanRepository } from '../repositories/ClanRepository';
 import { TimerManager } from './timerManager';
-import { buildInitialConfig, cloneConfig, makeRoomCode, mergeConfig } from './room/config';
+import {
+  applyTeamFormatConstraints,
+  buildInitialConfig,
+  cloneConfig,
+  makeRoomCode,
+  mergeConfig,
+} from './room/config';
 import {
   detachPlayer as removePlayerFromRoom,
   normalizeScore,
@@ -327,7 +334,7 @@ export class RoomService {
       throw new Error('Không thể đổi cấu hình vòng đấu khi trận đấu đã diễn ra');
     }
 
-    room.config = mergeConfig(room.config, partialConfig);
+    room.config = applyTeamFormatConstraints(mergeConfig(room.config, partialConfig));
 
     Object.values(room.teams).forEach((team) => {
       team.name = resolveTeamName(room.config, team.teamIndex - 1);
@@ -389,7 +396,13 @@ export class RoomService {
 
     // Preset mang toàn bộ RoomConfig; clone sâu để phòng không dùng chung mảng với bản ghi preset.
     const presetConfig = JSON.parse(JSON.stringify(preset.config)) as Partial<RoomConfig>;
-    room.config = mergeConfig(room.config, presetConfig);
+    const mergedConfig = mergeConfig(room.config, presetConfig);
+    // Preset legacy không có teamFormat: gỡ thể thức 8 người để tái hiện đúng cấu hình cũ (2/3/4 đội).
+    if (!presetConfig.teamFormat) {
+      delete (mergedConfig as unknown as Record<string, unknown>).teamFormat;
+      delete (mergedConfig as unknown as Record<string, unknown>).resolvedTeamFormat;
+    }
+    room.config = applyTeamFormatConstraints(mergedConfig);
     Object.values(room.teams).forEach((team) => {
       team.name = resolveTeamName(room.config, team.teamIndex - 1);
     });
@@ -724,6 +737,9 @@ export class RoomService {
         ? currentRoom.allPlayers.filter((p) => requestedIds.has(p.id))
         : [...currentRoom.allPlayers];
 
+      if (currentRoom.config.teamFormat && candidatePlayers.length < 8) {
+        throw new Error('Cần đủ 8 người chơi tham gia quay để bắt đầu thể thức này');
+      }
       if (candidatePlayers.length < currentRoom.config.numCaptains) {
         throw new Error(
           `Cần tối thiểu ${currentRoom.config.numCaptains} người chơi tham gia quay số để chọn đội trưởng`
@@ -731,6 +747,20 @@ export class RoomService {
       }
 
       const { topPlayers, profiles } = await selectTopPlayersWithHistory(currentRoom, candidatePlayers);
+
+      if (currentRoom.config.teamFormat && topPlayers.length !== 8) {
+        throw new Error('Cần đủ 8 người hợp lệ để chia đội theo thể thức đã chọn');
+      }
+
+      // Ngẫu nhiên: chốt cách chia (8×1 / 4×2 / 2×4) ngay sau khi có đủ 8 người.
+      if (currentRoom.config.teamFormat === 'RANDOM') {
+        const resolved = shuffle(['SOLO', 'DUO', 'SQUAD'] as const)[0];
+        const constrained = applyTeamFormatConstraints({
+          ...currentRoom.config,
+          teamFormat: resolved,
+        });
+        currentRoom.config = { ...constrained, teamFormat: 'RANDOM' };
+      }
 
       if (
         currentRoom.config.captainSelectionMethod === 'RANDOM_SAME_TIER' &&

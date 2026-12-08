@@ -15,6 +15,26 @@ export type CaptainTierPickMode = 'RANDOM' | 'TIER_1' | 'TIER_2';
 /** CAPTAIN_DRAFT: đội trưởng chọn người; AUTO_TIER: server chia đều theo Tier ngay sau khi quay số. */
 export type TeamAssignmentMode = 'CAPTAIN_DRAFT' | 'AUTO_TIER';
 
+export type TeamFormat = 'SOLO' | 'DUO' | 'SQUAD' | 'RANDOM';
+export type ResolvedTeamFormat = Exclude<TeamFormat, 'RANDOM'>;
+
+/** Ba thể thức cố định đều đúng 8 người, chỉ khác sĩ số mỗi đội. */
+export const TEAM_FORMAT_SPECS: Record<
+  ResolvedTeamFormat,
+  { numCaptains: number; maxPlayers: number; label: string; teamSize: number }
+> = {
+  SOLO: { numCaptains: 8, maxPlayers: 8, teamSize: 1, label: 'Đơn · 8 đội × 1' },
+  DUO: { numCaptains: 4, maxPlayers: 8, teamSize: 2, label: 'Đôi · 4 đội × 2' },
+  SQUAD: { numCaptains: 2, maxPlayers: 8, teamSize: 4, label: 'Đội · 2 đội × 4' },
+};
+
+export const TEAM_FORMAT_OPTIONS: Array<{ value: TeamFormat; label: string; hint: string }> = [
+  { value: 'SOLO', label: 'Đơn', hint: '8 đội × 1 người — mỗi người một đội' },
+  { value: 'DUO', label: 'Đôi', hint: '4 đội × 2 người' },
+  { value: 'SQUAD', label: 'Đội', hint: '2 đội × 4 người' },
+  { value: 'RANDOM', label: 'Ngẫu nhiên', hint: 'Sau khi quay đủ 8 người, hệ thống tự chọn 1 trong 3 cách chia' },
+];
+
 /** UNIFORM: quay đồng đều; RECENT_WINDOW: giảm trọng số theo số lần vào Top gần nhất. */
 export type PlayerSelectionMode = 'UNIFORM' | 'RECENT_WINDOW';
 
@@ -86,6 +106,14 @@ export interface ClanRollResult {
 export interface RoomConfig {
   maxPlayers: number;
   numCaptains: number;
+  /**
+   * Thể thức chia đội mới (luôn đúng 8 người): SOLO = 8 đội × 1, DUO = 4 đội × 2,
+   * SQUAD = 2 đội × 4, RANDOM = server chọn 1 trong 3 cách chia sau khi quay.
+   * Không có field (phòng cũ) ⇒ giữ hành vi numCaptains/maxPlayers như trước.
+   */
+  teamFormat?: TeamFormat;
+  /** Cách chia thực tế khi teamFormat = RANDOM đã được chốt sau khi quay. */
+  resolvedTeamFormat?: ResolvedTeamFormat;
   captainSelectionMethod: CaptainSelectionMethod;
   captainTierPickMode?: CaptainTierPickMode;
   teamAssignmentMode?: TeamAssignmentMode;

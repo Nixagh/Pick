@@ -197,7 +197,9 @@ export const HistoryView: React.FC = () => {
                   ? 'grid-cols-3'
                   : entryTeams.length === 4
                     ? 'grid-cols-2'
-                    : null;
+                    : entryTeams.length >= 8
+                      ? 'grid-cols-2 sm:grid-cols-4'
+                      : null;
               return (
                 <button
                   key={room.id}

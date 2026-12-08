@@ -14,6 +14,9 @@ import {
   RoomPreset,
   RoomPresetConfig,
   TEAM_COLOR_PALETTE,
+  TEAM_FORMAT_OPTIONS,
+  TEAM_FORMAT_SPECS,
+  TeamFormat,
 } from '@banpick/shared';
 import { notify } from '../../store/useToastStore';
 import { confirmAction } from '../../store/useConfirmStore';
@@ -63,6 +66,7 @@ const LABELS = {
 
 interface FormState {
   name: string;
+  teamFormat: TeamFormat | '';
   description: string;
   maxPlayers: string;
   numCaptains: string;
@@ -93,6 +97,7 @@ const percentOf = (value: number | undefined): string =>
 
 const emptyForm = (): FormState => ({
   name: '',
+  teamFormat: DEFAULT_ROOM_CONFIG.teamFormat ?? '',
   description: '',
   maxPlayers: String(DEFAULT_ROOM_CONFIG.maxPlayers),
   numCaptains: String(DEFAULT_ROOM_CONFIG.numCaptains),
@@ -135,6 +140,7 @@ const configToForm = (config: RoomPresetConfig, base: FormState): FormState => {
   );
   return {
     ...base,
+    teamFormat: config.teamFormat ?? '',
     maxPlayers: String(config.maxPlayers ?? base.maxPlayers),
     numCaptains: String(count),
     turnTimeout: String(config.turnTimeout ?? base.turnTimeout),
@@ -197,6 +203,7 @@ const formToConfig = (form: FormState): RoomPresetConfig => {
   ) as RoomPresetConfig['eventProbabilities'];
 
   return {
+    ...(form.teamFormat ? { teamFormat: form.teamFormat } : {}),
     maxPlayers: parseNumber(form.maxPlayers),
     numCaptains: count,
     captainSelectionMethod: form.captainSelectionMethod,
@@ -469,6 +476,27 @@ export const AdminPresetsTab: React.FC = () => {
             </Field>
           </div>
 
+          <Field label="Thể thức 8 người" hint="Đặt thì server ép số đội/Top N theo thể thức">
+            <select
+              className={inputClass}
+              value={form.teamFormat}
+              onChange={(e) => {
+                const value = e.target.value as TeamFormat | '';
+                const spec = value && value !== 'RANDOM' ? TEAM_FORMAT_SPECS[value] : null;
+                patch({
+                  teamFormat: value,
+                  ...(spec
+                    ? { numCaptains: String(spec.numCaptains), maxPlayers: String(spec.maxPlayers) }
+                    : {}),
+                });
+              }}
+            >
+              <option value="">Không đặt (legacy 2/3/4 đội)</option>
+              {TEAM_FORMAT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </Field>
           <Field label="Top N (2-20)">
             <input
               type="number"

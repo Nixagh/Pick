@@ -308,7 +308,7 @@ ${teamBlocks}
       />
 
       {/* Matchup Teams Grid */}
-      <div id="summary-teams" className={`scroll-mt-24 grid grid-cols-1 md:grid-cols-2 relative ${isSealed ? "gap-3" : "gap-6"}`}>
+      <div id="summary-teams" className={`scroll-mt-24 grid grid-cols-1 relative ${teamViews.length >= 8 ? "sm:grid-cols-2 lg:grid-cols-4 gap-3" : "md:grid-cols-2"} ${isSealed ? "gap-3" : "gap-6"}`}>
         {teamViews.length === 2 && (
           <div className="hidden md:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full bg-slate-950 border border-slate-700 items-center justify-center font-black text-white shadow-xl">
             <Swords className="w-5 h-5 text-amber-400" />
