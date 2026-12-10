@@ -13,6 +13,7 @@
 - Màn soạn có đường riêng `/payment/new` và **không** hiển thị kho link nữa; khối **Chọn trận đã kết thúc** nằm ngay đầu trang nên đổi trận không phải cuộn xuống cuối bảng.
 - Nút **← Danh sách link** đưa về `/payment`; bấm Quay lại của trình duyệt cũng đi đúng. Mở thẳng `/payment/new` hay `/payment/<MÃ>` đều chạy.
 - Đang soạn dở mà đổi sang tab khác rồi quay lại thì bảng nháp vẫn còn nguyên.
+- Bảng đội xếp theo **hạng trận** (hạng 1 trên đầu) bất kể thứ tự đội được nhập; các đội đồng điểm vẫn đứng cạnh nhau và % dư của nhóm rơi vào đội cuối dải.
 
 ## Bet đầu người giữ đúng % đã chọn
 

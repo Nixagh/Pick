@@ -196,6 +196,54 @@ describe('buildPaymentBreakdown ba cách tính tiền', () => {
     assert.match(breakdown.steps.at(-2).formula, /hạng 2\+3\+4 gộp 10%\+30%\+60%/);
   });
 
+  it('bảng đội xếp theo hạng dù người soạn nhập lộn thứ tự', () => {
+    const shuffled = [
+      team('vang', 2, 'LOSS', ['V1']),
+      team('la', 1, 'WIN', ['L1']),
+      team('xanh', 3, 'LOSS', ['X1']),
+      team('do', 4, 'LOSS', ['D1']),
+    ];
+    const breakdown = buildPaymentBreakdown({
+      pot: 1_000_000,
+      betUnit: 0,
+      teams: shuffled,
+      bettors: [],
+      rules: rules('DUO'),
+    });
+
+    assert.deepEqual(breakdown.teamShares.map((share) => share.rank), [1, 2, 3, 4]);
+    assert.deepEqual(
+      breakdown.teamShares.map((share) => share.teamName),
+      ['Đội la', 'Đội vang', 'Đội xanh', 'Đội do']
+    );
+    assert.deepEqual(breakdown.teamShares.map((share) => share.amount), [0, 100_000, 300_000, 600_000]);
+    // Dòng giải thích cũng chạy lại theo đúng thứ tự hạng của bảng, đội được miễn % không có dòng.
+    assert.deepEqual(
+      breakdown.steps.filter((step) => step.label.startsWith('Đội ')).map((step) => step.label),
+      ['Đội vang (hạng 2)', 'Đội xanh (hạng 3)', 'Đội do (hạng 4)']
+    );
+  });
+
+  it('nhóm đồng điểm vẫn đứng cạnh nhau khi đội vào lộn thứ tự', () => {
+    const shuffled = [
+      team('c', 3, 'LOSS', ['C1'], [2, 4]),
+      team('a', 1, 'WIN', ['A1']),
+      team('d', 4, 'LOSS', ['D1'], [2, 4]),
+      team('b', 2, 'LOSS', ['B1'], [2, 4]),
+    ];
+    const breakdown = buildPaymentBreakdown({
+      pot: 1_000_000,
+      betUnit: 0,
+      teams: shuffled,
+      bettors: [],
+      rules: rules('DUO'),
+    });
+
+    assert.deepEqual(breakdown.teamShares.map((share) => share.rank), [1, 2, 3, 4]);
+    assert.deepEqual(breakdown.teamShares.map((share) => share.percent), [0, 33.33, 33.33, 33.34]);
+    assert.deepEqual(breakdown.teamShares.map((share) => share.amount), [0, 333_300, 333_300, 333_400]);
+  });
+
   it('STRICT_ORDER không gộp hạng đồng điểm', () => {
     const tied = [
       team('a', 1, 'WIN', ['A1']),

@@ -381,7 +381,10 @@ const resolveGroupPercents = (
     if (bucket) bucket.push(team);
     else groups.set(key, [team]);
   }
-  for (const bucket of groups.values()) {
+  for (const rawBucket of groups.values()) {
+    // Bảng đội hiển thị theo hạng, nên xếp lại trước khi chia để % dư luôn về đội cuối dải,
+    // bất kể người soạn nhập các đội đồng điểm theo thứ tự nào.
+    const bucket = [...rawBucket].sort((a, b) => a.rank - b.rank);
     const [first] = bucket;
     const lo = tiePolicy === 'STRICT_ORDER' ? first.rank : Math.min(first.rankFrom, first.rankTo);
     const hi = tiePolicy === 'STRICT_ORDER' ? first.rank : Math.max(first.rankFrom, first.rankTo);
@@ -526,6 +529,7 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
   }
 
   // % có thể lẻ khi nhóm đồng điểm chia 3, nên lấy phần nguyên rồi phát dư theo hạng để tổng khớp R.
+  // Bảng đội cũng đọc theo thứ tự hạng này, hạng bằng nhau thì giữ nguyên thứ tự người soạn nhập.
   const ordered = [...shares].sort((a, b) => a.team.rank - b.team.rank);
   const amountByTeam = new Map(
     ordered.map((entry) => [entry.team.teamId, Math.floor((rankPool * entry.percent) / 100)])
@@ -538,7 +542,7 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
   }
 
   let teamTotal = 0;
-  const teamShares: PaymentTeamShare[] = shares.map(({ team, percent, mergedRanks }) => {
+  const teamShares: PaymentTeamShare[] = ordered.map(({ team, percent, mergedRanks }) => {
     const amount = amountByTeam.get(team.teamId) ?? 0;
     teamTotal += amount;
     const members = splitToMembers(amount, team.members);
