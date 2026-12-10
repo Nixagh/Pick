@@ -9,6 +9,7 @@ export * from './queryCache';
 export * from './betEligibility';
 export * from './betSettlement';
 export * from './paymentRules';
+export * from './changelog';
 export * from './clans';
 export * from './tiers';
 export { SPIN_V2_TIMELINE, SPIN_V2_TIMELINE_OVERRIDES, getSpinV2DurationMs, spinTimelineFor } from './spinTimeline';

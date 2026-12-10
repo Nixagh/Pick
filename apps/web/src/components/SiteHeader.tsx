@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home, Coins, Settings as SettingsIcon } from 'lucide-react';
+import { Shield, History as HistoryIcon, Trophy, UserRound, LayoutDashboard, Home, Coins, ScrollText, Settings as SettingsIcon } from 'lucide-react';
 import { SettingsModal } from './SettingsModal';
 import { useAuthStore } from '../store/useAuthStore';
 import { PlayerAvatar } from './PlayerAvatar';
 import { GachaModal } from './cosmetics/GachaModal';
 
-export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' | 'PAYMENT';
+export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' | 'PAYMENT' | 'CHANGELOG';
 
 interface SiteHeaderProps {
   activeTab: SiteTab;
@@ -18,6 +18,8 @@ const NAV_ITEMS: { tab: SiteTab; label: string; icon: React.ComponentType<{ clas
   { tab: 'LEADERBOARD', label: 'Xếp hạng', icon: Trophy },
   { tab: 'PAYMENT', label: 'Chia tiền', icon: Coins },
   { tab: 'ACCOUNT', label: 'Tài khoản', icon: UserRound },
+  // Tab cập nhật đọc tệp tĩnh nên khách chưa đăng nhập vẫn xem được.
+  { tab: 'CHANGELOG', label: 'Cập nhật', icon: ScrollText },
   { tab: 'ADMIN', label: 'Quản trị', icon: LayoutDashboard },
 ];
 

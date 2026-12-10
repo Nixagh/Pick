@@ -1,0 +1,123 @@
+/**
+ * Hợp đồng dữ liệu và trình phân tích markdown cho tab "Cập nhật".
+ * Nội dung nằm trong các tệp tĩnh `apps/web/public/changelog/*.md` nên client chỉ fetch,
+ * không có API riêng; đặt parser ở shared để lập trình viên chạy được unit test thật
+ * (repo này không có test runner cho frontend).
+ */
+
+export interface ChangelogEntryMeta {
+  /** Slug ổn định, dùng làm anchor và khoá React. */
+  id: string;
+  /** Tiêu đề mốc phát hành, hiển thị trên thẻ. */
+  title: string;
+  /** Ngày ISO `yyyy-MM-dd`; sai định dạng thì hiển thị nguyên văn. */
+  date: string;
+  /** Tệp markdown tương đối với `/changelog/`, ví dụ `2026-12.md`. */
+  file: string;
+  /** Một dòng tóm tắt cho thẻ đang gập; thiếu thì suy từ số gạch đầu dòng. */
+  summary?: string;
+}
+
+export interface ChangelogIndex {
+  entries: ChangelogEntryMeta[];
+}
+
+/** Một đoạn chữ nhỏ, đã tách `**đậm**` và `code`. */
+export interface ChangelogSegment {
+  text: string;
+  bold?: boolean;
+  code?: boolean;
+}
+
+export type ChangelogBlock =
+  | { kind: 'group'; title: string }
+  | { kind: 'bullets'; items: ChangelogSegment[][] }
+  | { kind: 'steps'; items: ChangelogSegment[][] }
+  | { kind: 'note'; segments: ChangelogSegment[] }
+  | { kind: 'text'; segments: ChangelogSegment[] };
+
+const INLINE_PATTERN = /(\*\*[^*]+\*\*|`[^`]+`)/;
+
+/** Tách chữ đậm và code ngay trong một dòng; không có HTML nên không cần escape. */
+export const parseChangelogInline = (line: string): ChangelogSegment[] =>
+  line
+    .split(INLINE_PATTERN)
+    .filter((part) => part !== '')
+    .map((part) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return { text: part.slice(2, -2), bold: true };
+      }
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        return { text: part.slice(1, -1), code: true };
+      }
+      return { text: part };
+    });
+
+/** `2026-12-10` → `10/12/2026`; chuỗi lạ hoặc ngày tháng vô lý giữ nguyên để không hiện `NaN`. */
+export const formatChangelogDate = (iso: string): string => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return iso.trim();
+  const [, year, month, day] = match;
+  const monthNum = Number(month);
+  const dayNum = Number(day);
+  if (monthNum < 1 || monthNum > 12 || dayNum < 1 || dayNum > 31) return iso.trim();
+  return `${day}/${month}/${year}`;
+};
+
+/** Mốc mới nhất lên trước; ngày bằng nhau thì id quyết định để thứ tự ổn định. */
+export const sortChangelogEntries = (entries: readonly ChangelogEntryMeta[]): ChangelogEntryMeta[] =>
+  [...entries].sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : b.date.localeCompare(a.date)));
+
+const isBullet = (line: string): boolean => /^[-*]\s+/.test(line);
+const isStep = (line: string): boolean => /^\d+[.)]\s+/.test(line);
+
+/**
+ * Đọc markdown theo dòng, gộp gạch đầu dòng liên tiếp thành một khối.
+ * Hỗ trợ đúng tập ký hiệu các tệp changelog dùng: `## nhóm`, `- gạch`, `1. bước`, `> ghi chú`.
+ */
+export const parseChangelogMarkdown = (md: string): ChangelogBlock[] => {
+  const blocks: ChangelogBlock[] = [];
+  const bullets: ChangelogSegment[][] = [];
+  const steps: ChangelogSegment[][] = [];
+
+  const flush = (): void => {
+    if (bullets.length) blocks.push({ kind: 'bullets', items: bullets.splice(0, bullets.length) });
+    if (steps.length) blocks.push({ kind: 'steps', items: steps.splice(0, steps.length) });
+  };
+
+  for (const rawLine of md.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = rawLine.trim();
+    if (!line) {
+      flush();
+      continue;
+    }
+    if (isBullet(line)) {
+      if (steps.length) blocks.push({ kind: 'steps', items: steps.splice(0, steps.length) });
+      bullets.push(parseChangelogInline(line.replace(/^[-*]\s+/, '')));
+      continue;
+    }
+    if (isStep(line)) {
+      if (bullets.length) blocks.push({ kind: 'bullets', items: bullets.splice(0, bullets.length) });
+      steps.push(parseChangelogInline(line.replace(/^\d+[.)]\s+/, '')));
+      continue;
+    }
+    flush();
+    if (line.startsWith('### ')) {
+      blocks.push({ kind: 'group', title: line.slice(4).trim() });
+    } else if (line.startsWith('## ')) {
+      blocks.push({ kind: 'group', title: line.slice(3).trim() });
+    } else if (line.startsWith('# ')) {
+      continue;
+    } else if (line.startsWith('>')) {
+      blocks.push({ kind: 'note', segments: parseChangelogInline(line.replace(/^>\s?/, '')) });
+    } else {
+      blocks.push({ kind: 'text', segments: parseChangelogInline(line) });
+    }
+  }
+  flush();
+  return blocks;
+};
+
+/** Số gạch đầu dòng + bước, dùng làm nhãn đếm khi thẻ đang gập. */
+export const countChangelogPoints = (blocks: readonly ChangelogBlock[]): number =>
+  blocks.reduce((sum, block) => sum + (block.kind === 'bullets' || block.kind === 'steps' ? block.items.length : 0), 0);

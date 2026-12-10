@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "id": "2026-12-payment",
+      "title": "Bảng chia tiền tham khảo",
+      "date": "2026-12-10",
+      "file": "2026-12-payment.md",
+      "summary": "Trang Chia tiền dựng bản tính theo hạng, có link chia sẻ, QR và xuất ảnh."
+    },
+    {
+      "id": "2026-12-format",
+      "title": "Thể thức Đơn / Đôi / Đội và poster phòng",
+      "date": "2026-12-02",
+      "file": "2026-12-format.md",
+      "summary": "Ba thể thức cho 8 người chơi, poster nền phòng và preset cấu hình."
+    },
+    {
+      "id": "2026-11-identity",
+      "title": "Huy hiệu, ngoại trang và Spin V2",
+      "date": "2026-11-17",
+      "file": "2026-11.md",
+      "summary": "Bộ sưu tập ngoại trang, huy hiệu tự động và các sự kiện Spin mới."
+    }
+  ]
+}

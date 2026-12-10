@@ -20,6 +20,7 @@ import { HistoryView } from './views/HistoryView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
 import { PaymentCalculatorView } from './views/PaymentCalculatorView';
+import { ChangelogView } from './views/ChangelogView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { RoomBackdrop } from './components/RoomBackdrop';
@@ -63,12 +64,14 @@ export const App: React.FC = () => {
   const initialUrlRoom = urlParams.get('room') || '';
 
   const getInitialTab = (): SiteTab => {
-    const pathname = window.location.pathname.toLowerCase();
+    // express.static đổi hướng /changelog → /changelog/ vì có thư mục trùng tên, phải cắt gạch cuối.
+    const pathname = window.location.pathname.toLowerCase().replace(/\/+$/, '');
     if (pathname === '/admin') return 'ADMIN';
     if (pathname === '/history') return 'HISTORY';
     if (pathname === '/leaderboard') return 'LEADERBOARD';
     if (pathname === '/account') return 'ACCOUNT';
     if (pathname.startsWith('/payment')) return 'PAYMENT';
+    if (pathname === '/changelog') return 'CHANGELOG';
     if (initialUrlRoom) return 'JOIN';
     return 'CREATE';
   };
@@ -90,6 +93,8 @@ export const App: React.FC = () => {
     } else if (tab === 'PAYMENT') {
       setPaymentShareCode('');
       window.history.pushState({}, '', '/payment');
+    } else if (tab === 'CHANGELOG') {
+      window.history.pushState({}, '', '/changelog');
     } else {
       const roomParam = new URLSearchParams(window.location.search).get('room');
       window.history.pushState({}, '', roomParam ? `/?room=${roomParam}` : '/');
@@ -470,6 +475,12 @@ export const App: React.FC = () => {
               setActiveTab('PAYMENT');
             }}
           />
+        </main>
+      )}
+
+      {activeTab === 'CHANGELOG' && (
+        <main className="flex-1 pb-16">
+          <ChangelogView />
         </main>
       )}
 

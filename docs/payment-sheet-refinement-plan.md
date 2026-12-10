@@ -323,3 +323,36 @@ Bốn việc nhỏ chốt ngày 2026-12-10 (hướng "a" user duyệt), không �
   28/28 — khách lạ không thấy nav Quản trị, `GET /api/payment-sheets` trả 429 sau 60 lượt, nhãn hiện
   trên cả hai màn, Copy bảng ra văn bản có `QASOLO1`, Tải ảnh sinh PNG thật; ảnh `fg1`–`fg5`.
 
+
+## 9. Tab "Cập nhật" (change log) cho người chơi
+
+Yêu cầu ngày 2026-12-10: ghi lại các thay đổi của đợt này và để người dùng tự xem được.
+
+**Quyết định đã chốt (hỏi trực tiếp):**
+
+- **Không hardcode nội dung trong code.** Mỗi mốc phát hành là một tệp markdown tĩnh; vào tab mới
+  tải các tệp đó.
+- **Công khai**, thêm nav **"Cập nhật"**, khách chưa đăng nhập vẫn đọc được (nên không đi qua API
+  có `requireAuth`).
+- Bố cục **theo mốc phát hành, gập/mở được**; mốc mới nhất mở sẵn, mốc cũ hơn nằm sau nút
+  "Xem tất cả".
+
+**Hiện thực**
+
+- `apps/web/public/changelog/index.json` là danh mục `{ entries: [{ id, title, date, file, summary }] }`;
+  mỗi `file` là markdown cùng thư mục. Vite sao chép nguyên vẹn `public/` vào `apps/web/dist`,
+  `express.static` phục vụ trực tiếp và `tools/deploy.cjs` đã đẩy cả `apps/web/dist` ⇒ **không cần
+  API, không cần DB, không đổi server**.
+- Bộ phân tích markdown đặt ở `packages/shared/src/changelog.ts` (cùng lý do với `paymentSheetToText`:
+  repo không có test runner frontend). Hỗ trợ đúng tập ký hiệu dùng trong tệp: `## nhóm`, `- gạch`,
+  `1. bước`, `> ghi chú`, `**đậm**`, `` `code` ``; tiêu đề `#` bị bỏ vì đã có tiêu đề trên thẻ.
+  **Không render HTML** — thẻ lạ nằm nguyên trong chữ, nên không cần DOMPurify.
+- `ChangelogView.tsx`: danh mục qua `useCachedQuery` (TTL 10 phút), nội dung từng tệp nạp **lười**
+  khi thẻ mở và cache theo `changelog:file:<tên>`; nút Làm mới xóa cả hai loại key rồi dựng lại thẻ.
+  `file` phải khớp `^[\w.-]+\.md$` để danh mục lỗi không kéo fetch ra ngoài thư mục.
+- Route `/changelog` qua SPA catch-all sẵn có. **Bẫy thật**: `express.static` thấy thư mục
+  `dist/changelog` nên đổi hướng `/changelog` → `/changelog/`, và `getInitialTab()` so sánh đường dẫn
+  bằng `===` ⇒ vào thẳng URL rơi về trang chủ. Đã sửa bằng cách cắt dấu `/` cuối trước khi so khớp.
+
+**Thêm mốc mới** (việc của người soạn, không cần đụng code): đặt tệp `YYYY-MM-tên.md` vào
+`apps/web/public/changelog/`, thêm một mục vào `index.json` rồi build lại web.
