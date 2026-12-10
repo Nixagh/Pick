@@ -221,6 +221,54 @@ export class CosmeticRepository {
     }
   }
 
+  /**
+   * Các khoản thưởng thắng kèo còn hiệu lực của một trận. Dòng đã thu hồi mất `dedupeKey`
+   * nên không xuất hiện ở đây, nhờ vậy admin sửa kèo qua lại vẫn cấp lại được cho cùng người.
+   */
+  async listBetWinGrants(roomCode: string): Promise<Array<{ id: string; userId: string; amount: number }>> {
+    const rows = await CosmeticTokenTransactionModel.find({
+      roomCode: roomCode.toUpperCase(),
+      kind: 'REWARD_BET_WIN',
+      dedupeKey: { $exists: true, $type: 'string' },
+    })
+      .select('_id userId amount')
+      .lean<any[]>();
+    return rows
+      .filter((row) => Number(row.amount) > 0)
+      .map((row) => ({
+        id: String(row._id),
+        userId: String(row.userId),
+        amount: Number(row.amount) || 0,
+      }));
+  }
+
+  /**
+   * Thu một khoản đã cấp: trừ đúng số token đã cộng, ghi dòng ADMIN_ADJUST âm cho sổ không mất dấu,
+   * rồi gỡ `dedupeKey` của dòng cũ để cấp lại về sau không bị chặn.
+   */
+  async revokeTokenGrant(
+    grant: { id: string; userId: string; amount: number },
+    roomCode: string,
+    note: string,
+  ): Promise<boolean> {
+    const objectId = toObjectId(grant.userId);
+    if (!objectId || grant.amount <= 0) return false;
+    const tokens = await this.addTokens(grant.userId, -grant.amount);
+    if (tokens === null) return false;
+    await CosmeticTokenTransactionModel.updateOne(
+      { _id: grant.id, kind: 'REWARD_BET_WIN' },
+      { $unset: { dedupeKey: 1 }, $set: { note: note.slice(0, 300) } },
+    );
+    await CosmeticTokenTransactionModel.create({
+      userId: objectId,
+      kind: 'ADMIN_ADJUST',
+      amount: -grant.amount,
+      roomCode: roomCode.toUpperCase(),
+      note: note.slice(0, 300),
+    });
+    return true;
+  }
+
   async findGachaPull(requestId: string): Promise<any | null> {
     return CosmeticGachaPullModel.findOne({ requestId }).lean<any>();
   }

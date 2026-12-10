@@ -1,6 +1,6 @@
 import type { PlayerTier } from './tiers';
 import type { PlayerCosmetics } from './cosmetics';
-import type { BetFormatRules, BetRulesByFormat } from './betSettlement';
+import type { BetFormatRules, BetOutcomeOverride, BetRulesByFormat } from './betSettlement';
 import type { PaymentFormatRules, PaymentRulesByFormat } from './paymentRules';
 
 export type RoomStatus =
@@ -313,6 +313,8 @@ export interface SeriesRanking {
   betRules?: BetFormatRules;
   /** Mẫu chia tiền đóng băng cùng lúc với luật kèo, để bản tính lịch sử không đổi theo admin. */
   paymentRules?: PaymentFormatRules;
+  /** Kèo admin tuyên bố lại sau khi trận chốt; vắng mặt nghĩa là kết luận vẫn theo luật. */
+  betOverride?: BetOutcomeOverride | null;
 }
 
 export interface MatchSummary {

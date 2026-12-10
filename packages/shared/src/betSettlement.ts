@@ -14,6 +14,20 @@ export const BET_TIE_POLICY_LABELS: Record<BetTiePolicy, string> = {
 /** Kết luận kèo của một đội. */
 export type BetOutcome = 'WIN' | 'LOSS' | 'DRAW';
 
+/**
+ * Kèo do admin tuyên bố lại cho một trận đã chốt. Ghi vào snapshot trận nên lịch sử,
+ * huy hiệu, token và bảng chia tiền cùng đọc một nguồn.
+ */
+export interface BetOutcomeOverride {
+  /** Đội thắng kèo. Mảng rỗng là ý kiến rõ ràng: không đội nào thắng kèo. */
+  winningTeamIds: string[];
+  note?: string;
+  updatedBy: string;
+  updatedAt: number;
+}
+
+export const BET_OVERRIDE_NOTE_LIMIT = 300;
+
 /** Luật kèo đóng băng theo từng thể thức; bản snapshot được ghi vào trận khi trận chốt. */
 export interface BetFormatRules {
   betEnabled: boolean;
@@ -153,11 +167,15 @@ export interface BetSettlementLine {
   finalPoints: number;
   handicap: number;
   betPoints: number;
-  /** Hạng trên bảng kèo; nhóm đồng hạng dùng chung một hạng theo MERGE_SPLIT/VOID_GROUP. */
+  /** Hạng trên bảng kèo; nhóm đồng điểm kèo dùng chung một hạng theo MERGE_SPLIT/VOID_GROUP. */
   rank: number;
-  /** Dải hạng mà nhóm đồng điểm chiếm chỗ, cần cho payment gộp % theo hạng. */
+  /** Dải hạng mà nhóm đồng điểm kèo chiếm chỗ. */
   rankFrom: number;
   rankTo: number;
+  /** Hạng chung cuộc của trận theo `totalPoints`; đây là hạng bảng chia tiền dùng để áp %. */
+  seriesRank: number;
+  seriesRankFrom: number;
+  seriesRankTo: number;
   /** Đội khác cùng điểm kèo; rỗng khi hạng này đứng một mình. */
   tiedWith: string[];
   betOutcome: BetOutcome;
@@ -176,6 +194,9 @@ export interface BetSettlement {
   rulesSource: BetRulesSource;
   winningTeamIds: string[];
   drawnTeamIds: string[];
+  /** Kèo đã bị admin tuyên bố lại; `null` khi kết luận còn đúng theo luật. */
+  override: BetOutcomeOverride | null;
+  overridden: boolean;
 }
 
 export interface BetSettlementInput {
@@ -184,6 +205,8 @@ export interface BetSettlementInput {
   teams?: BetSettlementTeamInput[];
   /** Bản luật đã snapshot của trận; thiếu thì settlement chạy bằng luật cũ. */
   betRules?: Partial<BetFormatRules>;
+  /** Kèo admin sửa; ưu tiên cao hơn mọi kết luận theo luật. */
+  betOverride?: BetOutcomeOverride | null;
 }
 
 const roundDecimal = (value: number): number => Math.round(value * 10) / 10;
@@ -200,7 +223,54 @@ const emptySettlement = (
   rulesSource,
   winningTeamIds: [],
   drawnTeamIds: [],
+  override: null,
+  overridden: false,
 });
+
+/**
+ * Hạng chung cuộc của trận, tính từ điểm series theo đúng luật `rankTeams`: điểm thấp hơn
+ * thắng, đồng điểm thì cùng hạng. Tách khỏi hạng kèo để bảng chia tiền áp % theo kết quả thật.
+ */
+const applySeriesRanks = (lines: BetSettlementLine[]): void => {
+  const ordered = [...lines].sort(
+    (a, b) =>
+      a.finalPoints - b.finalPoints ||
+      a.teamName.localeCompare(b.teamName, 'vi') ||
+      a.teamId.localeCompare(b.teamId)
+  );
+  let index = 0;
+  while (index < ordered.length) {
+    let last = index;
+    while (last + 1 < ordered.length && ordered[last + 1].finalPoints === ordered[index].finalPoints) {
+      last += 1;
+    }
+    for (let offset = index; offset <= last; offset += 1) {
+      ordered[offset].seriesRank = index + 1;
+      ordered[offset].seriesRankFrom = index + 1;
+      ordered[offset].seriesRankTo = last + 1;
+    }
+    index = last + 1;
+  }
+};
+
+/** Chỉ nhận đội có thật trong trận; override rác không được phép tạo ra đội thắng ảo. */
+const normalizeBetOverride = (
+  raw: BetOutcomeOverride | null | undefined,
+  teamIds: Iterable<string>
+): BetOutcomeOverride | null => {
+  if (!raw || !Array.isArray(raw.winningTeamIds)) return null;
+  const known = new Set(teamIds);
+  const winningTeamIds = [...new Set(raw.winningTeamIds.map((id) => String(id)))].filter((id) =>
+    known.has(id)
+  );
+  const note = typeof raw.note === 'string' ? raw.note.replace(/\s+/g, ' ').trim() : '';
+  return {
+    winningTeamIds,
+    ...(note ? { note: note.slice(0, BET_OVERRIDE_NOTE_LIMIT) } : {}),
+    updatedBy: String(raw.updatedBy ?? 'ADMIN').trim().slice(0, 40) || 'ADMIN',
+    updatedAt: Number(raw.updatedAt) || 0,
+  };
+};
 
 const resolveOutcome = (
   line: { rank: number; rankFrom: number; rankTo: number; tiedWith: string[] },
@@ -220,7 +290,9 @@ const resolveOutcome = (
 /**
  * Kèo cân bằng theo MMR đội: đội MMR thấp hơn (mạnh hơn) nhận chấp bằng
  * `handicapFactor` × chênh lệch với đội MMR cao nhất. Điểm kèo thấp nhất thắng.
- * Hạng tính kiểu competition rank nên đội đồng điểm kèo nhận cùng hạng.
+ * Hạng kèo tính kiểu competition rank nên đội đồng điểm kèo nhận cùng hạng.
+ * Hạng trận (`seriesRank`) tách riêng, tính từ điểm series không cộng chấp:
+ * chấp chỉ quyết định người bet thắng/thua, còn thành viên đội nộp theo kết quả thật.
  */
 export const calculateBetSettlement = (input: BetSettlementInput): BetSettlement => {
   const hasSnapshot = !!input.betRules;
@@ -263,10 +335,15 @@ export const calculateBetSettlement = (input: BetSettlementInput): BetSettlement
       rank: 0,
       rankFrom: 0,
       rankTo: 0,
+      seriesRank: 0,
+      seriesRankFrom: 0,
+      seriesRankTo: 0,
       tiedWith: [],
       betOutcome: 'LOSS',
     };
   });
+
+  applySeriesRanks(lines);
 
   // STRICT_ORDER tách hạng bằng MMR cao hơn rồi tên; các policy khác giữ hạng gộp.
   const ordered = [...lines].sort(
@@ -304,6 +381,13 @@ export const calculateBetSettlement = (input: BetSettlementInput): BetSettlement
     line.betOutcome = resolveOutcome(line, rules);
   }
 
+  // Kèo admin sửa là tuyên bố cuối cùng: thắng theo danh sách đã chọn, phần còn lại thua, hòa bị xóa.
+  const override = normalizeBetOverride(input.betOverride, lines.map((line) => line.teamId));
+  if (override) {
+    const chosen = new Set(override.winningTeamIds);
+    for (const line of lines) line.betOutcome = chosen.has(line.teamId) ? 'WIN' : 'LOSS';
+  }
+
   const sorted = [...lines].sort(
     (a, b) => a.rank - b.rank || a.betPoints - b.betPoints || a.teamName.localeCompare(b.teamName, 'vi')
   );
@@ -316,6 +400,8 @@ export const calculateBetSettlement = (input: BetSettlementInput): BetSettlement
     rulesSource,
     winningTeamIds: sorted.filter((line) => line.betOutcome === 'WIN').map((line) => line.teamId),
     drawnTeamIds: sorted.filter((line) => line.betOutcome === 'DRAW').map((line) => line.teamId),
+    override,
+    overridden: !!override,
   };
 };
 
@@ -337,7 +423,8 @@ export const describeBetRules = (settlement: BetSettlement): string => {
   const factorText = factor
     ? `Chấp ${factor.toLocaleString('vi-VN')} × chênh MMR cao nhất`
     : 'Không chấp điểm';
-  return `${factorText} · thắng kèo: ${rankText} · đồng điểm: ${tieText}`;
+  const base = `${factorText} · thắng kèo: ${rankText} · đồng điểm: ${tieText}`;
+  return settlement.overridden ? `${base} · admin đã sửa kèo` : base;
 };
 
 /** Thể thức thật của phòng; phòng cũ chưa có teamFormat thì không có snapshot. */
@@ -356,6 +443,7 @@ export interface BetSeriesLike {
     finalizedAt?: number;
     teamResults?: BetSettlementTeamResult[];
     betRules?: BetFormatRules;
+    betOverride?: BetOutcomeOverride | null;
   };
   teams?: Array<{ id: string; name?: string; totalScore?: number }>;
   config?: {
@@ -368,11 +456,13 @@ export interface BetSeriesLike {
 /**
  * Đường duy nhất để kết luận kèo một series: ưu tiên luật đã snapshot trong trận,
  * rồi luật snapshot của phòng theo thể thức, cuối cùng mới tới luật cũ mặc định.
+ * Kèo admin sửa nằm trong `ranking.betOverride` nên thắng mọi kết luận theo luật.
  */
 export const settlementFromSeries = (series: BetSeriesLike): BetSettlement =>
   calculateBetSettlement({
     finalizedAt: series.ranking?.finalizedAt,
     teamResults: series.ranking?.teamResults,
+    betOverride: series.ranking?.betOverride ?? null,
     teams: (series.teams || []).map((team) => ({
       id: team.id,
       name: team.name || team.id,

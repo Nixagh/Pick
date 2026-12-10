@@ -1,15 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RankedTeamResult, SeriesRanking } from '@banpick/shared';
+import {
+  BET_OVERRIDE_NOTE_LIMIT,
+  BetOutcome,
+  RankedTeamResult,
+  SeriesRanking,
+  describeBetRules,
+  settlementFromSeries,
+} from '@banpick/shared';
 import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  Check,
   GripVertical,
   Loader2,
   Lock,
   RefreshCw,
+  Stamp,
   Trophy,
+  Undo2,
   X,
 } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -21,6 +31,16 @@ import { useModalA11y } from '../hooks/useModalA11y';
 import { buildTeamViews, getTeamPalette } from '../lib/teamUi';
 
 const ROUNDS = [1, 2, 3];
+
+/** Bản rỗng dùng chung để `teams`/`ranking` giữ nguyên tham chiếu giữa các lần render. */
+const EMPTY_TEAMS: any[] = [];
+const EMPTY_RANKING: SeriesRanking = { matches: [] };
+
+const BET_OUTCOME_TEXT: Record<BetOutcome, string> = {
+  WIN: 'thắng kèo',
+  LOSS: 'thua kèo',
+  DRAW: 'hòa kèo',
+};
 
 const teamBadgeClass = (color?: string): string => {
   const palette = getTeamPalette(color);
@@ -39,8 +59,11 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   onSaved,
 }) => {
   const summary = room?.matchSummary;
-  const teams: any[] = Array.isArray(summary?.teams) ? summary.teams : [];
   const roomId = room?._id || room?.code;
+  const teams: any[] = useMemo(
+    () => (Array.isArray(summary?.teams) ? summary.teams : EMPTY_TEAMS),
+    [summary?.teams]
+  );
 
   const participants = useMemo(() => {
     const byId = new Map<string, any>();
@@ -54,7 +77,10 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   }, [teams]);
 
   const [localRanking, setLocalRanking] = useState<SeriesRanking | null>(null);
-  const ranking: SeriesRanking = localRanking || summary?.ranking || { matches: [] };
+  const ranking: SeriesRanking = useMemo(
+    () => localRanking || summary?.ranking || EMPTY_RANKING,
+    [localRanking, summary?.ranking]
+  );
   const matches = ranking.matches || [];
 
   const [selectedRound, setSelectedRound] = useState<number>(() => {
@@ -71,6 +97,10 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   const [manualGameId, setManualGameId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [betPicked, setBetPicked] = useState<string[]>([]);
+  const [betNote, setBetNote] = useState('');
+  const [savingBet, setSavingBet] = useState<'save' | 'clear' | null>(null);
+  const [betError, setBetError] = useState<string | null>(null);
   const containerRef = useModalA11y<HTMLDivElement>(onClose);
 
   const currentMatch = matches.find((match) => match.roundNumber === selectedRound);
@@ -85,6 +115,52 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
     [teamViews]
   );
 
+  /**
+   * Kèo tính lại từ dữ liệu trận đang mở; override của admin nằm trong `ranking.betOverride`
+   * nên `settlementFromSeries` tự áp, không cần suy thủ công.
+   */
+  const betSettlement = useMemo(() => {
+    const results = ranking.teamResults || [];
+    if (!ranking.finalizedAt || results.length === 0) return null;
+    return settlementFromSeries({
+      ranking,
+      teams: teams.map((team) => ({
+        id: team.id,
+        name: team.name,
+        totalScore: Number(team.totalScore) || 0,
+      })),
+      config: room?.config,
+    });
+  }, [ranking, room?.config, teams]);
+
+  const betCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const bet of (room?.bets || []) as any[]) {
+      const teamId = String(bet?.teamId ?? '');
+      if (teamId) counts.set(teamId, (counts.get(teamId) || 0) + 1);
+    }
+    return counts;
+  }, [room?.bets]);
+
+  const currentBetWinners = betSettlement?.override?.winningTeamIds ?? betSettlement?.winningTeamIds ?? [];
+  const sameBetSet = (left: string[], right: string[]): boolean =>
+    left.length === right.length &&
+    [...left].sort().join('|') === [...right].sort().join('|');
+  const betDirty = !sameBetSet(betPicked, currentBetWinners);
+
+  // Nạp lại tick mỗi lần kết luận kèo đổi (lưu xếp hạng, đổi trận, bỏ sửa) để form không lệch dữ liệu.
+  const betSignature = betSettlement
+    ? `${betSettlement.teams.map((line) => `${line.teamId}:${line.betOutcome}`).join('|')}:${
+        betSettlement.override?.updatedAt ?? 0
+      }`
+    : 'none';
+  useEffect(() => {
+    setBetPicked(currentBetWinners);
+    setBetNote(betSettlement?.override?.note ?? '');
+    setBetError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [betSignature]);
+
   // Trận mới có snapshot Game ID: mặc định dùng người đầu tiên trong thứ tự.
   // Trận cũ chưa có snapshot: Admin nhập Game ID tay (không lưu DB).
   const autoSyncSource = useMemo(() => {
@@ -95,7 +171,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
     return null;
   }, [order, playerById]);
   const syncGameId = manualGameId.trim().toUpperCase() || autoSyncSource?.gameId || '';
-  const busy = saving || syncing;
+  const busy = saving || syncing || savingBet !== null;
 
   const participantKey = participants.map((player) => player.id).join('|');
   const matchSignature = currentMatch ? `${currentMatch.updatedAt}:${currentMatch.status}` : 'none';
@@ -268,6 +344,42 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
       setError(err.message || 'Không đồng bộ được thứ hạng từ game');
     } finally {
       setSyncing(false);
+    }
+  };
+
+  /** Gửi danh sách đội thắng kèo; `null` là xóa override để kết luận quay về theo luật. */
+  const submitBetOverride = async (winningTeamIds: string[] | null) => {
+    setSavingBet(winningTeamIds ? 'save' : 'clear');
+    setBetError(null);
+    try {
+      const res = await adminFetch(
+        `${import.meta.env.VITE_BACKEND_URL || ''}/api/admin/history/${encodeURIComponent(
+          roomId
+        )}/bet-override`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            winningTeamIds ? { winningTeamIds, note: betNote.trim() } : { winningTeamIds: null }
+          ),
+        }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || 'Không lưu được kèo đã sửa');
+      const nextRanking: SeriesRanking = data.ranking || ranking;
+      setLocalRanking(nextRanking);
+      onSaved(roomId, nextRanking);
+      const granted = data.rewards?.granted ?? 0;
+      const revoked = data.rewards?.revoked ?? 0;
+      notify.success(
+        winningTeamIds
+          ? `Đã lưu kèo · token cấp ${granted}, thu ${revoked}`
+          : `Đã bỏ sửa kèo · token cấp ${granted}, thu ${revoked}`
+      );
+    } catch (err: any) {
+      setBetError(err.message || 'Không lưu được kèo đã sửa');
+    } finally {
+      setSavingBet(null);
     }
   };
 
@@ -500,6 +612,122 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                 </p>
               </aside>
             </div>
+
+            {betSettlement && (
+              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                    <Stamp className="w-3.5 h-3.5 text-amber-400" />
+                    Kèo theo trận
+                  </h4>
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      betSettlement.overridden ? 'text-amber-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {betSettlement.overridden
+                      ? `admin đã sửa · ${new Date(betSettlement.override?.updatedAt || Date.now()).toLocaleString(
+                          'vi-VN'
+                        )} · ${betSettlement.override?.updatedBy || 'ADMIN'}`
+                      : 'đang theo luật kèo'}
+                  </span>
+                </div>
+                <p className="text-[10px] leading-relaxed text-slate-400">
+                  Tick đội thắng kèo. Kèo chỉ quyết định người bet nộp hay nhận, còn % chia tiền của
+                  thành viên đội theo hạng trận. {describeBetRules(betSettlement)}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {betSettlement.teams.map((line) => {
+                    const active = betPicked.includes(line.teamId);
+                    const palette = getTeamPalette(teamColorById.get(line.teamId));
+                    return (
+                      <button
+                        key={line.teamId}
+                        type="button"
+                        disabled={busy}
+                        aria-pressed={active}
+                        onClick={() =>
+                          setBetPicked((previous) =>
+                            previous.includes(line.teamId)
+                              ? previous.filter((teamId) => teamId !== line.teamId)
+                              : [...previous, line.teamId]
+                          )
+                        }
+                        className={`rounded-lg border p-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          active
+                            ? `${palette.bgSoft} ${palette.border} ${palette.text}`
+                            : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700'
+                        }`}
+                      >
+                        <span className="block truncate text-[11px] font-bold">
+                          {active && <Check className="mr-1 inline h-3 w-3" />}
+                          {teamById.get(line.teamId)?.name || line.teamName}
+                        </span>
+                        <span className="block text-[10px] opacity-80">
+                          hạng {line.seriesRank} · {betCounts.get(line.teamId) || 0} kèo ·{' '}
+                          {BET_OUTCOME_TEXT[line.betOutcome]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {betDirty && betPicked.length === 0 && (
+                  <p className="text-[10px] font-semibold text-amber-300">
+                    Không đội nào được tick ⇒ sau khi lưu sẽ không có đội thắng kèo, mọi người bet đều thua.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={betNote}
+                    onChange={(event) => setBetNote(event.target.value)}
+                    maxLength={BET_OVERRIDE_NOTE_LIMIT}
+                    placeholder="Ghi chú lý do sửa kèo (không bắt buộc)"
+                    className="min-w-[180px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy || !betDirty}
+                    onClick={() => void submitBetOverride(betPicked)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-3 py-1.5 text-[11px] font-bold text-amber-200 border border-amber-500/30 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    {savingBet === 'save' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Stamp className="h-3.5 w-3.5" />}
+                    Lưu kèo
+                  </button>
+                  {betSettlement.overridden && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void submitBetOverride(null)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    >
+                      {savingBet === 'clear' ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Undo2 className="h-3.5 w-3.5" />
+                      )}
+                      Bỏ sửa
+                    </button>
+                  )}
+                </div>
+
+                {betSettlement.override?.note && (
+                  <p className="text-[10px] text-slate-500">Ghi chú đã lưu: {betSettlement.override.note}</p>
+                )}
+                {betError && (
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-2.5 text-[11px] text-rose-300">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{betError}</span>
+                  </div>
+                )}
+                <p className="text-[10px] text-slate-500 leading-relaxed">
+                  Lưu kèo sẽ tính lại huy hiệu hoạt động và cộng/thu token thắng kèo của người bet theo
+                  danh sách vừa chọn.
+                </p>
+              </div>
+            )}
           </>
         )}
         </div>

@@ -330,3 +330,23 @@ adminRouter.put('/history/:id/ranking/:round', async (req, res) => {
   }
 });
 
+// Admin tuyên bố lại đội thắng kèo của một trận đã chốt; kéo theo huy hiệu và token thắng kèo
+adminRouter.put('/history/:id/bet-override', async (req, res) => {
+  try {
+    const result = await adminService.setHistoricalBetOverride(
+      String(req.params.id),
+      req.body || {},
+      'ADMIN'
+    );
+    return res.json({
+      success: true,
+      ranking: result.ranking,
+      override: result.override,
+      rewards: result.rewards,
+    });
+  } catch (err: any) {
+    const status = err instanceof HttpError ? err.statusCode : 400;
+    return res.status(status).json({ error: err.message });
+  }
+});
+

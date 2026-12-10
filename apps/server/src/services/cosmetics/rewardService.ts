@@ -123,4 +123,58 @@ export const cosmeticRewardService = {
     if (winners + bettors > 0) emitDataChanged(['account', 'cosmetics']);
     return { winners, bettors };
   },
+
+  /**
+   * Đối chiếu token thắng kèo sau khi admin tuyên bố lại đội thắng: cấp người mới vào,
+   * thu người bị loại theo đúng số đã cộng. Chạy lại nhiều lần với cùng một bộ đội thắng
+   * thì không cấp cũng không thu thêm.
+   */
+  async reconcileBetWinRewards(
+    room: RoomState,
+    actor = 'ADMIN'
+  ): Promise<{ granted: number; revoked: number }> {
+    const empty = { granted: 0, revoked: 0 };
+    if (!isRewardEligibleRoom(room)) return empty;
+    const ranking = room.matchSummary?.ranking;
+    if (!ranking?.finalizedAt) return empty;
+
+    const settlement = settlementFromSeries({
+      ranking,
+      teams: (room.matchSummary?.teams || []).map((team) => ({
+        id: team.id,
+        name: team.name,
+        totalScore: team.totalScore,
+      })),
+      config: room.config,
+    });
+    if (settlement.state !== 'READY') return empty;
+
+    const config = await cosmeticConfigService.getConfig();
+    const expected = new Map<string, number>();
+    for (const bet of room.bets || []) {
+      if (betOutcomeOf(settlement, bet.teamId) !== 'WIN') continue;
+      // Kèo đặt sau khi trận chốt vẫn không được thưởng, kể khi admin sửa kèo.
+      if (bet.timestamp > ranking.finalizedAt) continue;
+      const player = room.allPlayers.find((entry) => entry.id === bet.playerId);
+      if (player?.userId) expected.set(String(player.userId), config.rewards.betWin);
+    }
+
+    const activeGrants = await cosmeticRepository.listBetWinGrants(room.code);
+    const grantedIds = new Set(activeGrants.map((row) => row.userId));
+    let granted = 0;
+    for (const [userId, amount] of expected) {
+      if (grantedIds.has(userId)) continue;
+      if (await grant(userId, 'REWARD_BET_WIN', room.code, amount)) granted += 1;
+    }
+
+    let revoked = 0;
+    for (const record of activeGrants) {
+      if (expected.has(record.userId)) continue;
+      const note = `Thu thắng kèo vì admin sửa kèo · ${room.code.toUpperCase()} · bởi ${actor}`;
+      if (await cosmeticRepository.revokeTokenGrant(record, room.code, note)) revoked += 1;
+    }
+
+    if (granted + revoked > 0) emitDataChanged(['account', 'cosmetics']);
+    return { granted, revoked };
+  },
 };

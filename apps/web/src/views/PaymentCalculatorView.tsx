@@ -91,8 +91,10 @@ interface HistoryListItem {
   teams: { id: string; name: string }[];
 }
 
-/** Dựng bảng chia tiền từ một trận đã chốt: hạng, kết quả kèo và thành viên lấy từ snapshot. */
-const buildPayloadFromRoom = (room: any): PaymentSheetPayload => {
+/** Dựng bảng chia tiền từ một trận đã chốt: hạng trận, kết quả kèo và thành viên lấy từ snapshot. */
+const buildSheetFromRoom = (
+  room: any
+): { payload: PaymentSheetPayload; betRulesText: string } => {
   const ranking = room?.matchSummary?.ranking;
   if (!ranking?.finalizedAt || !Array.isArray(ranking.teamResults)) {
     throw new Error('Trận này chưa chốt xếp hạng nên không có dữ liệu để tính');
@@ -128,24 +130,30 @@ const buildPayloadFromRoom = (room: any): PaymentSheetPayload => {
     bettors.push({ displayName, teamIndex });
   }
 
-  return sanitizePaymentSheetPayload({
-    ...(format ? { format } : {}),
-    roomCode: room.code,
-    // Tổng tiền để trống: người tính tự nhập theo khoản cược thực tế của bàn.
-    pot: 0,
-    betUnit: 0,
-    tiePolicy: settlement.rules?.betTiePolicy,
-    rules,
-    teams: settlement.teams.map((line) => ({
-      teamName: line.teamName,
-      rank: line.rank,
-      rankFrom: line.rankFrom ?? line.rank,
-      rankTo: line.rankTo ?? line.rank,
-      betOutcome: line.betOutcome,
-      members: membersByTeam.get(line.teamId) || [],
-    })),
-    bettors,
-  });
+  return {
+    payload: sanitizePaymentSheetPayload({
+      ...(format ? { format } : {}),
+      roomCode: room.code,
+      // Tổng tiền để trống: người tính tự nhập theo khoản cược thực tế của bàn.
+      pot: 0,
+      betUnit: 0,
+      // Dải hạng ở đây đến từ đồng điểm thật của trận nên luôn gộp theo MERGE_SPLIT;
+      // tiePolicy của kèo chỉ còn ảnh hưởng kết luận thắng/thua ở dòng betOutcome.
+      tiePolicy: 'MERGE_SPLIT',
+      rules,
+      teams: settlement.teams.map((line) => ({
+        teamName: line.teamName,
+        // % theo hạng nộp áp dụng cho thành viên đội ⇒ dùng hạng chung cuộc, không dùng hạng kèo có chấp.
+        rank: line.seriesRank,
+        rankFrom: line.seriesRankFrom ?? line.seriesRank,
+        rankTo: line.seriesRankTo ?? line.seriesRank,
+        betOutcome: line.betOutcome,
+        members: membersByTeam.get(line.teamId) || [],
+      })),
+      bettors,
+    }),
+    betRulesText: describeBetRules(settlement),
+  };
 };
 
 const dateTime = (stamp: number): string =>
@@ -1021,8 +1029,12 @@ const BreakdownPanel: React.FC<{
           <thead className="bg-slate-900 text-[10px] uppercase tracking-wider text-slate-500">
             <tr>
               <th className="px-3 py-2 font-semibold">Đội</th>
-              <th className="px-3 py-2 font-semibold">Hạng</th>
-              <th className="px-3 py-2 font-semibold">Kèo</th>
+              <th className="px-3 py-2 font-semibold" title="Hạng chung cuộc của trận theo điểm series; điểm chấp không ảnh hưởng cột này.">
+                Hạng trận
+              </th>
+              <th className="px-3 py-2 font-semibold" title="Thắng/thua/hòa kèo của đội, tính sau điểm chấp — chỉ áp dụng cho người đặt kèo.">
+                Kèo
+              </th>
               <th className="px-3 py-2 text-right font-semibold">%</th>
               <th className="px-3 py-2 text-right font-semibold">Đội nộp</th>
               <th className="px-3 py-2 text-right font-semibold">Mỗi người</th>
@@ -1230,7 +1242,14 @@ const BreakdownPanel: React.FC<{
             </li>
           ))}
         </ol>
-        {betRulesText && <p className="mt-2 text-[11px] text-slate-500">Kèo: {betRulesText}</p>}
+        {betRulesText && (
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+            % và tiền theo cột <span className="text-slate-400">Hạng trận</span>; điểm chấp chỉ quyết định
+            người bet thắng hay thua ở cột <span className="text-slate-400">Kèo</span>.
+            <br />
+            Kèo: {betRulesText}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
           <span>Đội nhận {money(breakdown.checks.teamTotal)}</span>
           <span>Bet thua nộp {money(breakdown.checks.betTotal)}</span>
@@ -1450,20 +1469,11 @@ export const PaymentCalculatorView: React.FC<{
       const res = await fetch(`${serverUrl}/api/rooms/history/${encodeURIComponent(roomId)}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Không đọc được trận đấu');
-      const built = buildPayloadFromRoom(data.room);
-      const settlement = settlementFromSeries({
-        ranking: data.room.matchSummary?.ranking,
-        teams: Object.values(data.room.teams || {}).map((team: any) => ({
-          id: team.id,
-          name: team.name,
-          totalScore: team.totalScore ?? 0,
-        })),
-        config: data.room.config,
-      });
-      setPayload(built);
+      const built = buildSheetFromRoom(data.room);
+      setPayload(built.payload);
       setSheet(null);
       setSheetOwned(true);
-      setBetRulesText(describeBetRules(settlement));
+      setBetRulesText(built.betRulesText);
       notify.success(`Đã nạp dữ liệu ${String(data.room.code).toUpperCase()} — kiểm tra lại T và B`);
       playSfx('ui.click');
     } catch (err: any) {

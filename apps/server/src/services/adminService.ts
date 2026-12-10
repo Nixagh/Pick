@@ -1,4 +1,13 @@
-import { RankedMatch, RankedTeamResult, RoomState, SeriesPlayerResult, SeriesRanking, SeriesTeamResult } from '@banpick/shared';
+import {
+  BET_OVERRIDE_NOTE_LIMIT,
+  BetOutcomeOverride,
+  RankedMatch,
+  RankedTeamResult,
+  RoomState,
+  SeriesPlayerResult,
+  SeriesRanking,
+  SeriesTeamResult,
+} from '@banpick/shared';
 import { UserRepository } from '../repositories/UserRepository';
 import { RoomRepository } from '../repositories/RoomRepository';
 import { syncMmrForPlayers } from './leaderboard';
@@ -74,10 +83,11 @@ export class AdminService {
   }
 
   private scheduleBadgeRecalc(
-    scopes: DataScope[] = ['leaderboard', 'history', 'account']
+    scopes: DataScope[] = ['leaderboard', 'history', 'account'],
+    mode: 'ADD_ONLY' | 'SYNC' = 'ADD_ONLY'
   ): void {
     void badgeService
-      .recalculateAll('ADD_ONLY', 'SYSTEM')
+      .recalculateAll(mode, 'SYSTEM')
       .then(() => emitDataChanged(scopes))
       .catch((err) => {
         console.error('Không tính lại được huy hiệu sau thao tác admin:', err);
@@ -338,6 +348,73 @@ export class AdminService {
     this.scheduleBadgeRecalc();
 
     return ranking;
+  }
+
+  /**
+   * Admin tuyên bố lại đội thắng kèo của một trận đã chốt. Mọi màn đọc kèo đều đi qua
+   * `settlementFromSeries` nên lịch sử, huy hiệu, token và bảng chia tiền cùng theo kết luận mới.
+   */
+  public async setHistoricalBetOverride(
+    roomId: string,
+    input: { winningTeamIds?: unknown; note?: unknown },
+    actor = 'ADMIN'
+  ): Promise<{
+    ranking: SeriesRanking;
+    override: BetOutcomeOverride | null;
+    rewards: { granted: number; revoked: number };
+  }> {
+    const room = await this.roomRepository.findFinishedRoomById(roomId);
+    if (!room) throw new HttpError('Không tìm thấy trận đấu đã lưu', 404);
+    if (room.status !== 'FINISHED' || !room.matchSummary) {
+      throw new HttpError('Chỉ sửa được kèo của trận đã kết thúc', 400);
+    }
+
+    const ranking: SeriesRanking = room.matchSummary.ranking;
+    const teamResults: SeriesTeamResult[] = Array.isArray(ranking?.teamResults) ? ranking.teamResults : [];
+    if (!ranking?.finalizedAt || teamResults.length === 0) {
+      throw new HttpError('Trận chưa chốt xếp hạng nên chưa có kèo để sửa', 400);
+    }
+
+    const rawIds = input.winningTeamIds;
+    if (rawIds !== null && !Array.isArray(rawIds)) {
+      throw new HttpError('winningTeamIds phải là mảng đội, hoặc null để bỏ sửa', 400);
+    }
+
+    let override: BetOutcomeOverride | null = null;
+    if (Array.isArray(rawIds)) {
+      const picked = [...new Set(rawIds.map((teamId) => String(teamId).trim()))].filter(Boolean);
+      const known = new Set(teamResults.map((team) => String(team.teamId)));
+      const unknown = picked.filter((teamId) => !known.has(teamId));
+      if (unknown.length > 0) {
+        throw new HttpError(`Đội không thuộc trận này: ${unknown.join(', ')}`, 400);
+      }
+      const note = typeof input.note === 'string' ? input.note.replace(/\s+/g, ' ').trim() : '';
+      override = {
+        winningTeamIds: picked,
+        ...(note ? { note: note.slice(0, BET_OVERRIDE_NOTE_LIMIT) } : {}),
+        updatedBy: actor,
+        updatedAt: Date.now(),
+      };
+    }
+
+    if (override) ranking.betOverride = override;
+    else delete ranking.betOverride;
+
+    const saved = await this.roomRepository.updateRanking(roomId, ranking);
+    if (!saved) throw new Error('Không lưu được kèo đã sửa');
+
+    const rewards = await cosmeticRewardService.reconcileBetWinRewards(room, actor);
+    console.log(
+      `[bet-override] ${String(room.code).toUpperCase()} thắng kèo = ${
+        override ? `[${override.winningTeamIds.join(', ')}]` : 'theo luật'
+      } · token cấp ${rewards.granted}, thu ${rewards.revoked}`
+    );
+
+    // Kèo đổi thì huy hiệu hoạt động đổi theo; SYNC để thu cả những huy hiệu kèo đã cấp nhầm trước đó.
+    invalidateLeaderboardSourceCache();
+    this.scheduleBadgeRecalc(['leaderboard', 'history', 'account', 'cosmetics'], 'SYNC');
+
+    return { ranking, override, rewards };
   }
 
   public async createOfflineMatch(input: OfflineMatchDto): Promise<{ room: any; code: string }> {

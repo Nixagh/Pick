@@ -58,6 +58,11 @@ Engine trả thêm `breakdown.bettorRows` — **mọi** người bet (không ch�
 
 Kèo thắng/hòa render xám nhạt, kèo thua nền hổ phách; không thêm hover làm dịch nội dung.
 
+**Cập nhật 2026-12-11 (docs/bet-series-rank-and-admin-override-plan.md):** hạng để áp % của đội là
+`seriesRank` — hạng chung cuộc theo điểm series, **không** cộng điểm chấp; điểm chấp và
+`betOverride` của admin chỉ còn quyết định cột `betOutcome` dành cho người bet. Dòng "đội nào + hạng"
+ở bảng người bet vẫn là hạng kèo vì nó giải thích vì sao kèo đó thắng/thua.
+
 ### 3.5 Test đợt A
 
 `paymentRules.test.cjs` thêm 7 case: mặc định 5% cho cả ba thể thức, % rác (120 / -3 / 'nope') quay về mặc định và 7.55 → 7.6, sanitize chỉ suy tiền khi có %, suy % hiển thị từ tiền đã lưu, `bettorRows` đủ người thắng kèo 0% và đúng thứ tự, config admin lưu % một chữ số + từ chối ngoài 0–100, `buildInitialConfig` thừa kế % từ admin.
