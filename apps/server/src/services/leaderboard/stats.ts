@@ -65,7 +65,8 @@ export const uniqueRealMatches = (matches: RecentMatchRecord[]): RecentMatchReco
 export const aggregatePlayerWindow = (
   matches: RecentMatchRecord[],
   windowSize: number,
-  manual?: ManualRankingData
+  manual?: ManualRankingData,
+  seriesTotal = 0
 ): PlayerWindowStats => {
   const window = clampLeaderboardWindow(windowSize);
   const realMatches = uniqueRealMatches(matches);
@@ -87,6 +88,8 @@ export const aggregatePlayerWindow = (
     wins: realMatches.filter((match) => match.result === 'WIN').length + counts.wins,
     losses: realMatches.filter((match) => match.result === 'LOSS').length + counts.losses,
     draws: realMatches.filter((match) => match.result === 'DRAW').length + counts.draws,
+    // Chỉ đếm series thật vì kèo nhập tay không thuộc "tổng trận toàn hệ thống" nào.
+    skipped: seriesTotal > 0 ? Math.max(0, seriesTotal - realMatches.length) : 0,
     manualMatches: manualMatchCount,
     provisional: recentMatches.length < window,
     lastMatchAt: recentMatches.reduce((max, match) => Math.max(max, match.lockedAt), 0),

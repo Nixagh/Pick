@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  LOSS_STREAK_REST_DEFAULT,
   PlayerSelectionPreview,
   RoomState,
   TEAM_FORMAT_OPTIONS,
@@ -133,7 +134,8 @@ const PLAYER_SELECTION_MODES = [
   {
     value: "UNIFORM",
     title: "Ngẫu nhiên đồng đều",
-    description: "Mọi ứng viên có cơ hội vào Top như nhau.",
+    description:
+      "Mọi người đang đủ điều kiện có cơ hội vào Top như nhau. Chỉ bỏ trọng số, còn chắc chắn nghỉ (đủ N/N và thua liên tục) vẫn áp dụng.",
     icon: Sparkles,
     iconClass: "text-purple-400",
     activeClass:
@@ -309,8 +311,17 @@ export const LobbyConfigPanel: React.FC<Props> = ({
     selectionPreview?.policy ??
     "ALLOW";
   const zeroWindowGuarantee = config.playerSelectionZeroGuarantee === true;
+  const lossStreakRestEnabled = selectionPreview?.lossStreakRestEnabled !== false;
+  const lossStreakCount =
+    config.playerSelectionLossStreakCount ??
+    selectionPreview?.lossStreakCount ??
+    LOSS_STREAK_REST_DEFAULT;
   const restingCount =
     selectionPreview?.profiles.filter((profile) => profile.restRequired).length ?? 0;
+  const lossRestingCount =
+    selectionPreview?.profiles.filter(
+      (profile) => profile.restReason === "LOSS_STREAK",
+    ).length ?? 0;
   const guaranteedCount =
     selectionPreview?.profiles.filter((profile) => profile.guaranteed).length ?? 0;
 
@@ -870,6 +881,11 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   0/{selectionWindowSize}:{" "}
                   {zeroWindowGuarantee ? "chắc chắn vào" : "bốc theo trọng số"}
                 </span>
+                <span className="text-slate-600">·</span>
+                <span>
+                  Thua {lossStreakCount} series liên tiếp:{" "}
+                  {lossStreakRestEnabled ? "bắt buộc nghỉ" : "không nghỉ"}
+                </span>
               </div>
               {playerSelectionMode === "RECENT_WINDOW" && (
                 <p className="mt-1">
@@ -878,6 +894,12 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   {zeroWindowGuarantee
                     ? " Người 0/N được ưu tiên cứng, ngang hàng sure-pick."
                     : ""}
+                </p>
+              )}
+              {playerSelectionMode === "UNIFORM" && (
+                <p className="mt-1">
+                  Quay đồng đều giữa những người đang đủ điều kiện; chắc chắn nghỉ
+                  vẫn áp dụng và thắng sure-pick.
                 </p>
               )}
               {playerSelectionMode === "RECENT_WINDOW" && guaranteedCount > 0 && (
@@ -1085,7 +1107,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={!isHost}
+                disabled={!isHost || config.teamFormat === 'RANDOM'}
                 onClick={() => onUpdateConfig('clanPickMode', 'HOST_REROLL')}
                 className={`w-full ${optionButtonClass(
                   (config.clanPickMode || 'HOST_REROLL') === 'HOST_REROLL',
@@ -1097,7 +1119,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
               </button>
               <button
                 type="button"
-                disabled={!isHost}
+                disabled={!isHost || config.teamFormat === 'RANDOM'}
                 onClick={() => onUpdateConfig('clanPickMode', 'CAPTAIN_PICK')}
                 className={`w-full ${optionButtonClass(
                   config.clanPickMode === 'CAPTAIN_PICK',
@@ -1108,6 +1130,12 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 <div className="mt-0.5 text-[10px] text-slate-400">3 đợt · mỗi đội 1 Tộc/Hệ</div>
               </button>
             </div>
+            {config.teamFormat === 'RANDOM' && (
+              <div className="rounded-lg border border-brand-500/30 bg-brand-500/10 px-2.5 py-2 text-[10px] leading-relaxed text-brand-200">
+                Thể thức Ngẫu nhiên tự chốt quyền chọn Tộc/Hệ sau khi quay: ra Đơn/Đôi ⇒ Host quay,
+                ra Đội ⇒ đội trưởng chọn.
+              </div>
+            )}
             {config.clanPickMode === 'CAPTAIN_PICK' && (
               <div className="space-y-1.5">
                 <label className="block text-[11px] font-semibold text-slate-400">
@@ -1148,10 +1176,14 @@ export const LobbyConfigPanel: React.FC<Props> = ({
             <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               {configSummary}
             </p>
-            {playerSelectionMode === "RECENT_WINDOW" && restingCount > 0 && (
+            {restingCount > 0 && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-200">
-                {restingCount} người phải nghỉ vì đã vào Top đủ{" "}
-                {selectionWindowSize}/{selectionWindowSize} trận gần nhất.
+                {restingCount} người phải nghỉ
+                {lossRestingCount > 0 &&
+                  ` (${lossRestingCount} vì thua ${lossStreakCount} series liên tiếp)`}
+                {restingCount - lossRestingCount > 0 &&
+                  ` (${restingCount - lossRestingCount} vì đã vào Top đủ ${selectionWindowSize}/${selectionWindowSize} trận gần nhất)`}
+                .
               </div>
             )}
             {playerSelectionMode === "RECENT_WINDOW" && guaranteedCount > 0 && (
@@ -1183,7 +1215,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                     : "Bắt đầu Quay Danh Sách"}{" "}
                   <span className="font-mono text-xs opacity-80">
                     (
-                    {playerSelectionMode === "RECENT_WINDOW" && selectionPreview
+                    {selectionPreview
                       ? `${eligibleParticipantCount}/${participantCount}`
                       : participantCount}{" "}
                     người)

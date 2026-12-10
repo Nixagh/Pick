@@ -9,7 +9,7 @@ import { RecapModal } from './RecapModal';
 import { useClans } from '../hooks/useClans';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { buildTeamViews } from '../lib/teamUi';
-import { resolveEffectiveMatchResult, calculateBetSettlement, clanIdsForRound, type ClanRollResult } from '@banpick/shared';
+import { resolveEffectiveMatchResult, settlementFromSeries, describeBetRules, clanIdsForRound, type ClanRollResult } from '@banpick/shared';
 
 
 interface RoomDetailModalProps {
@@ -54,14 +54,15 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
       : effectiveResult.state === 'DRAW'
         ? 'DRAW'
         : null;
-  const betSettlement = calculateBetSettlement({
-    finalizedAt: ranking?.finalizedAt,
-    teamResults: ranking?.teamResults,
+  // Cùng nguồn settlement với server: ưu tiên luật snapshot trong ranking, rồi config của phòng.
+  const betSettlement = settlementFromSeries({
+    ranking,
     teams: teams.map((team: any) => ({
       id: team.id,
       name: team.name,
       totalScore: Number(team.totalScore) || 0,
     })),
+    config: room.config,
   });
 
   const rankingMatches: any[] = ranking?.matches || [];
@@ -297,6 +298,12 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                 </span>
               )}
             </div>
+            <p className="text-[11px] text-slate-400">
+              {describeBetRules(betSettlement)}
+              {betSettlement.rulesSource === 'LEGACY' && (
+                <span className="ml-1 text-amber-300/80">· trận này dùng luật kèo cũ</span>
+              )}
+            </p>
             <BetDetailList
               bets={bets}
               teams={teamViews}

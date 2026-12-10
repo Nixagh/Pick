@@ -4,6 +4,11 @@ const assert = require('node:assert/strict');
 const { buildOfflineRoom } = require('../dist/services/offlineMatch');
 const { collectSeriesRecords } = require('../dist/services/leaderboard/seriesRecords');
 const { AdminService } = require('../dist/services/adminService');
+const {
+  defaultBetRulesByFormat,
+  defaultPaymentRulesByFormat,
+  settlementFromSeries,
+} = require('@banpick/shared');
 
 const accountsById = new Map([
   ['user-a', { id: 'user-a', displayName: 'Alpha', score: 10, gameId: 'GAAA' }],
@@ -207,5 +212,63 @@ describe('nhập trận offline', () => {
     assert.equal(ranking.finalizedAt, oldFinalizedAt);
     assert.equal(updatedRound.lockedAt, oldLockedAt);
     assert.notEqual(updatedRound.updatedAt, oldLockedAt);
+  });
+
+  it('chấp nhận đội 1 người khi thể thức Đơn và đóng băng luật kèo/chia tiền', () => {
+    // Mẫu % của Đơn cố định 8 hạng nên trận Đơn phải đủ 8 đội một người.
+    const solo = Array.from({ length: 8 }, (_, index) => ({
+      name: `Ô ${index + 1}`,
+      players: [{ key: `s${index + 1}`, displayName: `Solo ${index + 1}`, score: 20 - index }],
+    }));
+    const keys = solo.map((team) => team.players[0].key);
+    const shares = [0, 0, 5, 10, 15, 20, 25, 25];
+    const room = buildOfflineRoom(
+      buildInput({
+        teams: solo,
+        teamFormat: 'SOLO',
+        ranking: [1, 2, 3].map((roundNumber) => ({ roundNumber, playerKeys: [...keys].reverse() })),
+        betRules: { SOLO: { ...defaultBetRulesByFormat().SOLO, handicapFactor: 0 } },
+        paymentRules: { SOLO: { ...defaultPaymentRulesByFormat().SOLO, rankShares: shares } },
+      }),
+      accountsById
+    );
+
+    assert.equal(room.config.teamFormat, 'SOLO');
+    assert.equal(room.config.betRules.SOLO.handicapFactor, 0);
+    assert.deepEqual(room.matchSummary.ranking.paymentRules.rankShares, shares);
+    assert.equal(room.matchSummary.ranking.betRules.handicapFactor, 0);
+    assert.equal(
+      settlementFromSeries({
+        ranking: room.matchSummary.ranking,
+        teams: Object.values(room.teams).map((team) => ({
+          id: team.id,
+          name: team.name,
+          totalScore: team.totalScore,
+        })),
+        config: room.config,
+      }).rulesSource,
+      'SNAPSHOT'
+    );
+
+    // % không đủ 100 thì dùng mặc định thể thức, bản tính mới không lệch luật đã lưu.
+    const broken = buildOfflineRoom(
+      buildInput({
+        teams: solo,
+        teamFormat: 'SOLO',
+        ranking: [1, 2, 3].map((roundNumber) => ({ roundNumber, playerKeys: keys })),
+        paymentRules: { SOLO: { ...defaultPaymentRulesByFormat().SOLO, rankShares: [0, 0, 0, 0, 0, 0, 0, 50] } },
+      }),
+      accountsById
+    );
+    assert.deepEqual(
+      broken.matchSummary.ranking.paymentRules.rankShares,
+      defaultPaymentRulesByFormat().SOLO.rankShares
+    );
+
+    // Không khai báo thể thức thì vẫn là chặn 2 người/đội như trận cũ.
+    assert.throws(
+      () => buildOfflineRoom(buildInput({ teams: solo }), accountsById),
+      /cần ít nhất 2 người chơi/
+    );
   });
 });

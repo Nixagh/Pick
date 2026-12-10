@@ -1,4 +1,4 @@
-import { calculateBetSettlement } from '@banpick/shared';
+import { betOutcomeOf, settlementFromSeries } from '@banpick/shared';
 import type { RoomState } from '@banpick/shared';
 import { cosmeticRepository } from '../../repositories/CosmeticRepository';
 import { cosmeticConfigService } from './configService';
@@ -91,18 +91,18 @@ export const cosmeticRewardService = {
       }
     }
 
-    const settlement = calculateBetSettlement({
-      finalizedAt: ranking.finalizedAt,
-      teamResults: ranking.teamResults,
+    const settlement = settlementFromSeries({
+      ranking,
       teams: (room.matchSummary?.teams || []).map((team) => ({
         id: team.id,
         name: team.name,
         totalScore: team.totalScore,
       })),
+      config: room.config,
     });
-    if (settlement.state === 'READY' && settlement.winningTeamId) {
+    if (settlement.state === 'READY') {
       for (const bet of room.bets || []) {
-        if (bet.teamId !== settlement.winningTeamId) continue;
+        if (betOutcomeOf(settlement, bet.teamId) !== 'WIN') continue;
         // Bet đổi sau khi biết kết quả sẽ có timestamp mới và bị loại.
         if (bet.timestamp > ranking.finalizedAt) continue;
         const player = room.allPlayers.find((entry) => entry.id === bet.playerId);

@@ -51,13 +51,15 @@ interface LeaderboardEntry {
   wins: number;
   losses: number;
   draws: number;
+  /** Series đã chốt toàn hệ thống mà người này không tham gia. */
+  skipped: number;
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
   badges?: BadgeView[];
 }
 
-type SortKey = "avg" | "wins" | "losses" | "draws" | "matches";
+type SortKey = "avg" | "wins" | "losses" | "draws" | "skipped" | "matches";
 
 interface SortState {
   key: SortKey;
@@ -132,6 +134,7 @@ export const LeaderboardView: React.FC = () => {
   const leaderboardQuery = useCachedQuery<{
     players: LeaderboardEntry[];
     window: number;
+    seriesTotal: number;
   }>({
     key: queryKeys.leaderboard(5, 100, activeSort.key, activeSort.order),
     ttlMs: CACHE_TTL.leaderboard,
@@ -151,12 +154,14 @@ export const LeaderboardView: React.FC = () => {
       return {
         players: Array.isArray(data.players) ? data.players : [],
         window: Number(data.window) || 5,
+        seriesTotal: Number(data.seriesTotal) || 0,
       };
     },
   });
 
   const players = leaderboardQuery.data?.players || EMPTY_PLAYERS;
   const windowSize = leaderboardQuery.data?.window || 5;
+  const seriesTotal = leaderboardQuery.data?.seriesTotal || 0;
   const loading = leaderboardQuery.loading;
   const error = leaderboardQuery.error;
   const isAverageTab = activeTab === "average";
@@ -338,12 +343,15 @@ export const LeaderboardView: React.FC = () => {
                         {sortHeader("avg", "Điểm TB")}
                       </th>
                       <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">
-                        <span className="inline-flex items-center justify-end gap-1">
+                        <span
+                          className="inline-flex items-center justify-end gap-1"
+                          title={`W thắng · L thua · S nghỉ (${seriesTotal} series đã chốt toàn hệ thống, không tính từng ván nhỏ hay trận hòa)`}
+                        >
                           {sortHeader("wins", "W")}
                           <span className="text-slate-600">-</span>
                           {sortHeader("losses", "L")}
                           <span className="text-slate-600">-</span>
-                          {sortHeader("draws", "D")}
+                          {sortHeader("skipped", "S")}
                         </span>
                       </th>
                       <th className="py-3 pr-4 pl-2 font-bold text-right">
@@ -469,7 +477,14 @@ export const LeaderboardView: React.FC = () => {
                             </span>
                           </td>
                           <td className="py-3 px-2 text-right hidden sm:table-cell">
-                            <span className="font-mono text-xs text-slate-300">
+                            <span
+                              className="font-mono text-xs text-slate-300"
+                              title={
+                                player.draws > 0
+                                  ? `${player.draws} series hòa — không hiển thị thành cột nên W + L + S có thể nhỏ hơn ${seriesTotal}.`
+                                  : undefined
+                              }
+                            >
                               <span className="text-emerald-300">
                                 {player.wins}
                               </span>
@@ -478,8 +493,8 @@ export const LeaderboardView: React.FC = () => {
                                 {player.losses}
                               </span>
                               {" - "}
-                              <span className="text-amber-300">
-                                {player.draws}
+                              <span className="text-slate-400">
+                                {player.skipped}
                               </span>
                             </span>
                           </td>

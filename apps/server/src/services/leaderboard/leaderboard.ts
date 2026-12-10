@@ -1,7 +1,7 @@
 import type { BadgeDefinitionView, BadgeView } from '@banpick/shared';
 import { resolveAccount } from './accounts';
 import { collectAccountHistories } from './histories';
-import { collectSeriesRecords } from './seriesRecords';
+import { collectSeriesRecords, countFinalizedSeries } from './seriesRecords';
 import {
   aggregatePlayerWindow,
   byMatchRecency,
@@ -23,14 +23,15 @@ import {
 const toEntry = (
   account: AccountInfo,
   matches: RecentMatchRecord[],
-  window: number
+  window: number,
+  seriesTotal: number
 ): Omit<LeaderboardEntry, 'rank'> => ({
   playerKey: `account:${account.id}`,
   userId: account.id,
   displayName: account.displayName,
   avatarUrl: account.avatarUrl,
   cosmetics: account.cosmetics,
-  ...aggregatePlayerWindow(matches, window, account.manualRanking),
+  ...aggregatePlayerWindow(matches, window, account.manualRanking, seriesTotal),
 });
 
 const byLeaderboardRank = (a: Omit<LeaderboardEntry, 'rank'>, b: Omit<LeaderboardEntry, 'rank'>) =>
@@ -42,6 +43,7 @@ const sortValue = (entry: Omit<LeaderboardEntry, 'rank'>, key: LeaderboardSort['
   if (key === 'wins') return entry.wins;
   if (key === 'losses') return entry.losses;
   if (key === 'draws') return entry.draws;
+  if (key === 'skipped') return entry.skipped;
   if (key === 'matches') return entry.totalMatches;
   return entry.avgPoints;
 };
@@ -63,9 +65,10 @@ export const buildLeaderboardView = (
   const limit = Math.max(1, Math.trunc(options.limit ?? 50));
   const sort = options.sort ?? { key: 'avg', order: 'asc' };
   const histories = collectAccountHistories(rooms, accounts);
+  const seriesTotal = countFinalizedSeries(rooms);
 
   const entries = [...histories.values()].map((history) =>
-    toEntry(history.account, history.matches, window)
+    toEntry(history.account, history.matches, window, seriesTotal)
   );
 
   const rankedByDefault = [...entries].sort(byLeaderboardRank);
@@ -89,6 +92,7 @@ export const buildLeaderboardView = (
     players,
     badges: options.badgeCatalog || [],
     total: entries.length,
+    seriesTotal,
     window,
     sort,
   };
@@ -107,15 +111,17 @@ export const buildAccountStats = (
   accounts: AccountLookup,
   windowSize = 5
 ): PlayerWindowStats & { recentMatches: RecentMatchRecord[] } => {
+  const records = collectSeriesRecords(rooms);
+  const seriesTotal = new Set(records.map((record) => record.roomId)).size;
   const matches: RecentMatchRecord[] = [];
 
-  for (const record of collectSeriesRecords(rooms)) {
+  for (const record of records) {
     const resolved = resolveAccount(record, accounts);
     if (resolved && resolved.id === account.id) matches.push(toRecentMatch(record));
   }
 
   return {
-    ...aggregatePlayerWindow(matches, windowSize, account.manualRanking),
+    ...aggregatePlayerWindow(matches, windowSize, account.manualRanking, seriesTotal),
     recentMatches: [...uniqueRealMatches(matches), ...manualRecords(account.manualRanking)]
       .sort(byMatchRecency)
       .slice(0, 20),

@@ -1,13 +1,20 @@
 import {
+  BetRulesByFormat,
   calculateMatchBalance,
   CaptainInfo,
   ClanRollResult,
   DEFAULT_ROOM_CONFIG,
+  normalizeBetRulesByFormat,
+  normalizePaymentRulesByFormat,
+  PaymentRulesByFormat,
   Player,
+  ResolvedTeamFormat,
+  resolveSeriesFormat,
   RoomConfig,
   RoomState,
   TEAM_COLOR_PALETTE,
   Team,
+  TeamFormat,
 } from '@banpick/shared';
 import { v4 as uuidv4 } from 'uuid';
 import { lockRankingRound } from './room/ranking';
@@ -53,6 +60,14 @@ export interface OfflineMatchInput {
   bets?: OfflineMatchBetInput[];
   clanResults?: OfflineMatchClanInput[];
   ranking: OfflineMatchRankingInput[];
+  /**
+   * Thể thức và luật đóng băng theo trận nhập tay. Để trống thì trận coi như trận cũ
+   * (thiếu snapshot) nên UI báo "dùng luật kèo cũ" đúng như trước khi có cấu hình.
+   */
+  teamFormat?: TeamFormat;
+  resolvedTeamFormat?: ResolvedTeamFormat;
+  betRules?: BetRulesByFormat;
+  paymentRules?: PaymentRulesByFormat;
 }
 
 export interface OfflineAccountSnapshot {
@@ -96,14 +111,21 @@ export const buildOfflineRoom = (
   const teamNames: string[] = [];
   const teamColors: string[] = [];
 
+  // Thể thức Đơn có đội 1 người, hai thể thức kia vẫn bắt buộc tối thiểu 2.
+  const effectiveFormat = resolveSeriesFormat({
+    teamFormat: input.teamFormat,
+    resolvedTeamFormat: input.resolvedTeamFormat,
+  });
+  const minPlayersPerTeam = effectiveFormat === 'SOLO' ? 1 : 2;
+
   input.teams.forEach((teamInput, index) => {
     const teamIndex = index + 1;
     const teamId = `team_${teamIndex}`;
     const teamName = normalizeName(teamInput.name, `Đội ${teamIndex}`);
     const color = String(teamInput.color || '').trim() || TEAM_COLOR_PALETTE[index % TEAM_COLOR_PALETTE.length];
 
-    if (!Array.isArray(teamInput.players) || teamInput.players.length < 2) {
-      throw new Error(`Đội ${teamIndex} cần ít nhất 2 người chơi`);
+    if (!Array.isArray(teamInput.players) || teamInput.players.length < minPlayersPerTeam) {
+      throw new Error(`Đội ${teamIndex} cần ít nhất ${minPlayersPerTeam} người chơi`);
     }
 
     const players: Player[] = teamInput.players.map((playerInput, playerIndex) => {
@@ -222,6 +244,10 @@ export const buildOfflineRoom = (
     team2Name: teamNames[1],
     teamNames,
     teamColors,
+    ...(input.teamFormat ? { teamFormat: input.teamFormat } : {}),
+    ...(input.resolvedTeamFormat ? { resolvedTeamFormat: input.resolvedTeamFormat } : {}),
+    ...(input.betRules ? { betRules: normalizeBetRulesByFormat(input.betRules) } : {}),
+    ...(input.paymentRules ? { paymentRules: normalizePaymentRulesByFormat(input.paymentRules) } : {}),
   };
 
   const summary = calculateMatchBalance(teams);

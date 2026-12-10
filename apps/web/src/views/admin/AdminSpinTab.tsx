@@ -3,11 +3,18 @@ import { RotateCcw, Save } from 'lucide-react';
 import {
   buildDefaultSelectionWeights,
   DEFAULT_SPIN_EVENT_PROBABILITIES,
+  LOSS_STREAK_REST_DEFAULT,
+  LOSS_STREAK_REST_MAX,
+  LOSS_STREAK_REST_MIN,
   PickEventType,
   PLAYER_SELECTION_WEIGHT_MIN_PERCENT,
   resizeSelectionWeights,
+  ResolvedTeamFormat,
+  RANDOM_FORMAT_TYPES,
+  RANDOM_FORMAT_WEIGHT_DEFAULTS,
   SPIN_EVENT_TYPES,
   SpinEventProbabilities,
+  TEAM_FORMAT_OPTIONS,
   normalizeEventProbabilities,
 } from '@banpick/shared';
 import { notify } from '../../store/useToastStore';
@@ -32,6 +39,13 @@ const EVENT_LABELS: Record<PickEventType, string> = {
 };
 
 const EVENT_KEYS = SPIN_EVENT_TYPES;
+
+const FORMAT_LABELS = Object.fromEntries(
+  TEAM_FORMAT_OPTIONS.filter((option) => option.value !== 'RANDOM').map((option) => [
+    option.value,
+    option.label,
+  ])
+) as Record<ResolvedTeamFormat, string>;
 
 const SelectionToggle: React.FC<{
   checked: boolean;
@@ -79,7 +93,16 @@ export const AdminSpinTab: React.FC = () => {
     buildDefaultSelectionWeights(5)
   );
   const [selectionZeroGuarantee, setSelectionZeroGuarantee] = useState(false);
+  const [selectionLossStreakRest, setSelectionLossStreakRest] = useState(true);
+  const [selectionLossStreakCount, setSelectionLossStreakCount] = useState(LOSS_STREAK_REST_DEFAULT);
+  const [randomFormatWeights, setRandomFormatWeights] = useState<Record<ResolvedTeamFormat, number>>(
+    () => ({ ...RANDOM_FORMAT_WEIGHT_DEFAULTS })
+  );
   const [saving, setSaving] = useState(false);
+  const randomFormatTotal = RANDOM_FORMAT_TYPES.reduce(
+    (sum, format) => sum + (Number(randomFormatWeights[format]) || 0),
+    0
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -102,6 +125,20 @@ export const AdminSpinTab: React.FC = () => {
           setSelectionFullWindowPolicy(data.config.selectionFullWindowPolicy);
         }
         setSelectionZeroGuarantee(data.config.selectionZeroGuarantee === true);
+        setSelectionLossStreakRest(data.config.selectionLossStreakRest !== false);
+        if (Number.isInteger(data.config.selectionLossStreakCount)) {
+          setSelectionLossStreakCount(data.config.selectionLossStreakCount);
+        }
+        if (data.config.randomFormatWeights) {
+          setRandomFormatWeights(
+            Object.fromEntries(
+              RANDOM_FORMAT_TYPES.map((format) => [
+                format,
+                Number(data.config.randomFormatWeights[format]) || 0,
+              ])
+            ) as Record<ResolvedTeamFormat, number>
+          );
+        }
       })
       .catch((err) => console.error('Failed to load spin config:', err));
     return () => {
@@ -137,6 +174,24 @@ export const AdminSpinTab: React.FC = () => {
       return;
     }
 
+    if (
+      selectionLossStreakRest &&
+      (!Number.isInteger(selectionLossStreakCount) ||
+        selectionLossStreakCount < LOSS_STREAK_REST_MIN ||
+        selectionLossStreakCount > LOSS_STREAK_REST_MAX)
+    ) {
+      notify.warning(
+        `Số chuỗi thua liên tiếp phải là số nguyên từ ${LOSS_STREAK_REST_MIN} đến ${LOSS_STREAK_REST_MAX}`
+      );
+      return;
+    }
+    if (randomFormatTotal !== 100) {
+      notify.warning(
+        `Tổng tỉ lệ thể thức ngẫu nhiên phải bằng 100%. Hiện tại: ${randomFormatTotal}%`
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await adminFetch(`${serverUrl}/api/admin/spin-config`, {
@@ -150,6 +205,9 @@ export const AdminSpinTab: React.FC = () => {
           selectionFullWindowPolicy,
           selectionWeights,
           selectionZeroGuarantee,
+          selectionLossStreakRest,
+          selectionLossStreakCount,
+          randomFormatWeights,
         }),
       });
       if (res.ok) {
@@ -355,8 +413,77 @@ export const AdminSpinTab: React.FC = () => {
         <p className="text-[11px] leading-relaxed text-slate-500">
           Hai toggle độc lập, bật cả hai là hợp lệ (hai đầu của cửa sổ). Khi bật &quot;chắc chắn vào&quot;, nếu số
           người 0/N đông hơn số slot Top thì họ chiếm hết slot — người chơi dày chỉ trở lại khi trận cũ rời cửa sổ.
-          Phòng ít người vẫn đọc lịch sử để tính guarantee; chế độ quay đồng đều thì bỏ qua hoàn toàn.
+          Phòng ít người vẫn đọc lịch sử để tính guarantee; chế độ quay đồng đều chỉ bỏ trọng số, còn các luật nghỉ
+          vẫn áp dụng.
         </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl">
+          <SelectionToggle
+            checked={selectionLossStreakRest}
+            onChange={setSelectionLossStreakRest}
+            label="Chắc chắn nghỉ khi thua liên tục"
+            hint="Xét N series đã chốt gần nhất toàn hệ thống: thua cả N thì nghỉ lượt quay kế. Vắng mặt hoặc hòa một series là đứt chuỗi, nên không ai kẹt diện nghỉ vĩnh viễn. Ưu tiên cao nhất — thắng sure-pick và chắc chắn vào 0/N, áp dụng cả khi quay đồng đều."
+          />
+          <label className="block text-[11px] font-semibold text-slate-400">
+            Số series thua liên tiếp (N)
+            <input
+              type="number"
+              min={LOSS_STREAK_REST_MIN}
+              max={LOSS_STREAK_REST_MAX}
+              step={1}
+              disabled={!selectionLossStreakRest}
+              value={selectionLossStreakCount}
+              onChange={(e) => setSelectionLossStreakCount(Number(e.target.value))}
+              className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-50"
+            />
+          </label>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold text-slate-300 mb-2">
+            Tỉ lệ xuất hiện thể thức khi host chọn Ngẫu nhiên (%)
+          </p>
+          <div className="grid grid-cols-3 gap-2 max-w-md">
+            {RANDOM_FORMAT_TYPES.map((format) => {
+              const value = Number(randomFormatWeights[format]);
+              const invalid = !Number.isInteger(value) || value < 0 || value > 100;
+              return (
+                <label key={format} className="block text-[11px] font-semibold text-slate-400">
+                  {FORMAT_LABELS[format]}
+                  <div className="relative mt-1">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={Number.isFinite(value) ? value : ''}
+                      onChange={(e) =>
+                        setRandomFormatWeights((prev) => ({
+                          ...prev,
+                          [format]: Number(e.target.value),
+                        }))
+                      }
+                      className={`w-full pl-2.5 pr-7 py-1.5 bg-slate-950 border rounded-lg text-sm text-white font-mono focus:outline-none ${
+                        invalid ? 'border-rose-500/60 focus:border-rose-500' : 'border-slate-800 focus:border-brand-500'
+                      }`}
+                    />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500 pointer-events-none">
+                      %
+                    </span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+          <p
+            className={`text-[11px] leading-relaxed mt-2 ${
+              randomFormatTotal === 100 ? 'text-slate-500' : 'text-rose-300'
+            }`}
+          >
+            Tổng ba ô phải đúng 100% (đang là {randomFormatTotal}%). Số 0 nghĩa là thể thức đó không bao giờ ra.
+            Tỉ lệ chỉ dùng cho thể thức Ngẫu nhiên và được snapshot vào phòng lúc tạo.
+          </p>
+        </div>
       </div>
 
       <button

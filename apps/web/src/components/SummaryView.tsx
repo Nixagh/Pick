@@ -605,6 +605,20 @@ ${teamBlocks}
 
       {/* Clan Pick (thay ClanRerollView khi bật trong cấu hình phòng) */}
       <div id="summary-clan" className="scroll-mt-24">
+        {roomState.config.teamFormat === 'RANDOM' && roomState.config.resolvedTeamFormat && (
+          <p className="mb-2 text-center text-[11px] text-slate-400">
+            Thể thức Ngẫu nhiên ra{' '}
+            {
+              { SOLO: 'Đơn', DUO: 'Đôi', SQUAD: 'Đội' }[
+                roomState.config.resolvedTeamFormat
+              ]
+            }{' '}
+            ⇒{' '}
+            {roomState.config.resolvedTeamFormat === 'SQUAD'
+              ? 'đội trưởng chọn Tộc/Hệ'
+              : 'host quay Tộc/Hệ'}
+          </p>
+        )}
         {roomState.config.clanPickMode === 'CAPTAIN_PICK' ? <ClanPickView /> : <ClanRerollView />}
       </div>
 

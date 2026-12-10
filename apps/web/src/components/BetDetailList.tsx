@@ -1,5 +1,5 @@
 import React from 'react';
-import { BetEntry, BetSettlement } from '@banpick/shared';
+import { BetEntry, BetSettlement, betOutcomeOf } from '@banpick/shared';
 import { Clock, Trophy } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayerName } from './PlayerName';
@@ -33,10 +33,11 @@ export const BetDetailList: React.FC<BetDetailListProps> = ({
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {groups.map(({ team, entries, line }) => {
         const { palette } = team;
-        const isBetLoser = !!settlement && settlement.state === 'READY' && !settlement.isDraw && settlement.winningTeamId !== team.id;
-        const isBetWinner = !!settlement && settlement.state === 'READY' && settlement.winningTeamId === team.id;
+        const outcome = betOutcomeOf(settlement, team.id);
+        const isBetWinner = outcome === 'WIN';
+        const isBetLoser = outcome === 'LOSS';
         const detail = line
-          ? `Điểm gốc ${line.finalPoints}${line.handicap > 0 ? ` + handicap ${line.handicap}` : ''} = ${line.betPoints} điểm kèo`
+          ? `Hạng ${line.rank} · gốc ${line.finalPoints}${line.handicap > 0 ? ` + chấp ${line.handicap}` : ''} = ${line.betPoints} điểm kèo${line.tiedWith.length ? ' · đồng điểm' : ''}`
           : undefined;
         return (
           <div

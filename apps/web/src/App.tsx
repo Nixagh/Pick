@@ -4,7 +4,7 @@ import { useRoomStore, getRoomIdentity, saveRoomIdentity, copyRoomIdentity } fro
 import { useAuthStore } from './store/useAuthStore';
 import { notify } from './store/useToastStore';
 import { Header } from './components/Header';
-import { SiteHeader } from './components/SiteHeader';
+import { SiteHeader, SiteTab } from './components/SiteHeader';
 import { AuthPanel } from './components/AuthPanel';
 import { PlayerAvatar } from './components/PlayerAvatar';
 import { PlayerName } from './components/PlayerName';
@@ -19,6 +19,7 @@ import { AdminView } from './views/AdminView';
 import { HistoryView } from './views/HistoryView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
+import { PaymentCalculatorView } from './views/PaymentCalculatorView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { RoomBackdrop } from './components/RoomBackdrop';
@@ -32,6 +33,14 @@ import {
   invalidateProfileQueries,
 } from './lib/queryKeys';
 import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
+
+const PAYMENT_SHARE_PATTERN = /^\/payment\/([A-Za-z0-9_-]{16,64})\/?$/i;
+
+/** /payment/<mã> là link chia sẻ public nên phải đọc được từ URL ngay lần tải đầu. */
+const readPaymentShareCode = (): string => {
+  const match = window.location.pathname.match(PAYMENT_SHARE_PATTERN);
+  return match ? match[1].toUpperCase() : '';
+};
 
 export const App: React.FC = () => {
   const {
@@ -53,20 +62,22 @@ export const App: React.FC = () => {
   const urlParams = new URLSearchParams(window.location.search);
   const initialUrlRoom = urlParams.get('room') || '';
 
-  const getInitialTab = (): 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' => {
+  const getInitialTab = (): SiteTab => {
     const pathname = window.location.pathname.toLowerCase();
     if (pathname === '/admin') return 'ADMIN';
     if (pathname === '/history') return 'HISTORY';
     if (pathname === '/leaderboard') return 'LEADERBOARD';
     if (pathname === '/account') return 'ACCOUNT';
+    if (pathname.startsWith('/payment')) return 'PAYMENT';
     if (initialUrlRoom) return 'JOIN';
     return 'CREATE';
   };
 
-  const [activeTab, setActiveTab] = useState<'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT'>(getInitialTab);
+  const [activeTab, setActiveTab] = useState<SiteTab>(getInitialTab);
+  const [paymentShareCode, setPaymentShareCode] = useState(readPaymentShareCode);
 
   // Sync activeTab with URL pathname or popstate
-  const navigateTab = (tab: 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT') => {
+  const navigateTab = (tab: SiteTab) => {
     setActiveTab(tab);
     if (tab === 'ADMIN') {
       window.history.pushState({}, '', '/admin');
@@ -76,6 +87,9 @@ export const App: React.FC = () => {
       window.history.pushState({}, '', '/leaderboard');
     } else if (tab === 'ACCOUNT') {
       window.history.pushState({}, '', '/account');
+    } else if (tab === 'PAYMENT') {
+      setPaymentShareCode('');
+      window.history.pushState({}, '', '/payment');
     } else {
       const roomParam = new URLSearchParams(window.location.search).get('room');
       window.history.pushState({}, '', roomParam ? `/?room=${roomParam}` : '/');
@@ -85,6 +99,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handlePopState = () => {
       setActiveTab(getInitialTab());
+      setPaymentShareCode(readPaymentShareCode());
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -441,6 +456,20 @@ export const App: React.FC = () => {
       {activeTab === 'ACCOUNT' && (
         <main className="flex-1 pb-16">
           <AccountView />
+        </main>
+      )}
+
+      {activeTab === 'PAYMENT' && (
+        <main className="flex-1 pb-16">
+          <PaymentCalculatorView
+            shareCode={paymentShareCode || undefined}
+            onOpenShare={(code) => {
+              const upper = code.toUpperCase();
+              window.history.pushState({}, '', `/payment/${upper}`);
+              setPaymentShareCode(upper);
+              setActiveTab('PAYMENT');
+            }}
+          />
         </main>
       )}
 

@@ -17,7 +17,7 @@
 require('./env.cjs')();
 
 const mongoose = require('mongoose');
-const { calculateBetSettlement } = require('@banpick/shared');
+const { settlementFromSeries, betOutcomeOf } = require('@banpick/shared');
 const { RoomModel } = require('../dist/models/Room.model');
 const {
   CosmeticTokenTransactionModel,
@@ -48,10 +48,16 @@ const toRewardRoom = (doc) => ({
   allPlayers: doc.players || [],
   bets: doc.bets || [],
   matchSummary: doc.matchSummary,
+  // Luật kèo snapshot nằm trong config, thiếu thì settlement phải dùng luật cũ.
+  config: doc.config,
 });
 
 /** Liệt kê dedupeKey lẽ ra phải tồn tại, theo đúng luật của cosmeticRewardService. */
-const expectedRewardKeys = (room, settlementWinnerTeamId) => {
+/**
+ * DedupeKey của kèo thắng: nhiều đội cùng thắng kèo nên nhận cả nhóm,
+ * khớp với betOutcome mà settlementFromSeries đã tính.
+ */
+const expectedRewardKeys = (room, betWinTeamIds) => {
   const code = String(room.code);
   const keys = [];
   const userIds = new Set();
@@ -77,9 +83,9 @@ const expectedRewardKeys = (room, settlementWinnerTeamId) => {
   }
 
   const finalizedAt = Number(room.matchSummary?.ranking?.finalizedAt);
-  if (settlementWinnerTeamId && finalizedAt > 0) {
+  if (betWinTeamIds.size > 0 && finalizedAt > 0) {
     for (const bet of room.bets || []) {
-      if (bet.teamId !== settlementWinnerTeamId) continue;
+      if (!betWinTeamIds.has(String(bet.teamId))) continue;
       if (Number(bet.timestamp) > finalizedAt) continue;
       const player = (room.allPlayers || []).find((entry) => entry.id === bet.playerId);
       if (!player?.userId) continue;
@@ -146,16 +152,24 @@ const main = async () => {
         continue;
       }
 
-      const settlement = calculateBetSettlement({
-        finalizedAt: room.matchSummary?.ranking?.finalizedAt,
-        teamResults: room.matchSummary?.ranking?.teamResults,
+      const ranking = room.matchSummary?.ranking;
+      const settlement = settlementFromSeries({
+        ranking,
         teams: (room.matchSummary?.teams || []).map((team) => ({
           id: team.id,
           name: team.name,
           totalScore: team.totalScore,
         })),
+        config: room.config,
       });
-      const expected = expectedRewardKeys(room, settlement.winningTeamId);
+      const betWinTeamIds = new Set(
+        settlement.state === 'READY'
+          ? settlement.teams
+              .filter((line) => betOutcomeOf(settlement, line.teamId) === 'WIN')
+              .map((line) => String(line.teamId))
+          : []
+      );
+      const expected = expectedRewardKeys(room, betWinTeamIds);
       if (expected.length === 0) {
         skipped += 1;
         continue;

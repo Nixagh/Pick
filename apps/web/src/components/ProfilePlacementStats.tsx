@@ -1,8 +1,10 @@
 import React from 'react';
+import { ChevronRight } from 'lucide-react';
 import type { AccountProfileStats } from '../lib/authApi';
 
 interface Props {
   profile: AccountProfileStats;
+  onOpenForm?: () => void;
 }
 
 const formClass = (result?: string | null): string => {
@@ -12,19 +14,43 @@ const formClass = (result?: string | null): string => {
   return 'border-slate-700 bg-slate-800/60 text-slate-300';
 };
 
-export const ProfilePlacementStats: React.FC<Props> = ({ profile }) => {
+export const ProfilePlacementStats: React.FC<Props> = ({ profile, onOpenForm }) => {
   if (profile.totalMatches <= 0) return null;
   const placements = Object.entries(profile.placementCounts).sort(
     ([left], [right]) => Number(left) - Number(right)
   );
   const maxPlacement = Math.max(...Object.values(profile.placementCounts), 1);
+  // W + L + S nhỏ hơn tổng khi có trận hòa; dữ liệu hòa vẫn giữ nguyên, chỉ ẩn khỏi bảng.
+  const skipped = profile.skipped ?? Math.max(0, profile.totalSeries - profile.played);
 
   return (
     <>
       <p className="text-[10px] text-slate-500">
-        Thống kê xếp hạng dựa trên {profile.totalMatches} trận đã chốt ranking (không gồm điểm nhập
-        tay).
+        Thống kê xếp hạng dựa trên {profile.played} trận đã chốt ranking mà người này tham gia
+        trong {profile.totalSeries} series của hệ thống (không gồm điểm nhập tay).
       </p>
+
+      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+        <span className="rounded border border-slate-700 bg-slate-800/60 px-1.5 py-0.5 text-slate-300">
+          Đã chơi {profile.played}/{profile.totalSeries} series
+        </span>
+        {skipped > 0 && (
+          <span
+            className="rounded border border-slate-600 bg-slate-800/60 px-1.5 py-0.5 text-slate-400"
+            title="Số series hệ thống đã chốt nhưng người này không tham gia."
+          >
+            Nghỉ {skipped}
+          </span>
+        )}
+        {profile.draws > 0 && (
+          <span
+            className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-300"
+            title="Trận hòa không hiển thị thành cột riêng; dữ liệu hòa vẫn giữ nguyên nên Thắng + Thua + Nghỉ có thể nhỏ hơn tổng."
+          >
+            {profile.draws} series hòa
+          </span>
+        )}
+      </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
@@ -80,9 +106,21 @@ export const ProfilePlacementStats: React.FC<Props> = ({ profile }) => {
           </div>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            Phong độ 10 trận gần nhất
-          </p>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Phong độ {profile.form.length} trận gần nhất
+            </p>
+            {onOpenForm && (
+              <button
+                type="button"
+                onClick={onOpenForm}
+                className="inline-flex items-center gap-0.5 rounded-lg border border-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 transition-colors hover:border-brand-500 hover:text-white cursor-pointer"
+              >
+                Toàn bộ
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
           {profile.form.length === 0 ? (
             <p className="text-[11px] text-slate-500">Chưa có trận nào đã chốt ranking.</p>
           ) : (

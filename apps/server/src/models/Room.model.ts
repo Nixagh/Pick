@@ -6,7 +6,9 @@ import { TeamSchema, ITeam } from './schemas/Team.schema';
 import { DraftStateSchema, IDraftState } from './schemas/DraftState.schema';
 import { MatchSummarySchema, IMatchSummary } from './schemas/MatchSummary.schema';
 import { PlayerCosmeticsSchema } from './schemas/Cosmetics.schema';
-import type { PlayerCosmetics } from '@banpick/shared';
+import { BetRulesByFormatSchema, RandomFormatWeightsSchema } from './schemas/BetRules.schema';
+import { PaymentRulesByFormatSchema } from './schemas/PaymentRules.schema';
+import type { BetFormatRules, PaymentFormatRules, PlayerCosmetics } from '@banpick/shared';
 
 export interface IRoom extends Document {
   code: string;
@@ -44,6 +46,11 @@ export interface IRoom extends Document {
     playerSelectionFullWindowPolicy?: 'ALLOW' | 'REST';
     playerSelectionWeights?: number[];
     playerSelectionZeroGuarantee?: boolean;
+    playerSelectionLossStreakRest?: boolean;
+    playerSelectionLossStreakCount?: number;
+    randomFormatWeights?: Record<'SOLO' | 'DUO' | 'SQUAD', number>;
+    betRules?: Record<'SOLO' | 'DUO' | 'SQUAD', BetFormatRules>;
+    paymentRules?: Record<'SOLO' | 'DUO' | 'SQUAD', PaymentFormatRules>;
     minigameEnabled?: boolean;
     minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
     clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
@@ -112,6 +119,11 @@ const ConfigSchema = new Schema({
   minigameMode: { type: String, enum: ['FIRST_PICK', 'EACH_PICK'], default: 'FIRST_PICK' },
   clanPickMode: { type: String, enum: ['HOST_REROLL', 'CAPTAIN_PICK'], default: 'HOST_REROLL' },
   clanPickAllowDuplicates: { type: Boolean, default: false },
+  playerSelectionLossStreakRest: { type: Boolean, default: true },
+  playerSelectionLossStreakCount: { type: Number, default: 3, min: 2, max: 10 },
+  randomFormatWeights: { type: RandomFormatWeightsSchema, default: undefined },
+  betRules: { type: BetRulesByFormatSchema, default: undefined },
+  paymentRules: { type: PaymentRulesByFormatSchema, default: undefined },
 });
 
 const BetSchema = new Schema({

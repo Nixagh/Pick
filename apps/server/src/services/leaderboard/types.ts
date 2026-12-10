@@ -36,6 +36,7 @@ export interface LeaderboardEntry {
   wins: number;
   losses: number;
   draws: number;
+  skipped: number;
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
@@ -43,7 +44,7 @@ export interface LeaderboardEntry {
 }
 
 export interface LeaderboardSort {
-  key: 'avg' | 'wins' | 'losses' | 'draws' | 'matches';
+  key: 'avg' | 'wins' | 'losses' | 'draws' | 'skipped' | 'matches';
   order: 'asc' | 'desc';
 }
 
@@ -51,6 +52,8 @@ export interface LeaderboardViewResult {
   players: LeaderboardEntry[];
   badges: BadgeDefinitionView[];
   total: number;
+  /** Số series đã chốt toàn hệ thống — mẫu số của cột Skip. */
+  seriesTotal: number;
   window: number;
   sort: LeaderboardSort;
 }
@@ -97,6 +100,8 @@ export interface PlayerWindowStats {
   wins: number;
   losses: number;
   draws: number;
+  /** Số series hệ thống đã chốt mà người này không tham gia; 0 khi chưa có mẫu số. */
+  skipped: number;
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;

@@ -33,6 +33,8 @@ export interface AccountStats {
   wins: number;
   losses: number;
   draws: number;
+  /** Series đã chốt toàn hệ thống mà người này không tham gia. */
+  skipped: number;
   manualMatches: number;
   provisional: boolean;
   lastMatchAt: number;
@@ -41,6 +43,10 @@ export interface AccountStats {
 
 export interface AccountProfileStats {
   totalMatches: number;
+  totalSeries: number;
+  played: number;
+  skipped: number;
+  draws: number;
   winRate: number;
   podiumRate: number;
   top3Count: number;
@@ -71,6 +77,36 @@ export interface AccountRivalSummary {
   draws: number;
   avgPlacement: number;
   lastMetAt: number;
+  /** true khi chưa từng chung series đã chốt — các số liệu đều 0. */
+  neverMet?: boolean;
+}
+
+export interface RivalBoardPage {
+  items: AccountRivalSummary[];
+  total: number;
+  metTotal: number;
+  unmetTotal: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ProfileFormRow {
+  matchKey: string;
+  roomCode?: string;
+  placement: number;
+  result: 'WIN' | 'LOSS' | 'DRAW' | null;
+  lockedAt: number;
+  totalPoints: number;
+  format?: 'SOLO' | 'DUO' | 'SQUAD';
+  teamCount?: number;
+}
+
+export interface ProfileFormPage {
+  items: ProfileFormRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalSeries: number;
 }
 
 export interface AccountStatsView {
@@ -82,6 +118,7 @@ export interface AccountStatsView {
   stats: AccountStats;
   profile?: AccountProfileStats;
   rivals?: AccountRivalSummary[];
+  totalSeries?: number;
   badges: BadgeView[];
 }
 
@@ -204,6 +241,79 @@ export const fetchMyStats = async (
     'Không thể tải thống kê của bạn',
     options.force === true
   );
+
+export interface RivalBoardParams {
+  page?: number;
+  pageSize?: number;
+  only?: 'met' | 'unmet';
+  search?: string;
+}
+
+const buildQuery = (params: Record<string, unknown>): string => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    search.set(key, String(value));
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : '';
+};
+
+const loadPaged = async <T>(key: string, url: string, fallback: string, ttl: number): Promise<T> => {
+  const cached = queryCache.get<T>(key);
+  if (cached && queryCache.isFresh(key, ttl)) return cached.data;
+  const entry = await queryCache.fetch(key, async () => {
+    const res = await authFetch(url);
+    return (await parseJson<T>(res, fallback)) as T;
+  });
+  return entry.data;
+};
+
+export const fetchRivalBoard = async (
+  userId: string,
+  params: RivalBoardParams = {}
+): Promise<RivalBoardPage> => {
+  const page = params.page ?? 0;
+  const only = params.only ?? 'all';
+  const search = params.search ?? '';
+  return loadPaged<RivalBoardPage>(
+    queryKeys.rivals(userId, page, only, search),
+    `/api/accounts/${encodeURIComponent(userId)}/rivals${buildQuery({ ...params, page, only: params.only })}`,
+    'Không thể tải danh sách đối đầu',
+    CACHE_TTL.rivals
+  );
+};
+
+export interface ProfileFormParams {
+  page?: number;
+  pageSize?: number;
+  result?: 'WIN' | 'LOSS' | 'DRAW' | 'NONE';
+  format?: 'SOLO' | 'DUO' | 'SQUAD';
+  room?: string;
+  from?: number;
+  to?: number;
+}
+
+export const fetchProfileForm = async (
+  userId: string,
+  params: ProfileFormParams = {}
+): Promise<ProfileFormPage> => {
+  const page = params.page ?? 0;
+  const filters = JSON.stringify([
+    params.result ?? '',
+    params.format ?? '',
+    params.room ?? '',
+    params.pageSize ?? 20,
+    params.from ?? '',
+    params.to ?? '',
+  ]);
+  return loadPaged<ProfileFormPage>(
+    queryKeys.profileForm(userId, page, filters),
+    `/api/accounts/${encodeURIComponent(userId)}/form${buildQuery({ ...params, page })}`,
+    'Không thể tải lịch sử phong độ',
+    CACHE_TTL.profileForm
+  );
+};
 
 export interface IdleRosterEntry {
   id: string;

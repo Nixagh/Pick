@@ -10,6 +10,17 @@ code, .font-mono {
   font-family: 'JetBrains Mono', monospace;
 }
 
+/* Ô số hẹp canh phải: mũi tên tăng/giảm của Chromium đè lên chữ số nên tắt hẳn. */
+.no-spin::-webkit-outer-spin-button,
+.no-spin::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spin {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 @keyframes toast-in {
   0% {
     opacity: 0;

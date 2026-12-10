@@ -187,3 +187,10 @@ export const collectSeriesRecords = (rooms: any[]): SeriesRecord[] => {
 
   return records;
 };
+
+/**
+ * Mẫu số cho Skip: số series đã chốt mà hệ thống ghi nhận được, đếm theo phòng.
+ * Đếm từ cùng nguồn với số trận đã chơi để W + L + S không lệch giữa hai cột.
+ */
+export const countFinalizedSeries = (rooms: any[]): number =>
+  new Set(collectSeriesRecords(rooms).map((record) => record.roomId)).size;

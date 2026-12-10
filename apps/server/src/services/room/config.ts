@@ -1,13 +1,20 @@
 import {
+  clampLossStreakCount,
   clampPlayerSelectionWindow,
+  ClanPickMode,
   DEFAULT_ROOM_CONFIG,
   ensureTeamColors,
   ensureTeamNames,
+  LOSS_STREAK_REST_DEFAULT,
+  normalizeRandomFormatWeights,
   resizeSelectionWeights,
+  ResolvedTeamFormat,
   RoomConfig,
   TEAM_FORMAT_SPECS,
 } from '@banpick/shared';
 import { SpinConfig, spinConfigService } from '../spinConfigService';
+import { cloneBetRulesSnapshot, resolveBetRuleSettings } from './betRules';
+import { clonePaymentRulesSnapshot, resolvePaymentRuleSettings } from './paymentRules';
 
 const normalizeSelectionWindow = clampPlayerSelectionWindow;
 
@@ -72,7 +79,12 @@ export const buildInitialConfig = (overrides?: Partial<RoomConfig>): RoomConfig 
   // N/policy là setting admin; chỉ override nội bộ được quyền ghi đè default phòng.
   const selection = resolveSelectionSettings(spinDefaults, overrides ?? {});
   const withSelection = { ...config, ...selection };
-  const withNames = { ...withSelection, teamNames: ensureTeamNames(withSelection) };
+  const withBetRules = { ...withSelection, ...resolveBetRuleSettings(spinDefaults, withSelection) };
+  const withPayment = {
+    ...withBetRules,
+    ...resolvePaymentRuleSettings(spinDefaults, withBetRules),
+  };
+  const withNames = { ...withPayment, teamNames: ensureTeamNames(withPayment) };
   const withAll = { ...withNames, teamColors: ensureTeamColors(withNames) };
   return applyTeamFormatConstraints(withAll);
 };
@@ -85,12 +97,21 @@ type SelectionSnapshot = Pick<
   | 'playerSelectionFullWindowPolicy'
   | 'playerSelectionWeights'
   | 'playerSelectionZeroGuarantee'
+  | 'playerSelectionLossStreakRest'
+  | 'playerSelectionLossStreakCount'
+  | 'randomFormatWeights'
 >;
 
 export const resolveSelectionSettings = (
   adminConfig: Pick<
     SpinConfig,
-    'selectionHistoryWindow' | 'selectionFullWindowPolicy' | 'selectionWeights' | 'selectionZeroGuarantee'
+    | 'selectionHistoryWindow'
+    | 'selectionFullWindowPolicy'
+    | 'selectionWeights'
+    | 'selectionZeroGuarantee'
+    | 'selectionLossStreakRest'
+    | 'selectionLossStreakCount'
+    | 'randomFormatWeights'
   >,
   config: SelectionSnapshot
 ): SelectionSnapshot => {
@@ -108,7 +129,31 @@ export const resolveSelectionSettings = (
     ),
     playerSelectionZeroGuarantee:
       config.playerSelectionZeroGuarantee ?? adminConfig.selectionZeroGuarantee ?? false,
+    playerSelectionLossStreakRest:
+      config.playerSelectionLossStreakRest ?? adminConfig.selectionLossStreakRest ?? true,
+    playerSelectionLossStreakCount: clampLossStreakCount(
+      config.playerSelectionLossStreakCount ?? adminConfig.selectionLossStreakCount ?? LOSS_STREAK_REST_DEFAULT
+    ),
+    randomFormatWeights: normalizeRandomFormatWeights(
+      config.randomFormatWeights ?? adminConfig.randomFormatWeights
+    ),
   };
+};
+
+/**
+ * Thể thức Ngẫu nhiên quyết định quyền chọn Tộc/Hệ: ra Đội thì đội trưởng chọn,
+ * ra Đơn/Đôi vẫn là luồng Host quay. Chỉ áp dụng sau khi server đã chốt thể thức.
+ */
+export const resolveClanPickModeForFormat = (format?: ResolvedTeamFormat): ClanPickMode | undefined => {
+  if (!format) return undefined;
+  return format === 'SQUAD' ? 'CAPTAIN_PICK' : 'HOST_REROLL';
+};
+
+export const applyResolvedFormatLocks = (config: RoomConfig): RoomConfig => {
+  if (config.teamFormat !== 'RANDOM') return config;
+  const clanPickMode = resolveClanPickModeForFormat(config.resolvedTeamFormat);
+  if (!clanPickMode || config.clanPickMode === clanPickMode) return config;
+  return { ...config, clanPickMode };
 };
 
 export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): RoomConfig => {
@@ -147,14 +192,23 @@ export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): 
 
   const resolvedSelection = resolveSelectionSettings(spinConfigService.get(), nextConfig);
   const selectedConfig: RoomConfig = { ...nextConfig, ...resolvedSelection };
+  // Luật kèo cũng là setting admin: phòng giữ bản snapshot riêng, không đổi theo cấu hình về sau.
+  const withBetRules: RoomConfig = {
+    ...selectedConfig,
+    ...resolveBetRuleSettings(spinConfigService.get(), selectedConfig),
+  };
+  const withPayment: RoomConfig = {
+    ...withBetRules,
+    ...resolvePaymentRuleSettings(spinConfigService.get(), withBetRules),
+  };
 
   // Tăng số đội thì bù ngay tên gợi ý để Lobby luôn có sẵn tên cho mọi đội.
-  const teamNames = ensureTeamNames(selectedConfig);
+  const teamNames = ensureTeamNames(withPayment);
   const namedConfig: RoomConfig = {
-    ...selectedConfig,
+    ...withPayment,
     teamNames,
-    team1Name: teamNames[0] ?? selectedConfig.team1Name,
-    team2Name: teamNames[1] ?? selectedConfig.team2Name,
+    team1Name: teamNames[0] ?? withPayment.team1Name,
+    team2Name: teamNames[1] ?? withPayment.team2Name,
   };
   return { ...namedConfig, teamColors: ensureTeamColors(namedConfig) };
 };
@@ -169,4 +223,7 @@ export const cloneConfig = (config: RoomConfig): RoomConfig => ({
   ...(config.playerSelectionWeights
     ? { playerSelectionWeights: [...config.playerSelectionWeights] }
     : {}),
+  ...(config.randomFormatWeights ? { randomFormatWeights: { ...config.randomFormatWeights } } : {}),
+  ...(config.betRules ? { betRules: cloneBetRulesSnapshot(config.betRules) } : {}),
+  ...(config.paymentRules ? { paymentRules: clonePaymentRulesSnapshot(config.paymentRules) } : {}),
 });

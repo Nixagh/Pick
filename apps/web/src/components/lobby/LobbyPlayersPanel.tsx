@@ -11,7 +11,7 @@ import {
   Award,
   Users,
 } from 'lucide-react';
-import { Player, PlayerSelectionPreview, RoomState } from '@banpick/shared';
+import { Player, PlayerSelectionPreview, PlayerSelectionProfile, RoomState } from '@banpick/shared';
 import { socket } from '../../socket';
 import { confirmAction } from '../../store/useConfirmStore';
 import { PlayerAvatar } from '../PlayerAvatar';
@@ -41,6 +41,43 @@ const sortPlayers = (players: Player[], sortMode: SortMode): Player[] =>
     if (sortMode === 'SCORE_ASC') return a.score - b.score;
     return 0;
   });
+
+/** Nhãn chip cân bằng lượt chơi; thua liên tục ưu tiên hiển thị cao hơn nghỉ cửa sổ. */
+const selectionChipText = (
+  profile: PlayerSelectionProfile,
+  selectionMode: string
+): string => {
+  if (profile.restReason === 'LOSS_STREAK') {
+    return `Thua ${profile.lossStreak} series · nghỉ`;
+  }
+  if (!profile.eligible) {
+    return `Đủ ${profile.windowSize}/${profile.windowSize} · nghỉ`;
+  }
+  if (profile.guaranteed) {
+    return `${profile.recentCount}/${profile.windowSize} · chắc chắn vào`;
+  }
+  return selectionMode === 'RECENT_WINDOW'
+    ? `${profile.recentCount}/${profile.windowSize} trận · x${profile.weight.toFixed(2)}`
+    : `${profile.recentCount}/${profile.windowSize} trận gần nhất`;
+};
+
+const selectionChipTitle = (
+  profile: PlayerSelectionProfile,
+  selectionMode: string
+): string => {
+  if (profile.restReason === 'LOSS_STREAK') {
+    return `Thua cả ${profile.lossStreak} series gần nhất nên chắc chắn nghỉ lượt quay này (cấu hình admin). Vắng mặt hoặc hòa một series là đứt chuỗi.`;
+  }
+  if (!profile.eligible) {
+    return `Đã vào Top ${profile.windowSize}/${profile.windowSize} trận gần nhất nên phải nghỉ một lượt (cấu hình admin)`;
+  }
+  if (profile.guaranteed) {
+    return 'Chưa vào Top trận nào trong cửa sổ nên được ưu tiên cứng vào Top (cấu hình admin)';
+  }
+  return selectionMode === 'RECENT_WINDOW'
+    ? `Hệ số quay ${profile.weight} dựa trên ${profile.recentCount}/${profile.windowSize} trận gần nhất`
+    : `Vào Top ${profile.recentCount}/${profile.windowSize} trận gần nhất. Chế độ quay đồng đều không dùng hệ số.`;
+};
 
 export const LobbyPlayersPanel: React.FC<Props> = ({
   room,
@@ -183,7 +220,9 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                 room.lobbyParticipantIds.length === 0 ||
                 room.lobbyParticipantIds.includes(p.id);
             const selectionProfile = profileById.get(p.id);
-            const showSelection = selectionMode === 'RECENT_WINDOW' && selectionProfile;
+            const showSelection =
+              !!selectionProfile &&
+              (selectionMode === 'RECENT_WINDOW' || selectionProfile.restRequired);
 
             return (
               <div
@@ -266,24 +305,16 @@ export const LobbyPlayersPanel: React.FC<Props> = ({
                     {showSelection && selectionProfile && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         <span
-                          title={
-                            selectionProfile.guaranteed
-                              ? 'Chưa vào Top trận nào trong cửa sổ nên được ưu tiên cứng vào Top (cấu hình admin)'
-                              : `Hệ số quay ${selectionProfile.weight} dựa trên ${selectionProfile.recentCount}/${selectionProfile.windowSize} trận gần nhất`
-                          }
+                          title={selectionChipTitle(selectionProfile, selectionMode)}
                           className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${
-                            selectionProfile.eligible
-                              ? `border-emerald-500/30 bg-emerald-500/10 text-emerald-300 ${
+                            !selectionProfile.eligible
+                              ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                              : `border-emerald-500/30 bg-emerald-500/10 text-emerald-300 ${
                                   selectionProfile.guaranteed ? 'ring-1 ring-emerald-500/40' : ''
                                 }`
-                              : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
                           }`}
                         >
-                          {!selectionProfile.eligible
-                            ? `Đủ ${selectionProfile.windowSize}/${selectionProfile.windowSize} · nghỉ`
-                            : selectionProfile.guaranteed
-                              ? `${selectionProfile.recentCount}/${selectionProfile.windowSize} · chắc chắn vào`
-                              : `${selectionProfile.recentCount}/${selectionProfile.windowSize} trận · x${selectionProfile.weight.toFixed(2)}`}
+                          {selectionChipText(selectionProfile, selectionMode)}
                         </span>
                         {selectionProfile.ambiguousIdentity && (
                           <span

@@ -17,6 +17,8 @@ import { rankSyncRouter } from "./routes/rankSyncRoutes";
 import { bgmRouter } from "./routes/bgmRoutes";
 import { badgeRouter } from "./routes/badgeRoutes";
 import { cosmeticRouter } from "./routes/cosmeticRoutes";
+import { paymentSheetRouter } from "./routes/paymentSheetRoutes";
+import { userRouter } from "./routes/userRoutes";
 import { Server } from "socket.io";
 import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
@@ -152,10 +154,12 @@ app.use("/api/admin", adminRouter);
 app.use("/api/bgm", bgmRouter);
 app.use("/api/badges", badgeRouter);
 app.use("/api/cosmetics", cosmeticRouter);
+app.use("/api/payment-sheets", paymentSheetRouter);
 app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/accounts", accountRouter);
+app.use("/api/users", userRouter);
 app.use("/api/rank-sync", rankSyncRouter);
 
 app.get("*", (req, res, next) => {

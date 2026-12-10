@@ -1,4 +1,4 @@
-import { BalanceTier, FullWindowParticipationPolicy, MatchSummary, PlayerSelectionMode, RoomConfig, Team } from './types';
+import { BalanceTier, FullWindowParticipationPolicy, MatchSummary, PlayerSelectionMode, ResolvedTeamFormat, RoomConfig, Team } from './types';
 import { DEFAULT_SPIN_EVENT_PROBABILITIES } from './spinEvents';
 
 export const PLAYER_SELECTION_WINDOW_DEFAULT = 5;
@@ -97,6 +97,8 @@ export type PlayerSelectionConfig = Pick<
   | 'playerSelectionFullWindowPolicy'
   | 'playerSelectionWeights'
   | 'playerSelectionZeroGuarantee'
+  | 'playerSelectionLossStreakRest'
+  | 'playerSelectionLossStreakCount'
 >;
 
 export const resolvePlayerSelectionMode = (config: PlayerSelectionConfig): PlayerSelectionMode =>
@@ -114,6 +116,70 @@ export const resolveSelectionWeights = (config: PlayerSelectionConfig): number[]
 
 export const resolveZeroWindowGuarantee = (config: PlayerSelectionConfig): boolean =>
   config.playerSelectionZeroGuarantee === true;
+
+export const LOSS_STREAK_REST_DEFAULT = 3;
+export const LOSS_STREAK_REST_MIN = 2;
+export const LOSS_STREAK_REST_MAX = 10;
+/** Trần số phòng đã chốt đọc khi dò chuỗi thua, tránh quét cả DB. */
+export const LOSS_STREAK_LOOKBACK_MAX = 20;
+
+export const clampLossStreakCount = (value: number): number => {
+  if (!Number.isFinite(value)) return LOSS_STREAK_REST_DEFAULT;
+  return Math.min(LOSS_STREAK_REST_MAX, Math.max(LOSS_STREAK_REST_MIN, Math.trunc(value)));
+};
+
+export const resolveLossStreakRestEnabled = (config: PlayerSelectionConfig): boolean =>
+  config.playerSelectionLossStreakRest !== false;
+
+export const resolveLossStreakCount = (config: PlayerSelectionConfig): number =>
+  clampLossStreakCount(config.playerSelectionLossStreakCount ?? LOSS_STREAK_REST_DEFAULT);
+
+/**
+ * Chuỗi thua tính trên các series đã chốt gần nhất: vắng mặt hoặc không thua đều cắt chuỗi,
+ * nên một lượt nghỉ luôn đủ để người chơi quay lại pool.
+ */
+export const isLossStreakRestRequired = (
+  lossStreak: number,
+  streakCount: number,
+  enabled: boolean,
+): boolean => enabled && lossStreak >= clampLossStreakCount(streakCount);
+
+export const RANDOM_FORMAT_TYPES: ResolvedTeamFormat[] = ['SOLO', 'DUO', 'SQUAD'];
+export const RANDOM_FORMAT_WEIGHT_DEFAULTS: Record<ResolvedTeamFormat, number> = {
+  SOLO: 20,
+  DUO: 30,
+  SQUAD: 50,
+};
+
+/** Bản đọc an toàn cho dữ liệu cũ/thiếu: chỉ nhận số nguyên 0..100 và tổng đúng 100. */
+export const normalizeRandomFormatWeights = (
+  input?: Partial<Record<ResolvedTeamFormat, number>> | null,
+): Record<ResolvedTeamFormat, number> => {
+  const fallback = { ...RANDOM_FORMAT_WEIGHT_DEFAULTS };
+  if (!input || typeof input !== 'object') return fallback;
+  const values = RANDOM_FORMAT_TYPES.map((format) => {
+    const raw = Number((input as Record<string, unknown>)[format]);
+    return Number.isFinite(raw) ? Math.round(raw) : NaN;
+  });
+  if (values.some((value) => !Number.isInteger(value) || value < 0 || value > 100)) return fallback;
+  if (values.reduce((sum, value) => sum + value, 0) !== 100) return fallback;
+  return { SOLO: values[0], DUO: values[1], SQUAD: values[2] };
+};
+
+/** Bốc thể thức theo % đã snapshot; rand phải trả giá trị trong [0, 1). */
+export const pickWeightedTeamFormat = (
+  weights: Partial<Record<ResolvedTeamFormat, number>> | null | undefined,
+  rand: () => number,
+): ResolvedTeamFormat => {
+  const safe = normalizeRandomFormatWeights(weights);
+  const roll = Math.min(0.999999, Math.max(0, rand())) * 100;
+  let cursor = 0;
+  for (const format of RANDOM_FORMAT_TYPES) {
+    cursor += safe[format];
+    if (roll < cursor) return format;
+  }
+  return RANDOM_FORMAT_TYPES[RANDOM_FORMAT_TYPES.length - 1];
+};
 
 export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
@@ -138,6 +204,9 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   playerSelectionFullWindowPolicy: 'ALLOW',
   playerSelectionWeights: buildDefaultSelectionWeights(PLAYER_SELECTION_WINDOW_DEFAULT),
   playerSelectionZeroGuarantee: false,
+  playerSelectionLossStreakRest: true,
+  playerSelectionLossStreakCount: LOSS_STREAK_REST_DEFAULT,
+  randomFormatWeights: { ...RANDOM_FORMAT_WEIGHT_DEFAULTS },
   minigameEnabled: false,
   minigameMode: 'FIRST_PICK',
   clanPickMode: 'HOST_REROLL',

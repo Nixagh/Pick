@@ -91,8 +91,9 @@ export const LobbyView: React.FC = () => {
       ].join("|")
     : "";
 
+  // Nghỉ cửa sổ và nghỉ thua liên tục áp dụng cho cả UNIFORM nên luôn cần preview khi còn chờ.
   useEffect(() => {
-    if (!roomState || roomState.status !== "WAITING" || selectionMode !== "RECENT_WINDOW") {
+    if (!roomState || roomState.status !== "WAITING") {
       setSelectionPreview(null);
       return;
     }
@@ -128,12 +129,11 @@ export const LobbyView: React.FC = () => {
   const profileById = new Map(
     (selectionPreview?.profiles ?? []).map((profile) => [profile.playerId, profile]),
   );
-  const eligibleParticipants =
-    selectionMode === "RECENT_WINDOW" && selectionPreview
-      ? effectiveParticipants.filter(
-          (player) => profileById.get(player.id)?.eligible ?? true,
-        )
-      : effectiveParticipants;
+  const eligibleParticipants = selectionPreview
+    ? effectiveParticipants.filter(
+        (player) => profileById.get(player.id)?.eligible ?? true,
+      )
+    : effectiveParticipants;
   const requiredPlayers = config.teamFormat ? 8 : config.numCaptains;
   const canStartSpin = eligibleParticipants.length >= requiredPlayers;
 

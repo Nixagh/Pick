@@ -57,6 +57,9 @@ const withSpinConfig = async (patch, fn) => {
       selectionFullWindowPolicy: before.selectionFullWindowPolicy,
       selectionWeights: before.selectionWeights,
       selectionZeroGuarantee: before.selectionZeroGuarantee,
+      selectionLossStreakRest: before.selectionLossStreakRest,
+      selectionLossStreakCount: before.selectionLossStreakCount,
+      randomFormatWeights: before.randomFormatWeights,
     });
   }
 };
@@ -114,18 +117,13 @@ describe('hồ sơ cân bằng lượt chơi', () => {
     ...overrides,
   });
 
-  it('đếm theo userId và giữ đúng danh tính hoa/thường cho DK/dk', () => {
+  it('đếm theo userId xuyên các phòng cùng cửa sổ', () => {
     const rooms = [
       makeRoomDoc([{ id: 'old-a', userId: 'user-a', displayName: 'Renamed' }]),
       makeRoomDoc([{ id: 'old-b', userId: 'user-a', displayName: 'A' }]),
-      makeRoomDoc([{ id: 'old-dk', displayName: 'DK' }]),
-      makeRoomDoc([{ id: 'old-DK', displayName: 'DK' }]),
-      makeRoomDoc([{ id: 'old-dk2', displayName: 'dk' }]),
     ];
     const candidates = [
       makeCandidate({ id: 'now-a', userId: 'user-a', displayName: 'A', isManual: false }),
-      makeCandidate({ id: 'now-dk', displayName: 'DK' }),
-      makeCandidate({ id: 'now-dk-lower', displayName: 'dk' }),
     ];
 
     const profiles = buildPlayerSelectionProfiles(candidates, rooms, config());
@@ -133,8 +131,41 @@ describe('hồ sơ cân bằng lượt chơi', () => {
 
     assert.equal(byId.get('now-a').recentCount, 2);
     assert.equal(byId.get('now-a').weight, 0.4225);
+  });
+
+  it('giữ đúng danh tính hoa/thường cho DK/dk', () => {
+    const rooms = [
+      makeRoomDoc([{ id: 'old-dk', displayName: 'DK' }]),
+      makeRoomDoc([{ id: 'old-DK', displayName: 'DK' }]),
+      makeRoomDoc([{ id: 'old-dk2', displayName: 'dk' }]),
+    ];
+    const candidates = [
+      makeCandidate({ id: 'now-dk', displayName: 'DK' }),
+      makeCandidate({ id: 'now-dk-lower', displayName: 'dk' }),
+    ];
+
+    const profiles = buildPlayerSelectionProfiles(
+      candidates,
+      rooms,
+      config({ playerSelectionWindowSize: 3 })
+    );
+    const byId = new Map(profiles.map((profile) => [profile.playerId, profile]));
+
     assert.equal(byId.get('now-dk').recentCount, 2);
     assert.equal(byId.get('now-dk-lower').recentCount, 1);
+  });
+
+  it('ngoài cửa sổ N không được tính vào recentCount', () => {
+    const rooms = [
+      makeRoomDoc([{ id: 'old-1', userId: 'user-a', displayName: 'A' }]),
+      makeRoomDoc([{ id: 'old-2', userId: 'user-a', displayName: 'A' }]),
+      makeRoomDoc([{ id: 'old-3', userId: 'user-a', displayName: 'A' }]),
+    ];
+    const candidates = [makeCandidate({ id: 'now-a', userId: 'user-a', displayName: 'A' })];
+
+    const profiles = buildPlayerSelectionProfiles(candidates, rooms, config());
+
+    assert.equal(profiles[0].recentCount, 2);
   });
 
   it('mỗi phòng chỉ đếm một lần dù danh sách Top trùng ID', () => {
@@ -257,7 +288,7 @@ describe('selectTopPlayersWithHistory', () => {
     return { service, room, hostPlayer };
   };
 
-  it('uniform không đọc lịch sử', async () => {
+  it('uniform vẫn đọc lịch sử để xét nghỉ nhưng bỏ trọng số', async () => {
     let calls = 0;
     mongoStore.findRecentParticipationRooms = async () => {
       calls += 1;
@@ -269,8 +300,32 @@ describe('selectTopPlayersWithHistory', () => {
     const result = await selectTopPlayersWithHistory(room, room.allPlayers);
 
     assert.equal(result.topPlayers.length, 2);
-    assert.equal(calls, 0);
+    assert.equal(calls, 1);
+    assert.ok(result.profiles.every((profile) => profile.weight === 1));
     assert.equal(service.getRoom(room.code), room);
+  });
+
+  it('UNIFORM vẫn loại người đủ N/N khỏi pool quay', async () => {
+    const { service, room } = await createServiceRoom({ maxPlayers: 3, draftPattern: [1, 1, 1] });
+    const candidates = service.getRoom(room.code).allPlayers;
+    room.config.playerSelectionMode = 'UNIFORM';
+    room.config.playerSelectionWindowSize = 2;
+    room.config.playerSelectionFullWindowPolicy = 'REST';
+    candidates[0].userId = 'u-resting';
+    candidates[0].isSurePick = true;
+    candidates.forEach((player, index) => {
+      if (player.userId !== 'u-resting') player.userId = `u-free-${index}`;
+    });
+
+    mongoStore.findRecentParticipationRooms = async () => [
+      makeRoomDoc([{ id: 'h1', userId: 'u-resting', displayName: candidates[0].displayName }]),
+      makeRoomDoc([{ id: 'h2', userId: 'u-resting', displayName: candidates[0].displayName }]),
+    ];
+
+    const result = await selectTopPlayersWithHistory(room, candidates);
+
+    assert.equal(result.profiles.find((profile) => profile.playerId === candidates[0].id).restReason, 'FULL_WINDOW');
+    assert.ok(!result.topPlayers.some((player) => player.id === candidates[0].id));
   });
 
   it('REST lọc ứng viên N/N trước cả sure-pick', async () => {
@@ -657,7 +712,7 @@ describe('guarantee chắc chắn vào khi 0/N', () => {
     assert.ok(profiles.every((profile) => profile.guaranteed === false));
   });
 
-  it('UNIFORM bỏ qua guarantee và không đọc lịch sử', async () => {
+  it('UNIFORM bỏ qua guarantee nhưng vẫn dựng hồ sơ', async () => {
     let calls = 0;
     mongoStore.findRecentParticipationRooms = async () => {
       calls += 1;
@@ -668,8 +723,9 @@ describe('guarantee chắc chắn vào khi 0/N', () => {
 
     const result = await selectTopPlayersWithHistory(room, service.getRoom(room.code).allPlayers);
 
-    assert.equal(calls, 0);
-    assert.deepEqual(result.profiles, []);
+    assert.equal(calls, 1);
+    assert.equal(result.profiles.length, 4);
+    assert.ok(result.profiles.every((profile) => profile.guaranteed === false));
     assert.equal(result.topPlayers.length, 2);
   });
 
@@ -688,7 +744,11 @@ describe('guarantee chắc chắn vào khi 0/N', () => {
     assert.equal(calls, 1);
     assert.equal(withGuarantee.profiles.length, 4);
 
-    room.config.playerSelectionZeroGuarantee = false;
+    // Tắt cả guarantee lẫn hai luật nghỉ thì mới bỏ hẳn việc đọc lịch sử.
+    Object.assign(room.config, {
+      playerSelectionZeroGuarantee: false,
+      playerSelectionLossStreakRest: false,
+    });
     const withoutGuarantee = await selectTopPlayersWithHistory(room, candidates);
     assert.equal(calls, 1);
     assert.deepEqual(withoutGuarantee.profiles, []);

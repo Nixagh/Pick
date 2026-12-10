@@ -10,6 +10,7 @@ import { AccountStatsModal } from '../components/AccountStatsModal';
 import { BadgeCollection } from '../components/BadgeCollection';
 import { IdentityPreview } from '../components/preview/IdentityPreview';
 import { ProfilePlacementStats } from '../components/ProfilePlacementStats';
+import { ProfileFormHistoryModal } from '../components/ProfileFormHistoryModal';
 import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
 import { queryCache } from '@banpick/shared';
 import { queryKeys } from '../lib/queryKeys';
@@ -24,6 +25,7 @@ export const AccountView: React.FC = () => {
 
   const [myStats, setMyStats] = useState<AccountStatsView | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [showMyForm, setShowMyForm] = useState(false);
   const [selectedStatsUserId, setSelectedStatsUserId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'PROFILE' | 'OVERVIEW' | 'COLLECTION'>('PROFILE');
 
@@ -434,13 +436,20 @@ export const AccountView: React.FC = () => {
               </p>
             </div>
             <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - D tổng</p>
-              <p className="mt-1 font-mono text-xs font-bold">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">W - L - S tổng</p>
+              <p
+                className="mt-1 font-mono text-xs font-bold"
+                title={
+                  myStats.stats.draws > 0
+                    ? `Có ${myStats.stats.draws} series hòa — ẩn khỏi bảng nên W + L + S nhỏ hơn tổng trận.`
+                    : 'S = số series hệ thống đã chốt mà bạn không tham gia.'
+                }
+              >
                 <span className="text-emerald-300">{myStats.stats.wins}</span>
                 <span className="text-slate-500"> - </span>
                 <span className="text-rose-300">{myStats.stats.losses}</span>
                 <span className="text-slate-500"> - </span>
-                <span className="text-amber-300">{myStats.stats.draws}</span>
+                <span className="text-slate-400">{myStats.stats.skipped}</span>
               </p>
             </div>
           </div>
@@ -450,7 +459,18 @@ export const AccountView: React.FC = () => {
           </p>
         )}
 
-        {myStats?.profile && <ProfilePlacementStats profile={myStats.profile} />}
+        {myStats?.profile && (
+          <>
+            <ProfilePlacementStats profile={myStats.profile} onOpenForm={() => setShowMyForm(true)} />
+            {showMyForm && (
+              <ProfileFormHistoryModal
+                userId={myStats.userId}
+                displayName={myStats.displayName}
+                onClose={() => setShowMyForm(false)}
+              />
+            )}
+          </>
+        )}
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">

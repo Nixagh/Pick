@@ -3,29 +3,34 @@ import {
   checkTypingAnswer,
   type ClanRollResult,
   getMiniGameDefinition,
+  pickWeightedTeamFormat,
   Player,
   type PlayerCosmetics,
   type MiniGameProgressEntry,
   type MiniGameRecord,
   resolveNextTurn,
+  resolveLossStreakCount,
+  resolveLossStreakRestEnabled,
   resolveTeamColor,
   resolveTeamName,
   RoomConfig,
   RoomState,
 } from '@banpick/shared';
 import { randomInt } from 'crypto';
-import { shuffle } from '../utils/random';
+import { randomUnit } from '../utils/random';
 import { v4 as uuidv4 } from 'uuid';
 import { mongoStore } from '../store/mongoStore';
 import { RoomStore } from '../store/roomStore';
 import { ClanRepository } from '../repositories/ClanRepository';
 import { TimerManager } from './timerManager';
 import {
+  applyResolvedFormatLocks,
   applyTeamFormatConstraints,
   buildInitialConfig,
   cloneConfig,
   makeRoomCode,
   mergeConfig,
+  resolveClanPickModeForFormat,
 } from './room/config';
 import {
   detachPlayer as removePlayerFromRoom,
@@ -333,8 +338,19 @@ export class RoomService {
     if (room.status !== 'WAITING') {
       throw new Error('Không thể đổi cấu hình vòng đấu khi trận đấu đã diễn ra');
     }
+    // Thể thức Ngẫu nhiên đã chốt tự quyết quyền chọn Tộc/Hệ, host không được ghi đè.
+    const clanLock = resolveClanPickModeForFormat(room.config.resolvedTeamFormat);
+    if (clanLock && partialConfig.clanPickMode && partialConfig.clanPickMode !== clanLock) {
+      throw new Error(
+        clanLock === 'CAPTAIN_PICK'
+          ? 'Thể thức Ngẫu nhiên ra Đội nên đội trưởng chọn Tộc/Hệ, không đổi được'
+          : 'Thể thức Ngẫu nhiên ra Đơn/Đôi nên host quay Tộc/Hệ, không đổi được'
+      );
+    }
 
-    room.config = applyTeamFormatConstraints(mergeConfig(room.config, partialConfig));
+    room.config = applyResolvedFormatLocks(
+      applyTeamFormatConstraints(mergeConfig(room.config, partialConfig))
+    );
 
     Object.values(room.teams).forEach((team) => {
       team.name = resolveTeamName(room.config, team.teamIndex - 1);
@@ -402,7 +418,7 @@ export class RoomService {
       delete (mergedConfig as unknown as Record<string, unknown>).teamFormat;
       delete (mergedConfig as unknown as Record<string, unknown>).resolvedTeamFormat;
     }
-    room.config = applyTeamFormatConstraints(mergedConfig);
+    room.config = applyResolvedFormatLocks(applyTeamFormatConstraints(mergedConfig));
     Object.values(room.teams).forEach((team) => {
       team.name = resolveTeamName(room.config, team.teamIndex - 1);
     });
@@ -417,6 +433,7 @@ export class RoomService {
   ): Promise<RoomState> {
     const room = this.requireRoom(roomCode);
     this.requireHost(room, hostPlayerId, 'cập nhật Clan');
+    this.assertHostClanFlow(room);
     if (!room.matchSummary) {
       throw new Error('Chưa có thông tin kết thúc trận đấu');
     }
@@ -443,9 +460,25 @@ export class RoomService {
     return room;
   }
 
+  /**
+   * Host quay Tộc/Hệ khi phòng ở chế độ HOST_REROLL.
+   * Thể thức Ngẫu nhiên đã resolve bắt buộc dùng mapping Đơn/Đôi→Host, Đội→đội trưởng,
+   * nên lời gọi sai phía client không thể mở luồng chọn của đội trưởng cho phòng Đơn/Đôi.
+   */
+  private assertHostClanFlow(room: RoomState): void {
+    const locked = resolveClanPickModeForFormat(room.config.resolvedTeamFormat);
+    if (!locked || room.config.clanPickMode === locked) return;
+    throw new Error(
+      locked === 'CAPTAIN_PICK'
+        ? 'Thể thức ra Đội: đội trưởng chọn Tộc/Hệ, host không quay được'
+        : 'Thể thức ra Đơn/Đôi: host quay và chốt Tộc/Hệ'
+    );
+  }
+
   public async rollClanRound(roomCode: string, hostPlayerId: string): Promise<RoomState> {
     const room = this.requireRoom(roomCode);
     this.requireHost(room, hostPlayerId, 'quay Tộc/Hệ');
+    this.assertHostClanFlow(room);
     if (room.status !== 'FINISHED' || !room.matchSummary) {
       throw new Error('Chỉ có thể chọn Tộc/Hệ sau khi trận kết thúc');
     }
@@ -752,14 +785,14 @@ export class RoomService {
         throw new Error('Cần đủ 8 người hợp lệ để chia đội theo thể thức đã chọn');
       }
 
-      // Ngẫu nhiên: chốt cách chia (8×1 / 4×2 / 2×4) ngay sau khi có đủ 8 người.
+      // Ngẫu nhiên: chốt cách chia (8×1 / 4×2 / 2×4) theo % admin rồi khóa quyền chọn Tộc/Hệ.
       if (currentRoom.config.teamFormat === 'RANDOM') {
-        const resolved = shuffle(['SOLO', 'DUO', 'SQUAD'] as const)[0];
+        const resolved = pickWeightedTeamFormat(currentRoom.config.randomFormatWeights, randomUnit);
         const constrained = applyTeamFormatConstraints({
           ...currentRoom.config,
           teamFormat: resolved,
         });
-        currentRoom.config = { ...constrained, teamFormat: 'RANDOM' };
+        currentRoom.config = applyResolvedFormatLocks({ ...constrained, teamFormat: 'RANDOM' });
       }
 
       if (
@@ -796,6 +829,7 @@ export class RoomService {
             + ` window=${currentRoom.config.playerSelectionWindowSize ?? 5}`
             + ` policy=${currentRoom.config.playerSelectionFullWindowPolicy ?? 'ALLOW'}`
             + ` zeroGuarantee=${currentRoom.config.playerSelectionZeroGuarantee === true}`
+            + ` lossStreakRest=${resolveLossStreakRestEnabled(currentRoom.config) ? resolveLossStreakCount(currentRoom.config) : 'off'}`
             + ` candidates=${candidatePlayers.length} eligible=${eligibleCount}`
             + ` weighted=${weightedCount} resting=${restCount} guaranteed=${guaranteedCount}`
             + ` top=${topPlayerIds.length}`

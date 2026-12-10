@@ -8,6 +8,7 @@ import { normalizeGameId } from '../utils/gameId';
 import { adminBgmRouter } from './adminBgmRoutes';
 import { adminBadgeRouter } from './adminBadgeRoutes';
 import { adminCosmeticRouter } from './adminCosmeticRoutes';
+import { adminPaymentSheetRouter } from './adminPaymentSheetRoutes';
 import { validateDto, ValidationError } from '../dtos/validation';
 import { OfflineMatchSchema } from '../dtos/offlineMatch';
 import { RoomPresetInputSchema } from '../dtos/roomPreset';
@@ -49,6 +50,7 @@ adminRouter.use(requireAdmin);
 adminRouter.use('/bgm', adminBgmRouter);
 adminRouter.use('/badges', adminBadgeRouter);
 adminRouter.use('/cosmetics', adminCosmeticRouter);
+adminRouter.use('/payment-sheets', adminPaymentSheetRouter);
 
 // List accounts with server-side pagination
 adminRouter.get('/users', async (req, res) => {
@@ -153,7 +155,8 @@ adminRouter.post('/spin-config', async (req, res) => {
     await spinConfigService.persist();
     return res.json({ success: true, config });
   } catch (err: any) {
-    const isValidationError = /không hợp lệ|Xác suất|Tổng xác suất/.test(err.message || '');
+    const isValidationError =
+      /không hợp lệ|Xác suất|Tổng xác suất|phải bằng 100|phải từ 0 đến 100|Hạng thắng kèo|Hệ số chấp|Chính sách đồng điểm|chia tiền|mức %|Cách tính tiền|Cách xử lý phần bet thua/.test(err.message || '');
     return res.status(isValidationError ? 400 : 500).json({ error: err.message });
   }
 });

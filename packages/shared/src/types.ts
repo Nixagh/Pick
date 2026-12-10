@@ -1,5 +1,7 @@
 import type { PlayerTier } from './tiers';
 import type { PlayerCosmetics } from './cosmetics';
+import type { BetFormatRules, BetRulesByFormat } from './betSettlement';
+import type { PaymentFormatRules, PaymentRulesByFormat } from './paymentRules';
 
 export type RoomStatus =
   | 'WAITING'
@@ -40,6 +42,11 @@ export type PlayerSelectionMode = 'UNIFORM' | 'RECENT_WINDOW';
 
 /** ALLOW: đủ N/N vẫn được quay; REST: bắt buộc nghỉ một lượt khi k = N. */
 export type FullWindowParticipationPolicy = 'ALLOW' | 'REST';
+/** HOST_REROLL: host quay 3 đợt; CAPTAIN_PICK: đội trưởng tự chọn Tộc/Hệ từng đợt. */
+export type ClanPickMode = 'HOST_REROLL' | 'CAPTAIN_PICK';
+
+/** Lý do chắc chắn nghỉ ở lượt quay kế; LOSS_STREAK ưu tiên hiển thị cao hơn. */
+export type RestReason = 'FULL_WINDOW' | 'LOSS_STREAK';
 
 export interface PlayerSelectionProfile {
   playerId: string;
@@ -48,6 +55,10 @@ export interface PlayerSelectionProfile {
   weight: number;
   eligible: boolean;
   restRequired: boolean;
+  /** Số series thua liên tiếp gần nhất, tính theo cửa sổ chuỗi thua của admin. */
+  lossStreak: number;
+  /** Lý do nghỉ; thua liên tục được ưu tiên hiển thị cao hơn. */
+  restReason?: RestReason;
   ambiguousIdentity: boolean;
   /** Được ưu tiên cứng vào Top vì chưa vào Top trận nào trong cửa sổ (0/N). */
   guaranteed: boolean;
@@ -57,6 +68,10 @@ export interface PlayerSelectionPreview {
   mode: PlayerSelectionMode;
   windowSize: number;
   policy: FullWindowParticipationPolicy;
+  /** Bật chắc chắn nghỉ vì thua liên tục khi tính preview. */
+  lossStreakRestEnabled?: boolean;
+  /** Số chuỗi thua kích hoạt nghỉ; chỉ có nghĩa khi bật. */
+  lossStreakCount?: number;
   profiles: PlayerSelectionProfile[];
   unavailable?: boolean;
 }
@@ -139,13 +154,23 @@ export interface RoomConfig {
   playerSelectionWeights?: number[];
   /** Bật thì người 0/N trận được ưu tiên cứng vào Top, ngang hàng sure-pick. */
   playerSelectionZeroGuarantee?: boolean;
+  /** Bật thì người thua liên tiếp N series gần nhất chắc chắn nghỉ lượt quay kế. */
+  playerSelectionLossStreakRest?: boolean;
+  /** N chuỗi thua liên tiếp kích hoạt chắc chắn nghỉ. */
+  playerSelectionLossStreakCount?: number;
+  /** % xuất hiện từng thể thức khi teamFormat = RANDOM; snapshot theo phòng lúc tạo. */
+  randomFormatWeights?: Record<ResolvedTeamFormat, number>;
+  /** Luật kèo snapshot theo thể thức, nạp từ cấu hình admin khi tạo/cập nhật phòng. */
+  betRules?: BetRulesByFormat;
+  /** Mẫu chia tiền theo thể thức: % từng hạng và cách trừ phần bet thua. */
+  paymentRules?: PaymentRulesByFormat;
 
   /** Minigame trước Ban/Pick; loại game/đối tượng/thời lượng do definition quy định. */
   minigameEnabled?: boolean;
   /** FIRST_PICK: một minigame đầu draft; EACH_PICK: mỗi lượt chọn chơi một minigame. */
   minigameMode?: 'FIRST_PICK' | 'EACH_PICK';
   /** HOST_REROLL: host quay 3 đợt như hiện tại; CAPTAIN_PICK: đội trưởng chọn Tộc/Hệ. */
-  clanPickMode?: 'HOST_REROLL' | 'CAPTAIN_PICK';
+  clanPickMode?: ClanPickMode;
   /** Cho phép chọn lại clan đã chọn ở đợt trước (vẫn không trùng trong cùng một đợt). */
   clanPickAllowDuplicates?: boolean;
 }
@@ -284,6 +309,10 @@ export interface SeriesRanking {
   playerResults?: SeriesPlayerResult[];
   teamResults?: SeriesTeamResult[];
   winningTeamId?: string | null;
+  /** Luật kèo đóng băng lúc trận chốt; phòng cũ không có field này dùng luật mặc định trước đây. */
+  betRules?: BetFormatRules;
+  /** Mẫu chia tiền đóng băng cùng lúc với luật kèo, để bản tính lịch sử không đổi theo admin. */
+  paymentRules?: PaymentFormatRules;
 }
 
 export interface MatchSummary {

@@ -14,7 +14,11 @@ export const leaderboardRouter = Router();
 const parseSort = (query: Record<string, unknown>): LeaderboardSort => {
   const rawKey = String(query.sort || 'avg');
   const key: LeaderboardSort['key'] =
-    rawKey === 'wins' || rawKey === 'losses' || rawKey === 'draws' || rawKey === 'matches'
+    rawKey === 'wins' ||
+    rawKey === 'losses' ||
+    rawKey === 'draws' ||
+    rawKey === 'skipped' ||
+    rawKey === 'matches'
       ? rawKey
       : 'avg';
   const order: LeaderboardSort['order'] =
@@ -52,6 +56,7 @@ leaderboardRouter.get('/', async (req, res) => {
       badges: badgeCatalog,
       badgeCatalog,
       total: result.total,
+      seriesTotal: result.seriesTotal,
       sort: result.sort,
       generatedAt: Date.now(),
     });

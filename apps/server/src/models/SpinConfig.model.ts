@@ -2,10 +2,16 @@ import { Schema, model, Document } from 'mongoose';
 import {
   DEFAULT_SPIN_EVENT_PROBABILITIES,
   FullWindowParticipationPolicy,
+  BetFormatRules,
+  PaymentFormatRules,
+  ResolvedTeamFormat,
   SpinEventProbabilities,
   SpinMode,
   SpinTheme,
 } from '@banpick/shared';
+
+import { BetRulesByFormatSchema, RandomFormatWeightsSchema } from './schemas/BetRules.schema';
+import { PaymentRulesByFormatSchema } from './schemas/PaymentRules.schema';
 
 export const SPIN_CONFIG_KEY = 'default';
 
@@ -18,6 +24,11 @@ export interface ISpinConfig extends Document {
   selectionFullWindowPolicy: FullWindowParticipationPolicy;
   selectionWeights?: number[];
   selectionZeroGuarantee?: boolean;
+  selectionLossStreakRest?: boolean;
+  selectionLossStreakCount?: number;
+  randomFormatWeights?: Partial<Record<ResolvedTeamFormat, number>>;
+  betRules?: Partial<Record<ResolvedTeamFormat, BetFormatRules>>;
+  paymentRules?: Partial<Record<ResolvedTeamFormat, PaymentFormatRules>>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,6 +63,12 @@ const SpinConfigSchema = new Schema<ISpinConfig>(
     // Dãy % trọng số theo k = 1..N. Bản ghi cũ chưa có → hydrate tự sinh từ công thức gốc.
     selectionWeights: { type: [Number], default: undefined },
     selectionZeroGuarantee: { type: Boolean, default: false },
+    // Thêm sau này: bản ghi cũ chưa có thì hydrate tự bù mặc định.
+    selectionLossStreakRest: { type: Boolean, default: true },
+    selectionLossStreakCount: { type: Number, default: 3, min: 2, max: 10 },
+    randomFormatWeights: { type: RandomFormatWeightsSchema, default: undefined },
+    betRules: { type: BetRulesByFormatSchema, default: undefined },
+    paymentRules: { type: PaymentRulesByFormatSchema, default: undefined },
   },
   { timestamps: true, versionKey: false },
 );

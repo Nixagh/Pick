@@ -7,6 +7,8 @@ import {
   SeriesRanking,
   SeriesTeamResult,
 } from '@banpick/shared';
+import { roomBetRules } from './betRules';
+import { roomPaymentRules } from './paymentRules';
 
 /** Xếp hạng chỉ áp dụng cho đội hình đã chốt ở matchSummary, không dùng lobby. */
 const getRankingPlayers = (room: RoomState): Player[] => {
@@ -220,6 +222,9 @@ const finalizeRankingIfComplete = (room: RoomState, options: RankingOptions = {}
   ranking.playerResults = playerResults;
   ranking.teamResults = teamResults;
   ranking.winningTeamId = winners.length === 1 ? winners[0].teamId : null;
+  // Luật kèo đóng băng lúc chốt: lịch sử và thưởng không đổi khi admin sửa cấu hình về sau.
+  ranking.betRules = roomBetRules(room);
+  ranking.paymentRules = roomPaymentRules(room);
 };
 
 const upsertRound = (room: RoomState, match: RankedMatch): void => {
@@ -280,4 +285,6 @@ export const unlockRankingRound = (room: RoomState, roundNumber: number, actor: 
   ranking.playerResults = undefined;
   ranking.teamResults = undefined;
   ranking.winningTeamId = undefined;
+  delete ranking.betRules;
+  delete ranking.paymentRules;
 };

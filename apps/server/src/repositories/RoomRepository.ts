@@ -46,7 +46,7 @@ export class RoomRepository {
     return roomDocs.map(doc => this.mapToRoomState(doc));
   }
 
-  /** Chỉ lấy dữ liệu cần thiết để đếm số lần vào Top, tránh tải toàn bộ lịch sử. */
+  /** Chỉ lấy dữ liệu cần thiết để đếm số lần vào Top và suy ra kết quả thắng/thua, tránh tải toàn bộ lịch sử. */
   async findRecentParticipationRooms(windowSize: number, excludedCode?: string): Promise<any[]> {
     const query: Record<string, any> = {
       status: 'FINISHED',
@@ -55,7 +55,9 @@ export class RoomRepository {
     if (excludedCode) query.code = { $ne: excludedCode.toUpperCase() };
 
     return RoomModel.find(query)
-      .select('code createdAt players.id players.userId players.displayName spinResultPlayerIds matchSummary.finishedAt')
+      .select(
+        'code createdAt players.id players.userId players.displayName spinResultPlayerIds matchSummary.finishedAt matchSummary.ranking'
+      )
       .sort({ 'matchSummary.finishedAt': -1, createdAt: -1, code: 1 })
       .limit(Math.max(0, Math.trunc(windowSize)))
       .lean();
@@ -63,7 +65,7 @@ export class RoomRepository {
 
   async findAllFinishedRankings(): Promise<any[]> {
     return RoomModel.find({ status: 'FINISHED' })
-      .select('code matchSummary.finishedAt matchSummary.ranking')
+      .select('code hostId config.teamFormat config.resolvedTeamFormat config.numCaptains teams.id captains matchSummary.finishedAt matchSummary.ranking')
       .sort({ 'matchSummary.finishedAt': -1, createdAt: -1 })
       .lean();
   }
@@ -74,7 +76,12 @@ export class RoomRepository {
       .select(
         [
           'code',
+          'hostId',
           'bets',
+          'config.teamFormat',
+          'config.resolvedTeamFormat',
+          'config.numCaptains',
+          'config.betRules',
           'betsLocked',
           'captains',
           'players.id',

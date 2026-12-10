@@ -10,6 +10,7 @@ import { RoomStore } from '../store/roomStore';
 import { mongoStore } from '../store/mongoStore';
 import { authService } from '../services/authService';
 import { syncPlayerSnapshot } from '../services/room/players';
+import { isBetEnabledForRoom } from '../services/room/betRules';
 import { canActAsHost, TEMP_HOST_TTL_MS } from '../services/room/access';
 import { AUTH_COOKIE, parseCookieHeader } from '../utils/authCookie';
 import { validateDto } from '../dtos/validation';
@@ -866,6 +867,11 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         // Chỉ người ngoài đội, ngoài bể chọn và không phải captain mới được đặt kèo.
         if (!isPlayerEligibleToBet(room, player.id)) {
           throw new Error('Người chơi trong đội hoặc đang trong bể chọn không được đặt kèo');
+        }
+
+        // Admin tắt kèo theo thể thức thì phòng không nhận bet, kể cả khi UI cũ còn hiện nút.
+        if (!isBetEnabledForRoom(room)) {
+          throw new Error('Kèo đang bị tắt cho thể thức này');
         }
 
         if (!room.bets) room.bets = [];

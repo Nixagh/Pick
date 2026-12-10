@@ -4,6 +4,8 @@ export const CACHE_TTL = {
   leaderboard: 5 * 60_000,
   cheatSheet: 5 * 60_000,
   accountStats: 60_000,
+  rivals: 60_000,
+  profileForm: 60_000,
   history: 30_000,
   historyDetail: 60_000,
   adminList: 20_000,
@@ -20,6 +22,10 @@ export const queryKeys = {
   idleRoster: (roomCode: string): string => `idleRoster:${roomCode.toUpperCase()}`,
   accountStats: (userId: string, window: number): string =>
     `accountStats:${userId}:${window}`,
+  rivals: (userId: string, page: number, only: string, search: string): string =>
+    `rivals:${userId}:${page}:${only}:${search.trim().toLowerCase()}`,
+  profileForm: (userId: string, page: number, filters: string): string =>
+    `profileForm:${userId}:${page}:${filters}`,
   adminUsers: (page: number, search: string): string =>
     `adminUsers:${page}:${search.trim().toLowerCase()}`,
   adminHistory: (page: number): string => `adminHistory:${page}`,
@@ -30,6 +36,9 @@ export const invalidateLeaderboardQueries = (): void => {
   invalidateQueryCache('leaderboard');
   invalidateQueryCache('cheatsheet');
   invalidateQueryCache('accountStats');
+  // Đối đầu và phong độ đọc cùng snapshot series, phải xóa theo cùng nhịp.
+  invalidateQueryCache('rivals');
+  invalidateQueryCache('profileForm');
 };
 
 export const invalidateHistoryQueries = (): void => {

@@ -5,7 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { PlayerAvatar } from './PlayerAvatar';
 import { GachaModal } from './cosmetics/GachaModal';
 
-export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT';
+export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' | 'PAYMENT';
 
 interface SiteHeaderProps {
   activeTab: SiteTab;
@@ -16,6 +16,7 @@ const NAV_ITEMS: { tab: SiteTab; label: string; icon: React.ComponentType<{ clas
   { tab: 'CREATE', label: 'Trang chủ', icon: Home },
   { tab: 'HISTORY', label: 'Lịch sử', icon: HistoryIcon },
   { tab: 'LEADERBOARD', label: 'Xếp hạng', icon: Trophy },
+  { tab: 'PAYMENT', label: 'Chia tiền', icon: Coins },
   { tab: 'ACCOUNT', label: 'Tài khoản', icon: UserRound },
   { tab: 'ADMIN', label: 'Quản trị', icon: LayoutDashboard },
 ];
@@ -68,7 +69,8 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({ activeTab, onNavigate })
             </div>
           )}
           <nav className="flex items-center gap-1.5 overflow-x-auto">
-            {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
+            {/* Trang quản trị có ô nhập token ngay trong đó, nên chỉ ẩn nav khi chưa đăng nhập. */}
+            {NAV_ITEMS.filter(({ tab }) => tab !== 'ADMIN' || !!user).map(({ tab, label, icon: Icon }) => {
               const isActive = tab === 'CREATE' ? isHome : activeTab === tab;
               return (
                 <button

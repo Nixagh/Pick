@@ -1,13 +1,17 @@
 import {
   FullWindowParticipationPolicy,
   isFullWindowRestRequired,
+  isLossStreakRestRequired,
   isZeroWindowGuaranteed,
+  LOSS_STREAK_LOOKBACK_MAX,
   Player,
   PlayerSelectionConfig,
   PlayerSelectionMode,
   PlayerSelectionProfile,
   PlayerSelectionPreview,
   resolveFullWindowPolicy,
+  resolveLossStreakCount,
+  resolveLossStreakRestEnabled,
   resolvePlayerSelectionMode,
   resolvePlayerSelectionWeight,
   resolvePlayerSelectionWindowSize,
@@ -16,6 +20,7 @@ import {
   RoomState,
 } from '@banpick/shared';
 import { mongoStore } from '../../store/mongoStore';
+import { collectRoomStandings } from '../leaderboard/placements';
 import { selectTopPlayers } from './spin';
 
 interface ProjectionPlayer {
@@ -27,6 +32,7 @@ interface ProjectionPlayer {
 interface ParticipationRoomProjection {
   players?: ProjectionPlayer[];
   spinResultPlayerIds?: string[];
+  matchSummary?: { ranking?: unknown };
 }
 
 const normalizeIdentityName = (name: unknown): string =>
@@ -55,10 +61,46 @@ export const extractRoomParticipantKeys = (room: ParticipationRoomProjection): S
   return keys;
 };
 
+/** Danh tính → kết quả series (WIN/LOSS/DRAW) theo đội thắng cả trận; thiếu dữ liệu thì bỏ qua. */
+const buildRoomResultKeys = (
+  room: ParticipationRoomProjection
+): Map<string, 'WIN' | 'LOSS' | 'DRAW'> => {
+  const map = new Map<string, 'WIN' | 'LOSS' | 'DRAW'>();
+  for (const standing of collectRoomStandings(room)) {
+    if (!standing.result) continue;
+    const keys: string[] = [];
+    if (standing.userId) keys.push(`user:${standing.userId}`);
+    const name = normalizeIdentityName(standing.displayName);
+    if (name) keys.push(`legacy:${name}`);
+    for (const key of keys) if (!map.has(key)) map.set(key, standing.result);
+  }
+  return map;
+};
+
 /**
- * Key dùng chung giữa nhiều ứng viên không đủ tin cậy để phạt.
- * Người có userId vẫn dùng user key chính xác; fallback legacy chỉ dùng khi key không mơ hồ.
+ * Chuỗi thua tính trên các series gần nhất toàn hệ thống: vắng mặt, hòa hoặc kết quả không rõ
+ * đều cắt chuỗi, nên việc tự nghỉ không bao giờ khiến một người kẹt diện nghỉ vĩnh viễn.
  */
+const countLossStreak = (
+  reliableKeys: readonly string[],
+  roomKeys: readonly Set<string>[],
+  roomResults: readonly Map<string, 'WIN' | 'LOSS' | 'DRAW'>[],
+  streakCount: number
+): number => {
+  let streak = 0;
+  const limit = Math.min(roomKeys.length, LOSS_STREAK_LOOKBACK_MAX, Math.max(0, streakCount));
+  for (let index = 0; index < limit; index += 1) {
+    const keys = roomKeys[index];
+    if (!reliableKeys.some((key) => keys.has(key))) return streak;
+    const result = reliableKeys
+      .map((key) => roomResults[index].get(key))
+      .find((value) => value !== undefined);
+    if (result !== 'LOSS') return streak;
+    streak += 1;
+  }
+  return streak;
+};
+
 export const buildPlayerSelectionProfiles = (
   candidates: readonly Player[],
   recentRooms: readonly ParticipationRoomProjection[],
@@ -68,9 +110,14 @@ export const buildPlayerSelectionProfiles = (
   const windowSize = resolvePlayerSelectionWindowSize(config);
   const policy = resolveFullWindowPolicy(config);
   const weights = resolveSelectionWeights(config);
-  // UNIFORM không đọc lịch sử nên guarantee cũng vô nghĩa ở mode đó.
+  const streakEnabled = resolveLossStreakRestEnabled(config);
+  const streakCount = resolveLossStreakCount(config);
+  // UNIFORM chỉ bỏ trọng số; guarantee gắn liền với dãy trọng số nên vẫn tắt ở mode đó.
   const zeroGuarantee = mode === 'RECENT_WINDOW' && resolveZeroWindowGuarantee(config);
-  const roomKeys = recentRooms.map(extractRoomParticipantKeys);
+  // recentCount chỉ đếm đúng cửa sổ trọng số, chuỗi thua đọc thêm phòng nếu N lớn hơn cửa sổ.
+  const roomKeys = recentRooms.map(extractRoomParticipantKeys).slice(0, windowSize);
+  const streakKeys = streakEnabled ? recentRooms.map(extractRoomParticipantKeys) : [];
+  const streakResults = streakEnabled ? recentRooms.map(buildRoomResultKeys) : [];
 
   const keyOwners = new Map<string, number>();
   const candidateKeys = candidates.map((player) => {
@@ -84,7 +131,12 @@ export const buildPlayerSelectionProfiles = (
     const recentCount = reliableKeys.length
       ? roomKeys.reduce((count, set) => (reliableKeys.some((key) => set.has(key)) ? count + 1 : count), 0)
       : 0;
-    const restRequired = isFullWindowRestRequired(recentCount, windowSize, policy);
+    const windowRest = isFullWindowRestRequired(recentCount, windowSize, policy);
+    const lossStreak = reliableKeys.length
+      ? countLossStreak(reliableKeys, streakKeys, streakResults, streakCount)
+      : 0;
+    const lossRest = isLossStreakRestRequired(lossStreak, streakCount, streakEnabled);
+    const restRequired = windowRest || lossRest;
     const ambiguousIdentity = reliableKeys.length === 0 && keys.length > 0;
     return {
       playerId: player.id,
@@ -93,6 +145,8 @@ export const buildPlayerSelectionProfiles = (
       weight: mode === 'UNIFORM' ? 1 : resolvePlayerSelectionWeight(recentCount, weights),
       eligible: !restRequired,
       restRequired,
+      lossStreak,
+      restReason: lossRest ? 'LOSS_STREAK' : windowRest ? 'FULL_WINDOW' : undefined,
       ambiguousIdentity,
       guaranteed: isZeroWindowGuaranteed(recentCount, {
         enabled: zeroGuarantee,
@@ -110,29 +164,37 @@ export const getCandidatePlayers = (room: RoomState): Player[] => {
   return room.allPlayers.filter((player) => selectedIds.has(player.id));
 };
 
-const loadRecentRooms = (roomCode: string, windowSize: number): Promise<ParticipationRoomProjection[]> =>
-  mongoStore.findRecentParticipationRooms(windowSize, roomCode);
+const loadRecentRooms = (roomCode: string, limit: number): Promise<ParticipationRoomProjection[]> =>
+  mongoStore.findRecentParticipationRooms(limit, roomCode);
+
+/** Số phòng cần đọc: cửa sổ trọng số, hoặc dài hơn nếu luật chuỗi thua cần nhìn xa hơn. */
+const historyReadLimit = (config: PlayerSelectionConfig): number => {
+  const windowSize = resolvePlayerSelectionWindowSize(config);
+  if (!resolveLossStreakRestEnabled(config)) return windowSize;
+  return Math.max(windowSize, resolveLossStreakCount(config));
+};
 
 export async function getPlayerSelectionPreview(room: RoomState): Promise<PlayerSelectionPreview> {
   const mode = resolvePlayerSelectionMode(room.config);
   const windowSize = resolvePlayerSelectionWindowSize(room.config);
   const policy = resolveFullWindowPolicy(room.config);
-  if (mode === 'UNIFORM') {
-    return { mode, windowSize, policy, profiles: [] };
-  }
+  const streakEnabled = resolveLossStreakRestEnabled(room.config);
+  const streakCount = resolveLossStreakCount(room.config);
+  const base = {
+    mode,
+    windowSize,
+    policy,
+    lossStreakRestEnabled: streakEnabled,
+    lossStreakCount: streakCount,
+  };
 
   try {
     const candidates = getCandidatePlayers(room);
-    const recentRooms = await loadRecentRooms(room.code, windowSize);
-    return {
-      mode,
-      windowSize,
-      policy,
-      profiles: buildPlayerSelectionProfiles(candidates, recentRooms, room.config),
-    };
+    const recentRooms = await loadRecentRooms(room.code, historyReadLimit(room.config));
+    return { ...base, profiles: buildPlayerSelectionProfiles(candidates, recentRooms, room.config) };
   } catch (err) {
     console.error('Không đọc được lịch sử cân bằng lượt chơi cho preview:', err);
-    return { mode, windowSize, policy, profiles: [], unavailable: true };
+    return { ...base, profiles: [], unavailable: true };
   }
 }
 
@@ -140,6 +202,29 @@ export interface PreparedSpinSelection {
   topPlayers: Player[];
   profiles: PlayerSelectionProfile[];
 }
+
+/** Thể thức 8 người bắt buộc đủ Top N; thể thức tự do vẫn chơi được với Top nhỏ hơn. */
+const needsFullTop = (room: RoomState): boolean => Boolean(room.config.teamFormat);
+
+const describeResting = (
+  resting: readonly Player[],
+  profilesById: ReadonlyMap<string, PlayerSelectionProfile>,
+  windowSize: number
+): string => {
+  if (resting.length === 0) return '';
+  const names = resting
+    .slice(0, 5)
+    .map((player) => {
+      const profile = profilesById.get(player.id);
+      const reason =
+        profile?.restReason === 'LOSS_STREAK'
+          ? `thua ${profile.lossStreak} series liên tiếp`
+          : `đủ ${windowSize}/${windowSize} trận`;
+      return `${player.displayName} (nghỉ: ${reason})`;
+    })
+    .join(', ');
+  return ` Đang phải nghỉ: ${names}${resting.length > 5 ? ', …' : ''}.`;
+};
 
 export async function selectTopPlayersWithHistory(
   room: RoomState,
@@ -149,19 +234,16 @@ export async function selectTopPlayersWithHistory(
   const windowSize = resolvePlayerSelectionWindowSize(room.config);
   const policy: FullWindowParticipationPolicy = resolveFullWindowPolicy(room.config);
   const targetLimit = Math.min(room.config.maxPlayers, candidatePlayers.length);
-
-  if (mode === 'UNIFORM') {
-    return {
-      topPlayers: selectTopPlayers([...candidatePlayers], targetLimit),
-      profiles: [],
-    };
-  }
+  const streakEnabled = resolveLossStreakRestEnabled(room.config);
 
   const needsHistory =
     policy === 'REST' ||
+    streakEnabled ||
     resolveZeroWindowGuarantee(room.config) ||
     candidatePlayers.length > targetLimit;
-  const recentRooms = needsHistory ? await loadRecentRooms(room.code, windowSize) : [];
+  const recentRooms = needsHistory
+    ? await loadRecentRooms(room.code, historyReadLimit(room.config))
+    : [];
   const profiles = needsHistory
     ? buildPlayerSelectionProfiles(candidatePlayers, recentRooms, room.config)
     : [];
@@ -177,20 +259,25 @@ export async function selectTopPlayersWithHistory(
   const eligiblePlayers = candidatePlayers.filter(
     (player) => (profilesById.get(player.id)?.eligible ?? true)
   );
+  const restingPlayers = candidatePlayers.filter(
+    (player) => profilesById.get(player.id)?.eligible === false
+  );
+  const requiredTop = needsFullTop(room) ? targetLimit : room.config.numCaptains;
 
-  if (eligiblePlayers.length < room.config.numCaptains) {
-    const restCount = candidatePlayers.length - eligiblePlayers.length;
+  if (eligiblePlayers.length < requiredTop) {
     throw new Error(
-      `Chỉ còn ${eligiblePlayers.length}/${candidatePlayers.length} người đủ điều kiện quay`
-      + (restCount > 0 ? ` (${restCount} người đang phải nghỉ vì đủ ${windowSize}/${windowSize} trận)` : '')
-      + `; cần tối thiểu ${room.config.numCaptains} người`
+      `Chỉ còn ${eligiblePlayers.length}/${candidatePlayers.length} người đủ điều kiện quay;`
+        + ` cần tối thiểu ${requiredTop}.`
+        + describeResting(restingPlayers, profilesById, windowSize)
     );
   }
 
   const target = Math.min(room.config.maxPlayers, eligiblePlayers.length);
-  const weights = new Map(
-    profiles.map((profile) => [profile.playerId, profile.weight])
-  );
+  // UNIFORM quay đồng đều trong pool đủ điều kiện: giữ nguyên sure-pick, không dùng trọng số.
+  const weights =
+    mode === 'RECENT_WINDOW'
+      ? new Map(profiles.map((profile) => [profile.playerId, profile.weight]))
+      : undefined;
   const guaranteedIds = new Set(
     profiles.filter((profile) => profile.guaranteed).map((profile) => profile.playerId)
   );

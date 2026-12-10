@@ -9,9 +9,13 @@ import { notify } from "../store/useToastStore";
 import { playSfx } from "../lib/sfx";
 import { buildTeamViews } from "../lib/teamUi";
 import {
-  calculateBetSettlement,
+  betOutcomeOf,
+  betRulesForFormat,
+  describeBetRules,
   getPlayersAwaitingBet,
   isPlayerEligibleToBet,
+  resolveSeriesFormat,
+  settlementFromSeries,
 } from "@banpick/shared";
 
 export const BetPanel: React.FC = () => {
@@ -59,17 +63,24 @@ export const BetPanel: React.FC = () => {
   const playerRecord = roomState.allPlayers?.find((p) => p.id === myPlayerId);
   const isSpectator = !!myPlayerId && !playerRecord;
   const eligibleToBet = !!myPlayerId && isPlayerEligibleToBet(roomState, myPlayerId);
-  const canBet = eligibleToBet && !isLocked;
+  const betRules = betRulesForFormat(
+    roomState.config?.betRules,
+    resolveSeriesFormat(roomState.config)
+  );
+  // Phòng chưa có snapshot luật (trận cũ) coi như kèo đang mở, khớp với settlement dùng luật cũ.
+  const betEnabled = betRules?.betEnabled !== false;
+  const canBet = eligibleToBet && !isLocked && betEnabled;
   const myBetTeamName = teamViews.find((t) => t.id === myBet?.teamId)?.name;
   const awaitingBettors = getPlayersAwaitingBet(roomState);
-  const settlement = calculateBetSettlement({
-    finalizedAt: roomState.matchSummary?.ranking?.finalizedAt,
-    teamResults: roomState.matchSummary?.ranking?.teamResults,
+  // Một nguồn settlement duy nhất cho cả UI lẫn server: luật snapshot của trận, thiếu thì luật cũ.
+  const settlement = settlementFromSeries({
+    ranking: roomState.matchSummary?.ranking,
     teams: teamViews.map((team) => ({
       id: team.id,
       name: team.name,
       totalScore: Number(team.team?.totalScore) || 0,
     })),
+    config: roomState.config,
   });
   const settlementTeamById = new Map(
     settlement.teams.map((line) => [line.teamId, line] as const)
@@ -83,7 +94,14 @@ export const BetPanel: React.FC = () => {
         </div>
         <div>
           <h3 className="font-bold text-white text-base">Đặt Kèo Đội</h3>
-          <p className="text-xs text-slate-400">Bạn cược đội nào sẽ thắng?</p>
+          <p className="text-xs text-slate-400">
+            {betEnabled
+              ? describeBetRules(settlement)
+              : "Kèo đang bị tắt cho thể thức này"}
+          </p>
+          {betEnabled && settlement.rulesSource === 'LEGACY' && (
+            <p className="text-[10px] text-amber-300/80">Trận này dùng luật kèo cũ (chưa có snapshot cấu hình)</p>
+          )}
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isLocked && (
@@ -116,11 +134,12 @@ export const BetPanel: React.FC = () => {
           const isMyPick = myBet?.teamId === team.id;
           const { palette } = team;
           const line = settlement.state === 'READY' ? settlementTeamById.get(team.id) : null;
-          const isBetLoss =
-            !!line && !settlement.isDraw && settlement.winningTeamId !== team.id;
-          const isBetWin = !!line && settlement.winningTeamId === team.id;
+          const outcome = betOutcomeOf(settlement, team.id);
+          const isBetLoss = outcome === 'LOSS';
+          const isBetWin = outcome === 'WIN';
+          const isBetDraw = outcome === 'DRAW';
           const detail = line
-            ? `Điểm gốc ${line.finalPoints}${line.handicap > 0 ? ` + handicap ${line.handicap}` : ''} = ${line.betPoints} điểm kèo`
+            ? `Điểm gốc ${line.finalPoints}${line.handicap > 0 ? ` + chấp ${line.handicap}` : ''} = ${line.betPoints} điểm kèo`
             : undefined;
           return (
             <button
@@ -193,7 +212,7 @@ export const BetPanel: React.FC = () => {
                 <span>{teamBets.length} người cược</span>
                 {line && (
                   <span className={isBetWin ? 'text-emerald-300' : isBetLoss ? 'text-slate-400' : 'text-amber-300'}>
-                    {settlement.isDraw ? 'Hòa kèo' : isBetWin ? 'Kèo thắng' : 'Kèo thua'}
+                    {isBetDraw ? 'Hòa kèo' : isBetWin ? 'Kèo thắng' : 'Kèo thua'}
                   </span>
                 )}
               </div>

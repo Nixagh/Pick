@@ -1,5 +1,5 @@
 import type { MiniGameContext, MiniGameId } from '@banpick/shared';
-import { calculateBetSettlement } from '@banpick/shared';
+import { betOutcomeOf, settlementFromSeries } from '@banpick/shared';
 import { mongoStore } from '../../store/mongoStore';
 import { roomLockedAt } from '../leaderboard/placements';
 import type { BadgeActivityMetrics, BadgeActivityRecord } from './stats';
@@ -76,9 +76,8 @@ export const buildBadgeActivity = (rooms: any[]): Map<string, BadgeActivityMetri
     };
 
     if (room.betsLocked && Array.isArray(room.bets) && room.bets.length > 0) {
-      const settlement = calculateBetSettlement({
-        finalizedAt: summary.ranking?.finalizedAt,
-        teamResults: summary.ranking?.teamResults,
+      const settlement = settlementFromSeries({
+        ranking: summary.ranking,
         teams: (room.teams || [])
           .filter((team: any) => team?.id)
           .map((team: any) => ({
@@ -86,14 +85,16 @@ export const buildBadgeActivity = (rooms: any[]): Map<string, BadgeActivityMetri
             name: team.name,
             totalScore: team.totalScore,
           })),
+        config: room.config,
       });
       if (settlement.state === 'READY') {
         for (const bet of room.bets) {
           const record = recordFor(bet?.userId);
           if (!record) continue;
           record.bets += 1;
-          if (settlement.isDraw) record.betDraws += 1;
-          else if (bet.teamId === settlement.winningTeamId) record.betWins += 1;
+          const outcome = betOutcomeOf(settlement, bet.teamId);
+          if (outcome === 'DRAW') record.betDraws += 1;
+          else if (outcome === 'WIN') record.betWins += 1;
         }
       }
     }
