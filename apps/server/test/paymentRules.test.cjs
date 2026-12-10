@@ -13,6 +13,7 @@ const {
   PAYMENT_RANK_SHARE_DEFAULTS,
   SHEET_QR_LIMIT,
   betUnitFromPercent,
+  betUnitPercentIntent,
   betUnitPercentOf,
   buildPaymentBreakdown,
   defaultPaymentRulesByFormat,
@@ -24,6 +25,7 @@ const {
   paymentSheetToBreakdown,
   paymentSheetToText,
   percentFromPotAmount,
+  potChangeOf,
   sanitizePaymentSheetPayload,
   sanitizeSheetExceptionIds,
   validateRankShares,
@@ -408,6 +410,28 @@ describe('phòng và preset giữ mẫu chia tiền', () => {
     }
   });
 
+  it('admin đổi thứ tự chip thì phòng tạo sau nhận đúng chip và cờ bet', () => {
+    const done = restorePaymentRules();
+    try {
+      spinConfigService.update({
+        paymentRules: { SQUAD: { calcSteps: ['EXCEPTION', 'BET', 'RANK'], betInPot: false } },
+      });
+      const config = buildInitialConfig();
+      const room = { config: { ...config, teamFormat: 'SQUAD', resolvedTeamFormat: 'SQUAD' } };
+
+      assert.deepEqual(config.paymentRules.SQUAD.calcSteps, ['EXCEPTION', 'BET', 'RANK']);
+      assert.equal(config.paymentRules.SQUAD.betInPot, false);
+      assert.equal(config.paymentRules.SQUAD.paymentOrder, 'SEPARATE');
+      assert.deepEqual(roomPaymentRules(room).calcSteps, ['EXCEPTION', 'BET', 'RANK']);
+
+      // Snapshot của trận là bản sao riêng nên đổi chip admin sau đó không làm lệch trận đã tạo.
+      spinConfigService.update({ paymentRules: { SQUAD: { calcSteps: ['BET', 'RANK', 'EXCEPTION'] } } });
+      assert.deepEqual(roomPaymentRules(room).calcSteps, ['EXCEPTION', 'BET', 'RANK']);
+    } finally {
+      done();
+    }
+  });
+
   it('đổi config admin sau khi tạo phòng không ảnh hưởng mẫu của phòng', () => {
     const done = restorePaymentRules();
     try {
@@ -613,6 +637,51 @@ describe('mức bet đầu người theo % của T', () => {
     assert.equal(betUnitPercentOf(sheetPayload({ pot: 0, betUnit: 0, rules: { betUnitPercent: 8 } })), 8);
     assert.equal(betUnitFromPercent(1_000_000, 7.5), 75_000);
     assert.equal(betUnitFromPercent(-5, 50), 0);
+  });
+
+  it('gõ T theo từng chữ số vẫn giữ nguyên % đã chọn, không nuôi sai số làm tròn', () => {
+    const typePot = (digits) => {
+      let payload = sheetPayload({ pot: 0, betUnit: 0 });
+      let typed = '';
+      for (const key of String(digits)) {
+        typed += key;
+        payload = { ...payload, ...potChangeOf(payload, Number(typed)) };
+      }
+      return payload;
+    };
+
+    for (const digits of [100_000, 200_000, 500_000, 1_500_000]) {
+      const payload = typePot(digits);
+      assert.equal(betUnitPercentOf(payload), 5, `T=${digits}`);
+      assert.equal(payload.betUnit, betUnitFromPercent(digits, 5), `T=${digits}`);
+    }
+  });
+
+  it('đổi % trước rồi nhập T thì tiền theo % mới, % không nhảy khi sửa T', () => {
+    const empty = sheetPayload({ pot: 0, betUnit: 0 });
+    const base = { ...empty, rules: { ...empty.rules, betUnitPercent: 12 } };
+    const payload = { ...base, ...potChangeOf(base, 250_000) };
+
+    assert.equal(payload.betUnit, 30_000);
+    assert.equal(betUnitPercentOf(payload), 12);
+    assert.deepEqual(potChangeOf(payload, 900_000), { pot: 900_000, betUnit: 108_000 });
+    assert.equal(betUnitPercentIntent(payload), 12);
+  });
+
+  it('% nhỏ vẫn giữ % ý định ở T làm tròn lệch, sheet cũ không có % thì suy từ tiền', () => {
+    assert.deepEqual(potChangeOf(sheetPayload({ pot: 0, betUnit: 0 }), 10), { pot: 10, betUnit: 1 });
+    assert.equal(betUnitPercentOf(sheetPayload({ pot: 10, betUnit: 1 })), 5);
+
+    const legacy = sheetPayload({ betUnit: 150_000, rules: { betUnitPercent: 5 } });
+    assert.equal(betUnitPercentOf(legacy), 15);
+    assert.equal(betUnitPercentIntent(legacy), 5);
+  });
+
+  it('T rác hoặc âm bị kẹp về 0 và tiền theo đó cũng bằng 0', () => {
+    const base = sheetPayload({ pot: 0, betUnit: 0 });
+    assert.deepEqual(potChangeOf(base, -500_000), { pot: 0, betUnit: 0 });
+    assert.deepEqual(potChangeOf(base, Number.NaN), { pot: 0, betUnit: 0 });
+    assert.deepEqual(potChangeOf(base, 250_400.6), { pot: 250_401, betUnit: 12_520 });
   });
 
   it('bettorRows liệt kê cả người thắng kèo với 0% và xếp người phải nộp lên trước', () => {

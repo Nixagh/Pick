@@ -811,14 +811,31 @@ export const exceptionAmountOf = (
 ): number => (row.mode === 'PERCENT' ? betUnitFromPercent(pot, row.value) : Math.max(0, Math.round(row.value)));
 
 /**
- * % bet đầu người đang áp dụng. Sheet cũ chỉ lưu số tiền nên suy ngược từ tiền thật;
- * khi T trống thì dùng % đã cấu hình trong luật của bảng.
+ * % bet đầu người đang áp dụng. Sheet cũ chỉ lưu số tiền nên suy ngược từ tiền thật,
+ * nhưng khi tiền khớp đúng % đã chọn thì trả thẳng % đó: ở T nhỏ, `Math.round` biến 5%
+ * thành tỉ lệ 10% (1đ / 10đ) và ô % nhảy theo từng chữ số người dùng gõ.
  */
 export const betUnitPercentOf = (payload: PaymentSheetPayload): number => {
+  const intent = betUnitPercentIntent(payload);
   if (payload.pot > 0 && payload.betUnit > 0) {
-    return clampBetUnitPercent((payload.betUnit / payload.pot) * 100, payload.rules.betUnitPercent);
+    return betUnitFromPercent(payload.pot, intent) === payload.betUnit
+      ? intent
+      : clampBetUnitPercent((payload.betUnit / payload.pot) * 100, intent);
   }
-  return payload.rules.betUnitPercent ?? BET_UNIT_PERCENT_DEFAULT;
+  return intent;
+};
+
+/** % bet đầu người đã chọn — ý định của người soạn, không bao giờ suy lại từ tiền. */
+export const betUnitPercentIntent = (payload: PaymentSheetPayload): number =>
+  clampBetUnitPercent(payload.rules.betUnitPercent, BET_UNIT_PERCENT_DEFAULT);
+
+/** Đổi T thì giữ nguyên % đã chọn và tính lại tiền B; % chỉ đổi khi người dùng sửa ô %. */
+export const potChangeOf = (
+  payload: PaymentSheetPayload,
+  nextPot: number
+): Pick<PaymentSheetPayload, 'pot' | 'betUnit'> => {
+  const pot = Math.max(0, Math.round(Number(nextPot) || 0));
+  return { pot, betUnit: betUnitFromPercent(pot, betUnitPercentIntent(payload)) };
 };
 
 const SHEET_TEXT_LIMIT = 40;

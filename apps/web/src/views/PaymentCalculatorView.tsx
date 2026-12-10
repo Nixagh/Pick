@@ -5,7 +5,6 @@ import {
   Calculator,
   Check,
   ChevronDown,
-  ChevronRight,
   Coins,
   Copy,
   Download,
@@ -13,7 +12,6 @@ import {
   Image as ImageIcon,
   ImagePlus,
   Info,
-  Library,
   Link2,
   Loader2,
   Plus,
@@ -29,7 +27,6 @@ import {
 } from 'lucide-react';
 import {
   BET_SHORTFALL_LABELS,
-  CALC_STEP_LABELS,
   CalcStep,
   EXCEPTION_DIRECTIONS,
   EXCEPTION_DIRECTION_LABELS,
@@ -50,6 +47,7 @@ import {
   paymentSheetToBreakdown,
   paymentSheetToText,
   percentFromPotAmount,
+  potChangeOf,
   resolveCalcPlan,
   resolveSeriesFormat,
   sanitizePaymentSheetPayload,
@@ -60,6 +58,7 @@ import { notify } from '../store/useToastStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { SheetsLibrary } from '../components/SheetsLibrary';
+import { CalcStepChips } from '../components/CalcStepChips';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { authFetch, readApiError } from '../lib/authApi';
 import { playSfx } from '../lib/sfx';
@@ -306,92 +305,6 @@ const MatchDropdown: React.FC<{
 /** Hàng của chính người xem: nền brand mờ + vạch trái. Màu khai tường minh vì Tailwind chỉ định nghĩa brand-50/500. */
 const ME_ROW_CLASS = 'bg-brand-500/10 shadow-[inset_3px_0_0_0_rgba(34,197,94,0.75)]';
 const ME_BADGE_CLASS = 'rounded bg-brand-500/20 px-1 text-[10px] font-bold text-brand-50';
-
-/**
- * Chip thứ tự bước tính — kéo trái→phải để đổi thứ tự trích tiền, bấm chip Bet để đổi trong T ⇄ cộng ngoài T.
- * Phím mũi trái/phải cũng dời chip nên bàn phím không bị loại khỏi luồng chỉnh.
- */
-const CalcStepChips: React.FC<{
-  steps: CalcStep[];
-  betInPot: boolean;
-  onChange: (steps: CalcStep[], betInPot: boolean) => void;
-}> = ({ steps, betInPot, onChange }) => {
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
-
-  const move = (from: number, to: number): void => {
-    if (!Number.isInteger(from) || to < 0 || to >= steps.length || from === to) return;
-    const next = [...steps];
-    const [picked] = next.splice(from, 1);
-    next.splice(to, 0, picked);
-    onChange(next, betInPot);
-  };
-
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {steps.map((step, index) => (
-        <React.Fragment key={step}>
-          {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-600" />}
-          <button
-            type="button"
-            draggable
-            onDragStart={(event) => {
-              setDragging(index);
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('text/plain', String(index));
-            }}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setOver(index);
-            }}
-            onDragLeave={() => setOver((prev) => (prev === index ? null : prev))}
-            onDrop={(event) => {
-              event.preventDefault();
-              move(Number(event.dataTransfer.getData('text/plain')), index);
-              setDragging(null);
-              setOver(null);
-            }}
-            onDragEnd={() => {
-              setDragging(null);
-              setOver(null);
-            }}
-            onClick={() => step === 'BET' && onChange(steps, !betInPot)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-                move(index, index - 1);
-              } else if (event.key === 'ArrowRight') {
-                event.preventDefault();
-                move(index, index + 1);
-              }
-            }}
-            title={
-              step === 'BET'
-                ? 'Kéo để đổi thứ tự · bấm để đổi bet trong T ⇄ cộng ngoài T'
-                : 'Kéo hoặc dùng phím mũi tên để đổi thứ tự bước tính'
-            }
-            className={`flex select-none items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold cursor-grab active:cursor-grabbing ${
-              step === 'BET' && !betInPot
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                : 'border-slate-700 bg-slate-950 text-slate-200'
-            } ${dragging === index ? 'opacity-50' : ''} ${
-              over === index && dragging !== null && dragging !== index ? 'ring-1 ring-brand-400' : ''
-            }`}
-          >
-            <GripVertical className="h-3.5 w-3.5 text-slate-600" />
-            <span className="text-slate-500">{index + 1}.</span>
-            {CALC_STEP_LABELS[step]}
-            {step === 'BET' && (
-              <span className="rounded bg-slate-900 px-1 text-[10px] text-slate-400">
-                {betInPot ? 'trong T' : 'ngoài T'}
-              </span>
-            )}
-          </button>
-        </React.Fragment>
-      ))}
-    </div>
-  );
-};
 
 interface SheetSection {
   id: string;
@@ -1341,14 +1254,32 @@ const NumberField: React.FC<{
   </label>
 );
 
+export type PaymentScreenMode = 'list' | 'edit' | 'share';
+
+/**
+ * App gỡ view mỗi lần đổi tab nên bảng đang soạn được giữ ở module scope:
+ * người dùng quay lại danh sách link rồi mở lại edit vẫn còn nguyên số liệu.
+ */
+let editorDraft: { payload: PaymentSheetPayload; betRulesText: string } | null = null;
+
 export const PaymentCalculatorView: React.FC<{
+  /** Màn hình đang mở, suy từ đường dẫn: /payment | /payment/new | /payment/<mã>. */
+  mode?: PaymentScreenMode;
   shareCode?: string;
   /** Mở một bảng đã lưu mà không tải lại trang. */
   onOpenShare?: (code: string) => void;
-}> = ({ shareCode, onOpenShare }) => {
+  /** Sang màn hình edit (/payment/new). */
+  onOpenEditor?: () => void;
+  /** Về danh sách link (/payment). */
+  onCloseEditor?: () => void;
+}> = ({ mode = 'list', shareCode, onOpenShare, onOpenEditor, onCloseEditor }) => {
   const user = useAuthStore((state) => state.user);
-  const [payload, setPayload] = useState<PaymentSheetPayload | null>(null);
-  const [betRulesText, setBetRulesText] = useState('');
+  const editing = mode === 'edit';
+  const sharing = mode === 'share' || Boolean(shareCode);
+  const [payload, setPayload] = useState<PaymentSheetPayload | null>(
+    () => (shareCode ? null : editorDraft?.payload ?? null)
+  );
+  const [betRulesText, setBetRulesText] = useState(() => (shareCode ? '' : editorDraft?.betRulesText ?? ''));
   const [codeInput, setCodeInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<'save' | 'rotate' | 'sheet' | null>(null);
@@ -1357,6 +1288,19 @@ export const PaymentCalculatorView: React.FC<{
   const [sheetOwned, setSheetOwned] = useState(true);
   const [libraryRefresh, setLibraryRefresh] = useState(0);
   const [confirmedNames, setConfirmedNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (shareCode) return;
+    editorDraft = payload ? { payload, betRulesText } : null;
+  }, [payload, betRulesText, shareCode]);
+
+  /** Rời link chia sẻ thì trả bảng về nháp của chính mình, không để bản của người khác thành bảng đang soạn. */
+  useEffect(() => {
+    if (shareCode) return;
+    setSheet(null);
+    setPayload(editorDraft?.payload ?? null);
+    setBetRulesText(editorDraft?.betRulesText ?? '');
+  }, [shareCode]);
 
   /**
    * Link chia sẻ không chứa id người nào, nên nhờ server đối chiếu: trận thật và dòng ngoại lệ
@@ -1387,11 +1331,11 @@ export const PaymentCalculatorView: React.FC<{
   );
 
   /**
-   * Kho link chia sẻ: mặc định là link của **mọi người** (chip "Của tôi" để lọc lại), render cả lúc
-   * chưa chọn trận vì người chơi quay lại thường chỉ cần tìm link của trận cũ.
+   * Kho link chia sẻ chỉ ở màn hình danh sách: đang soạn bảng mà vẫn liệt kê link thì
+   * người dùng cuộn mãi không tới khối kết quả.
    */
   const libraryBlock =
-    !shareCode && user ? (
+    mode === 'list' && !shareCode && user ? (
       <div id="sheet-library" className="scroll-mt-24">
         <SheetsLibrary
           title="Kho link chia sẻ"
@@ -1411,17 +1355,17 @@ export const PaymentCalculatorView: React.FC<{
 
   // Dải cuộn chỉ có nghĩa khi đang soạn bảng: bản chia sẻ chỉ còn một khối kết quả.
   const sheetSections = useMemo<SheetSection[]>(() => {
-    if (!payload || shareCode) return [];
+    if (!payload || shareCode || mode !== 'edit') return [];
     return [
+      { id: 'sheet-match', label: 'Chọn trận', Icon: Search },
       { id: 'sheet-pot', label: 'Tổng tiền & bet', Icon: Coins },
       { id: 'sheet-steps', label: 'Thứ tự bước tính', Icon: GripVertical },
       { id: 'sheet-exceptions', label: 'Ngoại lệ', Icon: UserCheck },
       { id: 'sheet-qr', label: 'Ảnh QR', Icon: QrCode },
       { id: 'sheet-result', label: 'Kết quả & cách tính', Icon: Calculator },
       ...(user ? [{ id: 'sheet-share', label: 'Link chia sẻ', Icon: Share2 }] : []),
-      ...(user ? [{ id: 'sheet-library', label: 'Kho link chia sẻ', Icon: Library }] : []),
     ];
-  }, [payload, shareCode, user]);
+  }, [payload, shareCode, user, mode]);
 
   // Link chia sẻ: đọc bảng từ API public, hiển thị read-only.
   useEffect(() => {
@@ -1454,7 +1398,7 @@ export const PaymentCalculatorView: React.FC<{
   const historyQuery = useCachedQuery<{ rooms: HistoryListItem[] }>({
     key: 'payment:recent-matches',
     ttlMs: CACHE_TTL.history,
-    enabled: !shareCode,
+    enabled: mode === 'edit' && !shareCode,
     fetcher: async () => {
       const res = await fetch(`${serverUrl}/api/rooms/history?page=1&limit=100`);
       if (!res.ok) throw new Error('Không tải được danh sách trận đã kết thúc');
@@ -1486,11 +1430,8 @@ export const PaymentCalculatorView: React.FC<{
   const patch = (next: Partial<PaymentSheetPayload>) =>
     setPayload((prev) => (prev ? { ...prev, ...next } : prev));
 
-  /** T và % luôn đi cặp: đổi một vế thì số tiền B tính lại theo vế kia. */
-  const patchPot = (value: number): void =>
-    setPayload((prev) =>
-      prev ? { ...prev, pot: value, betUnit: betUnitFromPercent(value, betUnitPercentOf(prev)) } : prev
-    );
+  /** % là ý định của người soạn: đổi T chỉ tính lại tiền B, không suy ngược % từ B. */
+  const patchPot = (value: number): void => setPayload((prev) => (prev ? { ...prev, ...potChangeOf(prev, value) } : prev));
 
   const patchBetPercent = (value: number): void =>
     setPayload((prev) => {
@@ -1591,6 +1532,22 @@ export const PaymentCalculatorView: React.FC<{
     ? resolveCalcPlan(payload.rules).steps
     : ['BET', 'EXCEPTION', 'RANK'];
 
+  /** Khối kết quả đi chung màn edit và bản chia sẻ nên tách ra để không nhân bản JSX. */
+  const resultBlock = payload ? (
+    /* Khối chụp ảnh là body riêng để hàng nút không bị dính vào ảnh xuất ra. */
+    <div id="sheet-result" className="scroll-mt-24 space-y-3">
+      <SheetExportBar payload={payload} />
+      <div id="sheet-result-body">
+        <BreakdownPanel
+          payload={payload}
+          betRulesText={betRulesText}
+          viewerKeys={viewerKeys}
+          showQr={sharing}
+        />
+      </div>
+    </div>
+  ) : null;
+
   if (busy === 'sheet') {
     return (
       <div className="flex items-center justify-center gap-2 py-24 text-sm text-slate-400">
@@ -1607,48 +1564,101 @@ export const PaymentCalculatorView: React.FC<{
           <Coins className="h-5 w-5 text-brand-400" /> Bảng chia tiền tham khảo
         </h1>
         <p className="text-xs text-slate-400">
-          Chọn trận đã chốt để nạp mẫu chia tiền và kết quả kèo, chỉnh số liệu nếu cần rồi xem cách tính.
-          Mỗi trận chỉ có một link: chủ bảng cập nhật thì nội dung mới ghi đè lên link cũ.
+          {mode === 'list'
+            ? 'Kho link chia tiền của mọi người — mở link cũ hoặc lập bảng mới cho trận đã chốt.'
+            : sharing
+              ? 'Bảng mà chủ bảng đã lưu; số liệu bên dưới chỉ xem.'
+              : 'Chọn trận đã chốt để nạp mẫu chia tiền và kết quả kèo, chỉnh số liệu nếu cần rồi xem cách tính.'}
         </p>
-        {shareCode && (
+        {sharing && (
           <p className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
             <Share2 className="h-3.5 w-3.5" /> Bảng chia sẻ chỉ xem — {sheet?.title}
           </p>
         )}
       </header>
 
-      {!payload && !shareCode && (
+      {mode === 'list' && (
         <>
-          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <p className="text-xs font-semibold text-slate-200">Chọn trận đã kết thúc</p>
-            <div className="flex flex-wrap gap-2">
-              <input
-                value={codeInput}
-                onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
-                placeholder="Mã trận, ví dụ AB3K9P"
-                maxLength={8}
-                className="w-48 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase tracking-widest text-amber-300 placeholder-slate-600 focus:border-brand-500 focus:outline-none"
-              />
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <p className="mr-auto max-w-lg text-[11px] leading-relaxed text-slate-400">
+              Chọn một trận đã chốt để lập bảng chia tiền, hoặc mở link cũ ở kho bên dưới. Mỗi trận chỉ có
+              một link: chủ bảng cập nhật thì nội dung mới ghi đè lên link cũ.
+            </p>
+            {payload ? (
               <button
                 type="button"
-                disabled={loading || !codeInput.trim()}
-                onClick={() => loadRoom(codeInput.trim())}
-                className="rounded-lg bg-brand-500 px-4 py-2 text-xs font-bold text-slate-950 transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                onClick={onOpenEditor}
+                className="rounded-lg border border-brand-500/50 bg-brand-500/10 px-3 py-2 text-xs font-bold text-brand-200 hover:bg-brand-500/20 cursor-pointer"
               >
-                {loading ? 'Đang nạp…' : 'Nạp từ mã trận'}
+                Tiếp tục bảng {String(payload.roomCode || 'đang soạn').toUpperCase()}
               </button>
-            </div>
-            {rooms.length > 0 && (
-              <MatchDropdown rooms={rooms} loading={loading} onPick={(roomId) => void loadRoom(roomId)} />
-            )}
+            ) : null}
+            <button
+              type="button"
+              onClick={onOpenEditor}
+              className="flex items-center gap-1.5 rounded-lg bg-brand-500 px-4 py-2 text-xs font-bold text-slate-950 transition-opacity hover:opacity-90 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" /> Lập bảng chia tiền
+            </button>
           </div>
           {libraryBlock}
         </>
       )}
 
-      {payload && (
+      {editing && (
         <>
-          {!shareCode && (
+          {/* Khối chọn trận luôn ở đầu: đang tính trận nào thì thấy ngay trên cùng. */}
+          <div id="sheet-match" className="scroll-mt-24 space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="mr-auto text-xs font-semibold text-slate-200">
+                {payload
+                  ? `Đang tính: ${String(payload.roomCode || 'bảng tự nhập').toUpperCase()}`
+                  : 'Chọn trận đã kết thúc'}
+              </p>
+              {payload && (
+                <button
+                  type="button"
+                  onClick={() => setPayload(null)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
+                >
+                  Chọn trận khác
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onCloseEditor}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
+              >
+                ← Danh sách link
+              </button>
+            </div>
+            {!payload && (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    value={codeInput}
+                    onChange={(event) => setCodeInput(event.target.value.toUpperCase())}
+                    placeholder="Mã trận, ví dụ AB3K9P"
+                    maxLength={8}
+                    className="w-48 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm uppercase tracking-widest text-amber-300 placeholder-slate-600 focus:border-brand-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={loading || !codeInput.trim()}
+                    onClick={() => loadRoom(codeInput.trim())}
+                    className="rounded-lg bg-brand-500 px-4 py-2 text-xs font-bold text-slate-950 transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  >
+                    {loading ? 'Đang nạp…' : 'Nạp từ mã trận'}
+                  </button>
+                </div>
+                {rooms.length > 0 && (
+                  <MatchDropdown rooms={rooms} loading={loading} onPick={(roomId) => void loadRoom(roomId)} />
+                )}
+              </>
+            )}
+          </div>
+
+          {payload && (
             <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <div id="sheet-pot" className="scroll-mt-24 grid gap-3 sm:grid-cols-2">
                 <NumberField
@@ -1742,18 +1752,9 @@ export const PaymentCalculatorView: React.FC<{
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] text-slate-500">
-                  Không có ai bet thua → {BET_SHORTFALL_LABELS[payload.rules.betLossFallback]}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPayload(null)}
-                  className="ml-auto rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
-                >
-                  Chọn trận khác
-                </button>
-              </div>
+              <p className="text-[11px] text-slate-500">
+                Không có ai bet thua → {BET_SHORTFALL_LABELS[payload.rules.betLossFallback]}
+              </p>
 
               {validateRankShares(payload.rules.rankShares, payload.teams.length) && (
                 <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
@@ -1763,20 +1764,9 @@ export const PaymentCalculatorView: React.FC<{
             </div>
           )}
 
-          {/* Khối chụp ảnh là body riêng để hàng nút không bị dính vào ảnh xuất ra. */}
-          <div id="sheet-result" className="scroll-mt-24 space-y-3">
-            <SheetExportBar payload={payload} />
-            <div id="sheet-result-body">
-              <BreakdownPanel
-                payload={payload}
-                betRulesText={betRulesText}
-                viewerKeys={viewerKeys}
-                showQr={!!shareCode}
-              />
-            </div>
-          </div>
+          {resultBlock}
 
-          {!shareCode && user && (
+          {payload && user && (
             <div id="sheet-share" className="scroll-mt-24 flex flex-wrap items-center gap-2">
               {sheet ? (
                 <>
@@ -1850,9 +1840,7 @@ export const PaymentCalculatorView: React.FC<{
             </div>
           )}
 
-          {libraryBlock}
-
-          {!shareCode && !user && (
+          {payload && !user && (
             <p className="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-[11px] text-slate-400">
               Đăng nhập để lưu bảng và lấy link chia sẻ cho mọi người cùng xem.
               <button
@@ -1866,6 +1854,9 @@ export const PaymentCalculatorView: React.FC<{
           )}
         </>
       )}
+
+      {/* Bản chia sẻ chỉ xem: mở từ danh sách link thì hiện đúng khối kết quả, không có ô soạn. */}
+      {sharing && resultBlock}
     </div>
   );
 };

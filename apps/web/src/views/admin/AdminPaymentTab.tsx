@@ -4,21 +4,27 @@ import {
   BET_SHORTFALL_LABELS,
   BET_SHORTFALL_POLICIES,
   BET_TEAM_COUNT_BY_FORMAT,
+  CalcStep,
   PAYMENT_ORDERS,
   PAYMENT_ORDER_HINTS,
   PAYMENT_ORDER_LABELS,
   PAYMENT_RANK_SHARE_DEFAULTS,
   PaymentFormatRules,
+  PaymentOrder,
   PaymentRulesByFormat,
   ResolvedTeamFormat,
   TEAM_FORMAT_SPECS,
   clonePaymentRulesByFormat,
   defaultPaymentRulesByFormat,
   normalizePaymentRulesByFormat,
+  paymentOrderFromPlan,
+  resolveCalcPlan,
   validateRankShares,
+  withPaymentOrder,
 } from '@banpick/shared';
 import { notify } from '../../store/useToastStore';
 import { adminFetch } from '../../lib/adminApi';
+import { CalcStepChips } from '../../components/CalcStepChips';
 import { SheetsLibrary } from '../../components/SheetsLibrary';
 import { playSfx } from '../../lib/sfx';
 
@@ -69,6 +75,7 @@ export const AdminPaymentTab: React.FC = () => {
   }, []);
 
   const current = rules[format];
+  const plan = resolveCalcPlan(current);
   const teamCount = BET_TEAM_COUNT_BY_FORMAT[format];
   const total = roundPercent(current.rankShares.reduce((sum, value) => sum + value, 0));
   const shareError = useMemo(() => validateRankShares(current.rankShares, teamCount), [current.rankShares, teamCount]);
@@ -81,6 +88,16 @@ export const AdminPaymentTab: React.FC = () => {
     const shares = [...current.rankShares];
     shares[index] = Number.isFinite(value) ? Math.max(0, Math.min(100, roundPercent(value))) : 0;
     patch({ rankShares: shares });
+  };
+
+  /** Kéo chip ngay tại đây là đổi mặc định cho trận tạo sau; trận đã chốt giữ snapshot của nó. */
+  const applyPlan = (steps: CalcStep[], betInPot: boolean) => {
+    patch({ calcSteps: steps, betInPot, paymentOrder: paymentOrderFromPlan(steps, betInPot) });
+  };
+
+  /** Ba chế độ cũ chỉ là lối tắt: chọn chế độ phải ghi luôn bộ ba order + chip + cờ bet. */
+  const applyOrder = (order: PaymentOrder) => {
+    setRules((prev) => ({ ...prev, [format]: withPaymentOrder(prev[format], order) }));
   };
 
   const handleSave = async () => {
@@ -256,7 +273,7 @@ export const AdminPaymentTab: React.FC = () => {
                 key={order}
                 type="button"
                 onClick={() => {
-                  patch({ paymentOrder: order });
+                  applyOrder(order);
                   playSfx('ui.click');
                 }}
                 className={`flex w-full items-start gap-2 rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
@@ -279,6 +296,27 @@ export const AdminPaymentTab: React.FC = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="mr-auto text-xs font-semibold text-slate-200">Thứ tự bước tính mặc định</p>
+            <button
+              type="button"
+              onClick={() => {
+                applyOrder(current.paymentOrder);
+                playSfx('ui.click');
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-white cursor-pointer"
+            >
+              Về thứ tự của chế độ đang chọn
+            </button>
+          </div>
+          <CalcStepChips steps={plan.steps} betInPot={plan.betInPot} onChange={applyPlan} />
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Kéo chip để đổi thứ tự trích tiền, bấm chip Bet để chọn giữ bet trong T hay cộng ngoài T. Trận tạo
+            sau nạp sẵn thứ tự này cho bảng chia tiền; trận đã chốt vẫn giữ mẫu của chính nó.
+          </p>
         </div>
 
         <div>

@@ -19,7 +19,7 @@ import { AdminView } from './views/AdminView';
 import { HistoryView } from './views/HistoryView';
 import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
-import { PaymentCalculatorView } from './views/PaymentCalculatorView';
+import { PaymentCalculatorView, PaymentScreenMode } from './views/PaymentCalculatorView';
 import { ChangelogView } from './views/ChangelogView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
@@ -36,11 +36,19 @@ import {
 import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 
 const PAYMENT_SHARE_PATTERN = /^\/payment\/([A-Za-z0-9_-]{16,64})\/?$/i;
+const PAYMENT_NEW_PATTERN = /^\/payment\/new\/?$/i;
 
 /** /payment/<mã> là link chia sẻ public nên phải đọc được từ URL ngay lần tải đầu. */
 const readPaymentShareCode = (): string => {
   const match = window.location.pathname.match(PAYMENT_SHARE_PATTERN);
   return match ? match[1].toUpperCase() : '';
+};
+
+/** Ba màn hình của tab Chia tiền: danh sách link, bảng đang soạn, bản chia sẻ chỉ xem. */
+const readPaymentMode = (): PaymentScreenMode => {
+  const pathname = window.location.pathname;
+  if (PAYMENT_SHARE_PATTERN.test(pathname)) return 'share';
+  return PAYMENT_NEW_PATTERN.test(pathname) ? 'edit' : 'list';
 };
 
 export const App: React.FC = () => {
@@ -78,6 +86,7 @@ export const App: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<SiteTab>(getInitialTab);
   const [paymentShareCode, setPaymentShareCode] = useState(readPaymentShareCode);
+  const [paymentMode, setPaymentMode] = useState<PaymentScreenMode>(readPaymentMode);
 
   // Sync activeTab with URL pathname or popstate
   const navigateTab = (tab: SiteTab) => {
@@ -92,6 +101,7 @@ export const App: React.FC = () => {
       window.history.pushState({}, '', '/account');
     } else if (tab === 'PAYMENT') {
       setPaymentShareCode('');
+      setPaymentMode('list');
       window.history.pushState({}, '', '/payment');
     } else if (tab === 'CHANGELOG') {
       window.history.pushState({}, '', '/changelog');
@@ -105,6 +115,7 @@ export const App: React.FC = () => {
     const handlePopState = () => {
       setActiveTab(getInitialTab());
       setPaymentShareCode(readPaymentShareCode());
+      setPaymentMode(readPaymentMode());
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -467,12 +478,24 @@ export const App: React.FC = () => {
       {activeTab === 'PAYMENT' && (
         <main className="flex-1 pb-16">
           <PaymentCalculatorView
+            mode={paymentMode}
             shareCode={paymentShareCode || undefined}
             onOpenShare={(code) => {
               const upper = code.toUpperCase();
               window.history.pushState({}, '', `/payment/${upper}`);
               setPaymentShareCode(upper);
+              setPaymentMode('share');
               setActiveTab('PAYMENT');
+            }}
+            onOpenEditor={() => {
+              window.history.pushState({}, '', '/payment/new');
+              setPaymentShareCode('');
+              setPaymentMode('edit');
+            }}
+            onCloseEditor={() => {
+              window.history.pushState({}, '', '/payment');
+              setPaymentShareCode('');
+              setPaymentMode('list');
             }}
           />
         </main>
