@@ -16,11 +16,42 @@ export interface ChangelogEntryMeta {
   file: string;
   /** Một dòng tóm tắt cho thẻ đang gập; thiếu thì suy từ số gạch đầu dòng. */
   summary?: string;
+  /** Phiên bản phát hành `v<major>.<minor>.<patch>`, dùng cho route `/changelog/<version>`. */
+  version?: string;
 }
 
 export interface ChangelogIndex {
   entries: ChangelogEntryMeta[];
 }
+
+export interface AppVersion {
+  major: number;
+  minor: number;
+  patch: number;
+}
+
+const APP_VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)$/;
+
+/** Đọc `v1.4.0`/`1.4.0` thành số; chuỗi lạ trả `null` để không làm đảo thứ tự danh sách. */
+export const parseAppVersion = (value?: string | null): AppVersion | null => {
+  const match = APP_VERSION_PATTERN.exec((value ?? '').trim());
+  if (!match) return null;
+  return { major: Number(match[1]), minor: Number(match[2]), patch: Number(match[3]) };
+};
+
+/** So sánh hai version theo semver; thiếu hoặc sai định dạng coi như bằng nhau để dựa vào ngày. */
+export const compareAppVersions = (a?: string | null, b?: string | null): number => {
+  const left = parseAppVersion(a);
+  const right = parseAppVersion(b);
+  if (!left || !right) return 0;
+  return left.major - right.major || left.minor - right.minor || left.patch - right.patch;
+};
+
+/** `1.4.0` → `v1.4.0`; chuỗi khác để nguyên vì admin có thể gõ nhãn tự do. */
+export const formatAppVersion = (value?: string | null): string => {
+  const raw = (value ?? '').trim();
+  return parseAppVersion(raw) ? (raw.startsWith('v') ? raw : `v${raw}`) : raw;
+};
 
 /** Một đoạn chữ nhỏ, đã tách `**đậm**` và `code`. */
 export interface ChangelogSegment {
@@ -64,9 +95,16 @@ export const formatChangelogDate = (iso: string): string => {
   return `${day}/${month}/${year}`;
 };
 
-/** Mốc mới nhất lên trước; ngày bằng nhau thì id quyết định để thứ tự ổn định. */
+/**
+ * Mốc mới nhất lên trước: version bán được thì semver quyết định, còn lại theo `date`;
+ * ngày bằng nhau thì id quyết định để thứ tự ổn định.
+ */
 export const sortChangelogEntries = (entries: readonly ChangelogEntryMeta[]): ChangelogEntryMeta[] =>
-  [...entries].sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : b.date.localeCompare(a.date)));
+  [...entries].sort((a, b) => {
+    const byVersion = compareAppVersions(a.version, b.version);
+    if (byVersion !== 0) return -byVersion;
+    return a.date === b.date ? a.id.localeCompare(b.id) : b.date.localeCompare(a.date);
+  });
 
 const isBullet = (line: string): boolean => /^[-*]\s+/.test(line);
 const isStep = (line: string): boolean => /^\d+[.)]\s+/.test(line);

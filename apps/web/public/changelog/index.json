@@ -1,7 +1,24 @@
 {
   "entries": [
     {
+      "id": "2026-12-header",
+      "version": "v1.5.1",
+      "title": "Thanh đầu trang gọn lại",
+      "date": "2026-12-11",
+      "file": "2026-12-header.md",
+      "summary": "Hàng điều hướng còn 5 tab, chip PRO · version bấm được mở tab Cập nhật kèm chấm chưa đọc, Tài khoản/Quản trị/Cài đặt vào dropdown avatar."
+    },
+    {
+      "id": "2026-12-changelog",
+      "version": "v1.5.0",
+      "title": "Tab Cập nhật theo phiên bản",
+      "date": "2026-12-11",
+      "file": "2026-12-changelog.md",
+      "summary": "Danh sách mốc phát hành thành cột tab dọc, mỗi mốc có URL riêng /changelog/v1.4.0 và app hiển thị số phiên bản."
+    },
+    {
       "id": "2026-12-11-teams",
+      "version": "v1.4.0",
       "title": "Ra \"Đội\" cho đội trưởng pick, Đối đầu có bộ đếm cùng thua",
       "date": "2026-12-11",
       "file": "2026-12-11-teams.md",
@@ -9,6 +26,7 @@
     },
     {
       "id": "2026-12-bet",
+      "version": "v1.3.1",
       "title": "Kèo tách hạng trận và admin sửa đội thắng",
       "date": "2026-12-11",
       "file": "2026-12-bet.md",
@@ -16,6 +34,7 @@
     },
     {
       "id": "2026-12-payment",
+      "version": "v1.3.0",
       "title": "Bảng chia tiền tham khảo",
       "date": "2026-12-10",
       "file": "2026-12-payment.md",
@@ -23,6 +42,7 @@
     },
     {
       "id": "2026-12-format",
+      "version": "v1.2.0",
       "title": "Thể thức Đơn / Đôi / Đội và poster phòng",
       "date": "2026-12-02",
       "file": "2026-12-format.md",
@@ -30,6 +50,7 @@
     },
     {
       "id": "2026-11-identity",
+      "version": "v1.1.0",
       "title": "Huy hiệu, ngoại trang và Spin V2",
       "date": "2026-11-17",
       "file": "2026-11.md",

@@ -1,14 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ChevronDown,
-  Info,
-  Loader2,
-  RefreshCw,
-  ScrollText,
-  TriangleAlert,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Info, Loader2, RefreshCw, ScrollText, TriangleAlert } from 'lucide-react';
 import {
   countChangelogPoints,
+  formatAppVersion,
   formatChangelogDate,
   invalidateQueryCache,
   parseChangelogMarkdown,
@@ -23,8 +17,8 @@ import { useCachedQuery } from '../hooks/useCachedQuery';
 import { CACHE_TTL, queryKeys } from '../lib/queryKeys';
 
 const CHANGELOG_BASE = '/changelog';
-/** Chỉ hiện tối đa bấy nhiêu mốc gần nhất; mốc cũ hơn nằm sau nút "Xem tất cả". */
-const PREVIEW_COUNT = 2;
+/** Ngưỡng `lg:` của Tailwind: trên ngưỡng này là cột tab dọc, dưới là dải tab ngang. */
+const WIDE_QUERY = '(min-width: 1024px)';
 
 const isSafeFile = (file: string): boolean => /^[\w.-]+\.md$/.test(file);
 
@@ -33,6 +27,9 @@ const isEntry = (value: unknown): value is ChangelogEntryMeta => {
   return !!entry && typeof entry.id === 'string' && typeof entry.title === 'string'
     && typeof entry.date === 'string' && typeof entry.file === 'string' && isSafeFile(entry.file);
 };
+
+/** Route dùng version khi mốc có version, dùng id cho dữ liệu cũ chưa được gán số. */
+const slugOf = (entry: ChangelogEntryMeta): string => (entry.version ?? entry.id).toLowerCase();
 
 const fetchChangelogIndex = async (): Promise<ChangelogIndex> => {
   const res = await fetch(`${CHANGELOG_BASE}/index.json`, { cache: 'no-cache' });
@@ -46,6 +43,20 @@ const fetchChangelogFile = (file: string): Promise<string> =>
     if (!res.ok) throw new Error(`Không đọc được nội dung ${file} (${res.status})`);
     return res.text();
   });
+
+/** `aria-orientation` phải khớp layout thật nên đo từ bề rộng cửa sổ, không suy từ CSS. */
+const useIsWide = (): boolean => {
+  const read = (): boolean => window.matchMedia(WIDE_QUERY).matches;
+  const [wide, setWide] = useState(read);
+  useEffect(() => {
+    const onChange = (): void => setWide(read());
+    window.addEventListener('resize', onChange);
+    // Trang có thể được dựng lúc chưa có viewport thật (tab ẩn), nên đo lại sau khi mount.
+    onChange();
+    return () => window.removeEventListener('resize', onChange);
+  }, []);
+  return wide;
+};
 
 const Segments: React.FC<{ segments: ChangelogSegment[] }> = ({ segments }) => (
   <>
@@ -111,114 +122,124 @@ const Block: React.FC<{ block: ChangelogBlock }> = ({ block }) => {
   }
 };
 
-const ReleaseCard: React.FC<{ entry: ChangelogEntryMeta; defaultOpen: boolean }> = ({ entry, defaultOpen }) => {
-  const [open, setOpen] = useState(defaultOpen);
-  const [blocks, setBlocks] = useState<ChangelogBlock[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+interface ChangelogViewProps {
+  /** Slug trên URL `/changelog/<slug>`; rỗng nghĩa là chưa mốc nào được chọn. */
+  slug: string;
+  onSelect: (slug: string) => void;
+}
 
-  // Nội dung chỉ tải khi thẻ thực sự mở; thẻ mới nhất mở sẵn nên vẫn có fetch ngay lần đầu.
-  // Không đưa `loading` vào deps: đổi state giữa chừng sẽ hủy cờ đang bay và treo bảng "đang tải".
-  useEffect(() => {
-    if (!open || blocks || error) return;
-    const cacheKey = queryKeys.changelogFile(entry.file);
-    const cached = queryCache.get<string>(cacheKey);
-    if (cached && queryCache.isFresh(cacheKey, CACHE_TTL.changelog)) {
-      setBlocks(parseChangelogMarkdown(cached.data));
-      return;
-    }
-    setLoading(true);
-    queryCache
-      .fetch(cacheKey, () => fetchChangelogFile(entry.file))
-      .then((result) => setBlocks(parseChangelogMarkdown(result.data)))
-      .catch((err: any) => setError(err?.message || 'Không tải được nội dung'))
-      .finally(() => setLoading(false));
-  }, [blocks, entry.file, error, open]);
-
-  const points = blocks ? countChangelogPoints(blocks) : 0;
-  const summary = entry.summary || (points ? `${points} điểm cập nhật` : '');
-
-  return (
-    <article id={entry.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-slate-800/40 cursor-pointer"
-      >
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-300">
-          <ScrollText className="h-4 w-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-sm font-bold text-white">{entry.title}</span>
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
-              {formatChangelogDate(entry.date)}
-            </span>
-          </span>
-          {!open && summary && <span className="mt-1 block text-xs text-slate-400">{summary}</span>}
-        </span>
-        <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-
-      {open && (
-        <div className="space-y-3 border-t border-slate-800 px-4 py-4">
-          {loading && (
-            <p className="flex items-center gap-2 text-xs text-slate-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải nội dung…
-            </p>
-          )}
-          {!loading && error && (
-            <p className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
-              <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{error}</span>
-            </p>
-          )}
-          {!loading && !error && blocks && blocks.length === 0 && (
-            <p className="text-xs text-slate-500">Mốc này chưa có nội dung.</p>
-          )}
-          {!loading && !error && blocks?.map((block, index) => <Block key={index} block={block} />)}
-        </div>
-      )}
-    </article>
-  );
-};
-
-export const ChangelogView: React.FC = () => {
-  const [showAll, setShowAll] = useState(false);
+export const ChangelogView: React.FC<ChangelogViewProps> = ({ slug, onSelect }) => {
+  const wide = useIsWide();
   const [reloadToken, setReloadToken] = useState(0);
+  const [blocks, setBlocks] = useState<ChangelogBlock[] | null>(null);
+  const [bodyLoading, setBodyLoading] = useState(false);
+  const [bodyError, setBodyError] = useState('');
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const { data, loading, error, refresh } = useCachedQuery<ChangelogIndex>({
     key: queryKeys.changelogIndex(),
     fetcher: fetchChangelogIndex,
     ttlMs: CACHE_TTL.changelog,
   });
 
-  /** Nội dung tải theo từng thẻ nên làm mới phải xóa cả cache tệp và dựng lại thẻ. */
+  /** Nội dung tải theo mốc nên làm mới phải xóa cả cache tệp lẫn dựng lại panel. */
   const reloadAll = (): void => {
     invalidateQueryCache('changelog');
     setReloadToken((value) => value + 1);
     void refresh(true);
   };
 
-  // Mảng rỗng phải dựng lại trong useMemo, nếu không `visible` mất tác dụng memo mỗi lần render.
+  // Mảng rỗng phải dựng lại trong useMemo, nếu không `entries` mất tác dụng memo mỗi lần render.
   const entries = useMemo(() => data?.entries ?? [], [data]);
-  const visible = useMemo(
-    () => (showAll ? entries : entries.slice(0, PREVIEW_COUNT)),
-    [entries, showAll],
-  );
-  const hidden = entries.length - visible.length;
+  const routeEntry = useMemo(() => {
+    const needle = slug.trim().toLowerCase();
+    if (!needle) return null;
+    return entries.find((entry) => entry.id.toLowerCase() === needle || slugOf(entry) === needle) ?? null;
+  }, [entries, slug]);
+
+  const selected = routeEntry ?? entries[0] ?? null;
+  const latest = entries[0] ?? null;
+  const selectedIndex = selected ? entries.findIndex((entry) => entry.id === selected.id) : -1;
+
+  useEffect(() => {
+    if (!selected) {
+      setBlocks(null);
+      setBodyError('');
+      setBodyLoading(false);
+      return;
+    }
+    const cacheKey = queryKeys.changelogFile(selected.file);
+    const cached = queryCache.get<string>(cacheKey);
+    if (cached && queryCache.isFresh(cacheKey, CACHE_TTL.changelog)) {
+      setBlocks(parseChangelogMarkdown(cached.data));
+      setBodyError('');
+      setBodyLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setBlocks(null);
+    setBodyError('');
+    setBodyLoading(true);
+    queryCache
+      .fetch(cacheKey, () => fetchChangelogFile(selected.file))
+      .then((result) => {
+        if (!cancelled) setBlocks(parseChangelogMarkdown(result.data));
+      })
+      .catch((err: any) => {
+        if (!cancelled) setBodyError(err?.message || 'Không tải được nội dung');
+      })
+      .finally(() => {
+        if (!cancelled) setBodyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken, selected]);
+
+  // Tab đang chọn phải nằm trong tầm nhìn của dải cuộn, cả dọc lẫn ngang.
+  useEffect(() => {
+    if (selectedIndex >= 0) tabRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selectedIndex]);
+
+  const focusTab = (index: number): void => {
+    const entry = entries[index];
+    if (!entry) return;
+    onSelect(slugOf(entry));
+    tabRefs.current[index]?.focus();
+  };
+
+  const handleRailKeyDown = (event: React.KeyboardEvent): void => {
+    if (selectedIndex < 0) return;
+    const key = event.key;
+    if (key === 'ArrowDown' || key === 'ArrowRight') {
+      event.preventDefault();
+      focusTab(Math.min(entries.length - 1, selectedIndex + 1));
+    } else if (key === 'ArrowUp' || key === 'ArrowLeft') {
+      event.preventDefault();
+      focusTab(Math.max(0, selectedIndex - 1));
+    } else if (key === 'Home') {
+      event.preventDefault();
+      focusTab(0);
+    } else if (key === 'End') {
+      event.preventDefault();
+      focusTab(entries.length - 1);
+    }
+  };
+
+  const points = blocks ? countChangelogPoints(blocks) : 0;
+  const isStale = !!selected && !!latest && selected.id !== latest.id;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-5">
       <div className="flex items-end justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-brand-500/20 bg-brand-500/10 px-3 py-1 text-xs font-bold text-brand-400">
             <ScrollText className="w-3.5 h-3.5" />
             <span>CẬP NHẬT PHIÊN BẢN</span>
+            <span className="font-mono text-[11px] font-semibold text-slate-400">v{__APP_VERSION__}</span>
           </div>
           <h2 className="text-2xl font-black text-white sm:text-3xl">Có gì mới</h2>
           <p className="text-xs text-slate-400 sm:text-sm">
-            Những thay đổi theo từng mốc phát hành. Bấm vào một mốc để mở hoặc gập nội dung.
+            Chọn một mốc để xem chi tiết. Mỗi mốc có link riêng dạng <code className="font-mono text-[11px] text-brand-300">/changelog/v1.4.0</code>.
           </p>
         </div>
         <button
@@ -233,10 +254,13 @@ export const ChangelogView: React.FC = () => {
       </div>
 
       {loading && !data && (
-        <div className="space-y-3">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="h-20 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
-          ))}
+        <div className="grid gap-4 lg:grid-cols-[15rem,minmax(0,1fr)]">
+          <div className="flex gap-2 lg:flex-col">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="h-14 w-40 shrink-0 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60" />
+            ))}
+          </div>
+          <div className="h-64 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
         </div>
       )}
 
@@ -260,20 +284,122 @@ export const ChangelogView: React.FC = () => {
         </p>
       )}
 
-      <div className="space-y-3">
-        {visible.map((entry, index) => (
-          <ReleaseCard key={`${reloadToken}:${entry.id}`} entry={entry} defaultOpen={index === 0} />
-        ))}
-      </div>
+      {entries.length > 0 && (
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem,minmax(0,1fr)] lg:items-start lg:gap-4">
+          <div
+            role="tablist"
+            aria-label="Danh sách mốc phát hành"
+            aria-orientation={wide ? 'vertical' : 'horizontal'}
+            onKeyDown={handleRailKeyDown}
+            className="sticky top-[var(--site-header-h,64px)] z-30 -mx-4 flex gap-2 overflow-x-auto bg-slate-950/95 px-4 py-2 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:top-[calc(var(--site-header-h,64px)_+_0.75rem)] lg:max-h-[calc(100vh_-_var(--site-header-h,64px)_-_2.5rem)] lg:flex-col lg:gap-1.5 lg:overflow-x-hidden lg:overflow-y-auto lg:border-r lg:border-slate-800 lg:px-0 lg:py-0 lg:pr-3 lg:[scrollbar-width:thin] lg:[&::-webkit-scrollbar]:block"
+          >
+            {entries.map((entry, index) => {
+              const isActive = entry.id === selected?.id;
+              return (
+                <button
+                  key={entry.id}
+                  ref={(node) => {
+                    tabRefs.current[index] = node;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`changelog-tab-${entry.id}`}
+                  aria-selected={isActive}
+                  aria-controls="changelog-panel"
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => onSelect(slugOf(entry))}
+                  className={`w-40 shrink-0 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer lg:w-auto ${
+                    isActive
+                      ? 'border-brand-500/40 bg-brand-500/10 text-white'
+                      : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                  }`}
+                >
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold text-brand-300">
+                      {formatAppVersion(entry.version ?? entry.id)}
+                    </span>
+                    <span className="text-[10px] whitespace-nowrap text-slate-500">{formatChangelogDate(entry.date)}</span>
+                  </span>
+                  <span className="mt-1 block text-xs font-semibold leading-snug line-clamp-2">{entry.title}</span>
+                </button>
+              );
+            })}
+          </div>
 
-      {!loading && !error && entries.length > PREVIEW_COUNT && (
-        <button
-          type="button"
-          onClick={() => setShowAll((value) => !value)}
-          className="w-full rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-2.5 text-xs font-bold text-slate-300 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer"
-        >
-          {showAll ? 'Thu gọn các mốc cũ' : `Xem tất cả ${hidden} mốc cũ hơn`}
-        </button>
+          <section
+            id="changelog-panel"
+            role="tabpanel"
+            aria-labelledby={selected ? `changelog-tab-${selected.id}` : undefined}
+            tabIndex={0}
+            className="min-w-0 space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 focus:outline-none focus-visible:ring-1 focus-visible:ring-brand-500/50"
+          >
+            {slug.trim() && !routeEntry && (
+              <p className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-amber-200">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Không có mốc nào tên “{slug.trim()}” trong danh sách, nên đang mở mốc mới nhất
+                  {latest ? ` (${formatAppVersion(latest.version ?? latest.id)}).` : '.'}
+                </span>
+              </p>
+            )}
+
+            {selected && (
+              <div className="space-y-1 border-b border-slate-800 pb-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-brand-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-300">
+                    {formatAppVersion(selected.version ?? selected.id)}
+                  </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                    {formatChangelogDate(selected.date)}
+                  </span>
+                  {points > 0 && <span className="text-[10px] text-slate-500">{points} điểm cập nhật</span>}
+                </div>
+                <h3 className="text-base font-bold text-white sm:text-lg">{selected.title}</h3>
+              </div>
+            )}
+
+            {isStale && latest && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-[11px] text-slate-300">
+                <Info className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span className="flex-1">
+                  Bạn đang xem {formatAppVersion(selected?.version ?? selected?.id)} — bản hiện tại là{' '}
+                  {formatAppVersion(latest.version ?? latest.id)}.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelect(slugOf(latest))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-brand-500/40 bg-brand-500/10 px-2 py-1 font-bold text-brand-300 transition-colors hover:bg-brand-500/20 cursor-pointer"
+                >
+                  Về bản mới nhất
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+
+            {bodyLoading && (
+              <p className="flex items-center gap-2 text-xs text-slate-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải nội dung…
+              </p>
+            )}
+            {!bodyLoading && bodyError && (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
+                <span className="flex-1">{bodyError}</span>
+                <button
+                  type="button"
+                  onClick={reloadAll}
+                  className="rounded-lg border border-rose-400/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-100 transition-colors hover:bg-rose-500/20 cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+            {!bodyLoading && !bodyError && blocks && blocks.length === 0 && (
+              <p className="text-xs text-slate-500">Mốc này chưa có nội dung.</p>
+            )}
+            {!bodyLoading && !bodyError && blocks?.map((block, index) => <Block key={index} block={block} />)}
+          </section>
+        </div>
       )}
     </div>
   );

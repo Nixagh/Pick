@@ -37,6 +37,8 @@ import { Shield, LogIn, Plus, ArrowRight, Loader2, Pencil } from 'lucide-react';
 
 const PAYMENT_SHARE_PATTERN = /^\/payment\/([A-Za-z0-9_-]{16,64})\/?$/i;
 const PAYMENT_NEW_PATTERN = /^\/payment\/new\/?$/i;
+/** `/changelog` hoặc `/changelog/<version|id>` — mốc nào cũng là một route SPA thật. */
+const CHANGELOG_PATTERN = /^\/changelog(?:\/([\w.-]+))?\/?$/i;
 
 /** /payment/<mã> là link chia sẻ public nên phải đọc được từ URL ngay lần tải đầu. */
 const readPaymentShareCode = (): string => {
@@ -49,6 +51,12 @@ const readPaymentMode = (): PaymentScreenMode => {
   const pathname = window.location.pathname;
   if (PAYMENT_SHARE_PATTERN.test(pathname)) return 'share';
   return PAYMENT_NEW_PATTERN.test(pathname) ? 'edit' : 'list';
+};
+
+/** Mốc đang xem trên tab Cập nhật; rỗng nghĩa là chưa chọn, mở mốc mới nhất. */
+const readChangelogSlug = (): string => {
+  const match = window.location.pathname.match(CHANGELOG_PATTERN);
+  return (match?.[1] ?? '').toLowerCase();
 };
 
 export const App: React.FC = () => {
@@ -79,7 +87,7 @@ export const App: React.FC = () => {
     if (pathname === '/leaderboard') return 'LEADERBOARD';
     if (pathname === '/account') return 'ACCOUNT';
     if (pathname.startsWith('/payment')) return 'PAYMENT';
-    if (pathname === '/changelog') return 'CHANGELOG';
+    if (CHANGELOG_PATTERN.test(pathname)) return 'CHANGELOG';
     if (initialUrlRoom) return 'JOIN';
     return 'CREATE';
   };
@@ -87,6 +95,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SiteTab>(getInitialTab);
   const [paymentShareCode, setPaymentShareCode] = useState(readPaymentShareCode);
   const [paymentMode, setPaymentMode] = useState<PaymentScreenMode>(readPaymentMode);
+  const [changelogSlug, setChangelogSlug] = useState(readChangelogSlug);
 
   // Sync activeTab with URL pathname or popstate
   const navigateTab = (tab: SiteTab) => {
@@ -104,6 +113,7 @@ export const App: React.FC = () => {
       setPaymentMode('list');
       window.history.pushState({}, '', '/payment');
     } else if (tab === 'CHANGELOG') {
+      setChangelogSlug('');
       window.history.pushState({}, '', '/changelog');
     } else {
       const roomParam = new URLSearchParams(window.location.search).get('room');
@@ -116,6 +126,7 @@ export const App: React.FC = () => {
       setActiveTab(getInitialTab());
       setPaymentShareCode(readPaymentShareCode());
       setPaymentMode(readPaymentMode());
+      setChangelogSlug(readChangelogSlug());
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -503,7 +514,14 @@ export const App: React.FC = () => {
 
       {activeTab === 'CHANGELOG' && (
         <main className="flex-1 pb-16">
-          <ChangelogView />
+          <ChangelogView
+            slug={changelogSlug}
+            onSelect={(value) => {
+              const normalized = value.toLowerCase();
+              setChangelogSlug(normalized);
+              window.history.pushState({}, '', normalized ? `/changelog/${normalized}` : '/changelog');
+            }}
+          />
         </main>
       )}
 
