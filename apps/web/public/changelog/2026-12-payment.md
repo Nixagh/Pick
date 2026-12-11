@@ -53,10 +53,10 @@
 - Admin tích chọn tự do những hạng nào được tính thắng kèo cho từng thể thức, và có nút **Không chấp điểm**.
 - Hồ sơ người chơi dùng **W-L-S** (thắng–thua–bỏ), bảng đối đầu liệt kê đầy đủ, gồm cả người chưa từng gặp.
 
-## Nhãn tab Đối đầu rõ hơn
+## Bộ đếm cùng thua ở tab Đối đầu
 
-- Bảng đối đầu đếm theo **đội của người xem**: đội nào về nhất trận đó thì đội đó thắng, các đội còn lại đều thua. Vì vậy hai hồ sơ mở cho nhau không cần cộng vế.
-- Chip nay ghi **Mình thắng / Mình thua / Hòa** và hiện thêm **(cùng thua n)** khi có trận cả hai đội đều không về nhất — đúng phần chênh mà hai bên thấy khác nhau.
-- Ô hạng ghi **Mình hạng TB** để rõ đó là hạng trung bình của người xem trong các trận gặp người đó.
+- Thắng/thua đếm theo **đội của người xem**: đội về nhất thì thắng, mọi đội còn lại đều thua, nên hai hồ sơ mở cho nhau có thể khác số — đó là cách tính, không phải lỗi.
+- Chip **Thua** hiện thêm **(cùng thua n)**: số trận gặp nhau mà cả hai đội đều không về nhất, đúng phần chênh mà hai bên thấy.
+- Ô **TB hạng** là hạng trung bình của chính người xem trong các trận gặp người đó.
 
 > Bảng chia tiền chỉ mang tính tham khảo, không phải giao dịch; số liệu do người tạo bảng tự nhập và tự chịu trách nhiệm.
