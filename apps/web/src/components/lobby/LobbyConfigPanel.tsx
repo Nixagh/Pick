@@ -545,7 +545,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   {config.randomSquadCaptainDraft
                     ? "2 đội trưởng pick người"
                     : "chia đội theo bậc"}
-                  .
+                  ; Đơn và Đôi luôn chia theo bậc.
                 </p>
               )}
               {formatSpec && (

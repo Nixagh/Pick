@@ -182,10 +182,10 @@ export const pickWeightedTeamFormat = (
 };
 
 /**
- * Mặc định TẮT để giữ nguyên hành vi PROD: Ngẫu nhiên ra "Đội" vẫn chia đội theo bậc.
- * Bật thì trận đó về luồng đội trưởng pick như chọn thẳng thể thức "Đội".
+ * Mặc định BẬT: Ngẫu nhiên quay ra "Đội" thì 2 đội trưởng pick người như chọn thẳng thể thức
+ * đó. Đơn và Đôi luôn chia đội theo bậc, cờ không ảnh hưởng.
  */
-export const RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT = false;
+export const RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT = true;
 
 /** Dãy snake mặc định cho "Đội" 2×4: 6 lượt pick, đội trưởng 1 được hai người liên tiếp. */
 export const SQUAD_DRAFT_PATTERN: number[] = [1, 2, 1, 1, 1];

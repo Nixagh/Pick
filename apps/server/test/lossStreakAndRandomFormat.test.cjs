@@ -350,18 +350,19 @@ describe('admin config chuỗi thua và tỉ lệ thể thức', () => {
     assert.equal(snapshot.playerSelectionLossStreakCount, 2);
   });
 
-  it('cờ đội trưởng pick cho "Đội" ngẫu nhiên mặc định tắt và lưu được cả hai chiều', () => {
+  it('cờ đội trưởng pick cho "Đội" ngẫu nhiên mặc định bật và lưu được cả hai chiều', () => {
     const done = restore();
     try {
-      assert.equal(spinConfigService.get().randomSquadCaptainDraft, false, 'mặc định giữ AUTO_TIER');
-
-      spinConfigService.update({ randomSquadCaptainDraft: true });
-      assert.equal(spinConfigService.get().randomSquadCaptainDraft, true);
+      assert.equal(spinConfigService.get().randomSquadCaptainDraft, true, 'mặc định ra Đội ⇒ draft');
       assert.equal(buildInitialConfig().randomSquadCaptainDraft, true);
 
       spinConfigService.update({ randomSquadCaptainDraft: false });
       assert.equal(spinConfigService.get().randomSquadCaptainDraft, false, 'false phải ghi đè được true');
       assert.equal(buildInitialConfig().randomSquadCaptainDraft, false);
+
+      spinConfigService.update({ randomSquadCaptainDraft: true });
+      assert.equal(spinConfigService.get().randomSquadCaptainDraft, true, 'true phải ghi đè được false');
+      assert.equal(buildInitialConfig().randomSquadCaptainDraft, true);
     } finally {
       done();
     }
@@ -462,7 +463,7 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
     assert.deepEqual(custom.draftPattern, [2, 2, 2], 'dãy đã đủ 6 lượt thì giữ ý host');
 
     const off = applyResolvedFormatLocks({ ...base, randomSquadCaptainDraft: false });
-    assert.equal(off.teamAssignmentMode, 'AUTO_TIER', 'mặc định phải giữ nguyên hành vi PROD');
+    assert.equal(off.teamAssignmentMode, 'AUTO_TIER', 'tắt cờ thì ở lại chia theo bậc');
   });
 
   it('cờ bật chỉ áp dụng cho "Đội", không đổi "Đơn"/"Đôi"', () => {

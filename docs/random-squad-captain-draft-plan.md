@@ -26,8 +26,9 @@ Chỉ có `clanPickMode` là được suy lại (ra Đội ⇒ `CAPTAIN_PICK`), 
 
 1. **Không đổi mặc định của Đôi và Đơn**: vẫn chia theo bậc. Chỉ "Đội" có khả năng draft.
 2. **Admin bật/tắt được**: thêm công tắc toàn cục cho trường hợp Ngẫu nhiên ra "Đội".
-   Mặc định **TẮT** để giữ nguyên hành vi PROD đang chạy (user chọn "admin bật/tắt", chưa
-   chốt default); ai muốn phòng sau draft thì bật. Đổi mặc định chỉ là sửa một constant.
+   Mặc định **BẬT** (`RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT = true`) — user chốt 2026-12-11:
+   ra "Đội" thì đội trưởng pick, tắt mới về chia theo bậc. Cờ chỉ có nghĩa với "Đội";
+   "Đơn" và "Đôi" luôn chia theo bậc.
 3. **Lobby hiện % thể thức** ngay cạnh lựa chọn Ngẫu nhiên để thấy số do admin đặt.
 
 ## Thiết kế
@@ -36,8 +37,9 @@ Chỉ có `clanPickMode` là được suy lại (ra Đội ⇒ `CAPTAIN_PICK`), 
 
 - `RoomConfig.randomSquadCaptainDraft?: boolean` — snapshot theo phòng lúc tạo, giống
   `randomFormatWeights`.
-- `SpinConfig.randomSquadCaptainDraft` — mặc định admin, `RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT = false`
-  đặt ở `@banpick/shared` để admin UI và engine không lệch nhau.
+- `SpinConfig.randomSquadCaptainDraft` — mặc định admin, `RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT = true`
+  đặt ở `@banpick/shared` để admin UI và engine không lệch nhau. Bản ghi DB cũ chưa có field thì
+  hydrate theo mặc định bật (`!== false`), chỉ tắt khi admin lưu rõ `false`.
 
 Phải khai báo thêm trong `Room.model.ts` (`IRoom.config` + `ConfigSchema`) vì Mongoose subdocument
 strict sẽ âm thầm bỏ field nếu không có trong schema, và phòng lưu/xoay lại sẽ mất cờ.
@@ -80,14 +82,15 @@ Không thêm endpoint. Không đụng `roomPreset` (preset không mang cờ này
 
 ## Kiểm thử
 
-All trong `apps/server/test/lossStreakAndRandomFormat.test.cjs` (4 case mới, 497/497 pass):
+All trong `apps/server/test/lossStreakAndRandomFormat.test.cjs` (4 case mới; gộp cả đợt
+nhãn Đối đầu thì master chạy 498/498):
 
 - `applyResolvedFormatLocks`: SQUAD + bật ⇒ `CAPTAIN_DRAFT` kèm `clanPickMode = CAPTAIN_PICK`;
   SQUAD + tắt ⇒ vẫn `AUTO_TIER`; SOLO/DUO + bật ⇒ vẫn `AUTO_TIER`.
 - `draftPattern`: dãy lệch tổng (`[1,1,1]`) ⇒ về `[1,2,1,1,1]`; dãy đã đủ 6 lượt (`[2,2,2]`) ⇒ giữ nguyên.
 - `resolveSelectionSettings`: phòng không set ⇒ kế thừa admin; phòng set `false` ⇒ thắng admin `true`.
-- `spinConfigService.update`: mặc định `false`, bật `true` lưu được, ghi `false` đè lại `true`,
-  và `restore()` của suite phải trả cờ về giá trị cũ.
+- `spinConfigService.update`: mặc định `true`, ghi `false` đè được `true` và ngược lại,
+  `buildInitialConfig()` snapshot theo đúng cờ, và `restore()` của suite phải trả cờ về giá trị cũ.
 
 ## Không làm
 

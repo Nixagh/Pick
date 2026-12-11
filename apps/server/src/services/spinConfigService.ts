@@ -376,8 +376,8 @@ export const spinConfigService = {
           Number(doc.selectionLossStreakCount ?? LOSS_STREAK_REST_DEFAULT),
         ),
         randomFormatWeights: normalizeRandomFormatWeights(doc.randomFormatWeights),
-        // Bản ghi cũ chưa có field này ⇒ tắt, giữ đúng hành vi PROD trước khi có cờ.
-        randomSquadCaptainDraft: doc.randomSquadCaptainDraft === true,
+        // Bản ghi cũ chưa có field này ⇒ bật theo mặc định mới; chỉ tắt khi admin lưu rõ false.
+        randomSquadCaptainDraft: doc.randomSquadCaptainDraft !== false,
         betRules: normalizeBetRulesByFormat(doc.betRules),
         paymentRules: normalizePaymentRulesByFormat(doc.paymentRules),
       };
