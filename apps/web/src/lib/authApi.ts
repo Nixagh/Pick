@@ -75,6 +75,8 @@ export interface AccountRivalSummary {
   wins: number;
   losses: number;
   draws: number;
+  /** Trận đối đầu mà cả hai đội đều không về nhất, nằm trong both wins và losses của hai phía. */
+  bothLost: number;
   avgPlacement: number;
   lastMetAt: number;
   /** true khi chưa từng chung series đã chốt — các số liệu đều 0. */

@@ -27,6 +27,8 @@ export interface ISpinConfig extends Document {
   selectionLossStreakRest?: boolean;
   selectionLossStreakCount?: number;
   randomFormatWeights?: Partial<Record<ResolvedTeamFormat, number>>;
+  /** Ngẫu nhiên ra "Đội" có cho đội trưởng pick hay vẫn chia theo bậc. */
+  randomSquadCaptainDraft?: boolean;
   betRules?: Partial<Record<ResolvedTeamFormat, BetFormatRules>>;
   paymentRules?: Partial<Record<ResolvedTeamFormat, PaymentFormatRules>>;
   createdAt: Date;
@@ -67,6 +69,7 @@ const SpinConfigSchema = new Schema<ISpinConfig>(
     selectionLossStreakRest: { type: Boolean, default: true },
     selectionLossStreakCount: { type: Number, default: 3, min: 2, max: 10 },
     randomFormatWeights: { type: RandomFormatWeightsSchema, default: undefined },
+    randomSquadCaptainDraft: { type: Boolean, default: undefined },
     betRules: { type: BetRulesByFormatSchema, default: undefined },
     paymentRules: { type: PaymentRulesByFormatSchema, default: undefined },
   },

@@ -6,6 +6,7 @@ import {
   LOSS_STREAK_REST_MIN,
   RANDOM_FORMAT_TYPES,
   RANDOM_FORMAT_WEIGHT_DEFAULTS,
+  RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
   ResolvedTeamFormat,
   SPIN_EVENT_TYPES,
   SpinEventProbabilities,
@@ -60,6 +61,8 @@ export interface SpinConfig {
   selectionLossStreakCount: number;
   /** % xuất hiện từng thể thức khi host chọn Ngẫu nhiên; tổng = 100. */
   randomFormatWeights: Record<ResolvedTeamFormat, number>;
+  /** Ngẫu nhiên ra "Đội" thì cho đội trưởng pick (mặc định) hay chia tự động theo bậc. */
+  randomSquadCaptainDraft: boolean;
   /** Luật kèo riêng cho từng thể thức: chấp điểm, hạng thắng kèo, cách xử lý đồng điểm. */
   betRules: BetRulesByFormat;
   /** Mẫu chia tiền riêng cho từng thể thức: % theo hạng và cách trừ phần bet thua. */
@@ -79,6 +82,7 @@ const DEFAULT_SPIN_CONFIG: SpinConfig = {
   selectionLossStreakRest: true,
   selectionLossStreakCount: LOSS_STREAK_REST_DEFAULT,
   randomFormatWeights: { ...RANDOM_FORMAT_WEIGHT_DEFAULTS },
+  randomSquadCaptainDraft: RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
   betRules: defaultBetRulesByFormat(),
   paymentRules: defaultPaymentRulesByFormat(),
 };
@@ -95,6 +99,7 @@ function cloneConfig(config: SpinConfig): SpinConfig {
     selectionLossStreakRest: config.selectionLossStreakRest,
     selectionLossStreakCount: config.selectionLossStreakCount,
     randomFormatWeights: { ...config.randomFormatWeights },
+    randomSquadCaptainDraft: config.randomSquadCaptainDraft,
     betRules: cloneBetRules(config.betRules),
     paymentRules: clonePaymentRulesByFormat(config.paymentRules),
   };
@@ -371,6 +376,8 @@ export const spinConfigService = {
           Number(doc.selectionLossStreakCount ?? LOSS_STREAK_REST_DEFAULT),
         ),
         randomFormatWeights: normalizeRandomFormatWeights(doc.randomFormatWeights),
+        // Bản ghi cũ chưa có field này ⇒ tắt, giữ đúng hành vi PROD trước khi có cờ.
+        randomSquadCaptainDraft: doc.randomSquadCaptainDraft === true,
         betRules: normalizeBetRulesByFormat(doc.betRules),
         paymentRules: normalizePaymentRulesByFormat(doc.paymentRules),
       };
@@ -404,6 +411,7 @@ export const spinConfigService = {
       selectionLossStreakRest?: unknown;
       selectionLossStreakCount?: unknown;
       randomFormatWeights?: unknown;
+      randomSquadCaptainDraft?: unknown;
       betRules?: unknown;
       paymentRules?: unknown;
     };
@@ -475,6 +483,11 @@ export const spinConfigService = {
 
     if (body.randomFormatWeights !== undefined) {
       next.randomFormatWeights = parseRandomFormatWeights(body.randomFormatWeights);
+    }
+
+    // Cờ tắt cũng phải ghi xuống được nên chỉ nhận đúng true, mọi giá trị khác coi như tắt.
+    if (body.randomSquadCaptainDraft !== undefined) {
+      next.randomSquadCaptainDraft = body.randomSquadCaptainDraft === true;
     }
 
     // Đổi N trong cùng một lần lưu thì dãy phải co giãn theo N mới.

@@ -12,7 +12,7 @@
       "title": "Bảng chia tiền tham khảo",
       "date": "2026-12-10",
       "file": "2026-12-payment.md",
-      "summary": "Trang Chia tiền dựng bản tính theo hạng, có link chia sẻ, QR và xuất ảnh; màn soạn riêng với % bet cố định và chip bước tính mặc định cho admin."
+      "summary": "Trang Chia tiền dựng bản tính theo hạng, có link chia sẻ, QR và xuất ảnh; màn soạn riêng với % bet cố định và chip bước tính mặc định cho admin; tab Đối đầu ghi thắng/thua theo đội của người xem kèm bộ đếm cùng thua."
     },
     {
       "id": "2026-12-format",

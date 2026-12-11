@@ -410,7 +410,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                                 ) : (
                                   <>
                                     <p className="font-mono text-sm font-black text-white">
-                                      TB hạng {rival.avgPlacement}
+                                      Mình hạng TB {rival.avgPlacement}
                                     </p>
                                     <p className="text-[10px] text-slate-500">
                                       Gần nhất {formatDate(rival.lastMetAt)}
@@ -422,10 +422,16 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                             {!rival.neverMet && rival.against > 0 && (
                               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
                                 <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
-                                  Thắng {rival.wins}
+                                  Mình thắng {rival.wins}
                                 </span>
                                 <span className="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-rose-300">
-                                  Thua {rival.losses}
+                                  Mình thua {rival.losses}
+                                  {rival.bothLost > 0 && (
+                                    <span className="font-medium text-rose-400/80">
+                                      {' '}
+                                      (cùng thua {rival.bothLost})
+                                    </span>
+                                  )}
                                 </span>
                                 <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-300">
                                   Hòa {rival.draws}

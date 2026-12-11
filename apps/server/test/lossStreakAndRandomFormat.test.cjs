@@ -281,6 +281,7 @@ describe('admin config chuỗi thua và tỉ lệ thể thức', () => {
         selectionLossStreakRest: before.selectionLossStreakRest,
         selectionLossStreakCount: before.selectionLossStreakCount,
         randomFormatWeights: before.randomFormatWeights,
+        randomSquadCaptainDraft: before.randomSquadCaptainDraft,
       });
   };
 
@@ -333,6 +334,7 @@ describe('admin config chuỗi thua và tỉ lệ thể thức', () => {
       { playerSelectionLossStreakCount: 1 },
       { playerSelectionLossStreakRest: false },
       { randomFormatWeights: { SOLO: 100, DUO: 0, SQUAD: 0 } },
+      { randomSquadCaptainDraft: true },
     ]) {
       assert.throws(() => validateDto(UpdateRoomConfigSchema, patch), ValidationError);
     }
@@ -346,6 +348,42 @@ describe('admin config chuỗi thua và tỉ lệ thể thức', () => {
 
     assert.equal(snapshot.playerSelectionMode, 'UNIFORM');
     assert.equal(snapshot.playerSelectionLossStreakCount, 2);
+  });
+
+  it('cờ đội trưởng pick cho "Đội" ngẫu nhiên mặc định tắt và lưu được cả hai chiều', () => {
+    const done = restore();
+    try {
+      assert.equal(spinConfigService.get().randomSquadCaptainDraft, false, 'mặc định giữ AUTO_TIER');
+
+      spinConfigService.update({ randomSquadCaptainDraft: true });
+      assert.equal(spinConfigService.get().randomSquadCaptainDraft, true);
+      assert.equal(buildInitialConfig().randomSquadCaptainDraft, true);
+
+      spinConfigService.update({ randomSquadCaptainDraft: false });
+      assert.equal(spinConfigService.get().randomSquadCaptainDraft, false, 'false phải ghi đè được true');
+      assert.equal(buildInitialConfig().randomSquadCaptainDraft, false);
+    } finally {
+      done();
+    }
+  });
+
+  it('cờ phòng thắng cấu hình admin, thiếu thì kế thừa admin', () => {
+    const inherits = resolveSelectionSettings(
+      { ...spinConfigService.get(), randomSquadCaptainDraft: true },
+      {}
+    );
+    const roomWins = resolveSelectionSettings(
+      { ...spinConfigService.get(), randomSquadCaptainDraft: true },
+      { randomSquadCaptainDraft: false }
+    );
+    const adminOff = resolveSelectionSettings(
+      { ...spinConfigService.get(), randomSquadCaptainDraft: false },
+      {}
+    );
+
+    assert.equal(inherits.randomSquadCaptainDraft, true);
+    assert.equal(roomWins.randomSquadCaptainDraft, false);
+    assert.equal(adminOff.randomSquadCaptainDraft, false);
   });
 });
 
@@ -393,6 +431,49 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
       clanPickMode: 'HOST_REROLL',
     });
     assert.equal(fixed.clanPickMode, 'HOST_REROLL');
+  });
+
+  it('Ngẫu nhiên ra "Đội": cờ bật đưa phòng về luồng đội trưởng pick', () => {
+    const base = {
+      ...buildInitialConfig({ teamFormat: 'RANDOM' }),
+      resolvedTeamFormat: 'SQUAD',
+      clanPickMode: 'HOST_REROLL',
+    };
+    assert.equal(base.teamAssignmentMode, 'AUTO_TIER', 'lobby đã khóa chia theo bậc trước khi quay');
+
+    const on = applyResolvedFormatLocks({ ...base, randomSquadCaptainDraft: true });
+    assert.equal(on.teamAssignmentMode, 'CAPTAIN_DRAFT');
+    assert.equal(on.clanPickMode, 'CAPTAIN_PICK', 'quyền chọn Tộc/Hệ vẫn theo thể thức');
+    // Dãy pick mặc định đủ 6 lượt cho 2 đội × 4 nên luồng draft chạy được mà không phải chỉnh dãy.
+    assert.equal(on.draftPattern.reduce((sum, step) => sum + step, 0), 6);
+
+    // Lobby ẩn khối draft khi đang chọn Ngẫu nhiên, nên dãy có thể còn sót của phòng 3–4 đội cũ.
+    const stale = applyResolvedFormatLocks({
+      ...base,
+      randomSquadCaptainDraft: true,
+      draftPattern: [1, 1, 1],
+    });
+    assert.deepEqual(stale.draftPattern, [1, 2, 1, 1, 1], 'dãy thiếu lượt phải về dãy chuẩn của "Đội"');
+    const custom = applyResolvedFormatLocks({
+      ...base,
+      randomSquadCaptainDraft: true,
+      draftPattern: [2, 2, 2],
+    });
+    assert.deepEqual(custom.draftPattern, [2, 2, 2], 'dãy đã đủ 6 lượt thì giữ ý host');
+
+    const off = applyResolvedFormatLocks({ ...base, randomSquadCaptainDraft: false });
+    assert.equal(off.teamAssignmentMode, 'AUTO_TIER', 'mặc định phải giữ nguyên hành vi PROD');
+  });
+
+  it('cờ bật chỉ áp dụng cho "Đội", không đổi "Đơn"/"Đôi"', () => {
+    for (const resolvedTeamFormat of ['SOLO', 'DUO']) {
+      const locked = applyResolvedFormatLocks({
+        ...buildInitialConfig({ teamFormat: 'RANDOM' }),
+        resolvedTeamFormat,
+        randomSquadCaptainDraft: true,
+      });
+      assert.equal(locked.teamAssignmentMode, 'AUTO_TIER', `${resolvedTeamFormat} vẫn chia theo bậc`);
+    }
   });
 
   it('startSpin dùng tỉ lệ thay vì chia đều và giữ teamFormat = RANDOM', () => {

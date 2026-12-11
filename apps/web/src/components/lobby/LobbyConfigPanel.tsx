@@ -13,6 +13,8 @@ import {
 import {
   LOSS_STREAK_REST_DEFAULT,
   PlayerSelectionPreview,
+  RANDOM_FORMAT_TYPES,
+  ResolvedTeamFormat,
   RoomState,
   TEAM_FORMAT_OPTIONS,
   TEAM_FORMAT_SPECS,
@@ -37,6 +39,12 @@ interface Props {
   ) => void;
   onStartSpin: () => void;
 }
+
+const RANDOM_FORMAT_LABELS: Record<ResolvedTeamFormat, string> = {
+  SOLO: "Đơn",
+  DUO: "Đôi",
+  SQUAD: "Đội",
+};
 
 const TEAM_ASSIGNMENT_MODES = [
   {
@@ -293,6 +301,10 @@ export const LobbyConfigPanel: React.FC<Props> = ({
   const requiredPlayers = isNewFormat ? 8 : config.numCaptains;
   const formatSpec =
     teamFormat && teamFormat !== "RANDOM" ? TEAM_FORMAT_SPECS[teamFormat] : null;
+  // % do admin đặt; hiện để host thấy số nạp theo phòng chứ không cố định trong code.
+  const randomWeightsLabel = RANDOM_FORMAT_TYPES.map(
+    (format) => `${RANDOM_FORMAT_LABELS[format]} ${config.randomFormatWeights?.[format] ?? 0}%`,
+  ).join(" · ");
   const isEachPick =
     !isAutoAssign &&
     teamCount === 2 &&
@@ -527,6 +539,15 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                   </button>
                 ))}
               </div>
+              {isRandomFormat && (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
+                  Tỉ lệ admin đặt cho phòng này: {randomWeightsLabel}. Ra Đội ⇒{" "}
+                  {config.randomSquadCaptainDraft
+                    ? "2 đội trưởng pick người"
+                    : "chia đội theo bậc"}
+                  .
+                </p>
+              )}
               {formatSpec && (
                 <p className="mt-1.5 text-[10px] text-slate-500">
                   {formatSpec.numCaptains} đội × {formatSpec.teamSize} người · tổng 8 người.

@@ -615,7 +615,9 @@ ${teamBlocks}
             }{' '}
             ⇒{' '}
             {roomState.config.resolvedTeamFormat === 'SQUAD'
-              ? 'đội trưởng chọn Tộc/Hệ'
+              ? roomState.config.randomSquadCaptainDraft
+                ? '2 đội trưởng pick người rồi chọn Tộc/Hệ'
+                : 'đội trưởng chọn Tộc/Hệ'
               : 'host quay Tộc/Hệ'}
           </p>
         )}

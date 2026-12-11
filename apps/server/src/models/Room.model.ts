@@ -49,6 +49,7 @@ export interface IRoom extends Document {
     playerSelectionLossStreakRest?: boolean;
     playerSelectionLossStreakCount?: number;
     randomFormatWeights?: Record<'SOLO' | 'DUO' | 'SQUAD', number>;
+    randomSquadCaptainDraft?: boolean;
     betRules?: Record<'SOLO' | 'DUO' | 'SQUAD', BetFormatRules>;
     paymentRules?: Record<'SOLO' | 'DUO' | 'SQUAD', PaymentFormatRules>;
     minigameEnabled?: boolean;
@@ -122,6 +123,7 @@ const ConfigSchema = new Schema({
   playerSelectionLossStreakRest: { type: Boolean, default: true },
   playerSelectionLossStreakCount: { type: Number, default: 3, min: 2, max: 10 },
   randomFormatWeights: { type: RandomFormatWeightsSchema, default: undefined },
+  randomSquadCaptainDraft: { type: Boolean, default: undefined },
   betRules: { type: BetRulesByFormatSchema, default: undefined },
   paymentRules: { type: PaymentRulesByFormatSchema, default: undefined },
 });

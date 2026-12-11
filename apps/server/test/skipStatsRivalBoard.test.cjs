@@ -243,4 +243,37 @@ describe('Bảng đối đầu đầy đủ', () => {
     assert.equal(board.items[0].avgPlacement, 0);
     assert.equal(board.items[0].lastMetAt, 0);
   });
+
+  it('thắng thua theo đội của người xem và có bộ đếm cùng thua', () => {
+    // team_3 về nhất ở phòng 10 nên cả u-a lẫn u-b đều bị tính thua trong cùng một trận.
+    const pairRooms = [
+      room('10', 10000, 'team_3', [
+        player('u-a', 'Alpha', 'team_1', 5),
+        player('u-b', 'Bravo', 'team_2', 6),
+        player('u-c', 'Charlie', 'team_3', 4),
+      ]),
+      room('11', 11000, 'team_1', [
+        player('u-a', 'Alpha', 'team_1', 5),
+        player('u-b', 'Bravo', 'team_2', 6),
+      ]),
+    ];
+
+    const aVsB = buildRivalBoard(pairRooms, profileAccounts, 'u-a', { only: 'met' }).items.find(
+      (item) => item.opponentId === 'u-b'
+    );
+    const bVsA = buildRivalBoard(pairRooms, profileAccounts, 'u-b', { only: 'met' }).items.find(
+      (item) => item.opponentId === 'u-a'
+    );
+
+    assert.equal(aVsB.against, 2);
+    assert.equal(aVsB.wins, 1);
+    assert.equal(aVsB.losses, 1);
+    assert.equal(bVsA.against, 2);
+    assert.equal(bVsA.wins, 0);
+    assert.equal(bVsA.losses, 2);
+    assert.equal(aVsB.bothLost, 1, 'trận không đội mình về nhất vẫn tính thua cho cả hai phía');
+    assert.equal(bVsA.bothLost, 1, 'số trận cùng thua phải bằng nhau ở hai hồ sơ');
+    assert.equal(aVsB.wins + aVsB.losses + aVsB.draws, aVsB.against);
+    assert.equal(bVsA.losses - aVsB.wins, aVsB.bothLost, 'độ lệch thắng/thua đúng bằng số trận cùng thua');
+  });
 });

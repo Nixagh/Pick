@@ -6,6 +6,8 @@ import {
   ensureTeamColors,
   ensureTeamNames,
   LOSS_STREAK_REST_DEFAULT,
+  RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
+  SQUAD_DRAFT_PATTERN,
   normalizeRandomFormatWeights,
   resizeSelectionWeights,
   ResolvedTeamFormat,
@@ -100,6 +102,7 @@ type SelectionSnapshot = Pick<
   | 'playerSelectionLossStreakRest'
   | 'playerSelectionLossStreakCount'
   | 'randomFormatWeights'
+  | 'randomSquadCaptainDraft'
 >;
 
 export const resolveSelectionSettings = (
@@ -112,6 +115,7 @@ export const resolveSelectionSettings = (
     | 'selectionLossStreakRest'
     | 'selectionLossStreakCount'
     | 'randomFormatWeights'
+    | 'randomSquadCaptainDraft'
   >,
   config: SelectionSnapshot
 ): SelectionSnapshot => {
@@ -137,6 +141,10 @@ export const resolveSelectionSettings = (
     randomFormatWeights: normalizeRandomFormatWeights(
       config.randomFormatWeights ?? adminConfig.randomFormatWeights
     ),
+    randomSquadCaptainDraft:
+      config.randomSquadCaptainDraft ??
+      adminConfig.randomSquadCaptainDraft ??
+      RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
   };
 };
 
@@ -152,8 +160,28 @@ export const resolveClanPickModeForFormat = (format?: ResolvedTeamFormat): ClanP
 export const applyResolvedFormatLocks = (config: RoomConfig): RoomConfig => {
   if (config.teamFormat !== 'RANDOM') return config;
   const clanPickMode = resolveClanPickModeForFormat(config.resolvedTeamFormat);
-  if (!clanPickMode || config.clanPickMode === clanPickMode) return config;
-  return { ...config, clanPickMode };
+  const next: RoomConfig = { ...config };
+  let changed = false;
+  if (clanPickMode && config.clanPickMode !== clanPickMode) {
+    next.clanPickMode = clanPickMode;
+    changed = true;
+  }
+  // Lobby khóa AUTO_TIER cho Ngẫu nhiên từ trước khi quay; admin bật cờ thì trận ra "Đội"
+  // phải về luồng đội trưởng pick y như chọn thẳng thể thức đó.
+  if (config.resolvedTeamFormat === 'SQUAD' && config.randomSquadCaptainDraft === true) {
+    const spec = TEAM_FORMAT_SPECS.SQUAD;
+    const needed = spec.numCaptains * (spec.teamSize - 1);
+    // Lobby ẩn khối draft khi đang chọn Ngẫu nhiên nên dãy có thể còn sót của cấu hình
+    // 3–4 đội cũ; dãy ngắn hơn sẽ kết thúc draft sớm và bỏ người chưa vào đội.
+    const fits =
+      (config.draftPattern || []).reduce((sum, step) => sum + step, 0) === needed;
+    if (config.teamAssignmentMode !== 'CAPTAIN_DRAFT' || !fits) {
+      next.teamAssignmentMode = 'CAPTAIN_DRAFT';
+      next.draftPattern = fits ? config.draftPattern : [...SQUAD_DRAFT_PATTERN];
+      changed = true;
+    }
+  }
+  return changed ? next : config;
 };
 
 export const mergeConfig = (current: RoomConfig, partial: Partial<RoomConfig>): RoomConfig => {

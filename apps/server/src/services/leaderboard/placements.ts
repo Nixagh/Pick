@@ -453,6 +453,7 @@ interface RivalAccumulation {
   wins: number;
   losses: number;
   draws: number;
+  bothLost: number;
   placementTotal: number;
   lastMetAt: number;
 }
@@ -467,6 +468,8 @@ export interface RivalSummary {
   wins: number;
   losses: number;
   draws: number;
+  /** Số trận đối đầu mà cả hai đội đều không về nhất, nên cả hai bên cùng bị tính thua. */
+  bothLost: number;
   avgPlacement: number;
   lastMetAt: number;
 }
@@ -485,6 +488,7 @@ const emptyRival = (
   wins: 0,
   losses: 0,
   draws: 0,
+  bothLost: 0,
   placementTotal: 0,
   lastMetAt: 0,
 });
@@ -522,6 +526,7 @@ const accumulateRivals = (
           profile?.avatarUrl || opponent.avatarUrl
         );
       current.matches += 1;
+      // Hạng TB là hạng của chính người xem trong các trận gặp người này, không phải hạng của đối thủ.
       current.placementTotal += me.placement;
       current.lastMetAt = Math.max(current.lastMetAt, lockedAt);
       if (me.teamId && opponent.teamId && me.teamId === opponent.teamId) {
@@ -529,8 +534,12 @@ const accumulateRivals = (
       } else {
         current.against += 1;
         if (me.result === 'WIN') current.wins += 1;
-        else if (me.result === 'LOSS') current.losses += 1;
-        else if (me.result === 'DRAW') current.draws += 1;
+        else if (me.result === 'LOSS') {
+          current.losses += 1;
+          // Chỉ đội về nhất mới "thắng", mọi đội còn lại đều "thua", nên hai đội khác nhau
+          // có thể cùng thua một trận. Số này cộng dồn như nhau ở cả hai phía.
+          if (opponent.result === 'LOSS') current.bothLost += 1;
+        } else if (me.result === 'DRAW') current.draws += 1;
       }
       rivals.set(opponent.userId, current);
     }

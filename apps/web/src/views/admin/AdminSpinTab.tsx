@@ -12,6 +12,7 @@ import {
   ResolvedTeamFormat,
   RANDOM_FORMAT_TYPES,
   RANDOM_FORMAT_WEIGHT_DEFAULTS,
+  RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
   SPIN_EVENT_TYPES,
   SpinEventProbabilities,
   TEAM_FORMAT_OPTIONS,
@@ -98,6 +99,9 @@ export const AdminSpinTab: React.FC = () => {
   const [randomFormatWeights, setRandomFormatWeights] = useState<Record<ResolvedTeamFormat, number>>(
     () => ({ ...RANDOM_FORMAT_WEIGHT_DEFAULTS })
   );
+  const [randomSquadCaptainDraft, setRandomSquadCaptainDraft] = useState(
+    RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT
+  );
   const [saving, setSaving] = useState(false);
   const randomFormatTotal = RANDOM_FORMAT_TYPES.reduce(
     (sum, format) => sum + (Number(randomFormatWeights[format]) || 0),
@@ -125,6 +129,7 @@ export const AdminSpinTab: React.FC = () => {
           setSelectionFullWindowPolicy(data.config.selectionFullWindowPolicy);
         }
         setSelectionZeroGuarantee(data.config.selectionZeroGuarantee === true);
+        setRandomSquadCaptainDraft(data.config.randomSquadCaptainDraft === true);
         setSelectionLossStreakRest(data.config.selectionLossStreakRest !== false);
         if (Number.isInteger(data.config.selectionLossStreakCount)) {
           setSelectionLossStreakCount(data.config.selectionLossStreakCount);
@@ -208,6 +213,7 @@ export const AdminSpinTab: React.FC = () => {
           selectionLossStreakRest,
           selectionLossStreakCount,
           randomFormatWeights,
+          randomSquadCaptainDraft,
         }),
       });
       if (res.ok) {
@@ -483,6 +489,14 @@ export const AdminSpinTab: React.FC = () => {
             Tổng ba ô phải đúng 100% (đang là {randomFormatTotal}%). Số 0 nghĩa là thể thức đó không bao giờ ra.
             Tỉ lệ chỉ dùng cho thể thức Ngẫu nhiên và được snapshot vào phòng lúc tạo.
           </p>
+          <div className="mt-3">
+            <SelectionToggle
+              checked={randomSquadCaptainDraft}
+              onChange={setRandomSquadCaptainDraft}
+              label={'Ra "Đội" thì đội trưởng pick người'}
+              hint="Tắt: chia đội tự động theo bậc như hiện tại. Bật: 2 đội trưởng vừa quay ra chọn người 4-4-4-4, giống chọn thẳng thể thức Đội. Chỉ áp dụng cho phòng tạo sau."
+            />
+          </div>
         </div>
       </div>
 

@@ -160,6 +160,11 @@ export interface RoomConfig {
   playerSelectionLossStreakCount?: number;
   /** % xuất hiện từng thể thức khi teamFormat = RANDOM; snapshot theo phòng lúc tạo. */
   randomFormatWeights?: Record<ResolvedTeamFormat, number>;
+  /**
+   * Bật thì khi teamFormat = RANDOM quay ra "Đội" sẽ về luồng đội trưởng pick như chọn thẳng
+   * thể thức đó; tắt thì chia tự động theo bậc. Đơn/Đôi không bị ảnh hưởng.
+   */
+  randomSquadCaptainDraft?: boolean;
   /** Luật kèo snapshot theo thể thức, nạp từ cấu hình admin khi tạo/cập nhật phòng. */
   betRules?: BetRulesByFormat;
   /** Mẫu chia tiền theo thể thức: % từng hạng và cách trừ phần bet thua. */

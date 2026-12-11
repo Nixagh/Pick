@@ -181,13 +181,22 @@ export const pickWeightedTeamFormat = (
   return RANDOM_FORMAT_TYPES[RANDOM_FORMAT_TYPES.length - 1];
 };
 
+/**
+ * Mặc định TẮT để giữ nguyên hành vi PROD: Ngẫu nhiên ra "Đội" vẫn chia đội theo bậc.
+ * Bật thì trận đó về luồng đội trưởng pick như chọn thẳng thể thức "Đội".
+ */
+export const RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT = false;
+
+/** Dãy snake mặc định cho "Đội" 2×4: 6 lượt pick, đội trưởng 1 được hai người liên tiếp. */
+export const SQUAD_DRAFT_PATTERN: number[] = [1, 2, 1, 1, 1];
+
 export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   maxPlayers: 8,
   numCaptains: 2,
   captainSelectionMethod: 'RANDOM',
   captainTierPickMode: 'RANDOM',
   teamAssignmentMode: 'CAPTAIN_DRAFT',
-  draftPattern: [1, 2, 1, 1, 1],
+  draftPattern: [...SQUAD_DRAFT_PATTERN],
   turnTimeout: 30, // 30 seconds
   firstPickCaptainIndex: 0, // 0 for Captain 1, 1 for Captain 2
   team1Name: 'Team Xanh',
@@ -207,6 +216,7 @@ export const DEFAULT_ROOM_CONFIG: RoomConfig = {
   playerSelectionLossStreakRest: true,
   playerSelectionLossStreakCount: LOSS_STREAK_REST_DEFAULT,
   randomFormatWeights: { ...RANDOM_FORMAT_WEIGHT_DEFAULTS },
+  randomSquadCaptainDraft: RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
   minigameEnabled: false,
   minigameMode: 'FIRST_PICK',
   clanPickMode: 'HOST_REROLL',
