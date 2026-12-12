@@ -186,7 +186,7 @@ Tab toàn cục (mọi người, read-only + chia sẻ):
 5b. ✅ Bổ sung "Không chấp điểm": nút set `handicapFactor = 0` cho cả 3 thể thức trong tab Kèo đội, chú thích admin + tooltip trận viết lại là "Không chấp điểm", `describeBetRules` bỏ chữ "handicap" lẫn trong chuỗi tiếng Việt (1 test, 393 pass).
 5c. ✅ Dữ liệu QA thật cho Đơn/Đôi/Đội: `apps/server/scripts/seed-qa-formats.cjs` (dry-run mặc định, `--apply` mới ghi, manifest `tmp/seed-qa-formats-<stamp>.json` để dọn bằng `cleanup-test-data.cjs`). 17 tài khoản `qa.fmt*` + 15 trận FINISHED: 6 trận kịch bản (SOLO không chấp điểm có nhóm đồng hạng, DUO chấp 0,5 + STRICT_ORDER + RANK_FIRST trừ ngược bet, SQUAD VOID_GROUP hòa kèo + SEPARATE, RANDOM→SQUAD có Tộc/Hệ, DUO MMR bằng nhau MERGE_SPLIT, trận cũ không snapshot ra `rulesSource = LEGACY`) và 9 trận biến thể PRNG, trong đó một trận tắt kèo và một trận mở kèo nhưng chưa ai đặt. Mọi con số nghiệm thu chạy qua `settlementFromSeries` + `buildPaymentBreakdown` thật, sai là abort trước khi ghi.
 5d. ✅ Sửa projection: `findAllFinishedRankings` và `findAllFinishedBadgeActivity` không chọn `hostId` nên `isHost` luôn false — nhãn Host trong modal phong độ và huy hiệu tổ chức im lặng mất (2 test projection + 1 test offline SOLO, 396 pass).
-6. ⬜ Regression, browser QA thật (đủ 3 thể thức + RANDOM), lint/build/test, cập nhật docs.
+6. ✅ Regression lint/build/test + cập nhật docs — làm ở mọi đợt. Phần "browser QA thật": **[KHÔNG LÀM]** (bác bỏ 2026-12-12, xem mục 10).
 
 Ghi chú đợt 5:
 - **Người bet thua là khán giả, không phải thành viên đội.** Engine nhận thêm `bettors[]` (tên + đội đặt kèo) và đếm thua kèo theo `betOutcome` của đội được đặt; trước đó bản nháp tính nhầm thành viên đội thua kèo thành người nộp bet.
@@ -195,8 +195,8 @@ Ghi chú đợt 5:
 - `RANK_FIRST` chốt cách hiểu: % áp lên toàn bộ `T`, sau đó lấy tổng bet thua trừ ngược vào phần của các đội đang nộp (đội nộp nhiều nhất trừ trước, không dưới 0); `SEPARATE` cộng bet ngoài `T`.
 - Mẫu chia tiền snapshot vào `matchSummary.ranking.paymentRules` lúc chốt series và bị xóa khi `unlockRankingRound`, nên trận cũ luôn tính theo luật của chính nó.
 - Chia sẻ public: `shareCode` 24 ký tự alphabet không nhầm lẫn (retry khi trùng), payload lưu `Mixed` nhưng chỉ qua một hàm whitelist `sanitizePaymentSheetPayload` (không userId/email/token), endpoint đọc không auth nhưng giới hạn 60 lượt/phút/IP và `no-store`; nút thu hồi = quay vòng mã, chủ sheet xóa/hết hạn được.
-- ⬜ Chia % nội bộ theo tỷ lệ đóng góp (mục F) chưa làm — hiện vẫn chia đều cho thành viên.
-- ⬜ Browser QA thật vẫn chưa chạy cho cả đợt 2, 4 và 5 (phiên này không có công cụ điều khiển trình duyệt).
+- **[KHÔNG LÀM]** Chia % nội bộ theo tỷ lệ đóng góp (mục F) — bác bỏ 2026-12-12, giữ chia đều cho thành viên (mục 10).
+- **[KHÔNG LÀM]** Browser QA thật cho các đợt 2, 4, 5: đến giờ vẫn **chưa từng chạy** (chỉ unit test + build). Bác bỏ 2026-12-12 ở mục 10 — không dựng harness tự động; khi cần vẫn bấm tay trên `localhost:4000`.
 
 Ghi chú đợt 4:
 - `BetSettlement` bỏ `winningTeamId`/`isDraw`, thay bằng `winningTeamIds`/`drawnTeamIds` và `betOutcome` từng đội; `ranking.winningTeamId` (đội thắng cả series) vẫn giữ nguyên cho thưởng thắng.
@@ -218,7 +218,7 @@ Chỉ code sau khi bạn duyệt nốt mục còn mở. Chưa commit/push/merge/
 - Đối đầu: > 20 đối thủ, chưa từng gặp, phân trang không trùng/mất, đồng đội không tính thắng.
 - Bet: `betWinRanks` top 1 và top K, đồng điểm biên, đội thiếu kết quả, trận cũ không snapshot, không đổi settlement hai lần cho reward.
 - Payment: ✅ 8/4/2 hạng, `BET_FIRST`/`RANK_FIRST`/`SEPARATE`, không có bet, bet thua = 0, làm tròn số dư, tổng khớp, trận cũ giữ luật cũ, chia sẻ read-only không sửa được trận (`apps/server/test/paymentRules.test.cjs`, 28 test).
-- `npm test` (nay 396 pass, baseline 301) + lint 0 error + build đủ shared→server→web; ⬜ QA browser thật, chụp ảnh các màn mới.
+- `npm test` (nay 396 pass, baseline 301) + lint 0 error + build đủ shared→server→web; **[KHÔNG LÀM]** QA browser thật + chụp ảnh các màn mới (mục 10).
 - Data QA để bấm thử: `node apps/server/scripts/seed-qa-formats.cjs` (xem trước + nghiệm thu) rồi `--apply` (mật khẩu tài khoản `qa.fmt*` nằm trong constant `PASSWORD` của script). Đã verify qua HTTP: `/api/leaderboard` ra W-L-S với `seriesTotal = 19`, `/api/leaderboard/cheatsheet` có cả 15 mã trận, `/api/payment-sheets` tạo → đọc công khai không cần login → xóa được.
 
 ## 8. Đề xuất thêm
@@ -238,3 +238,15 @@ Hai giả định còn lại sẽ dùng nếu bạn không nói khác:
 - Nghỉ vì đủ cửa sổ N/N cũng áp dụng trong UNIFORM cùng luật thua liên tục (nhất quán, vì đã chọn A).
 
 Một lưu ý nghiệp vụ: **% chịu phí không đồng nghĩa thắng/thua bet**. Ở thể thức Đôi, hạng 2 thua bet nhưng chỉ chịu 10%; hạng 1 thắng bet, 0%. UI nên hiển thị cả hai cột riêng (Thắng bet / % chịu phí) để không gây hiểu nhầm.
+
+---
+
+## 10. Bác bỏ 2026-12-12 — đừng đề xuất lại
+
+Ngày 2026-12-12 rà lại toàn bộ dự án và liệt kê 5 đề xuất. User chốt làm mục 1 (manifest chỉ ghi file đã xác minh — xem `tools/deploy.cjs`) và mục 5 (vá palette `brand` trong `apps/web/tailwind.config.js`), ba mục còn lại **bác bỏ có chủ đích**. Ghi lại ở đây để các phiên sau không đem ra bàn lại:
+
+1. **Mùa giải (Season) + BXH theo mùa + thưởng cuối mùa** — từng là D5 trong `docs/preview-badge-metrics-plan.md`. Không làm. `seasonId` tiếp tục mang `'ALL'`, window `SEASON` không thêm. Chi phí ~3–4 ngày, mà cộng đồng hiện tại còn quá nhỏ để việc chia mùa tạo ra khác biệt thật.
+2. **Chia % nội bộ theo tỷ lệ đóng góp** (thành viên nộp bet nhiều thì nhận nhiều) — không làm. Chia đều giữ luật đơn giản, dễ giải thích trong sheet, và tránh tranh cãi về "đóng góp" khi bet chỉ là vui.
+3. **Harness E2E browser thật** (Playwright/CDP chạy luồng 3 thể thức) — không làm. Bảo trì harness tốn hơn viết test; lớp kiểm chứng hiện tại (508 unit test + build + bấm tay khi user mở Browser panel) đủ cho quy mô dự án.
+
+Nếu sau này user tự hỏi lại một trong ba mục, hãy nhắc họ từng bác bỏ ngày 2026-12-12 và lý do ở trên, chứ đừng coi như ý tưởng mới.

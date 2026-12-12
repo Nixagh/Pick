@@ -242,7 +242,7 @@ Xếp theo **giá trị / chi phí**, ưu tiên thứ đã có dữ liệu nhưn
 
 ### 4.2 P2 — Trung bình, mở khoá hệ thống dài hạn
 
-- **Mùa giải (Season) + BXH theo mùa + thưởng cuối mùa.** `seasonId`/`BADGE_SEASON_ALL` (`packages/shared/src/badges.ts:96`) **đã chừa sẵn** trong schema và unique index `(badgeCode, userId, seasonId)`; chỉ thiếu Season model + UI + window `SEASON`. Đây là mảnh ghép khiến huy hiệu "đương kim" (LIVE) và phần thưởng ngoại trang có ý nghĩa dài hạn. Chi phí ~3–4 ngày. **Quyết định D5.**
+- **[KHÔNG LÀM — bác bỏ 2026-12-12] Mùa giải (Season) + BXH theo mùa + thưởng cuối mùa.** `seasonId`/`BADGE_SEASON_ALL` (`packages/shared/src/badges.ts:96`) **đã chừa sẵn** trong schema và unique index `(badgeCode, userId, seasonId)`; chỉ thiếu Season model + UI + window `SEASON`. Đây là mảnh ghép khiến huy hiệu "đương kim" (LIVE) và phần thưởng ngoại trang có ý nghĩa dài hạn. Chi phí ~3–4 ngày. **Quyết định D5 — đã chốt không làm, lý do ở `docs/format-stats-bet-payment-plan.md` mục 10.**
 - **Recap server-side + OG link (P5 đã ghi trong `docs/recap-profile-badges-plan.md`).** Share lên Zalo/FB hiện chỉ ra ảnh tải tay. **Ràng buộc:** PROD đang HTTP-only (memory `deploy-http-only`) → crawler OG không đọc được; cần HTTPS hoặc chấp nhận chỉ tải ảnh. Nên làm phần render server-side trước, OG để sau.
 - **OBS/broadcast overlay** (scoreboard, pick ticker, QR join) — đã nêu trong `PROJECT_REVIEW.md` Phase 3; phòng đã có sẵn `ROOM_STATE_UPDATE` để nuôi overlay, chỉ cần route read-only + token riêng.
 
@@ -261,7 +261,7 @@ Auction Draft, Duck Race, ELO/Glicko, tournament bracket, Redis adapter/scale ng
 
 **Batch 1 (đợt này — D6):** P0 mục 1 + Preview 2.1/2.2/2.4/2.5/2.7 + Chỉ số **Lớp A + B** + "Lịch sử token & lịch sử quay gacha". Chi tiết phạm vi ở mục 7.1.
 **Batch 2 (chưa chốt ngày):** icon gallery 2.3 + thống kê/kỷ lục minigame + lịch sử kèo xuyên trận.
-**Batch 3 (chưa chốt ngày):** Season (D5) + inbox thành tích; Lớp C chỉ mở lại nếu admin thật sự cần công thức.
+**Batch 3 (chốt 2026-12-12):** Season bị bác bỏ (D5); inbox thành tích vẫn để ngỏ; Lớp C chỉ mở lại nếu admin thật sự cần công thức.
 
 Lý do: Batch 1 đều là UI/chỉ số trên dữ liệu đã có, không đổi schema phòng, không đụng luồng trận đang chạy → rủi ro thấp, thấy được ngay. Phần duy nhất chạm tầng dùng chung là `RecentMatchRecord` (cho `role`/`teamCount` của Lớp B) → phải đo cả API leaderboard.
 
@@ -303,7 +303,7 @@ Lý do: Batch 1 đều là UI/chỉ số trên dữ liệu đã có, không đ�
 | D2 | Icon gallery trong admin | **Hoãn sang Batch 2** | Đợt này giữ GLYPH/EMOJI/upload; chỉ thêm ghi chú "màu không đổi được SVG dựng sẵn" vào ô màu (mục 2.2). |
 | D3 | Avatar trong phòng | **Giữ lưu ngay** | Không đụng `RoomProfileManager`; mục 2.6 **loại khỏi phạm vi**. |
 | D4 | Mức tự do của Chỉ số | **Lớp A + B** | ~18 metric mới + `filters` (role/minigame/context/clanId/teamCount/betOutcome). **Không** làm Lớp C (công thức AST/COMPOSITE) đợt này. |
-| D5 | Mùa giải | **Hoãn** | `seasonId` tiếp tục `'ALL'`; window `SEASON` chưa làm. |
+| D5 | Mùa giải | **[KHÔNG LÀM]** — chốt 2026-12-12 | `seasonId` tiếp tục `'ALL'`; window `SEASON` không thêm. Lý do: `docs/format-stats-bet-payment-plan.md` mục 10. |
 | D6 | Tính năng mới đợt đầu | **Batch 1** | Chỉ "Lịch sử token + lịch sử quay gacha". Thống kê minigame / lịch sử kèo / inbox để Batch 2–3. |
 | D7 | Phạm vi preview | **Admin + người dùng** | Làm 2.1, 2.2, 2.4, 2.5, 2.7. Giữ `AvatarPicker` không khung và equip optimistic. |
 
@@ -335,6 +335,6 @@ Lý do: Batch 1 đều là UI/chỉ số trên dữ liệu đã có, không đ�
 | 3. Lớp B (bộ lọc chiều) | **Xong** | `RecentMatchRecord` thêm vai trò/số đội; lọc trận, hoạt động và kỷ lục |
 | 3. Lớp C (công thức AST) | **Hoãn** (D4) | Không làm đợt này |
 | 4.1 Lịch sử token + lượt quay | **Xong** | 2 endpoint phân trang + modal 2 tab trong Tài khoản |
-| D5 Season / 4.2–4.4 | **Chưa làm** | Theo kế hoạch Batch 2–3 |
+| D5 Season / 4.2–4.4 | **[KHÔNG LÀM]** | Season bác bỏ 2026-12-12; 4.2–4.4 vẫn để ngỏ |
 
 **Kiểm chứng:** `npm run build` pass, `npm test` 242/242, `npm run lint` 0 lỗi (17 warning cũ). Trên `localhost:4000`: card nhận diện + toggle, lịch sử token 30 mục/lượt quay 15 mục, modal Thử đồ, drawer pool (0.5/5/14.5/30/50%), form admin hiện panel preview và "1 người sẽ nhận", bộ lọc vai trò đổi mô tả + tính lại ứng viên về 0.

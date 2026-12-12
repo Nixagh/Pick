@@ -7,8 +7,14 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Cùng dải green mặc định của Tailwind; thiếu 100-400 từng khiến mọi class
+        // brand-300/400 trong UI không sinh CSS và chữ rơi về màu kế thừa.
         brand: {
           50: '#f0fdf4',
+          100: '#dcfce7',
+          200: '#bbf7d0',
+          300: '#86efac',
+          400: '#4ade80',
           500: '#22c55e',
           600: '#16a34a',
           700: '#15803d',

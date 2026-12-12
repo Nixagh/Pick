@@ -3,16 +3,17 @@
  * Đẩy bản build lên PROD qua SFTP (Pterodactyl không cho exec từ xa).
  *
  *   node tools/deploy.cjs              # dry-run: in danh sách file sẽ đẩy
- *   node tools/deploy.cjs --apply      # đẩy thật
+ *   node tools/deploy.cjs --apply      # đẩy thật, xác minh byte rồi mới ghi manifest
  *   node tools/deploy.cjs --full       # bỏ qua manifest, đẩy toàn bộ
+ *   node tools/deploy.cjs --no-verify  # bỏ bước xác minh (chỉ khi PROD trả `ls -l` lạ)
  *
  * Chỉ đụng vào bản build, ảnh icon huy hiệu dựng sẵn và file khởi động. Không bao giờ chạm
  * .env, apps/server/uploads (BGM + icon huy hiệu admin tải lên) hay ảnh ngoại trang
  * (--with-assets mới đẩy cả apps/server/assets).
  *
- * PROD là SFTP-only nên không đọc được dung lượng thật phía server để so sánh; vì vậy
- * ".deploy-manifest.json" ở máy dev là bản ghi duy nhất về thứ đang nằm trên PROD
- * (sha256 từng file). Đẩy xong mới ghi manifest — sftp lỗi thì manifest vẫn như cũ.
+ * PROD là SFTP-only nên không đọc được sha256 phía server; ".deploy-manifest.json" ở máy dev
+ * ghi sha256 từng file và chỉ được coi là đáng tin khi file đó đã xác nhận bằng `ls -l`
+ * (so kích thước byte). Tệp chưa xác nhận bị xoá khỏi manifest nên lần sau tự đẩy lại.
  *
  * Cấu hình qua biến môi trường: DEPLOY_SFTP_HOST, DEPLOY_SFTP_USER,
  * DEPLOY_SFTP_PORT (2022), DEPLOY_SFTP_KEY (đường dẫn private key). Các biến này đọc được
@@ -52,6 +53,8 @@ const APPLY = process.argv.includes('--apply');
 const WITH_ASSETS = process.argv.includes('--with-assets');
 /** Ép đẩy lại mọi file, dùng khi nghi ngờ manifest không khớp với PROD thật. */
 const FULL = process.argv.includes('--full') || WITH_ASSETS;
+/** Bỏ bước xác minh byte sau khi đẩy — chỉ dùng nếu PROD trả định dạng `ls -l` khác dự kiến. */
+const NO_VERIFY = process.argv.includes('--no-verify');
 
 /** Bản hash của lần đẩy gần nhất thành công. */
 const MANIFEST_FILE = path.join(ROOT, '.deploy-manifest.json');
@@ -170,6 +173,72 @@ const delta = (files, manifest) => {
   return { hashes, toPush, skipped: files.filter((file) => !toPush.includes(file)) };
 };
 
+const sftpArgs = (batchFile) => [
+  '-b', batchFile,
+  '-P', PORT,
+  '-i', KEY,
+  '-o', 'BatchMode=yes',
+  '-o', 'IdentitiesOnly=yes',
+  '-o', 'StrictHostKeyChecking=accept-new',
+  `${USER}@${HOST}`,
+];
+
+/**
+ * Chạy một batch sftp. `capture` dùng cho các lệnh đọc (`ls -l`) cần parse output;
+ * batch đẩy thì để stdio inherit vì người dùng phải thấy tiến độ từng `put`.
+ */
+const runSftp = (label, commands, { capture = false } = {}) => {
+  const batchFile = path.join(os.tmpdir(), `deploy-batch-${label}.txt`);
+  fs.writeFileSync(batchFile, `${commands.join('\n')}\n`);
+  return spawnSync('sftp', sftpArgs(batchFile), capture
+    ? { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' }
+    : { stdio: 'inherit' });
+};
+
+/**
+ * Xác minh các file vừa đẩy bằng `ls -l`: so kích thước byte với bản local.
+ * Mỗi thư mục một lần nối riêng vì sftp in danh sách mà không ghi tên thư mục, gộp nhiều
+ * `ls` vào một batch sẽ không biết dòng nào thuộc đâu. Các file ở gốc repo liệt kê từng cái
+ * để không phải `ls -l .` (trên PROD có cả node_modules và thư mục data).
+ */
+const verifyPushed = (list) => {
+  const byDir = new Map();
+  for (const file of list) {
+    const dir = path.posix.dirname(file);
+    if (!byDir.has(dir)) byDir.set(dir, []);
+    byDir.get(dir).push(file);
+  }
+  const remoteSize = new Map();
+  for (const [dir, group] of [...byDir.entries()].sort()) {
+    const commands = dir === '.'
+      ? group.map((file) => `ls -l ${file}`)
+      : [`ls -l ${dir}`];
+    console.log(`  xác minh ${dir === '.' ? '(gốc repo)' : dir} — ${group.length} file`);
+    const result = runSftp('ls', [...commands, 'bye'], { capture: true });
+    if (result.status !== 0) {
+      return { confirmed: [], failed: list, aborted: `ls ${dir} exit ${result.status}` };
+    }
+    for (const line of String(result.stdout).split(/\r?\n/)) {
+      const t = line.trim().split(/\s+/);
+      // Dòng thật: "-rw-r--r-- ? 999 987 2066 Nov 05 21:22 ten.file" — cột links là "?".
+      if (t.length < 7 || !/^[-dl][-rwxstT-]{9}$/.test(t[0])) continue;
+      const size = Number(t[4]);
+      const name = t[t.length - 1];
+      if (!Number.isFinite(size)) continue;
+      for (const file of group) {
+        if (path.posix.basename(file) === name) remoteSize.set(file, size);
+      }
+    }
+  }
+  const confirmed = [];
+  const failed = [];
+  for (const file of list) {
+    if (remoteSize.get(file) === fs.statSync(path.join(ROOT, file)).size) confirmed.push(file);
+    else failed.push(file);
+  }
+  return { confirmed, failed };
+};
+
 const main = () => {
   const files = collect();
   if (process.exitCode) return;
@@ -232,37 +301,43 @@ const main = () => {
     ...dirs.map((dir) => `-mkdir -p ${dir}`),
     ...toPush.map((file) => `put "${path.join(ROOT, file).replace(/\\/g, '/')}" "${file}"`),
     'bye',
-  ].join('\n');
+  ];
 
-  const batchFile = path.join(os.tmpdir(), 'deploy-batch.txt');
-  fs.writeFileSync(batchFile, `${batch}\n`);
+  const result = runSftp('push', batch);
 
-  const result = spawnSync(
-    'sftp',
-    [
-      '-b', batchFile,
-      '-P', PORT,
-      '-i', KEY,
-      '-o', 'BatchMode=yes',
-      '-o', 'IdentitiesOnly=yes',
-      '-o', 'StrictHostKeyChecking=accept-new',
-      `${USER}@${HOST}`,
-    ],
-    { stdio: 'inherit' }
-  );
-
-  if (result.status === 0) {
-    // Ghi manifest theo bản build hiện tại, không theo toPush: file bị bỏ qua cũng đã khớp PROD.
-    const entries = Object.fromEntries(files.map((file) => [file, hashes.get(file)]));
-    fs.writeFileSync(
-      MANIFEST_FILE,
-      `${JSON.stringify({ updatedAt: new Date().toISOString(), files: entries }, null, 2)}\n`
-    );
-    console.log(`\nĐã đẩy ${toPush.length} file và ghi lại manifest. Mở console Pterodactyl và gõ "restart".`);
-  } else {
+  if (result.status !== 0) {
     console.error(`sftp thoát với mã ${result.status} — manifest giữ nguyên, lần sau sẽ đẩy lại đủ.`);
     process.exitCode = result.status || 1;
+    return;
   }
+
+  const { confirmed, failed, aborted } = NO_VERIFY
+    ? { confirmed: toPush, failed: [] }
+    : verifyPushed(toPush);
+
+  // Manifest chỉ được phép chứa file đã xác nhận nằm trên PROD. Ghi cả file chưa xác nhận
+  // chính là cách PROD hôm 12/12 thiếu file CSS mà delta vẫn báo "đã ở đúng bản".
+  const entries = { ...manifest };
+  for (const file of confirmed) entries[file] = hashes.get(file);
+  for (const file of failed) delete entries[file];
+  for (const file of Object.keys(entries)) if (!files.includes(file)) delete entries[file];
+  fs.writeFileSync(
+    MANIFEST_FILE,
+    `${JSON.stringify({ updatedAt: new Date().toISOString(), files: entries }, null, 2)}\n`
+  );
+
+  if (failed.length > 0) {
+    console.error(
+      `\n${failed.length}/${toPush.length} file đã put nhưng không xác nhận được trên PROD` +
+        (aborted ? ` (dừng ở bước ${aborted})` : '') +
+        ':',
+    );
+    for (const file of failed) console.error(`  ${file}`);
+    console.error('Chúng bị xoá khỏi manifest nên lần chạy tới sẽ đẩy lại.');
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`\nĐã đẩy và xác nhận ${confirmed.length} file. Mở console Pterodactyl và gõ "restart".`);
 };
 
 main();
