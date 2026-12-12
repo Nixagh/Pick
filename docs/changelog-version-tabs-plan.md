@@ -129,7 +129,41 @@ Thêm vào `apps/server/test/changelog.test.cjs`:
 
 ## Không làm
 
-- Không đổi parser markdown, không thêm hệ ký hiệu mới.
+- Không đổi parser markdown ngoài tiền tố nhãn trục mô tả ở phần bổ sung dưới.
 - Không động backend/API nào (`/health` giữ nguyên payload).
 - Không đưa lịch sử release vào DB; tệp tĩnh vẫn là nguồn duy nhất.
 - Không tạo thẻ `.md` riêng cho từng version nhỏ lẻ — một mốc = một thẻ, như hiện tại.
+
+---
+
+# Bổ sung 12/12: nhãn trục Giao diện / Chức năng
+
+## Vấn đề
+
+- Một mốc phát hành thường trộn cả thay đổi hành vi lẫn thay đổi hình thức, đọc lướt không biết bản này
+  đổi UI chỗ nào.
+- Tách thành hai danh sách mốc riêng sẽ vỡ nguyên tắc "một mốc = một URL": hai trang cùng nói về v1.5.x,
+  link chia sẻ dễ trỏ sai, cột tab đôi số lượng mốc.
+
+## Quyết định
+
+- Giữ MỘT danh sách mốc. Trục là nhãn ở cấp nhóm ý, không phải cấp mốc.
+- Khai báo ngay trong tiêu đề markdown: `## Giao diện · Mới`, `## Chức năng · Sửa`. `readChangelogGroup`
+  cắt tiền tố thành field `track`; tiêu đề hiển thị chỉ còn "Mới" / "Sửa".
+- Thiếu tiền tố ⇒ `func`, nên thẻ cũ chưa gắn nhãn vẫn hiển thị hợp lý mà không phải sửa hàng loạt.
+- Không thêm field `tracks` vào `index.json`: phải bảo trì tay và có thể nói lệch so với nội dung tệp `.md`.
+- Panel chi tiết có dải chip `Tất cả · Chức năng · Giao diện` kèm số ý của từng trục, và nhãn nhỏ in cạnh
+  mỗi tiêu đề nhóm.
+- Lọc theo cụm (tiêu đề + các khối thuộc nó) chứ không theo từng khối, nếu không phần chữ sẽ rơi lại vào
+  nhóm phía trên và đọc thành sai nội dung.
+- Mốc nào không có nhóm thuộc trục nào thì chip của trục đó mờ và bấm không được. Đang lọc mà chuyển sang
+  mốc không có trục đó thì tự quay về `Tất cả` thay vì để panel trắng. Dòng đếm đổi thành
+  `4/9 điểm cập nhật` khi đang lọc.
+
+## Hệ quả phải nhớ
+
+- Gắn nhãn cho mốc cũ là sửa nội dung từng thẻ `.md`, không liên quan code. Quét CJK/Cyrillic trước khi commit.
+- Nhóm lai (vừa UI vừa hành vi) phải tách thành `## Giao diện · …` và `## Chức năng · …`, mỗi nhóm lặp lại
+  loại mốc. Ưu tách khi một bên có từ 2 ý trở lên; một ý lẻ thì xếp theo ý chính của nhóm.
+- Bump version thì phải build lại web vì chip header bake từ `package.json` lúc build.
+

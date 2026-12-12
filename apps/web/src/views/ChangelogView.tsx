@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Info, Loader2, RefreshCw, ScrollText, TriangleAlert } from 'lucide-react';
 import {
+  CHANGELOG_TRACK_LABELS,
   countChangelogPoints,
   formatAppVersion,
   formatChangelogDate,
@@ -12,6 +13,7 @@ import {
   type ChangelogEntryMeta,
   type ChangelogIndex,
   type ChangelogSegment,
+  type ChangelogTrack,
 } from '@banpick/shared';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { CACHE_TTL, queryKeys } from '../lib/queryKeys';
@@ -58,6 +60,39 @@ const useIsWide = (): boolean => {
   return wide;
 };
 
+type GroupBlock = Extract<ChangelogBlock, { kind: 'group' }>;
+
+/**
+ * Một tiêu đề nhóm kèm các khối nội dung thuộc nó. Bộ lọc phải ẩn theo cụm, nếu không
+ * phần chữ rơi lại vào nhóm phía trên và đọc thành sai nội dung.
+ */
+interface Section {
+  track: ChangelogTrack | null;
+  heading: GroupBlock | null;
+  blocks: ChangelogBlock[];
+}
+
+const buildSections = (blocks: ChangelogBlock[]): Section[] => {
+  const sections: Section[] = [];
+  for (const block of blocks) {
+    if (block.kind === 'group') {
+      sections.push({ track: block.track, heading: block, blocks: [] });
+    } else if (sections.length > 0) {
+      sections[sections.length - 1].blocks.push(block);
+    } else {
+      // Chữ đứng trước tiêu đề đầu tiên không thuộc trục nào, luôn hiển thị.
+      sections.push({ track: null, heading: null, blocks: [block] });
+    }
+  }
+  return sections;
+};
+
+/** Màu nhãn trục — chỉ dùng token có thật trong theme (`emerald` thuộc palette mặc định). */
+const TRACK_TONE: Record<ChangelogTrack, string> = {
+  func: 'border-slate-700 bg-slate-800 text-slate-400',
+  ui: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+};
+
 const Segments: React.FC<{ segments: ChangelogSegment[] }> = ({ segments }) => (
   <>
     {segments.map((segment, index) => {
@@ -80,7 +115,14 @@ const Block: React.FC<{ block: ChangelogBlock }> = ({ block }) => {
   switch (block.kind) {
     case 'group':
       return (
-        <h3 className="pt-1 text-[11px] font-bold uppercase tracking-wider text-brand-400">{block.title}</h3>
+        <h3 className="flex items-center gap-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-brand-400">
+          <span>{block.title}</span>
+          <span
+            className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold normal-case tracking-normal ${TRACK_TONE[block.track]}`}
+          >
+            {CHANGELOG_TRACK_LABELS[block.track]}
+          </span>
+        </h3>
       );
     case 'bullets':
       return (
@@ -134,6 +176,7 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({ slug, onSelect }) 
   const [blocks, setBlocks] = useState<ChangelogBlock[] | null>(null);
   const [bodyLoading, setBodyLoading] = useState(false);
   const [bodyError, setBodyError] = useState('');
+  const [trackFilter, setTrackFilter] = useState<ChangelogTrack | 'all'>('all');
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const { data, loading, error, refresh } = useCachedQuery<ChangelogIndex>({
     key: queryKeys.changelogIndex(),
@@ -226,6 +269,22 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({ slug, onSelect }) 
   };
 
   const points = blocks ? countChangelogPoints(blocks) : 0;
+  const sections = useMemo(() => buildSections(blocks ?? []), [blocks]);
+  const trackPoints = useMemo(() => {
+    const acc: Record<ChangelogTrack, number> = { func: 0, ui: 0 };
+    for (const section of sections) {
+      if (section.track) acc[section.track] += countChangelogPoints(section.blocks);
+    }
+    return acc;
+  }, [sections]);
+  // Chọn một trục rồi chuyển mốc có thể rơi vào mốc không có trục đó, nên bộ lọc thật
+  // phải suy lại từ dữ liệu của mốc đang xem thay vì giữ nguyên lựa chọn cũ.
+  const activeFilter: ChangelogTrack | 'all' =
+    trackFilter !== 'all' && trackPoints[trackFilter] > 0 ? trackFilter : 'all';
+  const visibleSections =
+    activeFilter === 'all' ? sections : sections.filter((section) => !section.track || section.track === activeFilter);
+  const shownPoints =
+    activeFilter === 'all' ? points : visibleSections.reduce((sum, section) => sum + countChangelogPoints(section.blocks), 0);
   const isStale = !!selected && !!latest && selected.id !== latest.id;
 
   return (
@@ -352,9 +411,47 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({ slug, onSelect }) 
                   <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
                     {formatChangelogDate(selected.date)}
                   </span>
-                  {points > 0 && <span className="text-[10px] text-slate-500">{points} điểm cập nhật</span>}
+                  {points > 0 && (
+                    <span className="text-[10px] text-slate-500">
+                      {activeFilter === 'all' ? points : `${shownPoints}/${points}`} điểm cập nhật
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-base font-bold text-white sm:text-lg">{selected.title}</h3>
+              </div>
+            )}
+
+            {!bodyLoading && !bodyError && sections.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo trục thay đổi">
+                {([
+                  ['all', 'Tất cả'],
+                  ['func', CHANGELOG_TRACK_LABELS.func],
+                  ['ui', CHANGELOG_TRACK_LABELS.ui],
+                ] as const).map(([key, label]) => {
+                  const count = key === 'all' ? points : trackPoints[key];
+                  const isActive = activeFilter === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setTrackFilter(key)}
+                      disabled={count === 0}
+                      aria-pressed={isActive}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        count === 0
+                          ? 'cursor-not-allowed opacity-40'
+                          : 'cursor-pointer'
+                      } ${
+                        isActive
+                          ? 'border-brand-500/40 bg-brand-500/15 text-emerald-300'
+                          : 'border-slate-700 bg-slate-800/60 text-slate-400 hover:bg-slate-700 hover:text-white'
+                      }`}
+                    >
+                      {label}
+                      <span className="ml-1 font-mono text-[10px] opacity-70">{count}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
 
@@ -397,7 +494,16 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({ slug, onSelect }) 
             {!bodyLoading && !bodyError && blocks && blocks.length === 0 && (
               <p className="text-xs text-slate-500">Mốc này chưa có nội dung.</p>
             )}
-            {!bodyLoading && !bodyError && blocks?.map((block, index) => <Block key={index} block={block} />)}
+            {!bodyLoading &&
+              !bodyError &&
+              visibleSections.map((section, index) => (
+                <React.Fragment key={index}>
+                  {section.heading && <Block block={section.heading} />}
+                  {section.blocks.map((block, inner) => (
+                    <Block key={inner} block={block} />
+                  ))}
+                </React.Fragment>
+              ))}
           </section>
         </div>
       )}

@@ -60,8 +60,19 @@ export interface ChangelogSegment {
   code?: boolean;
 }
 
+/**
+ * Nhãn phân loại theo trục "đọc để làm gì": `func` là hành vi, `ui` là hình thức.
+ * Tách khỏi loại mốc (Mới / Cải tiến / Sửa lỗi) vì một bản thường có cả hai.
+ */
+export type ChangelogTrack = 'func' | 'ui';
+
+export const CHANGELOG_TRACK_LABELS: Record<ChangelogTrack, string> = {
+  func: 'Chức năng',
+  ui: 'Giao diện',
+};
+
 export type ChangelogBlock =
-  | { kind: 'group'; title: string }
+  | { kind: 'group'; title: string; track: ChangelogTrack }
   | { kind: 'bullets'; items: ChangelogSegment[][] }
   | { kind: 'steps'; items: ChangelogSegment[][] }
   | { kind: 'note'; segments: ChangelogSegment[] }
@@ -109,9 +120,22 @@ export const sortChangelogEntries = (entries: readonly ChangelogEntryMeta[]): Ch
 const isBullet = (line: string): boolean => /^[-*]\s+/.test(line);
 const isStep = (line: string): boolean => /^\d+[.)]\s+/.test(line);
 
+const TRACK_PREFIX = /^(giao diện|chức năng)\s*(?:[·•:—–-]\s*(.*))?$/i;
+
+/**
+ * Tiêu đề nhóm có thể mở đầu bằng nhãn trục: `## Giao diện · Mới`. Không có nhãn thì coi là
+ * `func` vì phần lớn điểm cập nhật là hành vi, nhờ vậy thẻ cũ chưa gắn nhãn vẫn hiển thị đúng.
+ */
+export const readChangelogGroup = (raw: string): { title: string; track: ChangelogTrack } => {
+  const match = TRACK_PREFIX.exec(raw.trim());
+  if (!match) return { title: raw.trim(), track: 'func' };
+  const track: ChangelogTrack = match[1].toLowerCase() === 'giao diện' ? 'ui' : 'func';
+  return { title: match[2]?.trim() || CHANGELOG_TRACK_LABELS[track], track };
+};
+
 /**
  * Đọc markdown theo dòng, gộp gạch đầu dòng liên tiếp thành một khối.
- * Hỗ trợ đúng tập ký hiệu các tệp changelog dùng: `## nhóm`, `- gạch`, `1. bước`, `> ghi chú`.
+ * Hỗ trợ đúng tập ký hiệu các tệp changelog dùng: `## [nhãn trục ·] nhóm`, `- gạch`, `1. bước`, `> ghi chú`.
  */
 export const parseChangelogMarkdown = (md: string): ChangelogBlock[] => {
   const blocks: ChangelogBlock[] = [];
@@ -141,9 +165,9 @@ export const parseChangelogMarkdown = (md: string): ChangelogBlock[] => {
     }
     flush();
     if (line.startsWith('### ')) {
-      blocks.push({ kind: 'group', title: line.slice(4).trim() });
+      blocks.push({ kind: 'group', ...readChangelogGroup(line.slice(4)) });
     } else if (line.startsWith('## ')) {
-      blocks.push({ kind: 'group', title: line.slice(3).trim() });
+      blocks.push({ kind: 'group', ...readChangelogGroup(line.slice(3)) });
     } else if (line.startsWith('# ')) {
       continue;
     } else if (line.startsWith('>')) {

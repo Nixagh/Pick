@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-tracks",
+      "version": "v1.5.2",
+      "title": "Nhãn Giao diện / Chức năng",
+      "date": "2026-12-12",
+      "file": "2026-12-tracks.md",
+      "summary": "Mỗi nhóm ý trong mốc mang nhãn Giao diện hay Chức năng, kèm dải chip lọc theo trục trong panel chi tiết."
+    },
+    {
       "id": "2026-12-header",
       "version": "v1.5.1",
       "title": "Thanh đầu trang gọn lại",

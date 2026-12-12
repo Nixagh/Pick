@@ -98,6 +98,21 @@ describe('nội tuyến markdown của tab cập nhật', () => {
     assert.equal(blocks[0].items[0][0].text, '<img src=x onerror=alert(1)>');
   });
 
+  it('nhãn trục đứng trước tên nhóm bị tách khỏi tiêu đề hiển thị', () => {
+    const blocks = parseChangelogMarkdown(['## Giao diện · Mới', '- đổi header', '', '## Chức năng · Sửa', '- sửa kèo'].join('\n'));
+    assert.deepEqual(
+      blocks.map((b) => [b.kind, b.title, b.track]),
+      [['group', 'Mới', 'ui'], ['bullets', undefined, undefined], ['group', 'Sửa', 'func'], ['bullets', undefined, undefined]],
+    );
+  });
+
+  it('nhóm không có nhãn mặc định là chức năng, nhãn đứng một mình vẫn lấy được tên', () => {
+    assert.deepEqual(parseChangelogMarkdown('## Cải tiến')[0], { kind: 'group', title: 'Cải tiến', track: 'func' });
+    assert.deepEqual(parseChangelogMarkdown('## Giao diện')[0], { kind: 'group', title: 'Giao diện', track: 'ui' });
+    // Route /changelog/v1.5.1 có dấu chấm nhưng không phải tiêu đề nhóm.
+    assert.deepEqual(parseChangelogMarkdown('mở /changelog/v1.5.1')[0].kind, 'text');
+  });
+
   it('đếm số ý cho nhãn thẻ gập', () => {
     const blocks = parseChangelogMarkdown(['- a', '- b', '', '1. c', '', '> ghi chú'].join('\n'));
     assert.equal(countChangelogPoints(blocks), 3);

@@ -31,6 +31,12 @@ import type { DataScope } from "@banpick/shared";
 
 const app = express();
 const webDistPath = path.resolve(__dirname, "../../web/dist");
+/**
+ * Đuôi tệp tĩnh của bản build. Danh sách tường minh chứ không "có dấu chấm là tệp":
+ * route `/changelog/v1.5.1` cũng có dấu chấm nhưng vẫn phải rơi vào index.html.
+ */
+const STATIC_ASSET_PATTERN =
+  /\.(?:js|mjs|css|map|json|md|txt|csv|png|jpe?g|gif|webp|avif|ico|svg|woff2?|ttf|otf|mp3|mp4|webmanifest)$/i;
 const server = http.createServer(app);
 
 const allowedOrigins = config.corsOrigin
@@ -63,6 +69,10 @@ app.use(
       },
     },
     crossOriginEmbedderPolicy: false,
+    // COOP và Origin-Agent-Cluster là "powerful feature": trình duyệt bỏ qua trên origin không
+    // bảo mật nên chỉ tổ hai dòng lỗi ở console. Bật lại khi deploy có HTTPS.
+    crossOriginOpenerPolicy: config.httpsEnabled ? { policy: "same-origin" } : false,
+    originAgentCluster: config.httpsEnabled ? true : false,
     strictTransportSecurity: config.httpsEnabled ? undefined : false,
   })
 );
@@ -165,6 +175,11 @@ app.use("/api/rank-sync", rankSyncRouter);
 app.get("*", (req, res, next) => {
   if (req.path === "/api" || req.path.startsWith("/api/")) {
     return next();
+  }
+  // express.static đã chạy mà vẫn tới đây nghĩa là tệp thiếu. Trả index.html cho đường dẫn
+  // có đuôi tĩnh khiến bundle thiếu file chỉ hiện ra thành lỗi MIME khó đọc thay vì 404 rõ ràng.
+  if (STATIC_ASSET_PATTERN.test(req.path)) {
+    return res.status(404).type("text/plain").send(`Not found: ${req.path}`);
   }
   return res.sendFile(path.join(webDistPath, "index.html"), (error) => {
     if (error) next(error);
