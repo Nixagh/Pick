@@ -25,6 +25,7 @@ const {
 
 mongoStore.saveRoomWhenFinished = async () => {};
 mongoStore.findRecentParticipationRooms = async () => [];
+mongoStore.findUserCreatedAtByUserIds = async () => new Map();
 
 const TEAM_WINNER = 'team-winner';
 

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-spin-payment",
+      "version": "v1.6.0",
+      "title": "Bốc Top bù trọng số và bảng chia tiền QR",
+      "date": "2026-12-17",
+      "file": "2026-12-spin-payment.md",
+      "summary": "Hệ số bù bốc Top suy từ 20 trận sau ngày tạo tài khoản (trần ×2), kèm trình cắt QR vuông, ảnh xuất có lề, chip gợi ý người ngoài cuộc 5% và ô chọn trận nạp qua API nhẹ."
+    },
+    {
       "id": "2026-12-tracks",
       "version": "v1.5.2",
       "title": "Nhãn Giao diện / Chức năng",

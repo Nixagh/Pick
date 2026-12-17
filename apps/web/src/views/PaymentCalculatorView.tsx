@@ -14,6 +14,7 @@ import {
   Info,
   Link2,
   Loader2,
+  Maximize2,
   Plus,
   QrCode,
   RefreshCw,
@@ -31,14 +32,16 @@ import {
   EXCEPTION_DIRECTIONS,
   EXCEPTION_DIRECTION_LABELS,
   EXCEPTION_MODE_LABELS,
+  EXCEPTION_SUGGEST_PERCENT,
   ExceptionDirection,
   PaymentExceptionInput,
+  PaymentOutsiderSuggestion,
   PaymentSheetPayload,
   ResolvedTeamFormat,
   SHEET_EXCEPTION_LIMIT,
-  SHEET_QR_LIMIT,
   betUnitFromPercent,
   betUnitPercentOf,
+  collectPaymentOutsiders,
   describeBetRules,
   exceptionAmountOf,
   foldSheetName as foldText,
@@ -59,6 +62,10 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { SheetsLibrary } from '../components/SheetsLibrary';
 import { CalcStepChips } from '../components/CalcStepChips';
+import { QrCropEditor } from '../components/payment/QrCropEditor';
+import { QrZoomViewer } from '../components/payment/QrZoomViewer';
+import { padImage, padImageBlob } from '../lib/qrImage';
+import { copyImageBlob, copyText as copyPlainText } from '../lib/browser';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { authFetch, readApiError } from '../lib/authApi';
 import { playSfx } from '../lib/sfx';
@@ -93,7 +100,7 @@ interface HistoryListItem {
 /** Dựng bảng chia tiền từ một trận đã chốt: hạng trận, kết quả kèo và thành viên lấy từ snapshot. */
 const buildSheetFromRoom = (
   room: any
-): { payload: PaymentSheetPayload; betRulesText: string } => {
+): { payload: PaymentSheetPayload; betRulesText: string; members: PaymentOutsiderSuggestion[] } => {
   const ranking = room?.matchSummary?.ranking;
   if (!ranking?.finalizedAt || !Array.isArray(ranking.teamResults)) {
     throw new Error('Trận này chưa chốt xếp hạng nên không có dữ liệu để tính');
@@ -130,6 +137,12 @@ const buildSheetFromRoom = (
   }
 
   return {
+    members: (Array.isArray(room.allPlayers) ? room.allPlayers : [])
+      .map((player: any) => ({
+        displayName: String(player?.displayName ?? '').trim(),
+        ...(player?.userId ? { userId: String(player.userId) } : {}),
+      }))
+      .filter((player: PaymentOutsiderSuggestion) => player.displayName),
     payload: sanitizePaymentSheetPayload({
       ...(format ? { format } : {}),
       roomCode: room.code,
@@ -160,7 +173,13 @@ const dateTime = (stamp: number): string =>
 
 const QR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
-/** Đọc ảnh dán/chọn thành data URL; ảnh lạ định dạng hoặc vượt trần payload thì báo lỗi rõ ràng. */
+/**
+ * Trần ảnh gốc được mở trong trình cắt. Ảnh điện thoại chụp thường vài MB nên chỉ chặn ở mức
+ * này; trần `SHEET_QR_LIMIT` của payload áp dụng cho ảnh vuông sau khi cắt lại.
+ */
+const QR_INTAKE_LIMIT = 4 * 1024 * 1024;
+
+/** Đọc ảnh dán/chọn thành data URL; ảnh lạ định dạng hoặc quá nặng thì báo lỗi rõ ràng. */
 const readQrFile = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     if (!QR_TYPES.includes(file.type)) {
@@ -172,8 +191,8 @@ const readQrFile = (file: File): Promise<string> =>
       const dataUrl = String(reader.result ?? '');
       if (!dataUrl.startsWith('data:image/')) {
         reject(new Error('Không đọc được ảnh QR'));
-      } else if (dataUrl.length > SHEET_QR_LIMIT) {
-        reject(new Error(`Ảnh QR vượt ${Math.round(SHEET_QR_LIMIT / 1024)}KB — nén nhỏ lại rồi dán lại`));
+      } else if (dataUrl.length > QR_INTAKE_LIMIT) {
+        reject(new Error(`Ảnh gốc vượt ${Math.round(QR_INTAKE_LIMIT / (1024 * 1024))}MB — nén nhỏ lại rồi dán lại`));
       } else {
         resolve(dataUrl);
       }
@@ -193,9 +212,11 @@ const viewerKeysOf = (user: { displayName?: string; username?: string } | null):
 /** Dropdown chọn trận: mới nhất trước, tìm theo mã/tên đội/ngày, điều hướng bằng phím. */
 const MatchDropdown: React.FC<{
   rooms: HistoryListItem[];
-  loading: boolean;
+  listLoading: boolean;
+  listError: string;
+  onRetry: () => void;
   onPick: (roomId: string) => void;
-}> = ({ rooms, loading, onPick }) => {
+}> = ({ rooms, listLoading, listError, onRetry, onPick }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -236,15 +257,33 @@ const MatchDropdown: React.FC<{
     <div ref={boxRef} className="relative">
       <button
         type="button"
-        disabled={loading || sorted.length === 0}
+        disabled={listLoading || (!listError && sorted.length === 0)}
         onClick={() => setOpen((prev) => !prev)}
         className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-left text-xs font-semibold text-slate-200 hover:border-brand-500 disabled:opacity-50 cursor-pointer"
       >
-        <span className="truncate">
-          {sorted.length ? `${sorted.length} trận đã kết thúc — chọn để nạp bảng` : 'Chưa có trận nào đã kết thúc'}
+        <span className="flex min-w-0 items-center gap-2">
+          {listLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-brand-400" />}
+          <span className="truncate">
+            {listLoading
+              ? 'Đang tải danh sách trận đã kết thúc…'
+              : listError
+                ? listError
+                : sorted.length
+                  ? `${sorted.length} trận đã kết thúc — chọn để nạp bảng`
+                  : 'Chưa có trận nào đã kết thúc'}
+          </span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
+
+      {listError && sorted.length === 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-rose-300">
+          <span>{listError}</span>
+          <button type="button" onClick={onRetry} className={EXPORT_BTN_CLASS}>
+            <RefreshCw className="h-3.5 w-3.5" /> Thử lại
+          </button>
+        </div>
+      )}
 
       {open && (
         <div className="absolute left-0 right-0 z-30 mt-1 overflow-hidden rounded-xl border border-slate-700 bg-slate-950 shadow-xl shadow-black/40">
@@ -273,6 +312,11 @@ const MatchDropdown: React.FC<{
             />
           </div>
           <ul className="max-h-72 overflow-y-auto py-1">
+            {listLoading && (
+              <li className="flex items-center gap-2 px-3 py-3 text-[11px] text-slate-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-400" /> Đang tải…
+              </li>
+            )}
             {filtered.map((room, index) => (
               <li key={room.id}>
                 <button
@@ -292,8 +336,10 @@ const MatchDropdown: React.FC<{
                 </button>
               </li>
             ))}
-            {filtered.length === 0 && (
-              <li className="px-3 py-3 text-[11px] text-slate-500">Không có trận khớp “{query}”.</li>
+            {!listLoading && filtered.length === 0 && (
+              <li className="px-3 py-3 text-[11px] text-slate-500">
+                {listError || `Không có trận khớp “${query}”.`}
+              </li>
             )}
           </ul>
         </div>
@@ -455,6 +501,10 @@ const ExceptionNameInput: React.FC<{
   const [active, setActive] = useState(0);
   // Số thứ tự lượt tìm: kết quả cũ quay về sau bị bỏ để danh sách không nhảy ngược.
   const seq = useRef(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const focusedRef = useRef(false);
+  // Người dùng đã đóng rồi (chọn xong, bấm ra ngoài) thì kết quả về sau không được mở lại.
+  const dismissedRef = useRef(false);
 
   useEffect(() => {
     const query = value.trim();
@@ -471,7 +521,8 @@ const ExceptionNameInput: React.FC<{
           if (seq.current !== token) return;
           setItems(list);
           setActive(0);
-          setOpen(list.length > 0);
+          // Chọn xong là value đổi nên effect chạy lại: mở tiếp khi ô còn focus và chưa bị đóng.
+          setOpen(list.length > 0 && focusedRef.current && !dismissedRef.current);
         })
         .catch(() => {
           if (seq.current === token) setItems([]);
@@ -480,13 +531,26 @@ const ExceptionNameInput: React.FC<{
     return () => window.clearTimeout(timer);
   }, [value]);
 
+  useEffect(() => {
+    if (!open) return;
+    // Bấm ra ngoài thường không làm mất focus (nút tắt, vùng chữ), nên phải dò pointerdown.
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current?.contains(event.target as Node)) return;
+      dismissedRef.current = true;
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [open]);
+
   const pick = (item: UserSuggestItem): void => {
     onPick(item);
+    dismissedRef.current = true;
     setOpen(false);
   };
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <div
         title={
           linked
@@ -500,9 +564,21 @@ const ExceptionNameInput: React.FC<{
         {linked && <UserCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />}
         <input
           value={value}
-          onChange={(event) => onInput(event.target.value)}
-          onFocus={() => items.length > 0 && setOpen(true)}
-          onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+          onChange={(event) => {
+            // Gõ lại là người dùng muốn tìm tiếp nên bỏ trạng thái đã đóng.
+            dismissedRef.current = false;
+            onInput(event.target.value);
+          }}
+          onFocus={() => {
+            focusedRef.current = true;
+            dismissedRef.current = false;
+            if (items.length > 0) setOpen(true);
+          }}
+          onBlur={() => {
+            focusedRef.current = false;
+            // trễ nhẹ để blur trước khi bấm kịp đóng trước mousedown của một số trình duyệt.
+            window.setTimeout(() => setOpen(false), 120);
+          }}
           onKeyDown={(event) => {
             if (!open || items.length === 0) return;
             if (event.key === 'ArrowDown') {
@@ -515,6 +591,7 @@ const ExceptionNameInput: React.FC<{
               event.preventDefault();
               pick(items[active]);
             } else if (event.key === 'Escape') {
+              dismissedRef.current = true;
               setOpen(false);
             }
           }}
@@ -555,10 +632,29 @@ const ExceptionNameInput: React.FC<{
 const ExceptionsEditor: React.FC<{
   rows: PaymentExceptionInput[];
   pot: number;
+  suggestions: PaymentOutsiderSuggestion[];
   onChange: (rows: PaymentExceptionInput[]) => void;
-}> = ({ rows, pot, onChange }) => {
+}> = ({ rows, pot, suggestions, onChange }) => {
   const patchRow = (index: number, patch: Partial<PaymentExceptionInput>): void =>
     onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+
+  const usedNames = new Set(rows.map((row) => foldText(row.displayName)).filter(Boolean));
+  const pending = suggestions.filter((item) => !usedNames.has(foldText(item.displayName)));
+
+  /** Bấm chip là thêm dòng thật, % và hướng sửa/xóa y như dòng nhập tay. */
+  const addSuggestion = (item: PaymentOutsiderSuggestion): void => {
+    if (rows.length >= SHEET_EXCEPTION_LIMIT) return;
+    onChange([
+      ...rows,
+      {
+        displayName: item.displayName,
+        ...(item.userId ? { userId: item.userId } : {}),
+        mode: 'PERCENT',
+        value: EXCEPTION_SUGGEST_PERCENT,
+        direction: 'IN',
+      },
+    ]);
+  };
 
   return (
     <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
@@ -577,6 +673,30 @@ const ExceptionsEditor: React.FC<{
           <Plus className="h-3.5 w-3.5" /> Thêm dòng
         </button>
       </div>
+
+      {pending.length > 0 && (
+        <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2 py-2">
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Gợi ý · {pending.length} người không có mặt trong phòng
+          </p>
+          <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+            {pending.map((item) => (
+              <button
+                key={item.userId || item.displayName}
+                type="button"
+                onClick={() => addSuggestion(item)}
+                disabled={rows.length >= SHEET_EXCEPTION_LIMIT}
+                title={`Thêm dòng cho ${item.displayName} · có tài khoản trong hệ thống nhưng không đứng trong phòng trận này · nộp ${EXCEPTION_SUGGEST_PERCENT}% tổng tiền — đổi hướng, sửa % hoặc xóa như dòng thường`}
+                className="flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-slate-300 hover:border-brand-500/60 hover:text-brand-200 disabled:opacity-40 cursor-pointer"
+              >
+                <Plus className="h-3 w-3" />
+                {item.displayName}
+                <span className="font-mono text-slate-500">{EXCEPTION_SUGGEST_PERCENT}%</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {rows.length === 0 && (
         <p className="text-[11px] text-slate-500">
@@ -651,7 +771,7 @@ const ExceptionsEditor: React.FC<{
   );
 };
 
-/** Ô QR: dán (Ctrl+V), kéo thả tệp hoặc bấm chọn ảnh; chỉ nhận PNG/JPG/WEBP dưới trần payload. */
+/** Ô QR: dán (Ctrl+V), kéo thả tệp hoặc bấm chọn ảnh → mở trình cắt vuông, xem lại bằng cách phóng to. */
 const QrUploader: React.FC<{ qr?: string; hint: string; onChange: (qr?: string) => void }> = ({
   qr,
   hint,
@@ -659,14 +779,14 @@ const QrUploader: React.FC<{ qr?: string; hint: string; onChange: (qr?: string) 
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [editingSrc, setEditingSrc] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
 
+  /** Ảnh vừa chọn chưa phải ảnh cuối: đưa vào trình cắt để người soạn lấy đúng vùng mã. */
   const ingest = (file: File | undefined | null): void => {
     if (!file) return;
     readQrFile(file)
-      .then((dataUrl) => {
-        onChange(dataUrl);
-        notify.success('Đã nạp ảnh QR vào bảng chia sẻ');
-      })
+      .then(setEditingSrc)
       .catch((err: Error) => notify.error(err.message));
   };
 
@@ -691,7 +811,9 @@ const QrUploader: React.FC<{ qr?: string; hint: string; onChange: (qr?: string) 
         }`}
       >
         <ImagePlus className="h-5 w-5 text-slate-600" />
-        <p className="text-slate-400">Bấm vào đây rồi dán (Ctrl+V), hoặc kéo ảnh PNG/JPG/WEBP vào.</p>
+        <p className="text-slate-400">
+          Bấm vào đây rồi dán (Ctrl+V), hoặc kéo ảnh PNG/JPG/WEBP vào — ảnh sẽ mở ra trình cắt vuông.
+        </p>
         <div className="flex gap-2">
           <button
             type="button"
@@ -722,16 +844,56 @@ const QrUploader: React.FC<{ qr?: string; hint: string; onChange: (qr?: string) 
         />
       </div>
       {qr ? (
-        <div className="flex items-center gap-3">
-          <img
-            src={qr}
-            alt="Mã QR chuyển khoản"
-            className="h-28 w-28 shrink-0 rounded-lg border border-slate-700 bg-white object-contain p-1"
-          />
-          <p className="text-[11px] text-slate-400">{hint}</p>
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => setPreviewing(true)}
+            title="Phóng to ảnh QR"
+            className="shrink-0 cursor-zoom-in rounded-lg border border-slate-700 bg-white p-1 transition-colors hover:border-brand-500"
+          >
+            <img
+              src={qr}
+              alt="Mã QR chuyển khoản"
+              className="h-28 w-28 rounded object-contain"
+            />
+          </button>
+          <div className="min-w-0 space-y-1.5">
+            <p className="text-[11px] text-slate-400">{hint}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingSrc(qr)}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:text-white cursor-pointer"
+              >
+                Chỉnh cắt vuông
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewing(true)}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:text-white cursor-pointer"
+              >
+                Phóng to
+              </button>
+            </div>
+          </div>
         </div>
       ) : (
         <p className="text-[11px] text-slate-500">{hint}</p>
+      )}
+
+      {editingSrc && (
+        <QrCropEditor
+          src={editingSrc}
+          onCancel={() => setEditingSrc(null)}
+          onApply={(dataUrl) => {
+            onChange(dataUrl);
+            setEditingSrc(null);
+            notify.success('Đã cắt ảnh QR thành hình vuông');
+          }}
+        />
+      )}
+      {previewing && qr && (
+        <QrZoomViewer src={qr} alt="Mã QR chuyển khoản" onClose={() => setPreviewing(false)} />
       )}
     </div>
   );
@@ -739,6 +901,12 @@ const QrUploader: React.FC<{ qr?: string; hint: string; onChange: (qr?: string) 
 
 const EXPORT_BTN_CLASS =
   'flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:text-white disabled:opacity-50 cursor-pointer';
+
+const EXPORT_BG = '#020617';
+/** Ảnh chụp theo pixelRatio 2 nên lề 56 px thiết bị ≈ 28 px trên màn hình. */
+const EXPORT_PAD_PX = 56;
+/** Mép dưới rộng hơn để dòng cuối không dính sát biên khi dán ảnh vào nhóm chat. */
+const EXPORT_PAD_BOTTOM_PX = 104;
 
 /**
  * Bảng chỉ có giá trị khi cả bàn đọc được, nên xuất ra chữ để dán vào chat hoặc ra ảnh để gửi.
@@ -748,18 +916,26 @@ const SheetExportBar: React.FC<{ payload: PaymentSheetPayload }> = ({ payload })
   const [busy, setBusy] = useState<'png' | null>(null);
   const fileName = payload.roomCode ? `chia-${payload.roomCode}` : 'chia-tien';
 
+  /** html-to-image cắt đúng khung nên chữ áp sát mép ảnh — chèn lề tối quanh toàn bộ nội dung. */
   const capturePng = async (): Promise<Blob | null> => {
     const node = document.getElementById('sheet-result-body');
     if (!node) return null;
     setBusy('png');
     try {
       // skipFonts vì CSP chặn tải Google Fonts, còn nền phải lấy màu của trang để chữ không mất nét.
-      return await toBlob(node, {
+      const raw = await toBlob(node, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: '#020617',
+        backgroundColor: EXPORT_BG,
         skipFonts: true,
       });
+      return raw
+        ? await padImageBlob(raw, {
+            background: EXPORT_BG,
+            padPx: EXPORT_PAD_PX,
+            padBottomPx: EXPORT_PAD_BOTTOM_PX,
+          })
+        : null;
     } catch {
       return null;
     } finally {
@@ -784,31 +960,22 @@ const SheetExportBar: React.FC<{ payload: PaymentSheetPayload }> = ({ payload })
   };
 
   const copyImage = (): void => {
-    if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-      notify.warning('Trình duyệt không cho copy ảnh, hãy dùng nút Tải xuống');
-      return;
-    }
-    void capturePng().then((blob) => {
+    void capturePng().then(async (blob) => {
       if (!blob) {
         notify.warning('Không chụp được ảnh bảng, thử lại lần nữa');
         return;
       }
-      navigator.clipboard
-        .write([new ClipboardItem({ 'image/png': blob })])
-        .then(() => notify.success('Đã copy ảnh bảng'))
-        .catch(() => notify.warning('Không copy được ảnh, hãy dùng nút Tải xuống'));
+      // PROD chạy HTTP nên Clipboard API có thể không tồn tại — helper đã lo đường dự phòng.
+      if (await copyImageBlob(blob)) notify.success('Đã copy ảnh bảng');
+      else notify.warning('Trang đang chạy HTTP nên trình duyệt chặn copy ảnh — dùng Tải ảnh PNG, hoặc chuột phải vào ảnh xem trước');
     });
   };
 
   const copyText = (): void => {
-    if (!navigator.clipboard) {
-      notify.warning('Trình duyệt không cho copy, hãy bôi đen bảng rồi Ctrl+C');
-      return;
-    }
-    navigator.clipboard
-      .writeText(paymentSheetToText(payload))
-      .then(() => notify.success('Đã copy bảng dạng chữ'))
-      .catch(() => notify.warning('Không copy được, hãy bôi đen bảng rồi Ctrl+C'));
+    void copyPlainText(paymentSheetToText(payload)).then((ok) => {
+      if (ok) notify.success('Đã copy bảng dạng chữ');
+      else notify.warning('Không copy được, hãy bôi đen bảng rồi Ctrl+C');
+    });
   };
 
   return (
@@ -824,6 +991,95 @@ const SheetExportBar: React.FC<{ payload: PaymentSheetPayload }> = ({ payload })
       <button type="button" disabled={busy === 'png'} onClick={copyImage} className={EXPORT_BTN_CLASS}>
         <ImageIcon className="h-3.5 w-3.5" /> Copy ảnh
       </button>
+    </div>
+  );
+};
+
+/** Ô QR trên bản chia sẻ: bấm vào ảnh để phóng to, copy/tải ra ảnh đã chèn lề trắng quanh mã. */
+const QrTransferBlock: React.FC<{ qr: string; roomCode?: string }> = ({ qr, roomCode }) => {
+  const [zoom, setZoom] = useState(false);
+  const [busy, setBusy] = useState<'copy' | 'download' | null>(null);
+
+  /** App quét QR cần vùng đệm trắng; ảnh dán thẳng vào thường cắt sát mép nên chèn lề khi xuất. */
+  const padded = (): Promise<Blob> => padImage(qr, { background: '#ffffff', padRatio: 0.05, maxSide: 1024 });
+
+  const copyImage = (): void => {
+    setBusy('copy');
+    padded()
+      .then(copyImageBlob)
+      .then((ok) => {
+        if (ok) notify.success('Đã copy ảnh QR có lề trắng');
+        else notify.warning('Trang đang chạy HTTP nên trình duyệt chặn copy ảnh — chuột phải vào ảnh QR rồi chọn Copy image');
+      })
+      .catch(() => notify.warning('Không tạo được tệp ảnh QR'))
+      .finally(() => setBusy(null));
+  };
+
+  const downloadImage = (): void => {
+    setBusy('download');
+    padded()
+      .then((blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `qr-${roomCode || 'chia-tien'}.png`;
+        link.click();
+        URL.revokeObjectURL(url);
+        notify.success('Đã tải ảnh QR có lề trắng');
+      })
+      .catch(() => notify.warning('Không tạo được tệp ảnh QR'))
+      .finally(() => setBusy(null));
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+      <button
+        type="button"
+        onClick={() => setZoom(true)}
+        title="Phóng to ảnh QR"
+        className="group relative shrink-0 cursor-zoom-in rounded-lg border border-slate-700 bg-white p-1.5 transition-colors hover:border-brand-500"
+      >
+        <img src={qr} alt="Mã QR chuyển khoản" className="h-36 w-36 rounded object-contain" />
+        <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-slate-950/0 text-white opacity-0 transition group-hover:bg-slate-950/35 group-hover:opacity-100">
+          <Maximize2 className="h-5 w-5" />
+        </span>
+      </button>
+      <div className="min-w-0 space-y-1.5">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
+          <QrCode className="h-4 w-4 text-brand-400" /> Chuyển khoản theo mã này
+        </p>
+        <p className="text-[11px] text-slate-400">
+          Nội dung chuyển khoản:{' '}
+          <span className="font-mono font-bold text-amber-300">
+            {roomCode ? `Chia ${roomCode}` : 'Chia tiền'}
+          </span>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy === 'copy'}
+            onClick={copyImage}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:text-white disabled:opacity-50 cursor-pointer"
+          >
+            {busy === 'copy' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}
+            Copy ảnh
+          </button>
+          <button
+            type="button"
+            disabled={busy === 'download'}
+            onClick={downloadImage}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:text-white disabled:opacity-50 cursor-pointer"
+          >
+            {busy === 'download' ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            Tải ảnh
+          </button>
+        </div>
+      </div>
+      {zoom && <QrZoomViewer src={qr} alt="Mã QR chuyển khoản" onClose={() => setZoom(false)} />}
     </div>
   );
 };
@@ -893,48 +1149,7 @@ const BreakdownPanel: React.FC<{
       </div>
 
       {showQr && payload.qr && (
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-          <img
-            src={payload.qr}
-            alt="Mã QR chuyển khoản"
-            className="h-36 w-36 shrink-0 rounded-lg border border-slate-700 bg-white object-contain p-1.5"
-          />
-          <div className="min-w-0 space-y-1.5">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-              <QrCode className="h-4 w-4 text-brand-400" /> Chuyển khoản theo mã này
-            </p>
-            <p className="text-[11px] text-slate-400">
-              Nội dung chuyển khoản:{' '}
-              <span className="font-mono font-bold text-amber-300">
-                {payload.roomCode ? `Chia ${payload.roomCode}` : 'Chia tiền'}
-              </span>
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  void fetch(payload.qr as string)
-                    .then((res) => res.blob())
-                    .then((blob) =>
-                      navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
-                    )
-                    .then(() => notify.success('Đã copy ảnh QR'))
-                    .catch(() => notify.warning('Trình duyệt không cho copy ảnh, hãy chuột phải lưu ảnh'));
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:text-white cursor-pointer"
-              >
-                <Copy className="h-3.5 w-3.5" /> Copy ảnh
-              </button>
-              <a
-                href={payload.qr}
-                download={`qr-${payload.roomCode || 'chia-tien'}.png`}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:text-white cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" /> Tải ảnh
-              </a>
-            </div>
-          </div>
-        </div>
+        <QrTransferBlock qr={payload.qr} roomCode={payload.roomCode} />
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-800">
@@ -1260,7 +1475,11 @@ export type PaymentScreenMode = 'list' | 'edit' | 'share';
  * App gỡ view mỗi lần đổi tab nên bảng đang soạn được giữ ở module scope:
  * người dùng quay lại danh sách link rồi mở lại edit vẫn còn nguyên số liệu.
  */
-let editorDraft: { payload: PaymentSheetPayload; betRulesText: string } | null = null;
+let editorDraft: {
+  payload: PaymentSheetPayload;
+  betRulesText: string;
+  members: PaymentOutsiderSuggestion[];
+} | null = null;
 
 export const PaymentCalculatorView: React.FC<{
   /** Màn hình đang mở, suy từ đường dẫn: /payment | /payment/new | /payment/<mã>. */
@@ -1280,8 +1499,12 @@ export const PaymentCalculatorView: React.FC<{
     () => (shareCode ? null : editorDraft?.payload ?? null)
   );
   const [betRulesText, setBetRulesText] = useState(() => (shareCode ? '' : editorDraft?.betRulesText ?? ''));
+  const [roomMembers, setRoomMembers] = useState<PaymentOutsiderSuggestion[]>(() =>
+    shareCode ? [] : editorDraft?.members ?? []
+  );
   const [codeInput, setCodeInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingCode, setLoadingCode] = useState('');
   const [busy, setBusy] = useState<'save' | 'rotate' | 'sheet' | null>(null);
   const [sheet, setSheet] = useState<SheetStub | null>(null);
   // Trận chỉ có một link vĩnh viễn, nên bấm lưu khi người khác đã lưu là lấy lại link của họ.
@@ -1291,8 +1514,8 @@ export const PaymentCalculatorView: React.FC<{
 
   useEffect(() => {
     if (shareCode) return;
-    editorDraft = payload ? { payload, betRulesText } : null;
-  }, [payload, betRulesText, shareCode]);
+    editorDraft = payload ? { payload, betRulesText, members: roomMembers } : null;
+  }, [payload, betRulesText, roomMembers, shareCode]);
 
   /** Rời link chia sẻ thì trả bảng về nháp của chính mình, không để bản của người khác thành bảng đang soạn. */
   useEffect(() => {
@@ -1300,6 +1523,7 @@ export const PaymentCalculatorView: React.FC<{
     setSheet(null);
     setPayload(editorDraft?.payload ?? null);
     setBetRulesText(editorDraft?.betRulesText ?? '');
+    setRoomMembers(editorDraft?.members ?? []);
   }, [shareCode]);
 
   /**
@@ -1395,26 +1619,47 @@ export const PaymentCalculatorView: React.FC<{
     };
   }, [shareCode]);
 
+  /** Bản nhẹ `/history/summary`: dropdown chỉ cần mã, ngày chốt và tên đội nên không tải cả kèo/hạng. */
   const historyQuery = useCachedQuery<{ rooms: HistoryListItem[] }>({
     key: 'payment:recent-matches',
     ttlMs: CACHE_TTL.history,
     enabled: mode === 'edit' && !shareCode,
     fetcher: async () => {
-      const res = await fetch(`${serverUrl}/api/rooms/history?page=1&limit=100`);
+      const res = await fetch(`${serverUrl}/api/rooms/history/summary?limit=100`);
       if (!res.ok) throw new Error('Không tải được danh sách trận đã kết thúc');
       const data = await res.json().catch(() => ({}));
       return { rooms: Array.isArray(data.rooms) ? data.rooms : [] };
     },
   });
   const rooms = historyQuery.data?.rooms ?? [];
+
+  /** Danh tính toàn hệ thống: gợi ý ngoại lệ là người **không có mặt trong phòng**, không phải người vắng Top. */
+  const rosterQuery = useCachedQuery<{ users: PaymentOutsiderSuggestion[] }>({
+    key: 'payment:user-roster',
+    ttlMs: CACHE_TTL.userRoster,
+    enabled: editing && !shareCode && Boolean(user),
+    fetcher: async () => {
+      const res = await authFetch('/api/users/roster');
+      if (!res.ok) throw new Error('Không tải được danh sách tài khoản');
+      const data = await res.json().catch(() => ({}));
+      return { users: Array.isArray(data.users) ? data.users : [] };
+    },
+  });
+  const outsiderSuggestions = useMemo(
+    () => collectPaymentOutsiders(rosterQuery.data?.users, roomMembers),
+    [rosterQuery.data, roomMembers]
+  );
+
   const loadRoom = async (roomId: string): Promise<void> => {
     setLoading(true);
+    setLoadingCode(String(roomId).toUpperCase());
     try {
       const res = await fetch(`${serverUrl}/api/rooms/history/${encodeURIComponent(roomId)}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Không đọc được trận đấu');
       const built = buildSheetFromRoom(data.room);
       setPayload(built.payload);
+      setRoomMembers(built.members);
       setSheet(null);
       setSheetOwned(true);
       setBetRulesText(built.betRulesText);
@@ -1424,6 +1669,7 @@ export const PaymentCalculatorView: React.FC<{
       notify.error(err.message);
     } finally {
       setLoading(false);
+      setLoadingCode('');
     }
   };
 
@@ -1618,7 +1864,10 @@ export const PaymentCalculatorView: React.FC<{
               {payload && (
                 <button
                   type="button"
-                  onClick={() => setPayload(null)}
+                  onClick={() => {
+                    setPayload(null);
+                    setRoomMembers([]);
+                  }}
                   className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
                 >
                   Chọn trận khác
@@ -1632,7 +1881,17 @@ export const PaymentCalculatorView: React.FC<{
                 ← Danh sách link
               </button>
             </div>
-            {!payload && (
+            {loading ? (
+              <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-10 text-center">
+                <Loader2 className="h-6 w-6 animate-spin text-brand-400" />
+                <p className="text-xs font-semibold text-slate-300">
+                  Đang nạp dữ liệu trận {loadingCode || '…'}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Đọc xếp hạng, kết quả kèo và danh sách người chơi của trận đã chốt.
+                </p>
+              </div>
+            ) : !payload ? (
               <>
                 <div className="flex flex-wrap gap-2">
                   <input
@@ -1644,18 +1903,22 @@ export const PaymentCalculatorView: React.FC<{
                   />
                   <button
                     type="button"
-                    disabled={loading || !codeInput.trim()}
+                    disabled={!codeInput.trim()}
                     onClick={() => loadRoom(codeInput.trim())}
                     className="rounded-lg bg-brand-500 px-4 py-2 text-xs font-bold text-slate-950 transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
-                    {loading ? 'Đang nạp…' : 'Nạp từ mã trận'}
+                    Nạp từ mã trận
                   </button>
                 </div>
-                {rooms.length > 0 && (
-                  <MatchDropdown rooms={rooms} loading={loading} onPick={(roomId) => void loadRoom(roomId)} />
-                )}
+                <MatchDropdown
+                  rooms={rooms}
+                  listLoading={historyQuery.loading}
+                  listError={historyQuery.error}
+                  onRetry={() => void historyQuery.refresh(true)}
+                  onPick={(roomId) => void loadRoom(roomId)}
+                />
               </>
-            )}
+            ) : null}
           </div>
 
           {payload && (
@@ -1736,6 +1999,7 @@ export const PaymentCalculatorView: React.FC<{
                 <ExceptionsEditor
                   rows={payload.exceptions ?? []}
                   pot={payload.pot}
+                  suggestions={outsiderSuggestions}
                   onChange={(rows) => patch({ exceptions: rows })}
                 />
               </div>
@@ -1779,10 +2043,11 @@ export const PaymentCalculatorView: React.FC<{
                   <button
                     type="button"
                     onClick={() => {
-                      void navigator.clipboard
-                        .writeText(shareUrl)
-                        .then(() => notify.success('Đã copy link chia sẻ'))
-                        .catch(() => notify.warning('Trình duyệt không cho copy, hãy bôi đen link'));
+                      // HTTP thì navigator.clipboard là undefined, gọi thẳng sẽ ném TypeError chứ không reject.
+                      void copyPlainText(shareUrl).then((ok) => {
+                        if (ok) notify.success('Đã copy link chia sẻ');
+                        else notify.warning('Trình duyệt không cho copy, hãy bôi đen link');
+                      });
                     }}
                     className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 hover:text-white cursor-pointer"
                   >

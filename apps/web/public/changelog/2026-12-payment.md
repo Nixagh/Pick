@@ -45,11 +45,6 @@
 - Kho **Bảng đã lưu**: tìm theo mã trận, tiêu đề hoặc tháng, có phân trang và đổi tên tại chỗ. Mọi tài khoản đăng nhập đều thấy link của mọi người, kèm chip **Tất cả / Của tôi**.
 - Xuất nhanh: **Copy bảng chữ** để dán vào nhóm chat, **Tải ảnh PNG** và **Copy ảnh** cho khối kết quả.
 
-## Giao diện · Dẫn mắt trong bảng
-
-- Dải chip bên trái cho phép cuộn nhanh tới từng phần của bảng.
-- Người có tên trùng với một dòng trong bảng sẽ được **làm sáng** dòng của mình khi mở link bằng tài khoản đó.
-
 ## Chức năng · Kèo & thống kê đi kèm
 
 - Hạng kèo tính bằng điểm đã chấp theo kiểu hạng cạnh tranh: đội đồng điểm nhận cùng một hạng.
@@ -57,3 +52,9 @@
 - Hồ sơ người chơi dùng **W-L-S** (thắng–thua–bỏ), bảng đối đầu liệt kê đầy đủ, gồm cả người chưa từng gặp.
 
 > Bảng chia tiền chỉ mang tính tham khảo, không phải giao dịch; số liệu do người tạo bảng tự nhập và tự chịu trách nhiệm.
+
+## Giao diện · Dẫn mắt trong bảng
+
+- Dải chip bên trái cho phép cuộn nhanh tới từng phần của bảng.
+- Người có tên trùng với một dòng trong bảng sẽ được **làm sáng** dòng của mình khi mở link bằng tài khoản đó.
+

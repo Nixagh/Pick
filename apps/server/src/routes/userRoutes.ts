@@ -1,7 +1,7 @@
 import { Response, Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { createRateLimiter } from '../middleware/rateLimit';
-import { suggestUsers } from '../services/userSuggestService';
+import { listRosterUsers, ROSTER_LIMIT, suggestUsers } from '../services/userSuggestService';
 import { HttpError } from '../utils/httpError';
 
 export const userRouter = Router();
@@ -24,6 +24,19 @@ userRouter.get('/suggest', requireAuth, suggestLimiter, async (req, res) => {
   try {
     const query = typeof req.query.q === 'string' ? req.query.q : '';
     return res.json({ users: await suggestUsers(query) });
+  } catch (err) {
+    return sendError(res, err);
+  }
+});
+
+// Bảng chia tiền cần cả danh tính để loại người đang có mặt trong phòng, không chỉ gõ mới thấy.
+userRouter.get('/roster', requireAuth, async (req, res) => {
+  try {
+    const rawLimit = Number.parseInt(req.query.limit as string, 10);
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(ROSTER_LIMIT, Math.max(1, rawLimit))
+      : ROSTER_LIMIT;
+    return res.json({ users: await listRosterUsers(limit) });
   } catch (err) {
     return sendError(res, err);
   }

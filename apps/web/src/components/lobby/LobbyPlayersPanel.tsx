@@ -61,6 +61,23 @@ const selectionChipText = (
     : `${profile.recentCount}/${profile.windowSize} trận gần nhất`;
 };
 
+const selectionBalanceTitle = (profile: PlayerSelectionProfile): string => {
+  if (profile.balanceObservedRooms === null || profile.balanceCount === null) {
+    return `Hệ số gốc ×${profile.baseWeight.toFixed(2)}. Chưa xác định được ngày tạo tài khoản nên giữ hệ số gốc.`;
+  }
+  if (profile.balanceObservedRooms === 0) {
+    return `Hệ số gốc ×${profile.baseWeight.toFixed(2)}. Chưa có trận nào sau ngày tạo tài khoản nên giữ hệ số gốc.`;
+  }
+  const base = `Gốc ×${profile.baseWeight.toFixed(2)} · ${profile.balanceCount}/${profile.balanceObservedRooms} trận sau ngày tạo tài khoản`;
+  if (profile.balanceMeanRate === null || profile.balanceExpectedCount === null) {
+    return `${base} · hệ số cuối ×${profile.weight.toFixed(2)}`;
+  }
+  const meanRate = `${Math.round(profile.balanceMeanRate * 100)}%`;
+  return profile.balanceMultiplier > 1
+    ? `${base} · trung bình ${meanRate} · bù ×${profile.balanceMultiplier.toFixed(2)} → hệ số ×${profile.weight.toFixed(2)}`
+    : `${base} · trung bình ${meanRate} · không cần bù → hệ số ×${profile.weight.toFixed(2)}`;
+};
+
 const selectionChipTitle = (
   profile: PlayerSelectionProfile,
   selectionMode: string
@@ -75,7 +92,7 @@ const selectionChipTitle = (
     return 'Chưa vào Top trận nào trong cửa sổ nên được ưu tiên cứng vào Top (cấu hình admin)';
   }
   return selectionMode === 'RECENT_WINDOW'
-    ? `Hệ số quay ${profile.weight} dựa trên ${profile.recentCount}/${profile.windowSize} trận gần nhất`
+    ? selectionBalanceTitle(profile)
     : `Vào Top ${profile.recentCount}/${profile.windowSize} trận gần nhất. Chế độ quay đồng đều không dùng hệ số.`;
 };
 

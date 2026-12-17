@@ -32,6 +32,51 @@ export const copyImage = async (blob: Blob): Promise<boolean> => {
   }
 };
 
+/**
+ * Đường dự phòng cho origin không phải secure context: `navigator.clipboard` không tồn tại
+ * ở HTTP nên Clipboard API hết cửa, nhưng chọn `<img>` rồi `execCommand('copy')` thì vẫn chạy.
+ * Ảnh phải được render thật (display:none làm Range mất tác dụng) nên nhét xuống góc, nhỏ xíu.
+ */
+const copyImageBySelection = (blob: Blob): Promise<boolean> =>
+  new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const img = document.createElement('img');
+    const finish = (ok: boolean): void => {
+      img.remove();
+      URL.revokeObjectURL(url);
+      window.getSelection()?.removeAllRanges();
+      resolve(ok);
+    };
+    img.setAttribute('aria-hidden', 'true');
+    img.style.position = 'fixed';
+    img.style.right = '0';
+    img.style.bottom = '0';
+    img.style.width = '1px';
+    img.style.height = '1px';
+    img.style.opacity = '0';
+    img.style.pointerEvents = 'none';
+    img.onerror = () => finish(false);
+    img.onload = () => {
+      document.body.appendChild(img);
+      try {
+        const range = document.createRange();
+        range.selectNode(img);
+        const selection = window.getSelection();
+        if (!selection) return finish(false);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        finish(document.execCommand('copy'));
+      } catch {
+        finish(false);
+      }
+    };
+    img.src = url;
+  });
+
+/** Copy ảnh kèm đường dự phòng cho môi trường HTTP; trả false khi hết cách. */
+export const copyImageBlob = async (blob: Blob): Promise<boolean> =>
+  (await copyImage(blob)) || copyImageBySelection(blob);
+
 /** Copy có đường dự phòng cho môi trường HTTP; trả false nếu thất bại hoàn toàn. */
 export const copyText = async (text: string): Promise<boolean> => {
   try {

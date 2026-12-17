@@ -10,6 +10,8 @@ export const CACHE_TTL = {
   historyDetail: 60_000,
   adminList: 20_000,
   idleRoster: 60_000,
+  // Danh tính toàn hệ thống đổi rất chậm; bảng chia tiền chỉ cần nó để loại người đang có mặt.
+  userRoster: 5 * 60_000,
   // Tệp tĩnh của tab Cập nhật hiếm đổi nên giữ lâu; người dùng reload là lại lấy bản mới.
   changelog: 10 * 60_000,
 } as const;
