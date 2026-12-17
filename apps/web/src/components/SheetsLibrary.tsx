@@ -4,6 +4,7 @@ import { Pagination } from './Pagination';
 import { notify } from '../store/useToastStore';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { readApiError } from '../lib/authApi';
+import { copyText as copyPlainText } from '../lib/browser';
 
 export interface SavedSheetRow {
   shareCode: string;
@@ -112,10 +113,10 @@ export const SheetsLibrary: React.FC<SheetsLibraryProps> = ({
 
   const copyLink = (shareCode: string): void => {
     const link = `${window.location.origin}/payment/${shareCode}`;
-    void navigator.clipboard
-      .writeText(link)
-      .then(() => notify.success('Đã copy link chia sẻ'))
-      .catch(() => notify.warning('Trình duyệt không cho copy, hãy bôi đen link'));
+    void copyPlainText(link).then((ok) => {
+      if (ok) notify.success('Đã copy link chia sẻ');
+      else notify.warning('Trình duyệt không cho copy, hãy bôi đen link');
+    });
   };
 
   /** Chỉ đổi tên: payload nằm trong bảng, sửa số liệu thì chủ bảng thao tác ở màn hình tính. */

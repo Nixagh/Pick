@@ -10,6 +10,9 @@ export interface UserSuggestion {
 export const SUGGEST_MIN_QUERY = 2;
 export const SUGGEST_LIMIT = 10;
 
+/** Trần cho bản danh tính toàn hệ thống: đủ để lọc tên ngoài phòng mà không phải tải cả bảng user. */
+export const ROSTER_LIMIT = 500;
+
 const VN_GLYPHS =
   'aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵdđ';
 
@@ -55,5 +58,20 @@ export const suggestUsers = async (raw: string): Promise<UserSuggestion[]> => {
     .lean();
   return docs
     .map((doc: any) => ({ userId: String(doc?._id ?? ''), displayName: String(doc?.displayName ?? '') }))
+    .filter((entry) => entry.userId && entry.displayName);
+};
+
+/**
+ * Danh tính của mọi tài khoản, cho bảng chia tiền liệt kê người **không có mặt trong phòng**
+ * chứ không phải người vắng Top. Chỉ id và tên — không email, điểm hay gameId.
+ */
+export const listRosterUsers = async (limit = ROSTER_LIMIT): Promise<UserSuggestion[]> => {
+  const docs = await UserModel.find({ username: { $exists: true, $ne: null } })
+    .select('_id displayName')
+    .sort({ displayName: 1 })
+    .limit(Math.max(1, Math.trunc(limit)))
+    .lean();
+  return docs
+    .map((doc: any) => ({ userId: String(doc?._id ?? ''), displayName: String(doc?.displayName ?? '').trim() }))
     .filter((entry) => entry.userId && entry.displayName);
 };

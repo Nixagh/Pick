@@ -9,6 +9,7 @@ const { validateDto, ValidationError } = require('../dist/dtos/validation');
 const { sanitizePresetConfig } = require('../dist/services/roomPresetService');
 const {
   BET_TEAM_COUNT_BY_FORMAT,
+  EXCEPTION_SUGGEST_PERCENT,
   PAYMENT_ORDERS,
   PAYMENT_RANK_SHARE_DEFAULTS,
   SHEET_QR_LIMIT,
@@ -16,6 +17,7 @@ const {
   betUnitPercentIntent,
   betUnitPercentOf,
   buildPaymentBreakdown,
+  collectPaymentOutsiders,
   defaultPaymentRulesByFormat,
   exceptionAmountOf,
   foldSheetName,
@@ -1230,5 +1232,62 @@ describe('bản văn bản thuần của bảng chia tiền', () => {
   it('bảng vượt T trả dòng lỗi thay vì ném', () => {
     const text = paymentSheetToText(sheet({ pot: 100_000, betUnit: 900_000 }));
     assert.match(text, /^BẢNG CHIA TIỀN THAM KHẢO · QADUO1\nKhông tính được: /);
+  });
+});
+
+describe('gợi ý ngoại lệ · tài khoản toàn hệ thống không có mặt trong phòng', () => {
+  it('mặc định 5 % cho chip gợi ý', () => {
+    assert.equal(EXCEPTION_SUGGEST_PERCENT, 5);
+  });
+
+  it('loại người có mặt trong phòng theo id tài khoản', () => {
+    const outsiders = collectPaymentOutsiders(
+      [
+        { userId: 'u1', displayName: 'Một' },
+        { userId: 'u2', displayName: 'Hai' },
+      ],
+      [{ userId: 'u1', displayName: 'Một' }]
+    );
+    assert.deepEqual(outsiders, [{ displayName: 'Hai', userId: 'u2' }]);
+  });
+
+  it('người thêm tay không có id thì khớp theo tên đã bỏ dấu', () => {
+    const outsiders = collectPaymentOutsiders(
+      [
+        { displayName: 'Nguyen Manh Cuong' },
+        { displayName: 'Trinh' },
+      ],
+      [{ displayName: 'nguyễn mạnh cương' }]
+    );
+    assert.deepEqual(outsiders, [{ displayName: 'Trinh' }]);
+  });
+
+  it('trùng tên trong phòng cũng loại dù id khác', () => {
+    const outsiders = collectPaymentOutsiders(
+      [{ userId: 'u5', displayName: 'Chín' }],
+      [{ userId: 'u9', displayName: 'chín' }]
+    );
+    assert.deepEqual(outsiders, []);
+  });
+
+  it('bỏ tên trống và gom trùng theo id hoặc tên', () => {
+    const outsiders = collectPaymentOutsiders(
+      [
+        { userId: 'u3', displayName: '  Ba  ' },
+        { userId: 'u3', displayName: 'Ba' },
+        { displayName: '   ' },
+        { userId: 'u4', displayName: 'Bốn' },
+      ],
+      []
+    );
+    assert.deepEqual(outsiders, [
+      { displayName: 'Ba', userId: 'u3' },
+      { displayName: 'Bốn', userId: 'u4' },
+    ]);
+  });
+
+  it('trả mảng rỗng khi danh sách tài khoản thiếu dữ liệu', () => {
+    assert.deepEqual(collectPaymentOutsiders(undefined, undefined), []);
+    assert.deepEqual(collectPaymentOutsiders([{ userId: 'u1', displayName: 'Một' }], undefined).length, 1);
   });
 });

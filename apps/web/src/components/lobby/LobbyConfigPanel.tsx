@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   LOSS_STREAK_REST_DEFAULT,
+  PLAYER_SELECTION_BALANCE_WINDOW,
   PlayerSelectionPreview,
   RANDOM_FORMAT_TYPES,
   ResolvedTeamFormat,
@@ -909,13 +910,19 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 </span>
               </div>
               {playerSelectionMode === "RECENT_WINDOW" && (
-                <p className="mt-1">
-                  Trọng số từng mức do admin chỉnh; sure-pick không bị phạt trừ
-                  khi policy REST bắt buộc nghỉ.
-                  {zeroWindowGuarantee
-                    ? " Người 0/N được ưu tiên cứng, ngang hàng sure-pick."
-                    : ""}
-                </p>
+                <>
+                  <p className="mt-1">
+                    Bù người chơi ít trong {PLAYER_SELECTION_BALANCE_WINDOW} trận
+                    sau ngày tạo tài khoản · tối đa ×2.
+                  </p>
+                  <p className="mt-1">
+                    Trọng số từng mức do admin chỉnh; sure-pick không bị phạt trừ
+                    khi policy REST bắt buộc nghỉ.
+                    {zeroWindowGuarantee
+                      ? " Người 0/N được ưu tiên cứng, ngang hàng sure-pick."
+                      : ""}
+                  </p>
+                </>
               )}
               {playerSelectionMode === "UNIFORM" && (
                 <p className="mt-1">

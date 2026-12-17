@@ -100,6 +100,30 @@ export class RoomRepository {
       .lean();
   }
 
+  /**
+   * Bản nhẹ cho ô chọn trận của bảng chia tiền: dropdown chỉ cần mã, thời điểm chốt và tên đội,
+   * không phải tải kèo/hạng/poster của cả trang.
+   */
+  async findFinishedRoomSummaries(
+    limit: number
+  ): Promise<Array<{ id: string; code: string; finishedAt: number; teams: Array<{ id: string; name: string }> }>> {
+    const roomDocs = await RoomModel.find({ status: 'FINISHED' })
+      .select('code matchSummary.finishedAt teams.id teams.name teams.teamIndex')
+      .sort({ 'matchSummary.finishedAt': -1, createdAt: -1, code: 1 })
+      .limit(Math.max(1, Math.trunc(limit)))
+      .lean<any[]>();
+
+    return roomDocs.map((doc) => ({
+      id: String(doc._id ?? doc.code),
+      code: doc.code,
+      finishedAt: Number(doc.matchSummary?.finishedAt ?? 0),
+      teams: [...(doc.teams || [])]
+        .filter((team: any) => !!team?.id)
+        .sort((a: any, b: any) => (a.teamIndex || 0) - (b.teamIndex || 0))
+        .map((team: any) => ({ id: String(team.id), name: team.name })),
+    }));
+  }
+
   async findFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
     const query: { status: RoomStatus } = { status: 'FINISHED' };
     const [total, roomDocs] = await Promise.all([

@@ -52,6 +52,9 @@ export interface PlayerSelectionProfile {
   playerId: string;
   recentCount: number;
   windowSize: number;
+  /** Trọng số gốc theo cửa sổ N trận gần nhất, chưa nhân bonus cân bằng. */
+  baseWeight: number;
+  /** Trọng số cuối server dùng để bốc Top = baseWeight × balanceMultiplier. */
   weight: number;
   eligible: boolean;
   restRequired: boolean;
@@ -62,12 +65,25 @@ export interface PlayerSelectionProfile {
   ambiguousIdentity: boolean;
   /** Được ưu tiên cứng vào Top vì chưa vào Top trận nào trong cửa sổ (0/N). */
   guaranteed: boolean;
+  /** Cửa sổ W trận dùng cho bonus bù người chơi ít. */
+  balanceWindowSize: number;
+  /** Số trận trong W sau ngày tạo tài khoản; null nếu không đủ dữ liệu để tính. */
+  balanceObservedRooms: number | null;
+  /** Số lần vào Top trong balanceObservedRooms; null nếu không đủ dữ liệu. */
+  balanceCount: number | null;
+  /** Tỷ lệ vào Top trung bình của nhóm đủ điều kiện; null nếu không tính được. */
+  balanceMeanRate: number | null;
+  /** Số lần vào Top kỳ vọng = balanceMeanRate × balanceObservedRooms. */
+  balanceExpectedCount: number | null;
+  /** Hệ số bù, trong [1, 2]. */
+  balanceMultiplier: number;
 }
 
 export interface PlayerSelectionPreview {
   mode: PlayerSelectionMode;
   windowSize: number;
   policy: FullWindowParticipationPolicy;
+  balanceWindowSize?: number;
   /** Bật chắc chắn nghỉ vì thua liên tục khi tính preview. */
   lossStreakRestEnabled?: boolean;
   /** Số chuỗi thua kích hoạt nghỉ; chỉ có nghĩa khi bật. */

@@ -131,6 +131,18 @@ roomRouter.get('/history', async (req, res) => {
   }
 });
 
+// Ô chọn trận của bảng chia tiền: bản nhẹ chỉ mã, thời điểm chốt và tên đội.
+// Phải đăng ký trước `/history/:roomId` nếu không "summary" bị hiểu nhầm thành id trận.
+roomRouter.get('/history/summary', async (req, res) => {
+  try {
+    const rawLimit = Number.parseInt(req.query.limit as string, 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 100;
+    return res.json({ rooms: await mongoStore.getFinishedRoomSummaries(limit) });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // Poster nền phòng: phòng đang sống đọc từ RAM, phòng đã kết thúc fallback Mongo.
 // Ảnh tách khỏi ROOM_STATE_UPDATE để mỗi gói tin realtime không mang theo base64.
 roomRouter.get('/:code/poster', async (req, res) => {

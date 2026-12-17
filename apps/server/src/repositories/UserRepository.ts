@@ -74,6 +74,27 @@ export class UserRepository {
     return userDoc?.passwordHash || null;
   }
 
+  async findCreationTimesByIds(
+    userIds: string[]
+  ): Promise<Array<{ userId: string; createdAt: number }>> {
+    const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
+    if (ids.length === 0) return [];
+    const docs = await UserModel.find({ _id: { $in: ids } })
+      .select('_id createdAt')
+      .lean<IUser[]>();
+    return docs.flatMap((doc) => {
+      const raw: unknown = doc.createdAt;
+      const createdAt = raw instanceof Date
+        ? raw.getTime()
+        : typeof raw === 'number'
+          ? raw
+          : Date.parse(String(raw ?? ''));
+      return Number.isFinite(createdAt)
+        ? [{ userId: String(doc._id), createdAt }]
+        : [];
+    });
+  }
+
   async findByIds(userIds: string[]): Promise<any[]> {
     const ids = [...new Set(userIds)].filter((id) => Types.ObjectId.isValid(id));
     if (ids.length === 0) return [];

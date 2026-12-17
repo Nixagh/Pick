@@ -6,6 +6,10 @@ export const PLAYER_SELECTION_WINDOW_MIN = 1;
 export const PLAYER_SELECTION_WINDOW_MAX = 20;
 export const PLAYER_SELECTION_DECAY = 0.65;
 export const PLAYER_SELECTION_MIN_WEIGHT = 0.15;
+/** Cửa sổ đếm lượt Top sau ngày tạo tài khoản để tính bonus cân bằng. */
+export const PLAYER_SELECTION_BALANCE_WINDOW = 20;
+export const PLAYER_SELECTION_BALANCE_STEP = 0.2;
+export const PLAYER_SELECTION_BALANCE_MAX_MULTIPLIER = 2;
 /** Ô trọng số thấp nhất admin được nhập; 0% sẽ nói dối vì sampler kẹp sàn 0.01. */
 export const PLAYER_SELECTION_WEIGHT_MIN_PERCENT = 1;
 
@@ -70,6 +74,23 @@ export const resolvePlayerSelectionWeight = (
   return Math.max(
     PLAYER_SELECTION_MIN_WEIGHT,
     Math.round(PLAYER_SELECTION_DECAY ** count * 10000) / 10000,
+  );
+};
+
+/**
+ * Bù người chơi ít so với kỳ vọng dựa trên số trận quan sát được sau ngày tạo tài khoản.
+ * expectedCount = tỷ lệ vào Top trung bình của nhóm × số trận người đó quan sát được.
+ */
+export const resolvePlayerSelectionBalanceMultiplier = (
+  expectedCount: number,
+  playedCount: number,
+): number => {
+  const expected = Number.isFinite(expectedCount) ? Math.max(0, expectedCount) : 0;
+  const played = Number.isFinite(playedCount) ? Math.max(0, playedCount) : 0;
+  const shortfall = Math.max(expected - played, 0);
+  return Math.min(
+    PLAYER_SELECTION_BALANCE_MAX_MULTIPLIER,
+    1 + PLAYER_SELECTION_BALANCE_STEP * shortfall,
   );
 };
 

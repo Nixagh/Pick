@@ -5,6 +5,7 @@ import {
   isZeroWindowGuaranteed,
   LOSS_STREAK_LOOKBACK_MAX,
   Player,
+  PLAYER_SELECTION_BALANCE_WINDOW,
   PlayerSelectionConfig,
   PlayerSelectionMode,
   PlayerSelectionProfile,
@@ -12,6 +13,7 @@ import {
   resolveFullWindowPolicy,
   resolveLossStreakCount,
   resolveLossStreakRestEnabled,
+  resolvePlayerSelectionBalanceMultiplier,
   resolvePlayerSelectionMode,
   resolvePlayerSelectionWeight,
   resolvePlayerSelectionWindowSize,
@@ -32,8 +34,25 @@ interface ProjectionPlayer {
 interface ParticipationRoomProjection {
   players?: ProjectionPlayer[];
   spinResultPlayerIds?: string[];
-  matchSummary?: { ranking?: unknown };
+  matchSummary?: { ranking?: unknown; finishedAt?: unknown };
+  createdAt?: string | number | Date | null;
 }
+
+export type AccountCreatedAtByUserId = ReadonlyMap<string, number>;
+
+const parseTimestamp = (value: unknown): number | undefined => {
+  if (value instanceof Date) {
+    const time = value.getTime();
+    return Number.isFinite(time) ? time : undefined;
+  }
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : undefined;
+};
+
+export const getRoomMatchTime = (room: ParticipationRoomProjection): number | undefined =>
+  parseTimestamp(room.matchSummary?.finishedAt) ?? parseTimestamp(room.createdAt);
 
 const normalizeIdentityName = (name: unknown): string =>
   String(name || '').normalize('NFC').trim();
@@ -104,7 +123,8 @@ const countLossStreak = (
 export const buildPlayerSelectionProfiles = (
   candidates: readonly Player[],
   recentRooms: readonly ParticipationRoomProjection[],
-  config: PlayerSelectionConfig
+  config: PlayerSelectionConfig,
+  accountCreatedAtByUserId?: AccountCreatedAtByUserId
 ): PlayerSelectionProfile[] => {
   const mode = resolvePlayerSelectionMode(config);
   const windowSize = resolvePlayerSelectionWindowSize(config);
@@ -118,6 +138,9 @@ export const buildPlayerSelectionProfiles = (
   const roomKeys = recentRooms.map(extractRoomParticipantKeys).slice(0, windowSize);
   const streakKeys = streakEnabled ? recentRooms.map(extractRoomParticipantKeys) : [];
   const streakResults = streakEnabled ? recentRooms.map(buildRoomResultKeys) : [];
+  const balanceRooms = recentRooms.slice(0, PLAYER_SELECTION_BALANCE_WINDOW);
+  const balanceRoomKeys = balanceRooms.map(extractRoomParticipantKeys);
+  const balanceRoomTimes = balanceRooms.map(getRoomMatchTime);
 
   const keyOwners = new Map<string, number>();
   const candidateKeys = candidates.map((player) => {
@@ -126,7 +149,7 @@ export const buildPlayerSelectionProfiles = (
     return { player, keys };
   });
 
-  return candidateKeys.map(({ player, keys }) => {
+  const profiles: PlayerSelectionProfile[] = candidateKeys.map(({ player, keys }) => {
     const reliableKeys = keys.filter((key) => keyOwners.get(key) === 1);
     const recentCount = reliableKeys.length
       ? roomKeys.reduce((count, set) => (reliableKeys.some((key) => set.has(key)) ? count + 1 : count), 0)
@@ -138,11 +161,35 @@ export const buildPlayerSelectionProfiles = (
     const lossRest = isLossStreakRestRequired(lossStreak, streakCount, streakEnabled);
     const restRequired = windowRest || lossRest;
     const ambiguousIdentity = reliableKeys.length === 0 && keys.length > 0;
+    const baseWeight = mode === 'UNIFORM' ? 1 : resolvePlayerSelectionWeight(recentCount, weights);
+
+    let balanceObservedRooms: number | null = null;
+    let balanceCount: number | null = null;
+    const trustedUserId = typeof player.userId === 'string'
+      && player.userId.length > 0
+      && reliableKeys.includes(`user:${player.userId}`)
+      ? player.userId
+      : undefined;
+    const createdAt = trustedUserId ? accountCreatedAtByUserId?.get(trustedUserId) : undefined;
+    if (mode === 'RECENT_WINDOW' && reliableKeys.length > 0 && createdAt !== undefined && Number.isFinite(createdAt)) {
+      let observed = 0;
+      let played = 0;
+      for (let index = 0; index < balanceRoomKeys.length; index += 1) {
+        const matchTime = balanceRoomTimes[index];
+        if (matchTime === undefined || matchTime <= createdAt) continue;
+        observed += 1;
+        if (reliableKeys.some((key) => balanceRoomKeys[index].has(key))) played += 1;
+      }
+      balanceObservedRooms = observed;
+      balanceCount = played;
+    }
+
     return {
       playerId: player.id,
       recentCount,
       windowSize,
-      weight: mode === 'UNIFORM' ? 1 : resolvePlayerSelectionWeight(recentCount, weights),
+      baseWeight,
+      weight: baseWeight,
       eligible: !restRequired,
       restRequired,
       lossStreak,
@@ -153,6 +200,55 @@ export const buildPlayerSelectionProfiles = (
         eligible: !restRequired,
         ambiguousIdentity,
       }),
+      balanceWindowSize: PLAYER_SELECTION_BALANCE_WINDOW,
+      balanceObservedRooms,
+      balanceCount,
+      balanceMeanRate: null,
+      balanceExpectedCount: null,
+      balanceMultiplier: 1,
+    };
+  });
+
+  if (mode !== 'RECENT_WINDOW') return profiles;
+
+  let eligibleObservedRooms = 0;
+  let eligibleTopCount = 0;
+  for (const profile of profiles) {
+    if (
+      !profile.eligible
+      || profile.balanceObservedRooms === null
+      || profile.balanceCount === null
+      || profile.balanceObservedRooms <= 0
+    ) continue;
+    eligibleObservedRooms += profile.balanceObservedRooms;
+    eligibleTopCount += profile.balanceCount;
+  }
+  const balanceMeanRate = eligibleObservedRooms > 0 ? eligibleTopCount / eligibleObservedRooms : null;
+
+  return profiles.map((profile) => {
+    let balanceExpectedCount: number | null = null;
+    let balanceMultiplier = 1;
+    if (
+      profile.eligible
+      && profile.balanceObservedRooms !== null
+      && profile.balanceCount !== null
+    ) {
+      if (profile.balanceObservedRooms === 0) {
+        balanceExpectedCount = 0;
+      } else if (balanceMeanRate !== null) {
+        balanceExpectedCount = balanceMeanRate * profile.balanceObservedRooms;
+        balanceMultiplier = resolvePlayerSelectionBalanceMultiplier(
+          balanceExpectedCount,
+          profile.balanceCount,
+        );
+      }
+    }
+    return {
+      ...profile,
+      balanceMeanRate,
+      balanceExpectedCount,
+      balanceMultiplier,
+      weight: profile.baseWeight * balanceMultiplier,
     };
   });
 };
@@ -167,11 +263,25 @@ export const getCandidatePlayers = (room: RoomState): Player[] => {
 const loadRecentRooms = (roomCode: string, limit: number): Promise<ParticipationRoomProjection[]> =>
   mongoStore.findRecentParticipationRooms(limit, roomCode);
 
-/** Số phòng cần đọc: cửa sổ trọng số, hoặc dài hơn nếu luật chuỗi thua cần nhìn xa hơn. */
+const loadAccountCreatedAt = async (candidates: readonly Player[]): Promise<AccountCreatedAtByUserId> => {
+  const userIds = [...new Set(
+    candidates
+      .map((player) => player.userId)
+      .filter((userId): userId is string => typeof userId === 'string' && userId.length > 0)
+  )];
+  if (userIds.length === 0) return new Map();
+  return mongoStore.findUserCreatedAtByUserIds(userIds);
+};
+
+/** Cửa sổ trọng số/chuỗi thua; RECENT_WINDOW đọc thêm tối đa W cho bonus bù người chơi ít. */
 const historyReadLimit = (config: PlayerSelectionConfig): number => {
   const windowSize = resolvePlayerSelectionWindowSize(config);
-  if (!resolveLossStreakRestEnabled(config)) return windowSize;
-  return Math.max(windowSize, resolveLossStreakCount(config));
+  const policyLimit = resolveLossStreakRestEnabled(config)
+    ? Math.max(windowSize, resolveLossStreakCount(config))
+    : windowSize;
+  return resolvePlayerSelectionMode(config) === 'RECENT_WINDOW'
+    ? Math.max(policyLimit, PLAYER_SELECTION_BALANCE_WINDOW)
+    : policyLimit;
 };
 
 export async function getPlayerSelectionPreview(room: RoomState): Promise<PlayerSelectionPreview> {
@@ -184,6 +294,7 @@ export async function getPlayerSelectionPreview(room: RoomState): Promise<Player
     mode,
     windowSize,
     policy,
+    balanceWindowSize: PLAYER_SELECTION_BALANCE_WINDOW,
     lossStreakRestEnabled: streakEnabled,
     lossStreakCount: streakCount,
   };
@@ -191,7 +302,13 @@ export async function getPlayerSelectionPreview(room: RoomState): Promise<Player
   try {
     const candidates = getCandidatePlayers(room);
     const recentRooms = await loadRecentRooms(room.code, historyReadLimit(room.config));
-    return { ...base, profiles: buildPlayerSelectionProfiles(candidates, recentRooms, room.config) };
+    const accountCreatedAtByUserId = mode === 'RECENT_WINDOW'
+      ? await loadAccountCreatedAt(candidates)
+      : new Map<string, number>();
+    return {
+      ...base,
+      profiles: buildPlayerSelectionProfiles(candidates, recentRooms, room.config, accountCreatedAtByUserId),
+    };
   } catch (err) {
     console.error('Không đọc được lịch sử cân bằng lượt chơi cho preview:', err);
     return { ...base, profiles: [], unavailable: true };
@@ -244,8 +361,11 @@ export async function selectTopPlayersWithHistory(
   const recentRooms = needsHistory
     ? await loadRecentRooms(room.code, historyReadLimit(room.config))
     : [];
+  const accountCreatedAtByUserId = needsHistory && mode === 'RECENT_WINDOW'
+    ? await loadAccountCreatedAt(candidatePlayers)
+    : new Map<string, number>();
   const profiles = needsHistory
-    ? buildPlayerSelectionProfiles(candidatePlayers, recentRooms, room.config)
+    ? buildPlayerSelectionProfiles(candidatePlayers, recentRooms, room.config, accountCreatedAtByUserId)
     : [];
 
   if (!needsHistory) {

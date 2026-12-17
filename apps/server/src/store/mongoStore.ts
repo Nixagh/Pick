@@ -1,11 +1,14 @@
 import { RoomRepository } from '../repositories/RoomRepository';
+import { UserRepository } from '../repositories/UserRepository';
 
 export class MongoStore {
   private static instance: MongoStore;
   private roomRepository: RoomRepository;
+  private userRepository: UserRepository;
 
   private constructor() {
     this.roomRepository = new RoomRepository();
+    this.userRepository = new UserRepository();
   }
 
   public static getInstance(): MongoStore {
@@ -34,12 +37,21 @@ export class MongoStore {
     return await this.roomRepository.findRecentParticipationRooms(windowSize, excludedCode);
   }
 
+  public async findUserCreatedAtByUserIds(userIds: string[]): Promise<Map<string, number>> {
+    const rows = await this.userRepository.findCreationTimesByIds(userIds);
+    return new Map(rows.map((row) => [row.userId, row.createdAt]));
+  }
+
   public async getAllFinishedRankings(): Promise<any[]> {
     return await this.roomRepository.findAllFinishedRankings();
   }
 
   public async getAllFinishedBadgeActivity(): Promise<any[]> {
     return await this.roomRepository.findAllFinishedBadgeActivity();
+  }
+
+  public async getFinishedRoomSummaries(limit: number): Promise<any[]> {
+    return await this.roomRepository.findFinishedRoomSummaries(limit);
   }
 
   public async getFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {

@@ -47,6 +47,49 @@ export type ExceptionDirection = 'IN' | 'OUT';
 export const EXCEPTION_MODES: ExceptionMode[] = ['PERCENT', 'AMOUNT'];
 export const EXCEPTION_DIRECTIONS: ExceptionDirection[] = ['IN', 'OUT'];
 
+/** % của T mà một dòng ngoại lệ thêm nhanh (người không tham gia trận) mang theo khi bấm chip. */
+export const EXCEPTION_SUGGEST_PERCENT = 5;
+
+/** Gợi ý ngoại lệ: một tài khoản của hệ thống nhưng không có mặt trong phòng của trận đang chia. */
+export interface PaymentOutsiderSuggestion {
+  displayName: string;
+  userId?: string;
+}
+
+/**
+ * Trừ danh sách tài khoản toàn hệ thống cho những người có mặt trong phòng. Ưu tiên khớp id,
+ * đồng thời khớp cả tên đã bỏ dấu vì phòng thêm tay chỉ lưu tên tự nhập mà không gắn tài khoản.
+ */
+export const collectPaymentOutsiders = (
+  directory: readonly (PaymentOutsiderSuggestion | null | undefined)[] | undefined,
+  roomMembers: readonly (PaymentOutsiderSuggestion | null | undefined)[] | undefined
+): PaymentOutsiderSuggestion[] => {
+  const presentIds = new Set(
+    (roomMembers || [])
+      .map((member) => String(member?.userId ?? ''))
+      .filter((id) => id.length > 0)
+  );
+  const presentNames = new Set(
+    (roomMembers || [])
+      .map((member) => foldSheetName(String(member?.displayName ?? '')))
+      .filter((name) => name.length > 0)
+  );
+  const outsiders: PaymentOutsiderSuggestion[] = [];
+  const seen = new Set<string>();
+  for (const account of directory || []) {
+    const displayName = String(account?.displayName ?? '').trim();
+    if (!displayName) continue;
+    const userId = String(account?.userId ?? '');
+    if (userId && presentIds.has(userId)) continue;
+    if (presentNames.has(foldSheetName(displayName))) continue;
+    const key = userId || `name:${foldSheetName(displayName)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    outsiders.push({ displayName, ...(userId ? { userId } : {}) });
+  }
+  return outsiders;
+};
+
 export const EXCEPTION_MODE_LABELS: Record<ExceptionMode, string> = {
   PERCENT: '% của T',
   AMOUNT: 'Số tiền',

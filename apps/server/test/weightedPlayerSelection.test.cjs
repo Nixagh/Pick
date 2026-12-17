@@ -22,13 +22,16 @@ const { SpinConfigModel } = require('../dist/models/SpinConfig.model');
 const mongoose = require('mongoose');
 const {
   buildDefaultSelectionWeights,
+  PLAYER_SELECTION_BALANCE_WINDOW,
   PLAYER_SELECTION_DECAY,
   PLAYER_SELECTION_MIN_WEIGHT,
   resizeSelectionWeights,
+  resolvePlayerSelectionBalanceMultiplier,
   resolvePlayerSelectionWeight,
 } = require('@banpick/shared');
 
 mongoStore.saveRoomWhenFinished = async () => {};
+mongoStore.findUserCreatedAtByUserIds = async () => new Map();
 
 /** PRNG tái lập được; LCG thường lệch vì bit thấp tương quan nên dùng mulberry32. */
 const makeSeededRandom = (seed) => {
@@ -290,8 +293,10 @@ describe('selectTopPlayersWithHistory', () => {
 
   it('uniform vẫn đọc lịch sử để xét nghỉ nhưng bỏ trọng số', async () => {
     let calls = 0;
-    mongoStore.findRecentParticipationRooms = async () => {
+    let requestedLimit;
+    mongoStore.findRecentParticipationRooms = async (limit) => {
       calls += 1;
+      requestedLimit = limit;
       return [];
     };
     const { service, room } = await createServiceRoom();
@@ -301,6 +306,8 @@ describe('selectTopPlayersWithHistory', () => {
 
     assert.equal(result.topPlayers.length, 2);
     assert.equal(calls, 1);
+    assert.equal(requestedLimit, room.config.playerSelectionWindowSize);
+    assert.ok(requestedLimit < PLAYER_SELECTION_BALANCE_WINDOW);
     assert.ok(result.profiles.every((profile) => profile.weight === 1));
     assert.equal(service.getRoom(room.code), room);
   });
@@ -797,5 +804,240 @@ describe('guarantee chắc chắn vào khi 0/N', () => {
     assert.equal(profiles[0].restRequired, true);
     assert.equal(profiles[0].eligible, false);
     assert.equal(profiles[0].guaranteed, false);
+  });
+});
+
+describe('bonus bù người chơi ít theo lịch sử sau ngày tạo tài khoản', () => {
+  const balanceConfig = (overrides = {}) => ({
+    playerSelectionMode: 'RECENT_WINDOW',
+    playerSelectionWindowSize: 5,
+    playerSelectionWeights: buildDefaultSelectionWeights(5),
+    playerSelectionFullWindowPolicy: 'ALLOW',
+    playerSelectionZeroGuarantee: false,
+    playerSelectionLossStreakRest: false,
+    ...overrides,
+  });
+  const approx = (actual, expected, epsilon = 1e-9) => {
+    assert.ok(Math.abs(actual - expected) <= epsilon, `${actual} != ${expected}`);
+  };
+  const makeHistoryRoom = (time, participants) => ({
+    players: participants,
+    spinResultPlayerIds: participants.map((player) => player.id),
+    matchSummary: { finishedAt: time },
+  });
+  const named = (id, userId, displayName) => makeCandidate({
+    id, userId, displayName, isManual: false,
+  });
+
+  it('hệ số bù kẹp [1,2], cộng 20% mỗi lượt thiếu và không phạt người vượt kỳ vọng', () => {
+    approx(resolvePlayerSelectionBalanceMultiplier(0, 0), 1);
+    approx(resolvePlayerSelectionBalanceMultiplier(10.6667, 6), 1.93334, 1e-5);
+    approx(resolvePlayerSelectionBalanceMultiplier(10, 0), 2);
+    approx(resolvePlayerSelectionBalanceMultiplier(2, 5), 1);
+  });
+
+  it('đủ W trận sau ngày tạo thì tái tạo công thức trung bình và chặn bonus ×2', () => {
+    const candidates = [
+      named('a', 'u-a', 'Alpha'),
+      named('b', 'u-b', 'Beta'),
+      named('c', 'u-c', 'Gamma'),
+    ];
+    const [a, b, c] = candidates;
+    const rooms = Array.from({ length: PLAYER_SELECTION_BALANCE_WINDOW }, (_, index) => {
+      const top = [a];
+      if (index < 10) top.push(b);
+      if (index >= 14) top.push(c);
+      return makeHistoryRoom(10_000 - index, top);
+    });
+    const profiles = buildPlayerSelectionProfiles(
+      candidates,
+      rooms,
+      balanceConfig(),
+      new Map([['u-a', 1], ['u-b', 1], ['u-c', 1]])
+    );
+    const byId = new Map(profiles.map((profile) => [profile.playerId, profile]));
+
+    assert.equal(byId.get('a').baseWeight, 0.15);
+    assert.equal(byId.get('b').baseWeight, 0.15);
+    assert.equal(byId.get('c').baseWeight, 1);
+    assert.equal(byId.get('a').balanceObservedRooms, 20);
+    assert.equal(byId.get('a').balanceCount, 20);
+    assert.equal(byId.get('b').balanceCount, 10);
+    assert.equal(byId.get('c').balanceCount, 6);
+    approx(byId.get('a').balanceMeanRate, 0.6);
+    approx(byId.get('a').balanceExpectedCount, 12);
+    approx(byId.get('a').balanceMultiplier, 1);
+    approx(byId.get('a').weight, 0.15);
+    approx(byId.get('b').balanceMultiplier, 1.4);
+    approx(byId.get('b').weight, 0.15 * 1.4);
+    approx(byId.get('c').balanceMultiplier, 2);
+    approx(byId.get('c').weight, 2);
+    assert.ok(profiles.every((profile) => profile.weight <= profile.baseWeight * 2));
+    assert.ok(profiles.every((profile) => profile.weight >= profile.baseWeight));
+  });
+
+  it('tài khoản mới chỉ so trên số trận sau ngày tạo; h=0 giữ ×1 và mốc bằng createdAt bị loại', () => {
+    const candidates = [
+      named('a', 'u-a', 'Alpha'),
+      named('b', 'u-b', 'Beta'),
+      named('c', 'u-c', 'Gamma'),
+    ];
+    const [a] = candidates;
+    const rooms = Array.from({ length: PLAYER_SELECTION_BALANCE_WINDOW }, (_, index) =>
+      makeHistoryRoom(1000 - index, [a])
+    );
+    const profiles = buildPlayerSelectionProfiles(
+      candidates,
+      rooms,
+      balanceConfig(),
+      new Map([['u-a', 0], ['u-b', 998], ['u-c', 1001]])
+    );
+    const byId = new Map(profiles.map((profile) => [profile.playerId, profile]));
+
+    assert.equal(byId.get('a').balanceObservedRooms, 20);
+    assert.equal(byId.get('b').balanceObservedRooms, 2);
+    assert.equal(byId.get('b').balanceCount, 0);
+    approx(byId.get('b').balanceMeanRate, 20 / 22);
+    approx(byId.get('b').balanceExpectedCount, 40 / 22);
+    approx(byId.get('b').balanceMultiplier, 1 + 0.2 * (40 / 22));
+    assert.ok(byId.get('b').balanceMultiplier < 2);
+    assert.equal(byId.get('c').balanceObservedRooms, 0);
+    assert.equal(byId.get('c').balanceCount, 0);
+    assert.equal(byId.get('c').balanceExpectedCount, 0);
+    assert.equal(byId.get('c').balanceMultiplier, 1);
+    assert.equal(byId.get('c').weight, byId.get('c').baseWeight);
+  });
+
+  it('thiếu ngày tạo hoặc danh tính mơ hồ thì giữ hệ số gốc và không ảnh hưởng tỷ lệ nhóm', () => {
+    const candidate = named('a', 'u-a', 'Alpha');
+    const rooms = Array.from({ length: 20 }, (_, index) => makeHistoryRoom(1000 - index, [candidate]));
+    const profiles = buildPlayerSelectionProfiles(
+      [candidate],
+      rooms,
+      balanceConfig(),
+      new Map([['u-other', 1]])
+    );
+
+    assert.equal(profiles[0].balanceObservedRooms, null);
+    assert.equal(profiles[0].balanceCount, null);
+    assert.equal(profiles[0].balanceMeanRate, null);
+    assert.equal(profiles[0].balanceExpectedCount, null);
+    assert.equal(profiles[0].balanceMultiplier, 1);
+    assert.equal(profiles[0].weight, profiles[0].baseWeight);
+
+    const older = named('older', 'u-old', 'Older');
+    const oldRooms = Array.from({ length: 20 }, (_, index) => makeHistoryRoom(1000 - index, [candidate, older]));
+    const mixed = buildPlayerSelectionProfiles(
+      [candidate, older],
+      oldRooms,
+      balanceConfig(),
+      new Map([['u-old', 0]])
+    );
+    assert.equal(mixed[0].balanceCount, null);
+    approx(mixed[1].balanceMeanRate, 1);
+    assert.equal(mixed[1].balanceCount, 20);
+    assert.equal(mixed[1].balanceMultiplier, 1);
+  });
+
+  it('fallback createdAt của phòng khi thiếu finishedAt và không tính trận trước ngày tạo', () => {
+    const candidate = named('a', 'u-a', 'Alpha');
+    const rooms = [
+      { players: [candidate], spinResultPlayerIds: ['a'], createdAt: '2026-01-03T00:00:00.000Z' },
+      { players: [candidate], spinResultPlayerIds: ['a'], createdAt: '2026-01-01T00:00:00.000Z' },
+    ];
+    const profiles = buildPlayerSelectionProfiles(
+      [candidate],
+      rooms,
+      balanceConfig(),
+      new Map([['u-a', Date.parse('2026-01-01T00:00:00.000Z')]])
+    );
+    assert.equal(profiles[0].balanceObservedRooms, 1);
+    assert.equal(profiles[0].balanceCount, 1);
+  });
+
+  it('select và preview đọc createdAt theo lô, cùng bonus, và đọc đủ cửa sổ 20', async () => {
+    const originalRecent = mongoStore.findRecentParticipationRooms;
+    const originalCreated = mongoStore.findUserCreatedAtByUserIds;
+    try {
+      const service = new RoomService();
+      const { room } = service.createRoom(
+        { displayName: 'Host', score: 10 },
+        { numCaptains: 2, maxPlayers: 2, draftPattern: [1, 1] }
+      );
+      for (let index = 0; index < 3; index += 1) {
+        await service.joinRoom(room.code, `Player ${index + 1}`, `socket-${index + 1}`, 10);
+      }
+      const candidates = service.getRoom(room.code).allPlayers;
+      candidates.forEach((player, index) => { player.userId = `u-${index}`; });
+      Object.assign(room.config, balanceConfig());
+      let recentLimit;
+      let createdAtCalls = 0;
+      let createdAtIds;
+      const top = candidates[0];
+      mongoStore.findRecentParticipationRooms = async (limit) => {
+        recentLimit = limit;
+        return Array.from({ length: 20 }, (_, index) =>
+          makeHistoryRoom(1000 - index, [top])
+        );
+      };
+      mongoStore.findUserCreatedAtByUserIds = async (ids) => {
+        createdAtCalls += 1;
+        createdAtIds = [...ids].sort();
+        return new Map(ids.map((id) => [id, 0]));
+      };
+
+      const selection = await selectTopPlayersWithHistory(room, candidates);
+      const preview = await getPlayerSelectionPreview(service.getRoom(room.code));
+
+      assert.equal(recentLimit, PLAYER_SELECTION_BALANCE_WINDOW);
+      assert.equal(createdAtCalls, 2);
+      assert.deepEqual(createdAtIds, candidates.map((player) => player.userId).sort());
+      assert.deepEqual(preview.profiles, selection.profiles);
+      assert.equal(preview.balanceWindowSize, PLAYER_SELECTION_BALANCE_WINDOW);
+      const topProfile = selection.profiles.find((profile) => profile.playerId === top.id);
+      assert.equal(topProfile.balanceObservedRooms, 20);
+      assert.equal(topProfile.balanceCount, 20);
+      assert.equal(topProfile.balanceMultiplier, 1);
+      const others = selection.profiles.filter((profile) => profile.playerId !== top.id);
+      assert.ok(others.every((profile) => profile.balanceCount === 0));
+      assert.ok(others.every((profile) => profile.balanceMultiplier === 2));
+    } finally {
+      mongoStore.findRecentParticipationRooms = originalRecent;
+      mongoStore.findUserCreatedAtByUserIds = originalCreated;
+    }
+  });
+
+  it('lỗi đọc ngày tạo làm preview unavailable và startSpin giữ WAITING', async () => {
+    const originalRecent = mongoStore.findRecentParticipationRooms;
+    const originalCreated = mongoStore.findUserCreatedAtByUserIds;
+    try {
+      const service = new RoomService();
+      const { room, hostPlayer } = service.createRoom(
+        { displayName: 'Host', score: 10 },
+        { numCaptains: 2, maxPlayers: 2, draftPattern: [1, 1] }
+      );
+      for (let index = 0; index < 3; index += 1) {
+        await service.joinRoom(room.code, `Player ${index + 1}`, `socket-${index + 1}`, 10);
+      }
+      for (const player of room.allPlayers) {
+        if (!player.userId) player.userId = `u-err-${player.id}`;
+      }
+      Object.assign(room.config, balanceConfig());
+      mongoStore.findRecentParticipationRooms = async () => [];
+      mongoStore.findUserCreatedAtByUserIds = async () => {
+        throw new Error('created time db down');
+      };
+
+      const preview = await getPlayerSelectionPreview(service.getRoom(room.code));
+      assert.equal(preview.unavailable, true);
+      await assert.rejects(
+        () => service.startSpin(room.code, hostPlayer.id),
+        /created time db down/
+      );
+      assert.equal(service.getRoom(room.code).status, 'WAITING');
+    } finally {
+      mongoStore.findRecentParticipationRooms = originalRecent;
+      mongoStore.findUserCreatedAtByUserIds = originalCreated;
+    }
   });
 });

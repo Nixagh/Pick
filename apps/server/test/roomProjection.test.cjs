@@ -119,3 +119,114 @@ describe('projection phòng cho thống kê', () => {
     assert.equal(activity.get('user-two').records[0].isHost, false);
   });
 });
+
+/**
+ * Ô chọn trận của bảng chia tiền tải danh sách này mỗi lần mở màn hình, nên projection
+ * phải giữ đúng mã trận, thời điểm chốt và tên đội, bỏ toàn bộ kèo/hạng/poster — chọn thừa
+ * trường là payload phình lên mà không có gì báo lỗi.
+ */
+describe('bản nhẹ danh sách trận cho ô chọn trận', () => {
+  const originalFind = RoomModel.find;
+  let capturedSelect = '';
+
+  const SUMMARY_ROOM = {
+    _id: 'room-summary',
+    code: 'PAYSUM',
+    status: 'FINISHED',
+    hostId: 'user-host',
+    hostDisplayName: 'Chủ phòng',
+    config: { team1Name: 'Đội A' },
+    players: [{ id: 'player-host', userId: 'user-host', displayName: 'Chủ phòng' }],
+    bets: [{ userId: 'user-host', teamId: 'team_1', displayName: 'Chủ phòng' }],
+    betsLocked: true,
+    posterUrl: 'data:image/png;base64,AAAA',
+    posterThumbUrl: 'data:image/png;base64,BBBB',
+    draftState: { currentRound: 3 },
+    teams: [
+      { id: 'team_2', name: 'Đội B', teamIndex: 2, totalScore: 14, players: ['player-host'] },
+      { id: 'team_1', name: 'Đội A', teamIndex: 1, totalScore: 10, players: [] },
+    ],
+    matchSummary: {
+      finishedAt: 42,
+      scoreDiff: 4,
+      winningTeamId: 'team_2',
+      clanResults: [{ clan: 'X' }],
+      ranking: { finalizedAt: 42, playerResults: [{ displayName: 'Chủ phòng' }] },
+    },
+  };
+
+  before(() => {
+    RoomModel.find = () => {
+      const chain = {
+        select(proj) {
+          capturedSelect = String(proj);
+          return chain;
+        },
+        sort: () => chain,
+        limit: () => chain,
+        lean: async () => [applyProjection(SUMMARY_ROOM, capturedSelect)],
+      };
+      return chain;
+    };
+  });
+
+  after(() => {
+    RoomModel.find = originalFind;
+  });
+
+  it('chỉ chọn mã, thời điểm chốt và tên đội, xếp đội theo teamIndex', async () => {
+    const rows = await new RoomRepository().findFinishedRoomSummaries(10);
+
+    for (const dropped of [
+      'bets',
+      'players',
+      'config',
+      'posterUrl',
+      'posterThumbUrl',
+      'draftState',
+      'matchSummary.ranking',
+      'matchSummary.scoreDiff',
+      'teams.totalScore',
+      'teams.players',
+    ]) {
+      assert.equal(capturedSelect.includes(dropped), false, `select() vẫn lấy ${dropped}`);
+    }
+    assert.deepEqual(rows, [
+      {
+        id: 'room-summary',
+        code: 'PAYSUM',
+        finishedAt: 42,
+        teams: [
+          { id: 'team_1', name: 'Đội A' },
+          { id: 'team_2', name: 'Đội B' },
+        ],
+      },
+    ]);
+  });
+
+  it('chặn limit <= 0 để không lấy về danh sách rỗng vô nghĩa', async () => {
+    let capturedLimit = null;
+    RoomModel.find = () => {
+      const chain = {
+        select(proj) {
+          capturedSelect = String(proj);
+          return chain;
+        },
+        sort: () => chain,
+        limit(value) {
+          capturedLimit = value;
+          return chain;
+        },
+        lean: async () => [],
+      };
+      return chain;
+    };
+
+    await new RoomRepository().findFinishedRoomSummaries(0);
+    assert.equal(capturedLimit, 1);
+    await new RoomRepository().findFinishedRoomSummaries(-5);
+    assert.equal(capturedLimit, 1);
+    await new RoomRepository().findFinishedRoomSummaries(3.7);
+    assert.equal(capturedLimit, 3);
+  });
+});
