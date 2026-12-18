@@ -923,11 +923,13 @@ const SheetExportBar: React.FC<{ payload: PaymentSheetPayload }> = ({ payload })
     setBusy('png');
     try {
       // skipFonts vì CSP chặn tải Google Fonts, còn nền phải lấy màu của trang để chữ không mất nét.
+      // Nút chỉ hiện ở màn soạn nhưng nằm trong khối chụp, nên loại các phần tử đánh dấu khỏi ảnh.
       const raw = await toBlob(node, {
         cacheBust: true,
         pixelRatio: 2,
         backgroundColor: EXPORT_BG,
         skipFonts: true,
+        filter: (el) => !(el instanceof HTMLElement && el.dataset.exportSkip !== undefined),
       });
       return raw
         ? await padImageBlob(raw, {
@@ -1089,7 +1091,10 @@ const BreakdownPanel: React.FC<{
   betRulesText?: string;
   viewerKeys?: Set<string>;
   showQr?: boolean;
-}> = ({ payload, betRulesText, viewerKeys, showQr }) => {
+  /** Màn soạn cho phép miễn nộp từng người bet thua; bản chia sẻ chỉ hiển thị trạng thái. */
+  canEdit?: boolean;
+  onToggleExempt?: (displayName: string) => void;
+}> = ({ payload, betRulesText, viewerKeys, showQr, canEdit, onToggleExempt }) => {
   const breakdown = useMemo(() => paymentSheetToBreakdown(payload), [payload]);
   const plan = resolveCalcPlan(payload.rules);
   const exceptionBeforeRank = plan.indexOf('EXCEPTION') < plan.indexOf('RANK');
@@ -1198,6 +1203,11 @@ const BreakdownPanel: React.FC<{
               <tr className="bg-amber-500/5">
                 <td className="px-3 py-2 font-semibold text-amber-200" colSpan={3}>
                   {breakdown.betLosers} người bet thua
+                  {breakdown.betExempted > 0 && (
+                    <span className="ml-1 font-normal text-amber-200/60">
+                      · miễn {breakdown.betExempted} → {breakdown.betPayers} người nộp
+                    </span>
+                  )}
                 </td>
                 <td className="px-3 py-2 text-right text-amber-200/70">—</td>
                 <td className="px-3 py-2 text-right font-bold text-amber-200">{money(breakdown.betPool)}</td>
@@ -1243,9 +1253,13 @@ const BreakdownPanel: React.FC<{
           <div className="flex items-center justify-between gap-2 bg-slate-900 px-3 py-2">
             <p className="text-xs font-bold text-slate-200">
               {breakdown.bettorRows.length} người đặt kèo · {breakdown.betLosers} người bet thua
+              {breakdown.betExempted > 0 && (
+                <span className="text-slate-500"> · {breakdown.betExempted} đã miễn</span>
+              )}
             </p>
             <p className="text-[11px] text-slate-500">
               B = {betUnitPercentOf(payload).toLocaleString('vi-VN')}% × T = {money(payload.betUnit)}
+              {breakdown.betExempted > 0 && ` · ${breakdown.betPayers} người nộp = ${money(breakdown.betPool)}`}
             </p>
           </div>
           <table className="w-full text-left text-xs">
@@ -1256,6 +1270,7 @@ const BreakdownPanel: React.FC<{
                 <th className="px-3 py-1.5 font-semibold">Kèo</th>
                 <th className="px-3 py-1.5 text-right font-semibold">%</th>
                 <th className="px-3 py-1.5 text-right font-semibold">Nộp</th>
+                {canEdit && <th className="px-2 py-1.5 text-right font-semibold">Miễn</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800 bg-slate-950/50">
@@ -1265,11 +1280,16 @@ const BreakdownPanel: React.FC<{
                 return (
                   <tr
                     key={`${bettor.displayName}-${index}`}
-                    className={mine ? ME_ROW_CLASS : pays ? 'bg-amber-500/5' : ''}
+                    className={mine ? ME_ROW_CLASS : pays ? 'bg-amber-500/5' : bettor.exempt ? 'bg-slate-900/50' : ''}
                   >
                     <td className={`px-3 py-1.5 font-semibold ${pays ? 'text-amber-100' : 'text-slate-300'}`}>
                       {bettor.displayName}
                       {mine && <span className={`ml-1 ${ME_BADGE_CLASS}`}>bạn</span>}
+                      {bettor.exempt && (
+                        <span className="ml-1 rounded border border-slate-700 bg-slate-800 px-1 text-[10px] font-normal text-slate-400">
+                          đã miễn
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-1.5 text-slate-400">
                       {bettor.teamName}
@@ -1284,8 +1304,34 @@ const BreakdownPanel: React.FC<{
                     <td
                       className={`px-3 py-1.5 text-right font-bold ${pays ? 'text-amber-200' : 'text-slate-600'}`}
                     >
-                      {money(bettor.amount)}
+                      {bettor.exempt ? (
+                        <s title={`Đáng lẽ nộp ${money(payload.betUnit)} nhưng đã được miễn`}>{money(payload.betUnit)}</s>
+                      ) : (
+                        money(bettor.amount)
+                      )}
                     </td>
+                    {canEdit && bettor.betOutcome === 'LOSS' && (
+                      <td className="px-2 py-1 text-right">
+                        <button
+                          type="button"
+                          data-export-skip=""
+                          onClick={() => onToggleExempt?.(bettor.displayName)}
+                          title={
+                            bettor.exempt
+                              ? 'Cho người này nộp lại'
+                              : `Miễn nộp cho ${bettor.displayName}: bảng bớt thu ${money(payload.betUnit)}, những người còn lại vẫn nộp đúng ${money(payload.betUnit)}`
+                          }
+                          className={`cursor-pointer rounded-md border px-1.5 py-0.5 text-[11px] transition-colors ${
+                            bettor.exempt
+                              ? 'border-slate-600 bg-slate-800 text-slate-200 hover:text-white'
+                              : 'border-slate-700 bg-slate-900 hover:text-slate-200'
+                          }`}
+                        >
+                          {bettor.exempt ? 'Bỏ miễn' : 'Miễn'}
+                        </button>
+                      </td>
+                    )}
+                    {canEdit && bettor.betOutcome !== 'LOSS' && <td />}
                   </tr>
                 );
               })}
@@ -1393,7 +1439,10 @@ const BreakdownPanel: React.FC<{
               </span>
             )}
           </span>
-          <span>Người bet thua: {breakdown.betLosers}</span>
+          <span>
+            Người bet thua: {breakdown.betLosers}
+            {breakdown.betExempted > 0 && <span className="text-slate-500"> · miễn {breakdown.betExempted}</span>}
+          </span>
         </div>
         {myLines.length > 0 && (
           <div className="mt-2 rounded-lg border border-brand-500/30 bg-brand-500/10 px-3 py-2 text-[11px] text-brand-50">
@@ -1676,6 +1725,20 @@ export const PaymentCalculatorView: React.FC<{
   const patch = (next: Partial<PaymentSheetPayload>) =>
     setPayload((prev) => (prev ? { ...prev, ...next } : prev));
 
+  /** Miễn theo tên đã fold — cùng tên là cùng người, khớp cách bảng gộp người bet lúc dựng. */
+  const toggleBetExempt = (displayName: string): void => {
+    const key = foldText(displayName);
+    if (!key) return;
+    setPayload((prev) => {
+      if (!prev) return prev;
+      const current = prev.betExemptions ?? [];
+      return {
+        ...prev,
+        betExemptions: current.includes(key) ? current.filter((name) => name !== key) : [...current, key],
+      };
+    });
+  };
+
   /** % là ý định của người soạn: đổi T chỉ tính lại tiền B, không suy ngược % từ B. */
   const patchPot = (value: number): void => setPayload((prev) => (prev ? { ...prev, ...potChangeOf(prev, value) } : prev));
 
@@ -1789,6 +1852,8 @@ export const PaymentCalculatorView: React.FC<{
           betRulesText={betRulesText}
           viewerKeys={viewerKeys}
           showQr={sharing}
+          canEdit={editing && !shareCode}
+          onToggleExempt={toggleBetExempt}
         />
       </div>
     </div>
@@ -1936,7 +2001,10 @@ export const PaymentCalculatorView: React.FC<{
                   label="Bet đầu người (B)"
                   value={betUnitPercentOf(payload)}
                   onChange={patchBetPercent}
-                  hint={`Mỗi người bet thua nộp ${money(payload.betUnit)}. Mặc định lấy từ cấu hình Chia tiền.`}
+                  hint={
+                    'Mỗi người bet thua nộp số này. Mặc định lấy từ cấu hình Chia tiền; bấm "Miễn" ở danh sách bet ' +
+                    'để bỏ người không nộp — phần đó không cộng thêm cho ai khác.'
+                  }
                 />
               </div>
 

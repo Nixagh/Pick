@@ -1291,3 +1291,196 @@ describe('gợi ý ngoại lệ · tài khoản toàn hệ thống không có m�
     assert.deepEqual(collectPaymentOutsiders([{ userId: 'u1', displayName: 'Một' }], undefined).length, 1);
   });
 });
+
+describe('miễn nộp cho người bet thua', () => {
+  const squadTeams = [
+    team('team_1', 1, 'WIN', ['A1', 'A2']),
+    team('team_2', 2, 'LOSS', ['B1', 'B2']),
+  ];
+  const fiveLosers = bettorsOn('team_2', 5);
+
+  const calc = (patch = {}) =>
+    buildPaymentBreakdown({
+      pot: 1_000_000,
+      betUnit: 50_000,
+      teams: squadTeams,
+      bettors: fiveLosers,
+      rules: rules('SQUAD'),
+      ...patch,
+    });
+
+  it('miễn một người thì tổng bet bớt đúng một suất, người còn lại giữ nguyên B', () => {
+    const plain = calc();
+    const one = calc({ betExemptions: ['Bet3'] });
+
+    assert.equal(plain.betPool, 250_000);
+    assert.equal(one.betPool, 200_000);
+    assert.equal(one.betLosers, 5);
+    assert.equal(one.betPayers, 4);
+    assert.equal(one.betExempted, 1);
+    assert.equal(one.betSharePerPerson, plain.betSharePerPerson);
+    // Suất bị miễn không dồn cho ai khác: phần thua thiếu bảng san theo chia hạng.
+    assert.deepEqual(one.checks, { teamTotal: plain.checks.teamTotal + 50_000, betTotal: 200_000, collected: 1_000_000 });
+
+    for (const row of one.bettorRows) {
+      if (row.displayName === 'Bet3') {
+        assert.equal(row.exempt, true);
+        assert.equal(row.amount, 0);
+        assert.equal(row.betOutcome, 'LOSS');
+      } else {
+        assert.equal(row.amount, 50_000);
+      }
+    }
+    assert.deepEqual(
+      one.bettorShares.map((share) => share.amount),
+      [50_000, 50_000, 50_000, 50_000]
+    );
+  });
+
+  it('B lẻ vẫn giữ nguyên từng người, không làm tròn dồn vào dòng đầu', () => {
+    const b = calc({ betUnit: 10_001, bettors: bettorsOn('team_2', 3), betExemptions: ['Bet2'] });
+
+    assert.equal(b.betPool, 20_002);
+    assert.equal(b.betPayers, 2);
+    assert.deepEqual(
+      b.bettorRows
+        .filter((row) => row.amount > 0)
+        .map((row) => [row.displayName, row.amount]),
+      [
+        ['Bet1', 10_001],
+        ['Bet3', 10_001],
+      ]
+    );
+    assert.equal(b.bettorShares.reduce((sum, row) => sum + row.amount, 0), b.betPool);
+  });
+
+  it('miễn hết người bet thua thì phần bet về 0 và có dòng giải thích', () => {
+    const all = calc({ betExemptions: ['Bet1', 'Bet2', 'Bet3', 'Bet4', 'Bet5'] });
+
+    assert.equal(all.betPool, 0);
+    assert.equal(all.betPayers, 0);
+    assert.equal(all.betExempted, 5);
+    assert.equal(all.checks.betTotal, 0);
+    assert.deepEqual(all.bettorShares, []);
+    assert.equal(all.bettorRows.filter((row) => row.amount > 0).length, 0);
+    assert.ok(all.steps.some((step) => step.label === 'Bet thua được miễn hết'));
+    // Không còn khoản bet nào thì hạng được chia trên toàn bộ T, không có tiền ảo đổ vào đội.
+    assert.equal(all.rankPool, 1_000_000);
+    assert.equal(all.undistributed, 0);
+  });
+
+  it('khóa miễn so theo tên đã bỏ dấu nên viết hoa hay thừa khoảng trắng vẫn khớp', () => {
+    const b = calc({
+      bettors: [
+        { displayName: 'Hùng', teamId: 'team_2' },
+        { displayName: 'hùng  ', teamId: 'team_2' },
+      ],
+      betExemptions: ['HÙNG'],
+    });
+
+    assert.equal(b.betLosers, 2);
+    assert.equal(b.betExempted, 2);
+    assert.equal(b.betPool, 0);
+  });
+
+  it('người bet đội thắng hoặc hòa nằm trong danh sách miễn thì không có gì xảy ra', () => {
+    const b = calc({ bettors: bettorsOn('team_1', 2), betExemptions: ['Bet1'] });
+
+    assert.equal(b.betLosers, 0);
+    assert.equal(b.betExempted, 0);
+    assert.equal(b.betPayers, 0);
+    assert.equal(b.betPool, 0);
+    assert.equal(b.steps.some((step) => step.label === 'Bet thua được miễn hết'), false);
+  });
+
+  it('cả ba thứ tự bước tính đều bớt một suất bet mà không tăng tiền ai', () => {
+    for (const paymentOrder of PAYMENT_ORDERS) {
+      const own = rules('SQUAD', { paymentOrder });
+      const plain = calc({ rules: own });
+      const one = calc({ rules: own, betExemptions: ['Bet3'] });
+
+      assert.equal(one.betPool, 200_000, paymentOrder);
+      assert.equal(plain.betPool - one.betPool, 50_000, paymentOrder);
+      assert.equal(one.betSharePerPerson, plain.betSharePerPerson, paymentOrder);
+      assert.deepEqual(
+        one.bettorRows
+          .filter((row) => !row.exempt)
+          .map((row) => row.amount),
+        [50_000, 50_000, 50_000, 50_000],
+        paymentOrder
+      );
+      assert.equal(one.checks.betTotal, one.betPool, paymentOrder);
+    }
+  });
+
+  it('không truyền danh sách miễn thì bản tính y hệt như trước', () => {
+    assert.deepEqual(calc(), calc({ betExemptions: [] }));
+  });
+
+  it('dòng công thức đếm theo người còn nộp và nói rõ B không đổi', () => {
+    const step = calc({ betExemptions: ['Bet3'] }).steps.find((entry) => entry.label.startsWith('Phần bet'));
+
+    assert.match(step.formula, /4 người × 50\.000 = 200\.000/);
+    assert.match(step.formula, /miễn 1 người, mỗi người vẫn 50\.000/);
+    assert.equal(calc().steps.find((entry) => entry.label.startsWith('Phần bet')).formula.includes('miễn'), false);
+  });
+});
+
+describe('khóa miễn nộp sống sót qua payload chia sẻ', () => {
+  const sheetPayload = (patch = {}) => ({
+    format: 'SQUAD',
+    roomCode: 'EXEM1',
+    pot: 1_000_000,
+    betUnit: 50_000,
+    rules: rules('SQUAD'),
+    teams: [
+      { teamName: 'Thắng', rank: 1, members: ['A1'] },
+      { teamName: 'Thua', rank: 2, betOutcome: 'LOSS', members: ['B1'] },
+    ],
+    bettors: bettorsOn('sheet-2', 5).map((bettor) => ({ displayName: bettor.displayName, teamIndex: 1 })),
+    ...patch,
+  });
+
+  it('sanitize fold, gom trùng và cắt theo trần số người bet', () => {
+    const clean = sanitizePaymentSheetPayload(sheetPayload({ betExemptions: ['HÙNG', 'hùng ', '  ', 'Ba', 'bet3'] }));
+
+    assert.deepEqual(clean.betExemptions, ['hung', 'ba', 'bet3']);
+    const capped = sanitizePaymentSheetPayload(
+      sheetPayload({ betExemptions: Array.from({ length: 60 }, (_, index) => `Người ${index}`) })
+    );
+    assert.equal(capped.betExemptions.length, 40);
+  });
+
+  it('bỏ dữ liệu rác và không sinh khóa khi bảng không miễn ai', () => {
+    assert.equal(sanitizePaymentSheetPayload(sheetPayload()).betExemptions, undefined);
+    assert.equal(sanitizePaymentSheetPayload(sheetPayload({ betExemptions: null })).betExemptions, undefined);
+    assert.equal(sanitizePaymentSheetPayload(sheetPayload({ betExemptions: 'Bet3' })).betExemptions, undefined);
+    assert.equal(sanitizePaymentSheetPayload(sheetPayload({ betExemptions: [{ a: 1 }, 5] })).betExemptions, undefined);
+  });
+
+  it('link chia sẻ dựng cùng bản tính như màn soạn', () => {
+    const breakdown = paymentSheetToBreakdown(sheetPayload({ betExemptions: ['Bet3'] }));
+
+    assert.equal(breakdown.ok, true);
+    assert.equal(breakdown.betLosers, 5);
+    assert.equal(breakdown.betPayers, 4);
+    assert.equal(breakdown.betExempted, 1);
+    assert.equal(breakdown.betPool, 200_000);
+    assert.equal(breakdown.betSharePerPerson, 50_000);
+    assert.equal(
+      breakdown.bettorRows.filter((row) => row.exempt).map((row) => row.displayName).join(),
+      'Bet3'
+    );
+  });
+
+  it('bản văn bản liệt kê người đã miễn thay vì xóa họ khỏi bảng', () => {
+    const text = paymentSheetToText(sheetPayload({ betExemptions: ['Bet3'] }));
+
+    assert.match(text, /5 người bet thua · miễn 1, còn 4 nộp/);
+    assert.match(text, /đã miễn nộp: Bet3/);
+    // Bet3 không được xuất hiện ở khối "BET THUA NỘP" vì dòng đó nộp 0.
+    const paying = text.split('BET THUA NỘP')[1].split('CÁCH TÍNH')[0];
+    assert.equal(paying.includes('Bet3 ('), false);
+    assert.equal(paymentSheetToText(sheetPayload()).includes('đã miễn nộp'), false);
+  });
+});

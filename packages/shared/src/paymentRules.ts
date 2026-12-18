@@ -328,6 +328,11 @@ export interface PaymentBreakdownInput {
   teams: PaymentTeamInput[];
   /** Người ngoài phòng đặt kèo — chính họ là người trả phần bet, không phải thành viên đội. */
   bettors?: PaymentBetInput[];
+  /**
+   * Tên người bet thua được miễn nộp, so khớp theo `foldSheetName`. Người bị miễn không nộp và phần
+   * của họ không cộng thêm cho ai — những người còn lại vẫn nộp đúng betUnit, tổng bet giảm theo.
+   */
+  betExemptions?: string[];
   /** Dòng tiền ngoài lề (người ngoài cuộc nộp thêm / nhận ra), áp dụng theo vị trí chip `EXCEPTION`. */
   exceptions?: PaymentExceptionInput[];
   rules: PaymentFormatRules;
@@ -366,9 +371,11 @@ export interface PaymentBettorRow {
   teamName: string;
   rank: number;
   betOutcome: BetOutcome | null;
-  /** % của T người này phải nộp; 0 khi thắng hoặc hòa kèo. */
+  /** % của T người này phải nộp; 0 khi thắng, hòa kèo hoặc được miễn. */
   percent: number;
   amount: number;
+  /** Bet thua nhưng người soạn miễn nộp — vẫn giữ dòng để bàn nhìn thấy ai đã được bỏ. */
+  exempt: boolean;
 }
 
 export interface PaymentExceptionRow {
@@ -389,6 +396,10 @@ export interface PaymentBreakdown {
   betPool: number;
   rankPool: number;
   betLosers: number;
+  /** Người bet thua còn phải nộp sau khi trừ các dòng được miễn. */
+  betPayers: number;
+  /** Người bet thua đã miễn nộp; vẫn nằm trong `betLosers`. */
+  betExempted: number;
   teamShares: PaymentTeamShare[];
   /** Từng người đặt kèo vào đội thua kèo và số tiền họ phải nộp. */
   bettorShares: PaymentMemberShare[];
@@ -513,6 +524,8 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
     betPool: 0,
     rankPool: pot,
     betLosers: 0,
+    betPayers: 0,
+    betExempted: 0,
     teamShares: [],
     bettorShares: [],
     bettorRows: [],
@@ -546,13 +559,23 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
   const betLosers = losingBettors.length;
   const betDraws = bettorOf('DRAW').length;
 
+  // Miễn theo tên chứ không theo dòng: bảng lúc dựng đã gộp mỗi người về một lượt bet
+  // (`buildSheetFromRoom` dedupe theo userId rồi tên) và payload công khai không chứa id.
+  const exemptNames = new Set((input.betExemptions ?? []).map(foldSheetName).filter(Boolean));
+  const payingBettors = losingBettors.filter((bettor) => !exemptNames.has(foldSheetName(bettor.displayName)));
+  const betPayers = payingBettors.length;
+  const betExempted = betLosers - betPayers;
+  const payingSet = new Set(payingBettors);
+
   const percents = resolveGroupPercents(teams, rules, tiePolicy);
   const shares = teams.map((team) => ({
     team,
     ...(percents.get(team.teamId) ?? { percent: 0, mergedRanks: [team.rank] }),
   }));
   const plan = resolveCalcPlan(rules);
-  const betPool = betLosers * betUnit;
+  // Miễn là bỏ hẳn phần của người đó: ai còn nộp vẫn nộp đúng B, không bị cộng thêm.
+  // Miễn hết thì phần bet về 0 — không ai nộp thì tiền không tự sinh ra cho đội được.
+  const betPool = betPayers * betUnit;
   const betBeforeRank = plan.indexOf('BET') < plan.indexOf('RANK');
   const exceptionBeforeRank = plan.indexOf('EXCEPTION') < plan.indexOf('RANK');
   const exceptionRows: PaymentExceptionRow[] = normalizeExceptions(input.exceptions, pot);
@@ -565,6 +588,8 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
       ...empty,
       betPool,
       betLosers,
+      betPayers,
+      betExempted,
       exceptionRows,
       exceptionNet,
       error: `Tổng tiền nộp vượt T = ${money(pot)} — kiểm tra bet thua và ngoại lệ`,
@@ -618,8 +643,18 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
   }
 
   const pushBetStep = (): void => {
-    if (betPool <= 0) return;
+    if (betPool <= 0) {
+      if (betExempted > 0 && betUnit > 0) {
+        steps.push({
+          label: 'Bet thua được miễn hết',
+          formula: `${betExempted} người bet thua đều được miễn nên bảng không thu phần bet`,
+          amount: 0,
+        });
+      }
+      return;
+    }
     const outside = plan.betInPot ? '' : ' (cộng ngoài T)';
+    const exemptNote = betExempted > 0 ? ` · miễn ${betExempted} người, mỗi người vẫn ${money(betUnit)}` : '';
     steps.push({
       label: betBeforeRank
         ? 'Phần bet thua nộp trước'
@@ -627,8 +662,8 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
           ? 'Phần bet thua'
           : 'Phần bet thua nộp thêm (ngoài T)',
       formula: betBeforeRank
-        ? `B = ${betLosers} người × ${money(betUnit)} = ${money(betPool)}${outside}`
-        : `${betLosers} người × ${money(betUnit)} = ${money(betPool)}${outside}`,
+        ? `B = ${betPayers} người × ${money(betUnit)} = ${money(betPool)}${outside}${exemptNote}`
+        : `${betPayers} người × ${money(betUnit)} = ${money(betPool)}${outside}${exemptNote}`,
       amount: betPool,
     });
   };
@@ -714,26 +749,28 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
   if (!exceptionBeforeRank) pushExceptionSteps();
 
   const bettorShares: PaymentMemberShare[] =
-    betPool > 0 ? losingBettors.map((bettor) => ({ displayName: bettor.displayName, amount: betUnit })) : [];
+    betPool > 0 ? payingBettors.map((bettor) => ({ displayName: bettor.displayName, amount: betUnit })) : [];
 
   // % hiển thị theo tiền thật; T trống thì lấy % đã cấu hình để bảng không hiện 0% khi đang nhập.
-  const loserPercent =
-    pot > 0 ? clampBetUnitPercent((betUnit / pot) * 100, rules.betUnitPercent) : rules.betUnitPercent;
+  const loserPercent = pot > 0 ? clampBetUnitPercent((betUnit / pot) * 100, rules.betUnitPercent) : rules.betUnitPercent;
   const shareByTeam = new Map(teamShares.map((share) => [share.teamId, share]));
   const bettorRows: PaymentBettorRow[] = bettors
     .map((bettor) => {
       const share = shareByTeam.get(bettor.teamId);
-      const loses = betPool > 0 && outcomeByTeam.get(bettor.teamId) === 'LOSS';
+      const outcome = outcomeByTeam.get(bettor.teamId) ?? null;
+      const exempt = outcome === 'LOSS' && !payingSet.has(bettor);
+      const pays = betPool > 0 && outcome === 'LOSS' && payingSet.has(bettor);
       return {
         displayName: bettor.displayName,
         teamName: share?.teamName ?? 'Đội không rõ',
         rank: share?.rank ?? 0,
-        betOutcome: outcomeByTeam.get(bettor.teamId) ?? null,
-        percent: loses ? loserPercent : 0,
-        amount: loses ? betUnit : 0,
+        betOutcome: outcome,
+        percent: pays ? loserPercent : 0,
+        amount: pays ? betUnit : 0,
+        exempt,
       };
     })
-    .sort((a, b) => b.amount - a.amount || a.rank - b.rank);
+    .sort((a, b) => b.amount - a.amount || Number(b.exempt) - Number(a.exempt) || a.rank - b.rank);
 
   if (betDraws > 0) {
     steps.push({
@@ -798,12 +835,14 @@ export const buildPaymentBreakdown = (input: PaymentBreakdownInput): PaymentBrea
     betPool,
     rankPool,
     betLosers,
+    betPayers,
+    betExempted,
     teamShares,
     bettorShares,
     bettorRows,
     exceptionRows,
     exceptionNet,
-    betSharePerPerson: betLosers > 0 ? betUnit : 0,
+    betSharePerPerson: betPayers > 0 ? betUnit : 0,
     undistributed: Math.abs(undistributed) <= 1 ? 0 : undistributed,
     steps,
     checks: { teamTotal, betTotal: betPool, collected },
@@ -837,6 +876,11 @@ export interface PaymentSheetPayload {
   rules: PaymentFormatRules;
   teams: PaymentSheetTeamInput[];
   bettors: PaymentSheetBetInput[];
+  /**
+   * Tên đã fold của người bet thua được miễn nộp. Lưu khóa đã fold chứ không lưu tên đẹp vì payload
+   * công khai không có user id, và khóa này phải còn khớp khi bảng được nạp lại dữ liệu trận.
+   */
+  betExemptions?: string[];
   /** Dòng tiền ngoài lề; thiếu hoặc rỗng nghĩa là bảng không có ngoại lệ. */
   exceptions?: PaymentExceptionInput[];
   /** Ảnh QR chuyển khoản dạng data URL, kèm theo khi chia sẻ link. */
@@ -1033,6 +1077,15 @@ export const sanitizePaymentSheetPayload = (raw: unknown): PaymentSheetPayload =
     : [];
 
   const pot = cleanSheetAmount(body.pot);
+  // Khóa miễn đã fold sẵn nên tên gõ khác dấu hay viết hoa vẫn khớp. Giữ cả khóa không còn trong
+  // danh sách bet: người soạn có thể nạp lại trận rồi quay về, mất khóa là mất luôn quyết định miễn.
+  const betExemptions = [
+    ...new Set(
+      (Array.isArray(body.betExemptions) ? body.betExemptions : [])
+        .map((entry) => (typeof entry === 'string' ? foldSheetName(entry) : ''))
+        .filter(Boolean)
+    ),
+  ].slice(0, SHEET_BETTOR_LIMIT);
   const betUnitInput = cleanSheetAmount(body.betUnit);
   const rules = normalizePaymentRules(source, format ?? 'SQUAD');
   // Chỉ suy tiền từ % khi request gửi kèm % thật; sheet cũ có betUnit = 0 (chưa có kèo) phải giữ nguyên 0.
@@ -1052,6 +1105,7 @@ export const sanitizePaymentSheetPayload = (raw: unknown): PaymentSheetPayload =
     rules,
     teams,
     bettors,
+    ...(betExemptions.length ? { betExemptions } : {}),
     ...(exceptions.length ? { exceptions } : {}),
     ...(qr ? { qr } : {}),
   };
@@ -1077,6 +1131,7 @@ export const paymentSheetToBreakdown = (payload: PaymentSheetPayload): PaymentBr
       displayName: bettor.displayName,
       teamId: `sheet-${Math.min(Math.max(0, bettor.teamIndex) + 1, payload.teams.length)}`,
     })),
+    betExemptions: payload.betExemptions ?? [],
     exceptions: payload.exceptions ?? [],
   });
 
@@ -1095,7 +1150,8 @@ export const paymentSheetToText = (payload: PaymentSheetPayload): string => {
   const lines: string[] = [
     title,
     `T ${money(breakdown.pot)} · bet thua ${percentText(betUnitPercentOf(payload))} · ` +
-      `${breakdown.teamShares.length} đội · ${breakdown.betLosers} người bet thua`,
+      `${breakdown.teamShares.length} đội · ${breakdown.betLosers} người bet thua` +
+      (breakdown.betExempted > 0 ? ` · miễn ${breakdown.betExempted}, còn ${breakdown.betPayers} nộp` : ''),
   ];
 
   lines.push('', 'THEO HẠNG');
@@ -1115,6 +1171,11 @@ export const paymentSheetToText = (payload: PaymentSheetPayload): string => {
           .join('\n')
       : '  không có'
   );
+
+  const exemptedRows = breakdown.bettorRows.filter((row) => row.exempt);
+  if (exemptedRows.length) {
+    lines.push(`  đã miễn nộp: ${exemptedRows.map((row) => row.displayName).join(', ')}`);
+  }
 
   if (breakdown.exceptionRows.length) {
     lines.push('', 'NGOẠI LỆ');

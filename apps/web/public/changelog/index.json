@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-payment-exempt",
+      "version": "v1.6.1",
+      "title": "Miễn nộp cho người bet thua",
+      "date": "2026-12-19",
+      "file": "2026-12-payment-exempt.md",
+      "summary": "Nút Miễn trong danh sách bet thua: người được miễn vẫn hiện dòng với số tiền gạch ngang, suất của họ không cộng cho ai nên tổng bet giảm đúng số người được bỏ."
+    },
+    {
       "id": "2026-12-spin-payment",
       "version": "v1.6.0",
       "title": "Bốc Top bù trọng số và bảng chia tiền QR",
