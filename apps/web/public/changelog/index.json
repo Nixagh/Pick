@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-badge-hover",
+      "version": "v1.6.2",
+      "title": "Bảng huy hiệu phóng to khi rê chuột",
+      "date": "2026-12-21",
+      "file": "2026-12-badge-hover.md",
+      "summary": "Rê chuột vào icon ở bảng xếp hạng sẽ hiện bảng lấy icon làm tâm điểm tới 112px kèm tên, độ hiếm, mô tả và mốc; bảng dựng tách khỏi ô nên không giãn hàng và tự lật khi sát mép dưới."
+    },
+    {
       "id": "2026-12-payment-exempt",
       "version": "v1.6.1",
       "title": "Miễn nộp cho người bet thua",
