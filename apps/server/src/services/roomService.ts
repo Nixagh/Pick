@@ -1521,7 +1521,7 @@ export class RoomService {
       hostId: room.hostId,
       hostDisplayName: room.hostDisplayName,
       status: 'WAITING',
-      config: cloneConfig(room.config),
+      config: applyTeamFormatConstraints(cloneConfig(room.config)),
       allPlayers: room.allPlayers.map((player) => ({
         id: player.id,
         userId: player.userId,

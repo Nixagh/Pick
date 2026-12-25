@@ -20,7 +20,6 @@ export const ProfilePlacementStats: React.FC<Props> = ({ profile, onOpenForm }) 
     ([left], [right]) => Number(left) - Number(right)
   );
   const maxPlacement = Math.max(...Object.values(profile.placementCounts), 1);
-  // W + L + S nhỏ hơn tổng khi có trận hòa; dữ liệu hòa vẫn giữ nguyên, chỉ ẩn khỏi bảng.
   const skipped = profile.skipped ?? Math.max(0, profile.totalSeries - profile.played);
 
   return (
@@ -45,7 +44,7 @@ export const ProfilePlacementStats: React.FC<Props> = ({ profile, onOpenForm }) 
         {profile.draws > 0 && (
           <span
             className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-300"
-            title="Trận hòa không hiển thị thành cột riêng; dữ liệu hòa vẫn giữ nguyên nên Thắng + Thua + Nghỉ có thể nhỏ hơn tổng."
+            title="Số series kết thúc hòa mà người này tham gia."
           >
             {profile.draws} series hòa
           </span>

@@ -172,7 +172,9 @@ export const CaptainAssignView: React.FC = () => {
             ? isHost
               ? `Vui lòng chọn ${numCaptains} Đội trưởng từ danh sách Top người chơi`
               : `Host đang tiến hành chỉ định ${numCaptains} Đội trưởng...`
-            : `Hệ thống đã chọn ngẫu nhiên ${numCaptains} Đội trưởng`}
+            : roomState.config.captainSelectionMethod === "RANDOM_SAME_TIER"
+              ? `Hệ thống đã chọn ngẫu nhiên ${numCaptains} Đội trưởng cùng Tier`
+              : `Hệ thống đã chọn ngẫu nhiên ${numCaptains} Đội trưởng`}
         </h2>
         <p className="text-sm text-slate-400 max-w-lg mx-auto">
           Các Đội trưởng sẽ đại diện cho {numCaptains} phe để thực hiện vòng chọn

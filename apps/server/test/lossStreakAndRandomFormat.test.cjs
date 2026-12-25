@@ -21,6 +21,7 @@ const {
   LOSS_STREAK_REST_DEFAULT,
   normalizeRandomFormatWeights,
   pickWeightedTeamFormat,
+  splitPlayersByScoreTier,
 } = require('@banpick/shared');
 
 mongoStore.saveRoomWhenFinished = async () => {};
@@ -435,7 +436,7 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
     assert.equal(fixed.clanPickMode, 'HOST_REROLL');
   });
 
-  it('Ngẫu nhiên ra "Đội": cờ bật đưa phòng về luồng đội trưởng pick', () => {
+  it('Ngẫu nhiên ra "Đội": cờ bật đưa phòng về luồng đội trưởng cùng Tier pick', () => {
     const base = {
       ...buildInitialConfig({ teamFormat: 'RANDOM' }),
       resolvedTeamFormat: 'SQUAD',
@@ -443,8 +444,14 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
     };
     assert.equal(base.teamAssignmentMode, 'AUTO_TIER', 'lobby đã khóa chia theo bậc trước khi quay');
 
-    const on = applyResolvedFormatLocks({ ...base, randomSquadCaptainDraft: true });
+    const on = applyResolvedFormatLocks({
+      ...base,
+      randomSquadCaptainDraft: true,
+      captainTierPickMode: 'TIER_1',
+    });
     assert.equal(on.teamAssignmentMode, 'CAPTAIN_DRAFT');
+    assert.equal(on.captainSelectionMethod, 'RANDOM_SAME_TIER');
+    assert.equal(on.captainTierPickMode, 'RANDOM', 'không kế thừa TIER_1/TIER_2 cũ từ phòng khác');
     assert.equal(on.clanPickMode, 'CAPTAIN_PICK', 'quyền chọn Tộc/Hệ vẫn theo thể thức');
     // Dãy pick mặc định đủ 6 lượt cho 2 đội × 4 nên luồng draft chạy được mà không phải chỉnh dãy.
     assert.equal(on.draftPattern.reduce((sum, step) => sum + step, 0), 6);
@@ -465,6 +472,7 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
 
     const off = applyResolvedFormatLocks({ ...base, randomSquadCaptainDraft: false });
     assert.equal(off.teamAssignmentMode, 'AUTO_TIER', 'tắt cờ thì ở lại chia theo bậc');
+    assert.equal(off.captainSelectionMethod, 'RANDOM');
   });
 
   it('cờ bật chỉ áp dụng cho "Đội", không đổi "Đơn"/"Đôi"', () => {
@@ -475,13 +483,57 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
         randomSquadCaptainDraft: true,
       });
       assert.equal(locked.teamAssignmentMode, 'AUTO_TIER', `${resolvedTeamFormat} vẫn chia theo bậc`);
+      assert.equal(locked.captainSelectionMethod, 'RANDOM');
     }
   });
 
-  it('startSpin dùng tỉ lệ thay vì chia đều và giữ teamFormat = RANDOM', () => {
+  it('startSpin + completeSpin: Ngẫu nhiên ra Đội bốc 2 đội trưởng cùng Tier', async () => {
+    for (let round = 0; round < 15; round += 1) {
+      const service = new RoomService();
+      const { room, hostPlayer } = service.createRoom(
+        { displayName: 'Host', score: 1 },
+        { teamFormat: 'RANDOM', turnTimeout: 0 }
+      );
+      for (let index = 0; index < 7; index += 1) {
+        room.allPlayers.push({
+          id: `p${index}`,
+          userId: `u${index}`,
+          displayName: `Player ${index}`,
+          score: index + 2,
+          status: 'IN_WAITING',
+        });
+      }
+      room.config.randomFormatWeights = { SOLO: 0, DUO: 0, SQUAD: 100 };
+
+      await service.startSpin(room.code, hostPlayer.id);
+      assert.equal(room.config.teamFormat, 'RANDOM');
+      assert.equal(room.config.resolvedTeamFormat, 'SQUAD');
+      assert.equal(room.config.numCaptains, 2);
+      assert.equal(room.config.captainSelectionMethod, 'RANDOM_SAME_TIER');
+      assert.equal(room.config.captainTierPickMode, 'RANDOM');
+      assert.equal(room.config.clanPickMode, 'CAPTAIN_PICK');
+
+      service.completeSpin(room.code);
+      assert.equal(room.status, 'CAPTAIN_PICK');
+      assert.equal(room.captains.length, 2);
+
+      const topPlayers = room.spinResultPlayerIds.map((id) =>
+        room.allPlayers.find((player) => player.id === id)
+      );
+      const { tier1, tier2 } = splitPlayersByScoreTier(topPlayers);
+      const tier1Ids = new Set(tier1.map((player) => player.id));
+      const tier2Ids = new Set(tier2.map((player) => player.id));
+      const captainIds = room.captains.map((captain) => captain.playerId);
+      const bothTier1 = captainIds.every((id) => tier1Ids.has(id));
+      const bothTier2 = captainIds.every((id) => tier2Ids.has(id));
+      assert.ok(bothTier1 || bothTier2, '2 đội trưởng phải thuộc cùng một Tier');
+    }
+  });
+
+  it('resetRoom đưa phòng RANDOM vừa ra Đội về lại trạng thái chờ sạch', async () => {
     const service = new RoomService();
     const { room, hostPlayer } = service.createRoom(
-      { displayName: 'Host', score: 10 },
+      { displayName: 'Host', score: 1 },
       { teamFormat: 'RANDOM', turnTimeout: 0 }
     );
     for (let index = 0; index < 7; index += 1) {
@@ -489,17 +541,18 @@ describe('thể thức ngẫu nhiên theo tỉ lệ', () => {
         id: `p${index}`,
         userId: `u${index}`,
         displayName: `Player ${index}`,
-        score: 10,
+        score: index + 2,
         status: 'IN_WAITING',
       });
     }
     room.config.randomFormatWeights = { SOLO: 0, DUO: 0, SQUAD: 100 };
+    await service.startSpin(room.code, hostPlayer.id);
+    room.status = 'FINISHED';
 
-    return service.startSpin(room.code, hostPlayer.id).then(() => {
-      assert.equal(room.config.teamFormat, 'RANDOM');
-      assert.equal(room.config.resolvedTeamFormat, 'SQUAD');
-      assert.equal(room.config.numCaptains, 2);
-      assert.equal(room.config.clanPickMode, 'CAPTAIN_PICK');
-    });
+    const nextRoom = service.resetRoom(room.code, hostPlayer.id);
+    assert.equal(nextRoom.config.teamFormat, 'RANDOM');
+    assert.equal(nextRoom.config.resolvedTeamFormat, undefined);
+    assert.equal(nextRoom.config.teamAssignmentMode, 'AUTO_TIER');
+    assert.equal(nextRoom.config.captainSelectionMethod, 'RANDOM');
   });
 });

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "2026-12-random-squad-same-tier",
+      "version": "v1.6.3",
+      "title": "Đội trưởng cùng Tier khi Ngẫu nhiên ra Đội & W-L-D-S",
+      "date": "2026-12-25",
+      "file": "2026-12-random-squad-same-tier.md",
+      "summary": "Thể thức Ngẫu nhiên quay ra Đội nay bốc 2 đội trưởng cùng Tier, đặt lại phòng dọn sạch trạng thái thể thức, và hiển thị lại phần hòa D trong W-L-D-S ở bảng xếp hạng cùng trang thống kê."
+    },
+    {
       "id": "2026-12-badge-hover",
       "version": "v1.6.2",
       "title": "Bảng huy hiệu phóng to khi rê chuột",

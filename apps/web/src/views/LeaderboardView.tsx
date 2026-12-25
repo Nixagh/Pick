@@ -344,12 +344,14 @@ export const LeaderboardView: React.FC = () => {
                       </th>
                       <th className="py-3 px-2 font-bold text-right hidden sm:table-cell">
                         <span
-                          className="inline-flex items-center justify-end gap-1"
-                          title={`W thắng · L thua · S nghỉ (${seriesTotal} series đã chốt toàn hệ thống, không tính từng ván nhỏ hay trận hòa)`}
+                          className="inline-flex items-center justify-end gap-1 whitespace-nowrap"
+                          title={`W thắng · L thua · D hòa · S nghỉ (${seriesTotal} series đã chốt toàn hệ thống, không tính từng ván nhỏ)`}
                         >
                           {sortHeader("wins", "W")}
                           <span className="text-slate-600">-</span>
                           {sortHeader("losses", "L")}
+                          <span className="text-slate-600">-</span>
+                          {sortHeader("draws", "D")}
                           <span className="text-slate-600">-</span>
                           {sortHeader("skipped", "S")}
                         </span>
@@ -477,20 +479,17 @@ export const LeaderboardView: React.FC = () => {
                             </span>
                           </td>
                           <td className="py-3 px-2 text-right hidden sm:table-cell">
-                            <span
-                              className="font-mono text-xs text-slate-300"
-                              title={
-                                player.draws > 0
-                                  ? `${player.draws} series hòa — không hiển thị thành cột nên W + L + S có thể nhỏ hơn ${seriesTotal}.`
-                                  : undefined
-                              }
-                            >
+                            <span className="font-mono text-xs text-slate-300 whitespace-nowrap">
                               <span className="text-emerald-300">
                                 {player.wins}
                               </span>
                               {" - "}
                               <span className="text-rose-300">
                                 {player.losses}
+                              </span>
+                              {" - "}
+                              <span className="text-amber-300">
+                                {player.draws}
                               </span>
                               {" - "}
                               <span className="text-slate-400">

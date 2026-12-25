@@ -229,19 +229,17 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
                 </div>
                 <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3">
                   <p className="text-[10px] uppercase tracking-wider text-slate-500">
-                    W - L - S tổng
+                    W - L - D - S tổng
                   </p>
                   <p
-                    className="mt-1 font-mono text-sm font-bold"
-                    title={
-                      detail.stats.draws > 0
-                        ? `Có ${detail.stats.draws} series hòa — không hiển thị thành cột nên W + L + S nhỏ hơn tổng trận.`
-                        : 'S = số series hệ thống đã chốt mà người này không tham gia.'
-                    }
+                    className="mt-1 font-mono text-sm font-bold whitespace-nowrap"
+                    title="W thắng · L thua · D hòa · S = số series hệ thống đã chốt mà người này không tham gia."
                   >
                     <span className="text-emerald-300">{detail.stats.wins}</span>
                     <span className="text-slate-500"> - </span>
                     <span className="text-rose-300">{detail.stats.losses}</span>
+                    <span className="text-slate-500"> - </span>
+                    <span className="text-amber-300">{detail.stats.draws}</span>
                     <span className="text-slate-500"> - </span>
                     <span className="text-slate-400">{detail.stats.skipped}</span>
                   </p>

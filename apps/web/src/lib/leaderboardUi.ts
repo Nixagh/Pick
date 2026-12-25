@@ -13,7 +13,7 @@ export const TIER_COLUMN_WIDTH = 76;
 /** Chip huy hiệu giờ là icon 18px + mốc bằng chữ, cần ~53px mỗi chip cho 3 chip + "+N". */
 export const BADGE_COLUMN_WIDTH = 216;
 export const AVERAGE_COLUMN_WIDTH = 120;
-export const RECORD_COLUMN_WIDTH = 140;
+export const RECORD_COLUMN_WIDTH = 176;
 export const MATCHES_COLUMN_WIDTH = 120;
 export const GAME_COLUMN_WIDTH = 64;
 export const SUM_COLUMN_WIDTH = 64;

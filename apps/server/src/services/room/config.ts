@@ -175,8 +175,15 @@ export const applyResolvedFormatLocks = (config: RoomConfig): RoomConfig => {
     // 3–4 đội cũ; dãy ngắn hơn sẽ kết thúc draft sớm và bỏ người chưa vào đội.
     const fits =
       (config.draftPattern || []).reduce((sum, step) => sum + step, 0) === needed;
-    if (config.teamAssignmentMode !== 'CAPTAIN_DRAFT' || !fits) {
+    if (
+      config.teamAssignmentMode !== 'CAPTAIN_DRAFT' ||
+      config.captainSelectionMethod !== 'RANDOM_SAME_TIER' ||
+      config.captainTierPickMode !== 'RANDOM' ||
+      !fits
+    ) {
       next.teamAssignmentMode = 'CAPTAIN_DRAFT';
+      next.captainSelectionMethod = 'RANDOM_SAME_TIER';
+      next.captainTierPickMode = 'RANDOM';
       next.draftPattern = fits ? config.draftPattern : [...SQUAD_DRAFT_PATTERN];
       changed = true;
     }

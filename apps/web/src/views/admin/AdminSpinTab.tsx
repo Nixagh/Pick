@@ -494,7 +494,7 @@ export const AdminSpinTab: React.FC = () => {
               checked={randomSquadCaptainDraft}
               onChange={setRandomSquadCaptainDraft}
               label={'Ra "Đội" thì đội trưởng pick người'}
-              hint='Mặc định bật: 2 đội trưởng vừa quay ra chọn người 4-4-4-4, giống chọn thẳng thể thức Đội. Tắt thì chia đội tự động theo bậc. Cờ chỉ có nghĩa khi ra "Đội" — "Đơn" và "Đôi" luôn chia theo bậc. Chỉ áp dụng cho phòng tạo sau.'
+              hint='Mặc định bật: bốc ngẫu nhiên 2 đội trưởng cùng Tier để pick người, giống chọn thẳng thể thức Đội. Tắt thì chia đội tự động theo bậc. Cờ chỉ có nghĩa khi ra "Đội" — "Đơn" và "Đôi" luôn chia theo bậc. Chỉ áp dụng cho phòng tạo sau.'
             />
           </div>
         </div>

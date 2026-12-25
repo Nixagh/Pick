@@ -544,7 +544,7 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
                   Tỉ lệ admin đặt cho phòng này: {randomWeightsLabel}. Ra Đội ⇒{" "}
                   {config.randomSquadCaptainDraft
-                    ? "2 đội trưởng pick người"
+                    ? "2 đội trưởng cùng Tier pick người"
                     : "chia đội theo bậc"}
                   ; Đơn và Đôi luôn chia theo bậc.
                 </p>
@@ -674,7 +674,9 @@ export const LobbyConfigPanel: React.FC<Props> = ({
                 Hình thức chọn Đội trưởng (Captains)
               </label>
               <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
-                Ngẫu nhiên (cố định khi chọn Ngẫu nhiên)
+                {config.randomSquadCaptainDraft
+                  ? "Ngẫu nhiên cùng Tier (khi ra Đội)"
+                  : "Ngẫu nhiên (cố định khi chọn Ngẫu nhiên)"}
               </div>
             </div>
           )}
