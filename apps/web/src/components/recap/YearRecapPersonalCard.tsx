@@ -121,18 +121,36 @@ export const YearRecapPersonalCard: React.FC<Props> = ({ user, year }) => {
           <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300">
             <Target className="h-3.5 w-3.5" /> Phong độ theo tháng
           </p>
-          <div className="mt-4 flex h-32 items-end gap-1.5">
-            {user.monthly.map((entry, index) => (
-              <div key={index} className="flex flex-1 flex-col items-center gap-1">
+          {/* Cột bao phải cao xác định thì height:% của thanh mới có nghĩa. */}
+          <div className="mt-4 flex h-28 gap-1.5">
+            {user.monthly.map((entry, index) => {
+              const pct = maxMatches > 0 ? (entry.matches / maxMatches) * 100 : 0;
+              return (
                 <div
-                  className="w-full rounded-t-sm bg-cyan-500/60"
-                  style={{ height: `${Math.max(4, Math.round((entry.matches / maxMatches) * 96))}%` }}
-                  title={`${MONTH_LABELS[index]}: ${entry.matches} trận`}
-                />
-                <span className="text-[9px] font-semibold text-slate-500">
-                  {MONTH_LABELS[index]}
-                </span>
-              </div>
+                  key={index}
+                  className="flex flex-1 items-end"
+                  title={`${MONTH_LABELS[index]}: ${entry.matches} trận · hạng TB #${entry.avgPlacement}`}
+                >
+                  <div
+                    className={`w-full rounded-t-sm ${
+                      entry.matches === 0 ? 'bg-slate-800' : 'bg-cyan-500/55'
+                    }`}
+                    style={{
+                      height: `${entry.matches === 0 ? 3 : Math.max(8, Math.round(pct))}%`,
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-1.5 flex gap-1.5">
+            {MONTH_LABELS.map((label) => (
+              <span
+                key={label}
+                className="flex-1 text-center text-[9px] font-semibold text-slate-500"
+              >
+                {label}
+              </span>
             ))}
           </div>
           <p className="mt-3 text-xs text-slate-400">

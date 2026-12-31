@@ -204,21 +204,44 @@ export const YearRecapGroupCard: React.FC<Props> = ({ group, year }) => {
             <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300">
               Nhịp chơi theo tháng
             </p>
-            <div className="mt-4 flex h-32 items-end gap-1.5">
-              {group.monthly.map((entry, index) => (
-                <div key={index} className="flex flex-1 flex-col items-center gap-1">
+            {/* Cột bao phải cao xác định (h-full) thì height:% của thanh mới có nghĩa. */}
+            <div className="mt-4 flex h-28 gap-1.5">
+              {group.monthly.map((entry, index) => {
+                const pct = maxSeries > 0 ? (entry.series / maxSeries) * 100 : 0;
+                const busiest =
+                  !!group.busiestMonth && group.busiestMonth.month === index && entry.series > 0;
+                return (
                   <div
-                    className={`w-full rounded-t-sm ${
-                      group.busiestMonth && group.busiestMonth.month === index && entry.series > 0
-                        ? 'bg-cyan-400'
-                        : 'bg-cyan-500/40'
-                    }`}
-                    style={{ height: `${Math.max(4, Math.round((entry.series / maxSeries) * 96))}%` }}
-                  />
-                  <span className="text-[9px] font-semibold text-slate-500">
-                    {MONTH_LABELS[index]}
-                  </span>
-                </div>
+                    key={index}
+                    className="flex flex-1 items-end"
+                    title={`${MONTH_LABELS[index]}: ${entry.series} ván`}
+                  >
+                    <div
+                      className={`w-full rounded-t-sm ${
+                        entry.series === 0
+                          ? 'bg-slate-800'
+                          : busiest
+                            ? 'bg-cyan-400'
+                            : 'bg-cyan-500/45'
+                      }`}
+                      style={{ height: `${entry.series === 0 ? 3 : Math.max(8, Math.round(pct))}%` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-1.5 flex gap-1.5">
+              {MONTH_LABELS.map((label, index) => (
+                <span
+                  key={label}
+                  className={`flex-1 text-center text-[9px] font-semibold ${
+                    group.busiestMonth && group.busiestMonth.month === index
+                      ? 'text-cyan-300'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  {label}
+                </span>
               ))}
             </div>
             {group.busiestMonth && (
