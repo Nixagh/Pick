@@ -183,6 +183,18 @@ export interface RoundStatsPlayerWithRounds extends RoundStatsPlayer {
   rounds: RoundStatsRound[];
 }
 
+/**
+ * Liên kết tới phòng đã đồng bộ pvpId, lưu kèm bản chuẩn hoá để trang chi tiết chuyển
+ * nhanh giữa các đợt của cùng một trận mà không phải quay lại danh sách.
+ */
+export interface RoundStatsRoomLink {
+  roomCode: string;
+  finishedAt: number | null;
+  teamNames: string[];
+  /** Mọi đợt có pvpId trong cùng phòng, xếp tăng dần theo round. */
+  rounds: Array<{ round: number; pvpId: string }>;
+}
+
 export interface RoundStatsMatchMeta {
   pvpId: string;
   server: string;
@@ -195,6 +207,9 @@ export interface RoundStatsMatchMeta {
   dmgScale: number;
   fetchedAt: number;
   catalogVersion: string | null;
+  link?: RoundStatsRoomLink | null;
+  /** Mốc đã tra phòng cho pvpId này; null = chưa tra, link rỗng sẽ được tra lại sau 6h. */
+  linkCheckedAt?: number | null;
 }
 
 /** Bản lưu trong DB (đã chuẩn hoá). */

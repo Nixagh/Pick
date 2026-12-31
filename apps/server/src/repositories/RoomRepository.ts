@@ -20,6 +20,68 @@ export const buildFinishedHistoryQuery = (
   return query;
 };
 
+const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Điều kiện Mongo cho danh sách phòng đã lưu pvpId (nguồn để mở Round statistics):
+ * chỉ phòng FINISHED có ít nhất một đợt mang pvpId kiểu chuỗi khác rỗng, lọc theo mùa và
+ * tìm theo mã trận / tên đội / tên host khi người dùng gõ ô tìm.
+ *
+ * Phải dùng $elemMatch vì `matches` là mảng: gộp `$exists` + `$nin` trên đường dẫn lồng
+ * (vd 'matches.pvpId') sẽ bị đánh giá theo cả mảng, chỉ cần một đợt có pvpId null là
+ * MongoDB loại luôn tài liệu.
+ */
+export const buildRoomsWithPvpIdQuery = (
+  range?: SeasonRange | null,
+  search?: string | null,
+): Record<string, any> => {
+  const query: Record<string, any> = {
+    ...buildFinishedHistoryQuery(range),
+    'matchSummary.ranking.matches': { $elemMatch: { pvpId: { $type: 'string', $ne: '' } } },
+  };
+  const term = (search || '').trim();
+  if (term) {
+    const rx = new RegExp(escapeRegex(term), 'i');
+    query.$or = [
+      { code: rx },
+      { 'config.team1Name': rx },
+      { 'config.team2Name': rx },
+      { hostDisplayName: rx },
+    ];
+  }
+  return query;
+};
+
+/**
+ * Chuyển tài liệu Room (chỉ projection) thành liên kết lưu kèm Round statistics:
+ * mã trận, thời điểm kết thúc, tên hai đội và danh sách pvpId của mọi đợt trong trận.
+ * Trả null khi phòng không có đợt nào mang đúng pvpId đang xem.
+ */
+export const mapRoomLink = (
+  doc: any,
+  pvpId: string,
+): { roomCode: string; finishedAt: number | null; teamNames: string[]; rounds: Array<{ round: number; pvpId: string }> } | null => {
+  const matches = Array.isArray(doc?.matchSummary?.ranking?.matches)
+    ? doc.matchSummary.ranking.matches
+    : [];
+  const rounds = matches
+    .map((match: any) => ({
+      round: Number(match?.roundNumber) || 0,
+      pvpId: typeof match?.pvpId === 'string' ? match.pvpId.trim() : '',
+    }))
+    .filter((entry: any) => entry.round > 0 && entry.pvpId)
+    .sort((a: any, b: any) => a.round - b.round);
+  if (!doc?.code || !rounds.some((entry: any) => entry.pvpId === pvpId)) return null;
+  return {
+    roomCode: String(doc.code),
+    finishedAt: Number(doc.matchSummary?.finishedAt) || Number(doc.createdAt) || null,
+    teamNames: [doc.config?.team1Name, doc.config?.team2Name]
+      .map((name: any) => (typeof name === 'string' ? name.trim() : ''))
+      .filter(Boolean),
+    rounds,
+  };
+};
+
 export class RoomRepository {
   async findByCode(code: string): Promise<any | null> {
     const roomDoc = await RoomModel.findOne({ code: code.toUpperCase() }).lean<IRoom>();
@@ -162,6 +224,35 @@ export class RoomRepository {
       rooms: roomDocs.map(doc => this.mapToRoomState(doc)),
       total,
     };
+  }
+
+  /** Danh sách phòng đã có pvpId, mới nhất trước, chỉ lấy trường cần cho danh sách chọn trận. */
+  async findRoomsWithPvpId(
+    page: number,
+    limit: number,
+    opts: { search?: string | null; range?: SeasonRange | null } = {},
+  ): Promise<{ rooms: any[]; total: number }> {
+    const query = buildRoomsWithPvpIdQuery(opts.range, opts.search);
+    const [total, roomDocs] = await Promise.all([
+      RoomModel.countDocuments(query),
+      RoomModel.find(query)
+        .select(
+          'code hostDisplayName createdAt config.team1Name config.team2Name matchSummary.finishedAt matchSummary.ranking.matches',
+        )
+        .sort({ 'matchSummary.finishedAt': -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+    ]);
+    return { rooms: roomDocs, total };
+  }
+
+  /** Tìm phòng chứa pvpId (mọi đợt) để lưu liên kết chuyển đợt nhanh trong trang chi tiết. */
+  async findRoomLinkByPvpId(pvpId: string): Promise<any | null> {
+    const doc = await RoomModel.findOne({ 'matchSummary.ranking.matches.pvpId': pvpId })
+      .select('code createdAt config.team1Name config.team2Name matchSummary.finishedAt matchSummary.ranking.matches')
+      .lean();
+    return mapRoomLink(doc, pvpId);
   }
 
   async findFinishedRoomById(id: string): Promise<any | null> {

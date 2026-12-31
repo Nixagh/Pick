@@ -4,12 +4,14 @@ import {
   isValidPvpId,
   type RoundStatsNormalized,
   type RoundStatsPlayer,
+  type RoundStatsRoomLink,
   type RoundStatsRoundResponse,
   type RoundStatsSummaryResponse,
   type RoundStatsTimelineResponse,
 } from '@banpick/shared';
 import { config } from '../../config';
 import { RoundStatsMatchModel } from '../../models/RoundStatsMatch.model';
+import { mongoStore } from '../../store/mongoStore';
 import { HttpError } from '../../utils/httpError';
 import { loadRoundStatsCatalog } from './catalog';
 import { buildRoundStatsDict } from './dict';
@@ -46,6 +48,43 @@ const writeCache = (pvpId: string, normalized: RoundStatsNormalized): void => {
     const oldest = normalizedCache.keys().next().value;
     if (oldest === undefined) break;
     normalizedCache.delete(oldest);
+  }
+};
+
+/** Tra lại liên kết phòng sau mỗi 6h để đợt gắn pvpId muộn vẫn xuất hiện trong trang chi tiết. */
+const LINK_RETRY_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Gắn thông tin phòng (mã trận, tên đội, pvpId của mọi đợt) vào bản chuẩn hoá để trang
+ * chi tiết chuyển đợt nhanh. Không chặn luồng chính nếu tra phòng lỗi.
+ */
+const resolveLink = async (
+  pvpId: string,
+  normalized: RoundStatsNormalized,
+): Promise<RoundStatsNormalized> => {
+  const meta = normalized.match;
+  const checkedAt = Number(meta.linkCheckedAt) || 0;
+  if (checkedAt && Date.now() - checkedAt < LINK_RETRY_MS) return normalized;
+  let link: RoundStatsRoomLink | null;
+  try {
+    link = await mongoStore.findRoomLinkByPvpId(pvpId);
+  } catch (err: any) {
+    console.warn(`[round-stats] Tra liên kết phòng cho ${pvpId} thất bại:`, err?.message || err);
+    return normalized;
+  }
+  return { ...normalized, match: { ...meta, link, linkCheckedAt: Date.now() } };
+};
+
+/** Ghi lại riêng bản chuẩn hoá (kèm link) khi dữ liệu game không đổi, chỉ thêm thông tin phòng. */
+const persistNormalized = async (pvpId: string, normalized: RoundStatsNormalized): Promise<void> => {
+  if (!mongoReady()) return;
+  try {
+    await RoundStatsMatchModel.updateOne(
+      { pvpId },
+      { $set: { normalizedGz: gzipSync(Buffer.from(JSON.stringify(normalized), 'utf8')) } },
+    );
+  } catch (err: any) {
+    console.warn(`[round-stats] Không lưu được liên kết phòng cho ${pvpId}:`, err?.message || err);
   }
 };
 
@@ -112,8 +151,10 @@ const ensureMatch = async (
     if (!force) {
       const fromDb = await loadFromDb(pvpId);
       if (fromDb) {
-        writeCache(pvpId, fromDb);
-        return { normalized: fromDb, cached: true };
+        const linked = await resolveLink(pvpId, fromDb);
+        if (linked !== fromDb) await persistNormalized(pvpId, linked);
+        writeCache(pvpId, linked);
+        return { normalized: linked, cached: true };
       }
     }
     const camp = await gameApiClient.fetchCampInfo(pvpId);
@@ -132,9 +173,10 @@ const ensureMatch = async (
     const rawGz = gzipSync(
       Buffer.from(JSON.stringify({ campInfo: camp.doc, round: cdn.doc }), 'utf8'),
     );
-    await saveToDb(pvpId, normalized, rawGz, rawSize);
-    writeCache(pvpId, normalized);
-    return { normalized, cached: false };
+    const linked = await resolveLink(pvpId, normalized);
+    await saveToDb(pvpId, linked, rawGz, rawSize);
+    writeCache(pvpId, linked);
+    return { normalized: linked, cached: false };
   })();
 
   if (!force) {

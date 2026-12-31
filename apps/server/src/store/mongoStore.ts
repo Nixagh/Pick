@@ -1,6 +1,6 @@
 import { RoomRepository } from '../repositories/RoomRepository';
 import { UserRepository } from '../repositories/UserRepository';
-import type { SeasonRange } from '@banpick/shared';
+import type { RoundStatsRoomLink, SeasonRange } from '@banpick/shared';
 
 export class MongoStore {
   private static instance: MongoStore;
@@ -64,6 +64,18 @@ export class MongoStore {
     range?: SeasonRange | null,
   ): Promise<{ rooms: any[]; total: number }> {
     return await this.roomRepository.findFinishedRoomsPaginated(page, limit, range);
+  }
+
+  public async findRoomsWithPvpId(
+    page: number,
+    limit: number,
+    opts: { search?: string | null; range?: SeasonRange | null } = {},
+  ): Promise<{ rooms: any[]; total: number }> {
+    return await this.roomRepository.findRoomsWithPvpId(page, limit, opts);
+  }
+
+  public async findRoomLinkByPvpId(pvpId: string): Promise<RoundStatsRoomLink | null> {
+    return await this.roomRepository.findRoomLinkByPvpId(pvpId);
   }
 
   public async getFinishedRoomById(id: string): Promise<any | null> {

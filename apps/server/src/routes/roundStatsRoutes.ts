@@ -1,6 +1,9 @@
 import { Router, type Request } from 'express';
 import { createRateLimiter } from '../middleware/rateLimit';
 import { roundStatsService, assertRoundStatsPvpId } from '../services/roundStats/roundStatsService';
+import { seasonService } from '../services/seasons/seasonService';
+import { mongoStore } from '../store/mongoStore';
+import { RoundStatsMatchModel } from '../models/RoundStatsMatch.model';
 import { config } from '../config';
 import { HttpError } from '../utils/httpError';
 
@@ -48,6 +51,65 @@ roundStatsRouter.post('/', fetchLimiter, async (req, res) => {
     }
     const summary = await roundStatsService.getSummary(pvpId, { force: refresh });
     return res.json(summary);
+  } catch (err: any) {
+    return sendError(res, err);
+  }
+});
+
+/**
+ * GET /api/round-stats/rooms?page&limit&q&season — danh sách phòng đã lưu pvpId theo từng đợt.
+ * Đăng ký TRƯỚC các route /:pvpId để "rooms" không bị hiểu nhầm thành pvpId.
+ */
+roundStatsRouter.get('/rooms', readLimiter, async (req, res) => {
+  try {
+    const rawPage = Number.parseInt(req.query.page as string, 10);
+    const rawLimit = Number.parseInt(req.query.limit as string, 10);
+    const page = Number.isFinite(rawPage) ? Math.min(Math.max(1, rawPage), 10_000) : 1;
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(1, rawLimit), 50) : 10;
+    const search = typeof req.query.q === 'string' ? req.query.q : '';
+    // Mặc định xem mọi mùa vì pvpId mới được lưu gần đây, lọc mùa hiện tại dễ làm trống danh sách.
+    const scope = await seasonService.resolveScope(
+      typeof req.query.season === 'string' ? req.query.season : 'all',
+    );
+    const { rooms, total } = await mongoStore.findRoomsWithPvpId(page, limit, {
+      search,
+      range: scope.range,
+    });
+
+    const pvpIds = rooms
+      .flatMap((room: any) => room?.matchSummary?.ranking?.matches || [])
+      .map((match: any) => (typeof match?.pvpId === 'string' ? match.pvpId : ''))
+      .filter(Boolean);
+    const storedDocs = pvpIds.length
+      ? await RoundStatsMatchModel.find({ pvpId: { $in: pvpIds } }).select('pvpId').lean()
+      : [];
+    const stored = new Set(storedDocs.map((doc: any) => String(doc.pvpId)));
+
+    return res.json({
+      rooms: rooms.map((room: any) => {
+        const matches = Array.isArray(room?.matchSummary?.ranking?.matches)
+          ? room.matchSummary.ranking.matches
+          : [];
+        return {
+          code: String(room.code || ''),
+          finishedAt: room?.matchSummary?.finishedAt || room?.createdAt || null,
+          hostDisplayName: room?.hostDisplayName || null,
+          teamNames: [room?.config?.team1Name, room?.config?.team2Name].filter(Boolean),
+          rounds: [1, 2, 3]
+            .map((roundNumber) => {
+              const match = matches.find((item: any) => item?.roundNumber === roundNumber);
+              const pvpId = typeof match?.pvpId === 'string' && match.pvpId ? match.pvpId : null;
+              return pvpId ? { round: roundNumber, pvpId, stored: stored.has(pvpId) } : null;
+            })
+            .filter(Boolean),
+        };
+      }),
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      season: scope.season,
+      seasonAll: scope.season === null,
+    });
   } catch (err: any) {
     return sendError(res, err);
   }

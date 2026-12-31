@@ -47,6 +47,44 @@ const getJson = async <T>(path: string, fallback: string): Promise<T> => {
   return (await res.json()) as T;
 };
 
+export interface RoundStatsRoomRound {
+  round: number;
+  pvpId: string;
+  /** true = dữ liệu round đã nằm trong DB, mở ra là có ngay; false = sẽ tải từ game khi bấm. */
+  stored: boolean;
+}
+
+export interface RoundStatsRoomEntry {
+  code: string;
+  finishedAt: number | string | null;
+  hostDisplayName: string | null;
+  teamNames: string[];
+  rounds: RoundStatsRoomRound[];
+}
+
+export interface RoundStatsRoomsResponse {
+  rooms: RoundStatsRoomEntry[];
+  total: number;
+  page: number;
+  totalPages: number;
+  seasonAll: boolean;
+}
+
+export const fetchRoundStatsRooms = (params: {
+  page: number;
+  limit: number;
+  q?: string;
+  season?: string;
+}): Promise<RoundStatsRoomsResponse> => {
+  const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) });
+  if (params.q?.trim()) query.set('q', params.q.trim());
+  if (params.season) query.set('season', params.season);
+  return getJson<RoundStatsRoomsResponse>(
+    `/api/round-stats/rooms?${query.toString()}`,
+    'Không tải được danh sách trận có pvpId',
+  );
+};
+
 export const fetchRoundStatsSummary = (pvpId: string): Promise<RoundStatsSummaryResponse> =>
   getJson<RoundStatsSummaryResponse>(
     `/api/round-stats/${encodeURIComponent(pvpId)}`,
