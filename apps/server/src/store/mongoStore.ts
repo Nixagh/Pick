@@ -74,6 +74,10 @@ export class MongoStore {
     return await this.roomRepository.findRoomsWithPvpId(page, limit, opts);
   }
 
+  public async findFinishedRoomsWithBets(): Promise<any[]> {
+    return await this.roomRepository.findFinishedRoomsWithBets();
+  }
+
   public async findRoomLinkByPvpId(pvpId: string): Promise<RoundStatsRoomLink | null> {
     return await this.roomRepository.findRoomLinkByPvpId(pvpId);
   }

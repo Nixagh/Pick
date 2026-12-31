@@ -3,10 +3,12 @@ import { seasonYearOf } from '@banpick/shared';
 import { buildAccountLookup } from '../services/leaderboard/accounts';
 import { getLeaderboardSource } from '../services/leaderboard/sourceCache';
 import {
+  buildBetsByRoom,
   buildYearGroupRecap,
   buildYearPersonalRecap,
   listRecapYears,
 } from '../services/leaderboard/yearRecap';
+import { mongoStore } from '../store/mongoStore';
 import { badgeService } from '../services/badges/badgeService';
 import { HttpError } from '../utils/httpError';
 
@@ -32,9 +34,12 @@ const parseYear = (raw: unknown): number => {
 recapRouter.get('/:year', async (req, res) => {
   try {
     const year = parseYear(req.params.year);
-    const source = await getLeaderboardSource();
+    const [source, betRooms] = await Promise.all([
+      getLeaderboardSource(),
+      mongoStore.findFinishedRoomsWithBets(),
+    ]);
     const accounts = buildAccountLookup(source.users);
-    const group = buildYearGroupRecap(source.rooms, accounts, year);
+    const group = buildYearGroupRecap(source.rooms, accounts, year, buildBetsByRoom(betRooms));
     if (group.totalSeries === 0) {
       throw new HttpError(`Năm ${year} chưa có trận nào đã chốt`, 404);
     }
@@ -55,13 +60,14 @@ recapRouter.get('/:year/users/:userId', async (req, res) => {
     const year = parseYear(req.params.year);
     const userId = String(req.params.userId);
     if (!OBJECT_ID_REGEX.test(userId)) throw new HttpError('Không tìm thấy tài khoản', 404);
-    const [source, badges] = await Promise.all([
+    const [source, betRooms, badges] = await Promise.all([
       getLeaderboardSource(),
+      mongoStore.findFinishedRoomsWithBets(),
       badgeService.getBadgeViewsForUser(userId),
     ]);
     const accounts = buildAccountLookup(source.users);
     if (!accounts.byId.get(userId)) throw new HttpError('Không tìm thấy tài khoản', 404);
-    const group = buildYearGroupRecap(source.rooms, accounts, year);
+    const group = buildYearGroupRecap(source.rooms, accounts, year, buildBetsByRoom(betRooms));
     const user = buildYearPersonalRecap(source.rooms, accounts, year, userId, badges);
     if (!user) {
       throw new HttpError(`Người chơi không có trận nào đã chốt trong năm ${year}`, 404);

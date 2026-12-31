@@ -33,8 +33,9 @@ const LeaderBlock: React.FC<{
   icon: React.ReactNode;
   entries: { name: string; value: string }[];
   emptyText: string;
-}> = ({ title, icon, entries, emptyText }) => (
-  <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+  className?: string;
+}> = ({ title, icon, entries, emptyText, className = '' }) => (
+  <div className={`rounded-2xl border border-slate-800 bg-slate-900/80 p-5 ${className}`}>
     <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300">
       {icon}
       {title}
@@ -122,14 +123,16 @@ export const YearRecapGroupCard: React.FC<Props> = ({ group, year }) => {
         />
       </section>
 
-      <section className="relative mt-8 grid grid-cols-2 gap-5">
+      <section className="relative mt-8 grid grid-cols-4 gap-4">
         <LeaderBlock
+          className="col-span-2"
           title="Người giữ hạng 1 nhiều nhất"
           icon={<Trophy className="h-3.5 w-3.5" />}
           entries={leaders}
           emptyText="Chưa có trận nào có người thắng rõ ràng."
         />
         <LeaderBlock
+          className="col-span-2"
           title="Chuỗi thắng dài nhất"
           icon={<Flame className="h-3.5 w-3.5" />}
           entries={
@@ -140,6 +143,7 @@ export const YearRecapGroupCard: React.FC<Props> = ({ group, year }) => {
           emptyText="Chưa có chuỗi thắng nào."
         />
         <LeaderBlock
+          className="col-span-2"
           title="Vua kèo"
           icon={<Crown className="h-3.5 w-3.5" />}
           entries={
@@ -150,6 +154,7 @@ export const YearRecapGroupCard: React.FC<Props> = ({ group, year }) => {
           emptyText="Năm nay chưa có kèo nào được chốt thắng."
         />
         <LeaderBlock
+          className="col-span-2"
           title="Chơi nhiều nhất"
           icon={<Swords className="h-3.5 w-3.5" />}
           entries={
@@ -161,8 +166,8 @@ export const YearRecapGroupCard: React.FC<Props> = ({ group, year }) => {
         />
       </section>
 
-      <section className="relative mt-8 grid grid-cols-[1.1fr_1fr] gap-5">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+      <section className="relative mt-8 grid grid-cols-4 gap-4">
+        <div className="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-amber-300">
             <Trophy className="h-3.5 w-3.5" /> Top 5 xếp hạng cuối năm
           </p>
@@ -199,7 +204,7 @@ export const YearRecapGroupCard: React.FC<Props> = ({ group, year }) => {
           </ul>
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div className="col-span-2 flex flex-col gap-4">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
             <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300">
               Nhịp chơi theo tháng

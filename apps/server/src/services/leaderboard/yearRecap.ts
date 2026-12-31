@@ -173,10 +173,26 @@ const leadersOf = (map: Map<string, YearRecapLeader>, limit: number): YearRecapL
  * Recap năm của cả hội, gom theo năm dương lịch (UTC+7) độc lập với việc admin
  * có cắt mùa thủ công hay không.
  */
+/** Ánh xạ roomId → kèo + đội thắng, dựng từ truy vấn riêng vì nguồn ranking không select `bets`. */
+export const buildBetsByRoom = (
+  rooms: any[],
+): Map<string, { bets: any[]; winnerTeamId: string | null }> => {
+  const map = new Map<string, { bets: any[]; winnerTeamId: string | null }>();
+  for (const room of rooms || []) {
+    const bets = Array.isArray(room?.bets) ? room.bets : [];
+    if (bets.length === 0) continue;
+    const key = String(room?._id || room?.code || 'room');
+    const winner = room?.matchSummary?.ranking?.winningTeamId;
+    map.set(key, { bets, winnerTeamId: typeof winner === 'string' ? winner : null });
+  }
+  return map;
+};
+
 export const buildYearGroupRecap = (
   rooms: any[],
   accounts: AccountLookup,
   year: number,
+  betsByRoom?: Map<string, { bets: any[]; winnerTeamId: string | null }>,
 ): YearGroupRecap => {
   const range = yearRangeOf(year);
   const resolved = collectSeriesRecords(rooms)
@@ -254,8 +270,13 @@ export const buildYearGroupRecap = (
     }
 
     const room = roomsById.get(roomId);
-    const bets: any[] = Array.isArray(room?.bets) ? room.bets : [];
-    const winnerTeamId = room?.matchSummary?.ranking?.winningTeamId;
+    const betInfo = betsByRoom?.get(roomId);
+    const bets: any[] = betInfo
+      ? betInfo.bets
+      : Array.isArray(room?.bets)
+        ? room.bets
+        : [];
+    const winnerTeamId = betInfo ? betInfo.winnerTeamId : room?.matchSummary?.ranking?.winningTeamId;
     if (bets.length > 0) betSeries += 1;
     if (typeof winnerTeamId === 'string') {
       for (const bet of bets) {

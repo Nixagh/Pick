@@ -150,6 +150,16 @@ export class RoomRepository {
       .lean();
   }
 
+  /**
+   * Chỉ những phòng FINISHED có kèo, kèm đội thắng của ranking. Nguồn ranking cho bảng xếp
+   * hạng cố ý không select `bets` (nặng, không dùng), nên recap năm lấy riêng từ đây.
+   */
+  async findFinishedRoomsWithBets(): Promise<any[]> {
+    return RoomModel.find({ status: 'FINISHED', 'bets.0': { $exists: true } })
+      .select('_id code bets matchSummary.ranking.winningTeamId')
+      .lean();
+  }
+
   /** Nguồn riêng cho huy hiệu hoạt động: kèo, minigame, tộc/hệ và ánh xạ captain → tài khoản. */
   async findAllFinishedBadgeActivity(): Promise<any[]> {
     return RoomModel.find({ status: 'FINISHED' })

@@ -116,8 +116,8 @@ export const YearRecapPersonalCard: React.FC<Props> = ({ user, year }) => {
         />
       </section>
 
-      <section className="relative mt-8 grid grid-cols-[1.15fr_1fr] gap-5">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+      <section className="relative mt-8 grid grid-cols-4 gap-4">
+        <div className="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-cyan-300">
             <Target className="h-3.5 w-3.5" /> Phong độ theo tháng
           </p>
@@ -167,7 +167,7 @@ export const YearRecapPersonalCard: React.FC<Props> = ({ user, year }) => {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+        <div className="col-span-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
           <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-fuchsia-300">
             <Award className="h-3.5 w-3.5" /> Huy hiệu mới nhận
           </p>

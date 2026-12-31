@@ -17,6 +17,7 @@ const {
   scopeAccountsManualBySeason,
 } = require('../dist/services/leaderboard/seasonScope');
 const {
+  buildBetsByRoom,
   buildYearGroupRecap,
   buildYearPersonalRecap,
   listRecapYears,
@@ -338,6 +339,33 @@ describe('recap năm', () => {
     assert.equal(personal.monthly[2].matches, 1);
     assert.equal(personal.monthly[4].matches, 1);
     assert.equal(personal.monthly[7].matches, 1);
+  });
+
+  it('nguồn ranking nhẹ không kèm bets vẫn tính vua kèo nhờ bản đồ kèo riêng', () => {
+    // Mô phỏng đúng PROD: getAllFinishedRankings không select `bets`, nên rooms không có bets.
+    const leanRooms = rooms.map((room) => ({ ...room, bets: undefined }));
+    const plain = buildYearGroupRecap(leanRooms, accounts, 2026);
+    assert.equal(plain.betSeries, 0, 'không có nguồn kèo thì betSeries phải 0');
+    assert.equal(plain.betKing, null);
+
+    const betsByRoom = buildBetsByRoom([
+      {
+        _id: 'RA',
+        code: 'RA',
+        bets: [
+          { userId: 'u-b', displayName: 'Bình', teamId: 'team_1' },
+          { userId: 'u-a', displayName: 'An', teamId: 'team_2' },
+        ],
+        matchSummary: { ranking: { winningTeamId: 'team_1' } },
+      },
+      { _id: 'RB', code: 'RB', bets: [], matchSummary: { ranking: { winningTeamId: 'team_1' } } },
+    ]);
+    assert.deepEqual([...betsByRoom.keys()], ['RA'], 'bỏ phòng không có kèo');
+
+    const group = buildYearGroupRecap(leanRooms, accounts, 2026, betsByRoom);
+    assert.equal(group.betSeries, 1);
+    assert.equal(group.betKing.displayName, 'Bình');
+    assert.equal(group.betKing.value, 1);
   });
 
   it('người không có trận trong năm nhận null, năm rỗng nhóm trả totalSeries 0', () => {
