@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { History as HistoryIcon, Trophy, Coins, LogIn, ScrollText, Shield, Home } from 'lucide-react';
+import { History as HistoryIcon, Trophy, Coins, LogIn, ScrollText, Shield, Home, BarChart3 } from 'lucide-react';
 import { compareAppVersions } from '@banpick/shared';
 import { SettingsModal } from './SettingsModal';
 import { AccountMenu } from './AccountMenu';
 import { useAuthStore } from '../store/useAuthStore';
 import { GachaModal } from './cosmetics/GachaModal';
 
-export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' | 'PAYMENT' | 'CHANGELOG' | 'RECAP';
+export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ROUNDS' | 'ACCOUNT' | 'PAYMENT' | 'CHANGELOG' | 'RECAP';
 
 interface SiteHeaderProps {
   activeTab: SiteTab;
@@ -14,13 +14,14 @@ interface SiteHeaderProps {
 }
 
 /**
- * Quy ước: hàng nav ngang tối đa 5 mục. Mục thứ 6 phải vào dropdown tài khoản
- * (AccountMenu) hoặc gộp vào mục đã có, không nối đuôi danh sách này.
+ * Quy ước: người dùng đã chốt nâng nav chính lên 6 mục (thêm Round stats). Các mục
+ * ngoài nav (Tài khoản, Recap) vẫn vào qua dropdown tài khoản hoặc nút trong trang.
  */
 const NAV_ITEMS: { tab: SiteTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { tab: 'CREATE', label: 'Trang chủ', icon: Home },
   { tab: 'HISTORY', label: 'Lịch sử', icon: HistoryIcon },
   { tab: 'LEADERBOARD', label: 'Xếp hạng', icon: Trophy },
+  { tab: 'ROUNDS', label: 'Round stats', icon: BarChart3 },
   { tab: 'PAYMENT', label: 'Chia tiền', icon: Coins },
   { tab: 'CHANGELOG', label: 'Cập nhật', icon: ScrollText },
 ];

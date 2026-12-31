@@ -71,6 +71,8 @@ export const RankingPanel: React.FC = () => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [tempHosting, setTempHosting] = useState(false);
+  // pvpId trả từ đồng bộ rank theo từng đợt; gửi kèm lúc lưu/khóa để mở Round statistics từ lịch sử.
+  const [roundPvpIds, setRoundPvpIds] = useState<Record<number, string>>({});
 
   const currentMatch = matches.find((match) => match.roundNumber === selectedRound);
   const isLocked = currentMatch?.status === 'LOCKED';
@@ -249,7 +251,12 @@ export const RankingPanel: React.FC = () => {
     setError(null);
     socket.emit(
       'SAVE_RANKING',
-      { roomCode: roomState.code, roundNumber: selectedRound, playerIds: order },
+      {
+        roomCode: roomState.code,
+        roundNumber: selectedRound,
+        playerIds: order,
+        pvpId: roundPvpIds[selectedRound],
+      },
       (res) => {
         setSaving(false);
         if (!res?.success) {
@@ -276,7 +283,12 @@ export const RankingPanel: React.FC = () => {
     setError(null);
     socket.emit(
       'LOCK_RANKING',
-      { roomCode: roomState.code, roundNumber: selectedRound, playerIds: order },
+      {
+        roomCode: roomState.code,
+        roundNumber: selectedRound,
+        playerIds: order,
+        pvpId: roundPvpIds[selectedRound],
+      },
       (res) => {
         setSaving(false);
         if (!res?.success) {
@@ -353,6 +365,10 @@ export const RankingPanel: React.FC = () => {
 
       setOrder(result.order);
       setDirty(true);
+      const syncedPvpId = data.match?.pvpId;
+      if (syncedPvpId && result.matchedCount > 0) {
+        setRoundPvpIds((prev) => ({ ...prev, [selectedRound]: syncedPvpId }));
+      }
 
       if (result.unmatched.length > 0) {
         notify.warning(

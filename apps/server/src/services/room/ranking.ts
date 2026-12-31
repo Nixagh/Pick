@@ -48,7 +48,20 @@ interface RankingOptions {
   requireClanReveal?: boolean;
   /** Trận nhập tay ghi mốc kết thúc thật; trận live để trống để dùng now. */
   timestamp?: number;
+  /** pvpId ván game thật của đợt này (từ đồng bộ rank); thiếu thì giữ giá trị cũ của đợt. */
+  pvpId?: string;
 }
+
+const PVP_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+/** Chuẩn hoá pvpId tuỳ chọn: rỗng/thiếu = không có; sai định dạng thì chặn. */
+export const normalizeRankingPvpId = (raw: unknown): string | undefined => {
+  if (raw === undefined || raw === null) return undefined;
+  const value = String(raw).trim();
+  if (!value) return undefined;
+  if (!PVP_ID_RE.test(value)) throw new Error('pvpId không hợp lệ (8–64 ký tự chữ, số, _ hoặc -)');
+  return value;
+};
 
 const rankingTimestampOrNow = (value?: number): number =>
   Number.isFinite(value) && Number(value) > 0 ? Number(value) : Date.now();
@@ -134,12 +147,14 @@ const buildRankedMatch = (
 
   const winners = teamResults.filter((team) => team.result === 'WIN');
   const timestamp = rankingTimestampOrNow(options.timestamp);
+  const pvpId = normalizeRankingPvpId(options.pvpId);
   return {
     roundNumber,
     status,
     entries,
     teamResults,
     winningTeamId: winners.length === 1 ? winners[0].teamId : null,
+    ...(pvpId ? { pvpId } : {}),
     enteredBy: actor,
     updatedAt: timestamp,
     ...(status === 'LOCKED' ? { lockedAt: timestamp } : {}),
@@ -249,7 +264,9 @@ export const saveRankingDraft = (
   if (existing?.status === 'LOCKED') {
     throw new Error('Trận này đã khóa. Hãy mở khóa trước khi chỉnh sửa');
   }
-  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'DRAFT', options));
+  // Không gửi pvpId (vd sau khi reload chưa sync lại) thì giữ pvpId đã lưu của đợt đó.
+  const pvpId = normalizeRankingPvpId(options.pvpId) ?? existing?.pvpId;
+  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'DRAFT', { ...options, pvpId }));
 };
 
 /** Khóa đợt: hết 3 đợt LOCKED thì toàn bộ series tự chốt kết quả. */
@@ -264,7 +281,8 @@ export const lockRankingRound = (
   if (existing?.status === 'LOCKED') {
     throw new Error('Trận này đã được khóa trước đó');
   }
-  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'LOCKED', options));
+  const pvpId = normalizeRankingPvpId(options.pvpId) ?? existing?.pvpId;
+  upsertRound(room, buildRankedMatch(room, roundNumber, playerIds, actor, 'LOCKED', { ...options, pvpId }));
   finalizeRankingIfComplete(room, options);
 };
 

@@ -173,12 +173,12 @@ export interface ClientToServerEvents {
 
   // Feature: xếp hạng người chơi sau mỗi đợt quay tộc/hệ (1 đợt = 1 trận)
   SAVE_RANKING: (
-    payload: { roomCode: string; roundNumber: number; playerIds: string[] },
+    payload: { roomCode: string; roundNumber: number; playerIds: string[]; pvpId?: string },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 
   LOCK_RANKING: (
-    payload: { roomCode: string; roundNumber: number; playerIds: string[] },
+    payload: { roomCode: string; roundNumber: number; playerIds: string[]; pvpId?: string },
     callback?: (res: { success: boolean; error?: string }) => void
   ) => void;
 

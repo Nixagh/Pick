@@ -13,6 +13,7 @@ import { clanRouter } from "./routes/clanRoutes";
 import { leaderboardRouter } from "./routes/leaderboardRoutes";
 import { seasonRouter } from "./routes/seasonRoutes";
 import { recapRouter } from "./routes/recapRoutes";
+import { roundStatsRouter } from "./routes/roundStatsRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { accountRouter } from "./routes/accountRoutes";
 import { rankSyncRouter } from "./routes/rankSyncRoutes";
@@ -160,6 +161,21 @@ app.use(
 );
 app.use("/media/cosmetics", (_req, res) => res.status(404).end());
 
+// Ảnh icon + catalog Round statistics (mirror kèm repo, deploy bằng --with-assets).
+app.use("/media/round-stats", (_req, res, next) => {
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
+app.use(
+  "/media/round-stats",
+  express.static(config.roundStatsDir, {
+    maxAge: "30d",
+    immutable: true,
+    index: false,
+  }),
+);
+app.use("/media/round-stats", (_req, res) => res.status(404).end());
+
 // Ảnh đại diện người dùng tải lên; tên tệp theo mẫu duy nhất nên cache dài được.
 app.use("/media/avatars", (_req, res, next) => {
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
@@ -187,6 +203,7 @@ app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/seasons", seasonRouter);
 app.use("/api/recap", recapRouter);
+app.use("/api/round-stats", roundStatsRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/accounts", accountRouter);
 app.use("/api/users", userRouter);

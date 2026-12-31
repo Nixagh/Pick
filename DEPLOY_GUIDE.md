@@ -54,11 +54,17 @@ HTTPS_ENABLED=true
 # BGM_UPLOAD_DIR=/var/lib/banpick/bgm
 # Giới hạn dung lượng mỗi tệp nhạc (MB), mặc định 30.
 # BGM_MAX_FILE_MB=30
+# Tài khoản game dùng riêng cho Round statistics (chỉ cần khi tải lần đầu /combat/round
+# của một pvpId mới; không log ra đâu). Thiếu vẫn đọc được các trận đã lưu DB.
+# GAME_API_USERNAME=
+# GAME_API_PASSWORD=
 ```
 
 > **Nhạc nền:** admin vào **Admin Dashboard → Nhạc nền** để thêm URL hoặc tải tệp lên, sau đó chọn danh sách được phép phát cho Lobby/Ban-Pick/Summary. Ban/Pick cố định theo admin; Lobby và Summary người chơi tự chọn trong danh sách đã duyệt. Nếu dùng container/PaaS, hãy gắn volume cho `BGM_UPLOAD_DIR` vì tệp không nằm trong MongoDB.
 
 > **Deploy không có HTTPS:** đặt `HTTPS_ENABLED=false`. Nếu để mặc định `true`, trình duyệt sẽ từ chối lưu cookie đăng nhập (cookie `Secure`) và CSP `upgrade-insecure-requests` sẽ đẩy tài nguyên sang `https://` không tồn tại. Khi đó `VITE_BACKEND_URL` cũng phải dùng `http://`.
+
+> **Round statistics:** catalog + ảnh icon mirror nằm trong `apps/server/assets/round-stats/` (phục vụ tại `/media/round-stats`). Lần deploy đầu sau khi thêm mục này cần dùng `npm run deploy:provision` (tương đương `--with-assets`) để đẩy cả thư mục assets, không chỉ `assets/badges`.
 
 ---
 

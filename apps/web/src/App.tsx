@@ -22,6 +22,7 @@ import { AccountView } from './views/AccountView';
 import { PaymentCalculatorView, PaymentScreenMode } from './views/PaymentCalculatorView';
 import { ChangelogView } from './views/ChangelogView';
 import { RecapView } from './views/RecapView';
+import { RoundStatsView } from './views/RoundStatsView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { RoomBackdrop } from './components/RoomBackdrop';
@@ -86,6 +87,7 @@ export const App: React.FC = () => {
     if (pathname === '/admin') return 'ADMIN';
     if (pathname === '/history') return 'HISTORY';
     if (pathname === '/leaderboard') return 'LEADERBOARD';
+    if (pathname === '/rounds' || pathname.startsWith('/rounds/')) return 'ROUNDS';
     if (pathname === '/account') return 'ACCOUNT';
     if (pathname.startsWith('/payment')) return 'PAYMENT';
     if (pathname.startsWith('/recap')) return 'RECAP';
@@ -95,6 +97,8 @@ export const App: React.FC = () => {
   };
 
   const [activeTab, setActiveTab] = useState<SiteTab>(getInitialTab);
+  // Tăng để remount trang Round stats khi bấm lại tab hoặc đổi URL /rounds/<pvpId>.
+  const [roundRouteVersion, setRoundRouteVersion] = useState(0);
   const [paymentShareCode, setPaymentShareCode] = useState(readPaymentShareCode);
   const [paymentMode, setPaymentMode] = useState<PaymentScreenMode>(readPaymentMode);
   const [changelogSlug, setChangelogSlug] = useState(readChangelogSlug);
@@ -108,6 +112,9 @@ export const App: React.FC = () => {
       window.history.pushState({}, '', '/history');
     } else if (tab === 'LEADERBOARD') {
       window.history.pushState({}, '', '/leaderboard');
+    } else if (tab === 'ROUNDS') {
+      window.history.pushState({}, '', '/rounds');
+      setRoundRouteVersion((version) => version + 1);
     } else if (tab === 'ACCOUNT') {
       window.history.pushState({}, '', '/account');
     } else if (tab === 'PAYMENT') {
@@ -126,6 +133,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handlePopState = () => {
       setActiveTab(getInitialTab());
+      setRoundRouteVersion((version) => version + 1);
       setPaymentShareCode(readPaymentShareCode());
       setPaymentMode(readPaymentMode());
       setChangelogSlug(readChangelogSlug());
@@ -531,6 +539,12 @@ export const App: React.FC = () => {
       {activeTab === 'RECAP' && (
         <main className="flex-1 pb-16">
           <RecapView />
+        </main>
+      )}
+
+      {activeTab === 'ROUNDS' && (
+        <main className="flex-1 pb-16">
+          <RoundStatsView key={roundRouteVersion} />
         </main>
       )}
 

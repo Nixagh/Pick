@@ -19,6 +19,7 @@ import type { DataScope } from '@banpick/shared';
 import { HttpError } from '../utils/httpError';
 import { GAME_ID_TAKEN_MESSAGE, isDuplicateGameIdError } from '../utils/gameId';
 import { OfflineMatchDto } from '../dtos/offlineMatch';
+import { normalizeRankingPvpId } from './room/ranking';
 import {
   buildOfflineRoom,
   makeOfflineCodeSuffix,
@@ -117,7 +118,8 @@ export class AdminService {
     roomId: string,
     roundNumber: number,
     playerIds: string[],
-    actor = 'ADMIN'
+    actor = 'ADMIN',
+    options: { pvpId?: string | null } = {}
   ): Promise<SeriesRanking> {
     if (!Number.isInteger(roundNumber) || roundNumber < 1 || roundNumber > 3) {
       throw new Error('Đợt xếp hạng không hợp lệ');
@@ -227,12 +229,25 @@ export class AdminService {
 
     const winners = matchTeamResults.filter((team) => team.result === 'WIN');
     const now = Date.now();
+    // pvpId: không gửi field = giữ giá trị cũ; gửi chuỗi rỗng/null = xoá; chuỗi hợp lệ = đặt mới.
+    const previousMatch = Array.isArray(previousRanking?.matches)
+      ? (previousRanking!.matches as any[]).find((item) => item?.roundNumber === roundNumber)
+      : undefined;
+    let pvpId: string | undefined;
+    if (options.pvpId === undefined) {
+      pvpId = typeof previousMatch?.pvpId === 'string' && previousMatch.pvpId ? previousMatch.pvpId : undefined;
+    } else if (options.pvpId === null || String(options.pvpId).trim() === '') {
+      pvpId = undefined;
+    } else {
+      pvpId = normalizeRankingPvpId(options.pvpId);
+    }
     const match: RankedMatch = {
       roundNumber,
       status: 'LOCKED',
       entries,
       teamResults: matchTeamResults,
       winningTeamId: winners.length === 1 ? winners[0].teamId : null,
+      ...(pvpId ? { pvpId } : {}),
       enteredBy: actor,
       updatedAt: now,
       lockedAt: baseTimestamp,

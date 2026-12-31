@@ -67,6 +67,13 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
 
   const rankingMatches: any[] = ranking?.matches || [];
   const rankingLockedCount = rankingMatches.filter((match) => match.status === 'LOCKED').length;
+  // pvpId theo từng đợt (nếu trận đã đồng bộ rank hoặc admin nhập): nút mở Round statistics.
+  const roundPvpEntries = [1, 2, 3]
+    .map((roundNumber) => ({
+      round: roundNumber,
+      pvpId: rankingMatches.find((match) => match?.roundNumber === roundNumber)?.pvpId,
+    }))
+    .filter((entry): entry is { round: number; pvpId: string } => typeof entry.pvpId === 'string' && !!entry.pvpId);
   const rankingTeamResults: any[] = ranking?.teamResults || [];
   const rankingFinalized = !!ranking?.finalizedAt && rankingTeamResults.length > 0;
   const rankingPoints = (teamId: string) =>
@@ -247,6 +254,25 @@ export const RoomDetailModal: React.FC<RoomDetailModalProps> = ({ room, onClose,
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
+            {roundPvpEntries.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-indigo-500/10 pt-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Round statistics:
+                </span>
+                {roundPvpEntries.map(({ round: roundNumber, pvpId }) => (
+                  <a
+                    key={roundNumber}
+                    href={`/rounds/${encodeURIComponent(pvpId)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-200 transition-colors hover:bg-sky-500/20"
+                  >
+                    Đợt {roundNumber}
+                    <ChevronRight className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

@@ -95,6 +95,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [manualGameId, setManualGameId] = useState('');
+  const [pvpIdInput, setPvpIdInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [betPicked, setBetPicked] = useState<string[]>([]);
@@ -186,9 +187,13 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
     } else {
       setOrder(participants.map((player) => player.id));
     }
+    setPvpIdInput(typeof (currentMatch as any)?.pvpId === 'string' ? (currentMatch as any).pvpId : '');
     setDirty(false);
     setError(null);
   }, [selectedRound, matchSignature, participantKey]);
+
+  const savedPvpId = typeof (currentMatch as any)?.pvpId === 'string' ? (currentMatch as any).pvpId : '';
+  const pvpDirty = pvpIdInput.trim() !== savedPvpId;
 
   const previewTeamResults = useMemo<RankedTeamResult[]>(() => {
     const teamPointTotals = new Map<string, number>();
@@ -275,7 +280,7 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playerIds: order }),
+          body: JSON.stringify({ playerIds: order, pvpId: pvpIdInput.trim() }),
         }
       );
       if (!res.ok) {
@@ -330,6 +335,8 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
 
       setOrder(result.order);
       setDirty(true);
+      const syncedPvpId = data.match?.pvpId;
+      if (syncedPvpId && result.matchedCount > 0) setPvpIdInput(syncedPvpId);
 
       if (result.unmatched.length > 0) {
         notify.warning(
@@ -598,10 +605,26 @@ export const AdminRankingEditorModal: React.FC<AdminRankingEditorModalProps> = (
                   </p>
                 </div>
 
+                <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 space-y-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    pvpId ván game của đợt {selectedRound} (không bắt buộc)
+                  </label>
+                  <input
+                    value={pvpIdInput}
+                    onChange={(event) => setPvpIdInput(event.target.value.trim())}
+                    placeholder="Tự điền khi đồng bộ từ game; để trống để xoá"
+                    maxLength={64}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-600 focus:border-indigo-500 focus:outline-none"
+                  />
+                  <p className="text-[10px] leading-relaxed text-slate-500">
+                    Dùng để mở Round statistics cho đợt này từ chi tiết trận. Lưu với ô trống sẽ xoá pvpId.
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={handleSave}
-                  disabled={busy || (!!currentMatch && !dirty)}
+                  disabled={busy || (!!currentMatch && !dirty && !pvpDirty)}
                   className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}

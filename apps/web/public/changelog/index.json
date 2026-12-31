@@ -6,7 +6,7 @@
       "title": "Bản 2.0: mùa giải, recap năm, ảnh đại diện GIF và cửa sổ tính điểm",
       "date": "2026-12-31",
       "file": "2026-12-batch-2-0-0.md",
-      "summary": "Một bản lớn: mùa giải tự theo năm (admin mở mùa mới, chọn mùa ở xếp hạng, cheat sheet, lịch sử, thống kê, chia tiền), trang recap năm, ảnh đại diện tải lên máy chủ có GIF kèm trình cắt/xoay/zoom, và admin chỉnh cửa sổ tính điểm TB/Tier (mặc định 5 hoặc toàn bộ trận)."
+      "summary": "Một bản lớn: mùa giải tự theo năm (admin mở mùa mới, chọn mùa ở xếp hạng, cheat sheet, lịch sử, thống kê, chia tiền), trang recap năm, ảnh đại diện tải lên máy chủ có GIF kèm trình cắt/xoay/zoom, và admin chỉnh cửa sổ tính điểm TB/Tier (mặc định 5 hoặc toàn bộ trận), cộng trang Round statistics theo pvpId (đội hình 8 bàn, tooltip quân, sát thương/kinh tế/trang bị/tộc-hệ, lưu pvpId theo từng đợt khi đồng bộ rank)."
     },
     {
       "id": "2026-12-random-squad-same-tier",

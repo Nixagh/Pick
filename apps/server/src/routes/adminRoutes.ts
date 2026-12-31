@@ -334,12 +334,15 @@ adminRouter.put('/history/:id/ranking/:round', async (req, res) => {
     if (!Array.isArray(playerIds)) {
       return res.status(400).json({ error: 'playerIds phải là mảng' });
     }
+    const hasPvpId = Object.prototype.hasOwnProperty.call(req.body || {}, 'pvpId');
+    const options = hasPvpId ? { pvpId: req.body.pvpId == null ? null : String(req.body.pvpId) } : {};
 
     const ranking = await adminService.updateHistoricalRanking(
       String(req.params.id),
       roundNumber,
       playerIds,
-      'ADMIN'
+      'ADMIN',
+      options
     );
     return res.json({ success: true, ranking });
   } catch (err: any) {

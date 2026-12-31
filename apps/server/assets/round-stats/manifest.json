@@ -1,0 +1,1973 @@
+{
+ "catalogVersion": "54f0ff2adb",
+ "generatedAt": "2026-12-31T07:24:45.197Z",
+ "total": 397,
+ "ok": 375,
+ "missing": 22,
+ "bytes": 19849631,
+ "images": {
+  "face_Iconface_1001_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22155
+  },
+  "card_IconHero_1001.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 95918
+  },
+  "face_Iconface_1002_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21733
+  },
+  "card_IconHero_1002.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 83053
+  },
+  "face_Iconface_1003_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26251
+  },
+  "card_IconHero_1003.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 84340
+  },
+  "face_Iconface_1004_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24696
+  },
+  "card_IconHero_1004.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 89256
+  },
+  "face_Iconface_1005_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24161
+  },
+  "card_IconHero_1005.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 71266
+  },
+  "face_Iconface_1006_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23086
+  },
+  "card_IconHero_1006.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 79001
+  },
+  "face_Iconface_1007_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24590
+  },
+  "card_IconHero_1007.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 92222
+  },
+  "face_Iconface_1008_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23258
+  },
+  "card_IconHero_1008.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 82720
+  },
+  "face_Iconface_1009_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25700
+  },
+  "card_IconHero_1009.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 82582
+  },
+  "face_Iconface_1010_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27609
+  },
+  "card_IconHero_1010.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 88640
+  },
+  "face_Iconface_1011_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26519
+  },
+  "card_IconHero_1011.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 90074
+  },
+  "face_Iconface_1012_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22769
+  },
+  "card_IconHero_1012.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 75812
+  },
+  "face_Iconface_1013_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24100
+  },
+  "card_IconHero_1013.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 85963
+  },
+  "face_Iconface_1014_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26112
+  },
+  "card_IconHero_1014.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 87518
+  },
+  "face_Iconface_1015_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 20827
+  },
+  "card_IconHero_1015.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 85295
+  },
+  "face_Iconface_1016_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24430
+  },
+  "card_IconHero_1016.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 97256
+  },
+  "face_Iconface_1017_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23101
+  },
+  "card_IconHero_1017.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 93093
+  },
+  "face_Iconface_1018_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 18564
+  },
+  "card_IconHero_1018.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 72470
+  },
+  "face_Iconface_1019_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25270
+  },
+  "card_IconHero_1019.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 77731
+  },
+  "face_Iconface_1020_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 18779
+  },
+  "card_IconHero_1020.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 70698
+  },
+  "face_Iconface_1021_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24594
+  },
+  "card_IconHero_1021.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 79345
+  },
+  "face_Iconface_1022_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22068
+  },
+  "card_IconHero_1022.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 75640
+  },
+  "face_Iconface_1023_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24571
+  },
+  "card_IconHero_1023.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 88614
+  },
+  "face_Iconface_1024_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27151
+  },
+  "card_IconHero_1024.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 103819
+  },
+  "face_Iconface_1025_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27795
+  },
+  "card_IconHero_1025.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 77461
+  },
+  "face_Iconface_1026_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26798
+  },
+  "card_IconHero_1026.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 69891
+  },
+  "face_Iconface_1027_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24337
+  },
+  "card_IconHero_1027.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 67117
+  },
+  "face_Iconface_1028_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25803
+  },
+  "card_IconHero_1028.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 99597
+  },
+  "face_Iconface_1029_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19934
+  },
+  "card_IconHero_1029.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 86259
+  },
+  "face_Iconface_1030_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19618
+  },
+  "card_IconHero_1030.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 94076
+  },
+  "face_Iconface_1031_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22541
+  },
+  "card_IconHero_1031.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 59801
+  },
+  "face_Iconface_1032_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 16322
+  },
+  "card_IconHero_1032.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 88616
+  },
+  "face_Iconface_1033_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24881
+  },
+  "card_IconHero_1033.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 104945
+  },
+  "face_Iconface_1034_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24692
+  },
+  "card_IconHero_1034.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 58179
+  },
+  "face_Iconface_1035_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24279
+  },
+  "card_IconHero_1035.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 78438
+  },
+  "face_Iconface_1036_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27477
+  },
+  "card_IconHero_1036.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 86248
+  },
+  "face_Iconface_1037_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21693
+  },
+  "card_IconHero_1037.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 96384
+  },
+  "face_Iconface_1038_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24753
+  },
+  "card_IconHero_1038.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 66745
+  },
+  "face_Iconface_1039_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26852
+  },
+  "card_IconHero_1039.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 107647
+  },
+  "face_Iconface_1040_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23116
+  },
+  "card_IconHero_1040.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 115482
+  },
+  "face_Iconface_1041_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24658
+  },
+  "card_IconHero_1041.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 75839
+  },
+  "face_Iconface_1042_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22345
+  },
+  "card_IconHero_1042.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 77235
+  },
+  "face_Iconface_1043_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21776
+  },
+  "card_IconHero_1043.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 87226
+  },
+  "face_Iconface_1044_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24579
+  },
+  "card_IconHero_1044.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 76776
+  },
+  "face_Iconface_1045_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22810
+  },
+  "card_IconHero_1045.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 83244
+  },
+  "face_Iconface_1046_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26002
+  },
+  "card_IconHero_1046.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 97720
+  },
+  "face_Iconface_1047_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22268
+  },
+  "card_IconHero_1047.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 104216
+  },
+  "face_Iconface_1048_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27075
+  },
+  "card_IconHero_1048.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 79511
+  },
+  "face_Iconface_1049_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25501
+  },
+  "card_IconHero_1049.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 89152
+  },
+  "face_Iconface_1050_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23163
+  },
+  "card_IconHero_1050.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 86099
+  },
+  "face_Iconface_1051_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25970
+  },
+  "card_IconHero_1051.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 89609
+  },
+  "face_Iconface_1052_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24894
+  },
+  "card_IconHero_1052.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 88923
+  },
+  "face_Iconface_1053_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23520
+  },
+  "card_IconHero_1053.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 88698
+  },
+  "face_Iconface_1054_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21490
+  },
+  "card_IconHero_1054.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 110632
+  },
+  "face_Iconface_1055_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23648
+  },
+  "card_IconHero_1055.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 99305
+  },
+  "face_Iconface_1056_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 20657
+  },
+  "card_IconHero_1056.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 50913
+  },
+  "face_Iconface_1057_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19537
+  },
+  "card_IconHero_1057.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 94616
+  },
+  "face_Iconface_1058_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22109
+  },
+  "card_IconHero_1058.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 68678
+  },
+  "face_Iconface_1059_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 20013
+  },
+  "card_IconHero_1059.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 86923
+  },
+  "face_Iconface_1060_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21516
+  },
+  "card_IconHero_1060.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 76763
+  },
+  "face_Iconface_1061_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22521
+  },
+  "card_IconHero_1061.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 88609
+  },
+  "face_Iconface_1062_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25588
+  },
+  "card_IconHero_1062.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 67327
+  },
+  "face_Iconface_1063_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21319
+  },
+  "card_IconHero_1063.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 74832
+  },
+  "face_Iconface_1064_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 21590
+  },
+  "card_IconHero_1064.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 70696
+  },
+  "face_Iconface_1065_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22024
+  },
+  "card_IconHero_1065.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 60374
+  },
+  "face_Iconface_1066_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24712
+  },
+  "card_IconHero_1066.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 71012
+  },
+  "face_Iconface_1067_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23293
+  },
+  "card_IconHero_1067.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 90569
+  },
+  "face_Iconface_1068_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24487
+  },
+  "card_IconHero_1068.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 68401
+  },
+  "face_Iconface_1069_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24203
+  },
+  "card_IconHero_1069.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1070_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24118
+  },
+  "card_IconHero_1070.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 99656
+  },
+  "face_Iconface_1071_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27309
+  },
+  "card_IconHero_1071.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_h072.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19096
+  },
+  "card_Iconface_1072_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 79110
+  },
+  "face_Iconface_1073_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26022
+  },
+  "card_IconHero_1073.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1074_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25296
+  },
+  "card_IconHero_1074.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_h075.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 20231
+  },
+  "card_Iconface_1075_s.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1076_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24209
+  },
+  "card_IconHero_1076.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1077_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23193
+  },
+  "card_IconHero_1077.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 59386
+  },
+  "face_Iconface_1078_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27738
+  },
+  "card_IconHero_1078.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1079_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22991
+  },
+  "card_IconHero_1079.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 77880
+  },
+  "face_Iconface_1080_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24688
+  },
+  "card_IconHero_1080.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 109133
+  },
+  "face_Iconface_1081_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 28355
+  },
+  "card_IconHero_1081.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 48540
+  },
+  "face_Iconface_1082_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24592
+  },
+  "card_IconHero_1082.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1083_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25144
+  },
+  "card_IconHero_1083.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1084_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26738
+  },
+  "card_IconHero_1084.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1085_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23193
+  },
+  "card_IconHero_1085.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 70289
+  },
+  "face_Iconface_1086_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 25867
+  },
+  "card_IconHero_1086.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_h087.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24904
+  },
+  "card_IconHero_1087.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_h088.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23378
+  },
+  "card_IconHero_1088.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1089_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27644
+  },
+  "card_IconHero_1089.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_IconHero_1090_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 23574
+  },
+  "card_IconHero_1090.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1091_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22870
+  },
+  "card_IconHero_1091.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 71993
+  },
+  "face_Iconface_1092_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24122
+  },
+  "card_IconHero_1092.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1093_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 26459
+  },
+  "card_IconHero_1093.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_h094.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24344
+  },
+  "card_Iconface_1094_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 114681
+  },
+  "face_Iconface_1095_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24514
+  },
+  "card_IconHero_1095.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1097_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19501
+  },
+  "card_IconHero_1097.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_h098.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 24959
+  },
+  "card_Iconface_1098_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 154718
+  },
+  "face_h099.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14146
+  },
+  "card_IconHero_1099.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1100_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 35912
+  },
+  "card_IconHero_1100.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1101_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 37297
+  },
+  "card_Iconface_1101_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 138815
+  },
+  "face_Iconface_1102_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 57282
+  },
+  "card_IconHero_1102.png": {
+   "dir": "zzq",
+   "status": "upstream404"
+  },
+  "face_Iconface_1103_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 29378
+  },
+  "card_Iconface_1103_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 29378
+  },
+  "face_Iconface_1104_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 37311
+  },
+  "card_Iconface_1104_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 37311
+  },
+  "face_Iconface_1105_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 36736
+  },
+  "card_Iconface_1105_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 36736
+  },
+  "face_Iconface_1106_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 32290
+  },
+  "card_IconHero_1106.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 64714
+  },
+  "face_Iconface_1107_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 31596
+  },
+  "card_IconHero_1107.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 64055
+  },
+  "face_Iconface_1108_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 30033
+  },
+  "face_Iconface_1109_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 122288
+  },
+  "card_IconHero_1109_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 59148
+  },
+  "face_Iconface_1110_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 132000
+  },
+  "card_IconHero_1110_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 795802
+  },
+  "face_Iconface_1111_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 140269
+  },
+  "card_IconHero_1111_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 72906
+  },
+  "face_Iconface_1112_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 109795
+  },
+  "card_IconHero_1112_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 103275
+  },
+  "face_Iconface_1113_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 110935
+  },
+  "card_IconHero_1113_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 607114
+  },
+  "face_Iconface_1114_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 120101
+  },
+  "card_IconHero_1114_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 84824
+  },
+  "face_Iconface_1115_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 122197
+  },
+  "card_IconHero_1115_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 692771
+  },
+  "face_Iconface_1116_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 106351
+  },
+  "card_IconHero_1116_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 715130
+  },
+  "face_Iconface_1117_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 105968
+  },
+  "card_IconHero_1117_s.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 713139
+  },
+  "equip_equip_500.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12015
+  },
+  "equip_equip_501.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 9992
+  },
+  "equip_equip_502.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 11001
+  },
+  "equip_equip_503.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10696
+  },
+  "equip_equip_504.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 11497
+  },
+  "equip_equip_505.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10358
+  },
+  "equip_equip_506.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 9855
+  },
+  "equip_equip_507.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12195
+  },
+  "equip_equip_508.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 8018
+  },
+  "equip_equip_509.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12808
+  },
+  "equip_equip_510.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 17560
+  },
+  "equip_equip_511.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13948
+  },
+  "equip_equip_512.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12599
+  },
+  "equip_equip_513.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10355
+  },
+  "equip_equip_514.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10875
+  },
+  "equip_equip_515.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13093
+  },
+  "equip_equip_516.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 16568
+  },
+  "equip_equip_517.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13259
+  },
+  "equip_equip_518.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15875
+  },
+  "equip_equip_519.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12216
+  },
+  "equip_equip_520.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15273
+  },
+  "equip_equip_521.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13629
+  },
+  "equip_equip_522.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13816
+  },
+  "equip_equip_523.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14688
+  },
+  "equip_equip_524.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 17156
+  },
+  "equip_equip_525.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14524
+  },
+  "equip_equip_526.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10399
+  },
+  "equip_equip_527.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13456
+  },
+  "equip_equip_528.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12617
+  },
+  "equip_equip_529.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12424
+  },
+  "equip_equip_530.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12493
+  },
+  "equip_equip_531.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 9207
+  },
+  "equip_equip_532.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 9983
+  },
+  "equip_equip_533.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 11457
+  },
+  "equip_equip_534.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14996
+  },
+  "equip_equip_535.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14529
+  },
+  "equip_equip_536.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10564
+  },
+  "equip_equip_537.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14754
+  },
+  "equip_equip_538.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12291
+  },
+  "equip_equip_539.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 17141
+  },
+  "equip_equip_540.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14346
+  },
+  "equip_equip_541.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13340
+  },
+  "equip_equip_542.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13767
+  },
+  "equip_equip_543.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14012
+  },
+  "equip_equip_544.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10953
+  },
+  "equip_equip_545.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10145
+  },
+  "equip_equip_546.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14439
+  },
+  "equip_equip_547.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13223
+  },
+  "equip_equip_548.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12669
+  },
+  "equip_equip_549.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14664
+  },
+  "equip_equip_550.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15189
+  },
+  "equip_equip_551.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 17030
+  },
+  "equip_equip_552.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14597
+  },
+  "equip_equip_553.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14854
+  },
+  "equip_equip_554.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14087
+  },
+  "equip_equip_555.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10704
+  },
+  "equip_equip_556.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14777
+  },
+  "equip_equip_557.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19188
+  },
+  "equip_equip_558.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 16356
+  },
+  "equip_equip_559.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15198
+  },
+  "equip_equip_560.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15961
+  },
+  "equip_equip_561.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 18350
+  },
+  "equip_equip_562.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15551
+  },
+  "equip_equip_563.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14485
+  },
+  "equip_equip_564.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 18329
+  },
+  "equip_equip_565.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12290
+  },
+  "equip_equip_566.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 17922
+  },
+  "equip_equip_567.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19993
+  },
+  "equip_equip_568.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19299
+  },
+  "equip_equip_569.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19988
+  },
+  "equip_equip_570.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 18577
+  },
+  "equip_equip_571.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 19651
+  },
+  "equip_equip_572.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14057
+  },
+  "equip_equip_573.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 11521
+  },
+  "equip_equip_575.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 11836
+  },
+  "equip_equip_576.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 8140
+  },
+  "equip_equip_577.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13574
+  },
+  "equip_equip_579.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 9398
+  },
+  "equip_equip_580.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10631
+  },
+  "equip_equip_581.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15679
+  },
+  "equip_equip_582.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 13879
+  },
+  "equip_equip_583.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 14359
+  },
+  "equip_equip_584.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 17921
+  },
+  "equip_equip_585.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 10422
+  },
+  "equip_equip_587.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 11079
+  },
+  "equip_equip_588.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 273788
+  },
+  "equip_equip_589.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 8242
+  },
+  "equip_equip_590.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 271379
+  },
+  "equip_equip_591.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 385466
+  },
+  "equip_equip_592.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 12269
+  },
+  "equip_equip_593.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15194
+  },
+  "equip_equip_594.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15105
+  },
+  "equip_equip_595.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15864
+  },
+  "equip_equip_596.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 377683
+  },
+  "equip_equip_597.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 251686
+  },
+  "equip_equip_598.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 215476
+  },
+  "equip_equip_599.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 225127
+  },
+  "equip_equip_600.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 158322
+  },
+  "equip_equip_601.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 302647
+  },
+  "equip_equip_653.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 279902
+  },
+  "equip_equip_654.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 15766
+  },
+  "rel_junei_zhiyezhongzu_201.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3663
+  },
+  "rel_junei_zhiyezhongzu_202.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3949
+  },
+  "rel_junei_zhiyezhongzu_203.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4215
+  },
+  "rel_junei_zhiyezhongzu_204.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4322
+  },
+  "rel_junei_zhiyezhongzu_205.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3884
+  },
+  "rel_junei_zhiyezhongzu_206.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3708
+  },
+  "rel_junei_zhiyezhongzu_207.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3578
+  },
+  "rel_junei_zhiyezhongzu_208.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3911
+  },
+  "rel_junei_zhiyezhongzu_209.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3626
+  },
+  "rel_junei_zhiyezhongzu_210.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3927
+  },
+  "rel_junei_zhiyezhongzu_211.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3411
+  },
+  "rel_junei_zhiyezhongzu_212.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4117
+  },
+  "rel_junei_zhiyezhongzu_213.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3576
+  },
+  "rel_junei_zhiyezhongzu_214.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4106
+  },
+  "rel_junei_zhiyezhongzu_215.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4200
+  },
+  "rel_junei_zhiyezhongzu_217.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3571
+  },
+  "rel_junei_zhiyezhongzu_218.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3833
+  },
+  "rel_junei_zhiyezhongzu_219.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3785
+  },
+  "rel_junei_zhiyezhongzu_220.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4189
+  },
+  "rel_junei_zhiyezhongzu_221.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 6460
+  },
+  "rel_junei_zhiyezhongzu_222.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 2840
+  },
+  "rel_junei_zhiyezhongzu_223.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4285
+  },
+  "rel_junei_zhiyezhongzu_224.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4306
+  },
+  "rel_junei_zhiyezhongzu_225.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4188
+  },
+  "rel_junei_zhiyezhongzu_101.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3420
+  },
+  "rel_junei_zhiyezhongzu_102.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3735
+  },
+  "rel_junei_zhiyezhongzu_103.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3355
+  },
+  "rel_junei_zhiyezhongzu_104.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3470
+  },
+  "rel_junei_zhiyezhongzu_105.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3867
+  },
+  "rel_junei_zhiyezhongzu_106.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3600
+  },
+  "rel_junei_zhiyezhongzu_107.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 4122
+  },
+  "rel_junei_zhiyezhongzu_108.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3414
+  },
+  "rel_junei_zhiyezhongzu_109.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3350
+  },
+  "rel_junei_zhiyezhongzu_110.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3351
+  },
+  "rel_junei_zhiyezhongzu_111.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3362
+  },
+  "rel_junei_zhiyezhongzu_112.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3646
+  },
+  "rel_junei_zhiyezhongzu_113.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 3729
+  },
+  "rel_junei_zhiyezhongzu_116.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 2893
+  },
+  "relic_ui_shengwuicon_01.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 38695
+  },
+  "relic_ui_shengwuicon_02.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 52408
+  },
+  "relic_ui_shengwuicon_03.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 36111
+  },
+  "relic_ui_shengwuicon_05.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 55261
+  },
+  "relic_ui_shengwuicon_06.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 44840
+  },
+  "relic_ui_shengwuicon_07.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 49748
+  },
+  "relic_ui_shengwuicon_08.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 51767
+  },
+  "relic_ui_shengwuicon_09.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 41489
+  },
+  "relic_ui_shengwuicon_10.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 27729
+  },
+  "relic_ui_shengwuicon_12.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 28383
+  },
+  "relic_ui_shengwuicon_14.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 43022
+  },
+  "relic_ui_shengwuicon_15.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 63680
+  },
+  "relic_ui_shengwuicon_16.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 48265
+  },
+  "relic_ui_shengwuicon_17.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 38958
+  },
+  "relic_ui_shengwuicon_18.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 46482
+  },
+  "relic_ui_shengwuicon_19.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 63546
+  },
+  "relic_ui_shengwuicon_20.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 78072
+  },
+  "relic_ui_shengwuicon_21.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 57683
+  },
+  "relic_equip_922.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 6867
+  },
+  "relic_equip_924.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 68958
+  },
+  "relic_equip_925.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 75794
+  },
+  "relic_equip_926.png": {
+   "dir": "zzq",
+   "status": "ok",
+   "bytes": 22810
+  },
+  "headicon_14528.png": {
+   "dir": "headicon",
+   "status": "ok",
+   "bytes": 36733
+  },
+  "headicon_14996.png": {
+   "dir": "headicon",
+   "status": "ok",
+   "bytes": 33614
+  },
+  "headicon_20009.png": {
+   "dir": "headicon",
+   "status": "ok",
+   "bytes": 14418
+  },
+  "headicon_21677.png": {
+   "dir": "headicon",
+   "status": "ok",
+   "bytes": 35287
+  },
+  "headicon_21729.png": {
+   "dir": "headicon",
+   "status": "ok",
+   "bytes": 36720
+  }
+ }
+}

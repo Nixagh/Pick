@@ -1,0 +1,2255 @@
+{
+ "race": [
+  {
+   "id": 201,
+   "name_en": "Cave Clan",
+   "name_zh": "洞洞族",
+   "racialSkills": "Cave Clan[2]：All allies gain +150 HP./nCave Clan[4]：All allies gain +400 HP./nCave Clan[6]：All allies gain +400 HP. Ally HP is boosted equal to 800x the percentage of the chess player’s missing HP",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1001,
+     "name_en": "Redaxe Chief",
+     "name_zh": "赤斧酋长",
+     "quality": "1"
+    },
+    {
+     "chessId": 1014,
+     "name_en": "Skull Hunter",
+     "name_zh": "独眼猎手",
+     "quality": "2"
+    },
+    {
+     "chessId": 1015,
+     "name_en": "Swordman",
+     "name_zh": "剑客",
+     "quality": "2"
+    },
+    {
+     "chessId": 1076,
+     "name_en": "Lava Shaman",
+     "name_zh": "熔岩萨满",
+     "quality": "2"
+    },
+    {
+     "chessId": 1071,
+     "name_en": "Cave Prodigy",
+     "name_zh": "猪猪牧师",
+     "quality": "4"
+    },
+    {
+     "chessId": 1047,
+     "name_en": "Storm Shaman",
+     "name_zh": "风暴萨满",
+     "quality": "5"
+    },
+    {
+     "chessId": 1075,
+     "name_en": "Bad Omen",
+     "name_zh": "灾祸之兆",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_201.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_201.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 202,
+   "name_en": "Beast",
+   "name_zh": "野兽",
+   "racialSkills": "Beast[2]：Ally Attack +10%/nBeast[4]：Ally Attack +35%/nBeast[6]：Ally ATK +35%. Inflicts additional 10% Physical Vulnerability on enemy pieces upon dealing physical damage, up to 10 stacks.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1002,
+     "name_en": "Unicorn",
+     "name_zh": "独角兽",
+     "quality": "1"
+    },
+    {
+     "chessId": 1004,
+     "name_en": "Tusk Champion",
+     "name_zh": "海象拳王",
+     "quality": "1"
+    },
+    {
+     "chessId": 1026,
+     "name_en": "Werewolf",
+     "name_zh": "狼人",
+     "quality": "3"
+    },
+    {
+     "chessId": 1027,
+     "name_en": "Poisonous Worm",
+     "name_zh": "魔化毒虫",
+     "quality": "3"
+    },
+    {
+     "chessId": 1095,
+     "name_en": "Otter Hunter",
+     "name_zh": "獭獭猎手",
+     "quality": "3"
+    },
+    {
+     "chessId": 1050,
+     "name_en": "Razorclaw",
+     "name_zh": "利爪",
+     "quality": "4"
+    },
+    {
+     "chessId": 1085,
+     "name_en": "Space Walker",
+     "name_zh": "齐天大圣",
+     "quality": "4"
+    },
+    {
+     "chessId": 1092,
+     "name_en": "Redfox Swordsman",
+     "name_zh": "赤狐剑士",
+     "quality": "4"
+    },
+    {
+     "chessId": 1105,
+     "name_en": "Mountain Chief",
+     "name_zh": "山魁",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_202.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_202.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 203,
+   "name_en": "Glacier",
+   "name_zh": "冰川族",
+   "racialSkills": "Glacier[2]：All Allies +20% Attack Speed./nGlacier[4]：All Allies +70% Attack Speed./nGlacier[6]：All allies increase 70% attack speed; Each attack adds 20% bonus attack speed up to 7 stacks.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1008,
+     "name_en": "Defector",
+     "name_zh": "背叛者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1009,
+     "name_en": "Frost Knight",
+     "name_zh": "冰霜骑士",
+     "quality": "1"
+    },
+    {
+     "chessId": 1061,
+     "name_en": "Fortune Teller",
+     "name_zh": "占卜师",
+     "quality": "1"
+    },
+    {
+     "chessId": 1019,
+     "name_en": "Desperate Doctor",
+     "name_zh": "绝命巫医",
+     "quality": "2"
+    },
+    {
+     "chessId": 1077,
+     "name_en": "Sacred Lancer",
+     "name_zh": "冰川武士",
+     "quality": "3"
+    },
+    {
+     "chessId": 1116,
+     "name_en": "The Exile",
+     "name_zh": "流亡者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1042,
+     "name_en": "Berserker",
+     "name_zh": "狂战士",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_203.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_203.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 204,
+   "name_en": "Egersis",
+   "name_zh": "不眠",
+   "racialSkills": "Egersis[3]：All non-Egersis pieces on both sides gain the Plague effect: Max HP -10%./nEgersis[6]：All non-Egersis pieces on both sides gain the Plague effect: Max HP -45%./nEgersis[9]：All non-Egersis pieces on both sides gain the Plague effect: Initial Max HP -45%, and infected pieces lose an additional 5% max HP every 3 seconds (The reduction cap is calculated based on the initial HP.)",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1032,
+     "name_en": "Evil Knight",
+     "name_zh": "邪灵骑士",
+     "quality": "1"
+    },
+    {
+     "chessId": 1062,
+     "name_en": "Winter Chiropteran",
+     "name_zh": "冰蝠",
+     "quality": "1"
+    },
+    {
+     "chessId": 1093,
+     "name_en": "Resentful Murk",
+     "name_zh": "怨影",
+     "quality": "2"
+    },
+    {
+     "chessId": 1106,
+     "name_en": "Underworld Enforcer",
+     "name_zh": "冥界执法官",
+     "quality": "2"
+    },
+    {
+     "chessId": 1005,
+     "name_en": "Egersis Ranger",
+     "name_zh": "不眠游侠",
+     "quality": "3"
+    },
+    {
+     "chessId": 1066,
+     "name_en": "Umbra",
+     "name_zh": "影",
+     "quality": "3"
+    },
+    {
+     "chessId": 1068,
+     "name_en": "Ghost Kid",
+     "name_zh": "鬼灵萝莉",
+     "quality": "3"
+    },
+    {
+     "chessId": 1102,
+     "name_en": "Eclipse of Darkness",
+     "name_zh": "蚀光之暗",
+     "quality": "3"
+    },
+    {
+     "chessId": 1052,
+     "name_en": "Blight Sorcerer",
+     "name_zh": "凋零法师",
+     "quality": "4"
+    },
+    {
+     "chessId": 1059,
+     "name_en": "Nightmare",
+     "name_zh": "梦魇",
+     "quality": "4"
+    },
+    {
+     "chessId": 1074,
+     "name_en": "Thorn Predator",
+     "name_zh": "荆棘掠食者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1044,
+     "name_en": "Soul Reaper",
+     "name_zh": "灵魂收割者",
+     "quality": "5"
+    },
+    {
+     "chessId": 1072,
+     "name_en": "Soul Blade",
+     "name_zh": "亡魂之刃",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_204.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_204.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 205,
+   "name_en": "Marine",
+   "name_zh": "海族",
+   "racialSkills": "Marine[2]：Magic Resistance of all allies +20%./nMarine[4]：Magic Resistance of all allies +50%./nMarine[6]：All Marine Pieces gain the following effect: Each time they take non-pure damage, they reflect pure damage equal to (Damage Taken × own Magic Resistance × 150%.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1034,
+     "name_en": "Abyssalcrawler",
+     "name_zh": "海渊夜行者",
+     "quality": "2"
+    },
+    {
+     "chessId": 1100,
+     "name_en": "Deep Dive",
+     "name_zh": "深潜之音",
+     "quality": "2"
+    },
+    {
+     "chessId": 1020,
+     "name_en": "Abyssal Guard",
+     "name_zh": "海渊守卫",
+     "quality": "3"
+    },
+    {
+     "chessId": 1048,
+     "name_en": "Siren",
+     "name_zh": "海妖",
+     "quality": "4"
+    },
+    {
+     "chessId": 1053,
+     "name_en": "Tsunami Stalker",
+     "name_zh": "海啸追猎者",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_205.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_205.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 206,
+   "name_en": "Human",
+   "name_zh": "人类",
+   "racialSkills": "Human[3]：Get 2 EXP at the end of a round./nHuman[6]：When winning, if at least one ally Human piece survives on the field, gain additional player level - 2 EXP. Both synergy effects can be triggered simultaneously.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1013,
+     "name_en": "The Source",
+     "name_zh": "魔力之源",
+     "quality": "1"
+    },
+    {
+     "chessId": 1038,
+     "name_en": "Flame Wizard",
+     "name_zh": "焰灵法师",
+     "quality": "2"
+    },
+    {
+     "chessId": 1026,
+     "name_en": "Werewolf",
+     "name_zh": "狼人",
+     "quality": "3"
+    },
+    {
+     "chessId": 1079,
+     "name_en": "Avenge Knight",
+     "name_zh": "复仇骑士",
+     "quality": "3"
+    },
+    {
+     "chessId": 1041,
+     "name_en": "Pirate Captain",
+     "name_zh": "海盗船长",
+     "quality": "4"
+    },
+    {
+     "chessId": 1043,
+     "name_en": "Tortola Elder",
+     "name_zh": "龟甲长老",
+     "quality": "4"
+    },
+    {
+     "chessId": 1049,
+     "name_en": "Dragon Knight",
+     "name_zh": "龙骑士",
+     "quality": "4"
+    },
+    {
+     "chessId": 1028,
+     "name_en": "Argali Knight",
+     "name_zh": "盘羊骑士",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_206.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_206.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 207,
+   "name_en": "Dragon",
+   "name_zh": "龙",
+   "racialSkills": "Dragon[3]：At the start of the battle, 3 allied Dragons have 100 mana. (When there are more than 3 allied Dragons on the Chessboard, those deployed on the relative left will get the effects in priority.)/nDragon[5]：When a battle starts, Mana of all allies +100.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1062,
+     "name_en": "Winter Chiropteran",
+     "name_zh": "冰蝠",
+     "quality": "1"
+    },
+    {
+     "chessId": 1018,
+     "name_en": "Shining Dragon",
+     "name_zh": "光鳞龙",
+     "quality": "2"
+    },
+    {
+     "chessId": 1036,
+     "name_en": "Venom",
+     "name_zh": "毒液",
+     "quality": "3"
+    },
+    {
+     "chessId": 1066,
+     "name_en": "Umbra",
+     "name_zh": "影",
+     "quality": "3"
+    },
+    {
+     "chessId": 1049,
+     "name_en": "Dragon Knight",
+     "name_zh": "龙骑士",
+     "quality": "4"
+    },
+    {
+     "chessId": 1067,
+     "name_en": "Frostblaze Dragon",
+     "name_zh": "霜炽龙",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_207.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_207.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 208,
+   "name_en": "Dwarf",
+   "name_zh": "矮人",
+   "racialSkills": "Dwarf[2]：All allied Ranged Dwarf pieces gain the effect: ATK Range +140, and any Physical Damage dealt to enemies has a damage bonus of +15% per 100 range.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1035,
+     "name_en": "Dwarf Sniper",
+     "name_zh": "矮人火枪手",
+     "quality": "2"
+    },
+    {
+     "chessId": 1051,
+     "name_en": "Helicopter",
+     "name_zh": "矮人直升机",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_208.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_208.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 209,
+   "name_en": "Goblin",
+   "name_zh": "哥布林",
+   "racialSkills": "Goblin[3]：Armor of a random ally +10, HP Regen +20/nGoblin[6]：Armor of all allies +15, HP Regen +20",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1006,
+     "name_en": "Soul Breaker",
+     "name_zh": "刺魂者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1007,
+     "name_en": "Sky Breaker",
+     "name_zh": "霸天者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1010,
+     "name_en": "Heaven Bomber",
+     "name_zh": "轰天者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1016,
+     "name_en": "Ripper",
+     "name_zh": "撕裂者",
+     "quality": "2"
+    },
+    {
+     "chessId": 1046,
+     "name_en": "Venomancer",
+     "name_zh": "萃毒者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1080,
+     "name_en": "Cannon Granny",
+     "name_zh": "火器大师",
+     "quality": "4"
+    },
+    {
+     "chessId": 1055,
+     "name_en": "Devastator",
+     "name_zh": "毁灭者",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_209.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_209.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 210,
+   "name_en": "Demon",
+   "name_zh": "恶魔",
+   "racialSkills": "Demon[1]：Requires exactly one ally demon on the field to trigger the effect.\nDemon Power: The base attack dealt by ally demons will be considered as pure damage.\nEach other ally Demon piece increases pure damage by 10%, up to 60%",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1111,
+     "name_en": "Penitent Bishop",
+     "name_zh": "讨罪司教",
+     "quality": "1"
+    },
+    {
+     "chessId": 1021,
+     "name_en": "Hell Knight",
+     "name_zh": "炼狱骑士",
+     "quality": "2"
+    },
+    {
+     "chessId": 1065,
+     "name_en": "Grimtouch",
+     "name_zh": "墨客",
+     "quality": "2"
+    },
+    {
+     "chessId": 1037,
+     "name_en": "Shadow Devil",
+     "name_zh": "暗影魔王",
+     "quality": "3"
+    },
+    {
+     "chessId": 1039,
+     "name_en": "Fallen Witcher",
+     "name_zh": "堕落猎魔人",
+     "quality": "3"
+    },
+    {
+     "chessId": 1040,
+     "name_en": "Doom Arbiter",
+     "name_zh": "末日审判官",
+     "quality": "4"
+    },
+    {
+     "chessId": 1078,
+     "name_en": "Soul Devourer",
+     "name_zh": "恶魔巫师",
+     "quality": "4"
+    },
+    {
+     "chessId": 1017,
+     "name_en": "Phantom Queen",
+     "name_zh": "魅影女王",
+     "quality": "5"
+    },
+    {
+     "chessId": 1063,
+     "name_en": "Rogue Guard",
+     "name_zh": "沉沦守卫",
+     "quality": "5"
+    },
+    {
+     "chessId": 1117,
+     "name_en": "Fel Titan",
+     "name_zh": "邪能泰坦",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_210.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_210.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 211,
+   "name_en": "Feathered",
+   "name_zh": "光羽族",
+   "racialSkills": "Feathered[3]：Ally Feathered Evasion +25%./nFeathered[6]：Ally Feathered Evasion +55%./nFeathered[9]：Ally Feathered Evasion +55%. After triggering Evasion, becomes Invisible for 0.5 seconds and generates an attacker phantom that lasts for 7 seconds, and the trigger interval is 5 seconds.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1058,
+     "name_en": "Shining Archer",
+     "name_zh": "光羽弩手",
+     "quality": "1"
+    },
+    {
+     "chessId": 1081,
+     "name_en": "Blossom Elf",
+     "name_zh": "花灵",
+     "quality": "1"
+    },
+    {
+     "chessId": 1018,
+     "name_en": "Shining Dragon",
+     "name_zh": "光鳞龙",
+     "quality": "2"
+    },
+    {
+     "chessId": 1023,
+     "name_en": "Lightblade Knight",
+     "name_zh": "灵刃骑士",
+     "quality": "2"
+    },
+    {
+     "chessId": 1024,
+     "name_en": "Whisper Seer",
+     "name_zh": "慧语先知",
+     "quality": "2"
+    },
+    {
+     "chessId": 1030,
+     "name_en": "Wind Ranger",
+     "name_zh": "逐风游侠",
+     "quality": "2"
+    },
+    {
+     "chessId": 1022,
+     "name_en": "Warpwood Sage",
+     "name_zh": "扭木贤者",
+     "quality": "3"
+    },
+    {
+     "chessId": 1099,
+     "name_en": "Plume Warrior",
+     "name_zh": "风羽武者",
+     "quality": "3"
+    },
+    {
+     "chessId": 1011,
+     "name_en": "Taboo Witcher",
+     "name_zh": "禁忌猎魔人",
+     "quality": "4"
+    },
+    {
+     "chessId": 1031,
+     "name_en": "Shadowcrawler",
+     "name_zh": "幽影夜行者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1025,
+     "name_en": "Water Spirit",
+     "name_zh": "水之灵",
+     "quality": "5"
+    },
+    {
+     "chessId": 1045,
+     "name_en": "Shining Assassin",
+     "name_zh": "光羽斥候",
+     "quality": "5"
+    },
+    {
+     "chessId": 1056,
+     "name_en": "Strange Egg",
+     "name_zh": "奇异蛋",
+     "quality": "5"
+    },
+    {
+     "chessId": 1070,
+     "name_en": "The Scryer",
+     "name_zh": "占星者",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_211.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_211.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 212,
+   "name_en": "Kira",
+   "name_zh": "基拉",
+   "racialSkills": "Kira[2]：All Kira pieces gain the effect: Before starting the battle, devour ally pieces in the four adjacent grids whose selling price is not higher than self, gaining 60% of their Max HP and ATK.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1003,
+     "name_en": "Ogre Mage",
+     "name_zh": "食人魔法师",
+     "quality": "3"
+    },
+    {
+     "chessId": 1046,
+     "name_en": "Venomancer",
+     "name_zh": "萃毒者",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_212.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_212.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 213,
+   "name_en": "Spirit",
+   "name_zh": "灵族",
+   "racialSkills": "Spirit[2]：All allied Sprits gain a 25% chance to petrify the attacker for 3 seconds when under melee attacks.Strong Dispel Only.Strong Dispel Only/nSpirit[4]：The Ally Pieces have a 25% chance to petrify the attacker for 3 seconds after receiving base attacks. Strong Dispel Only. Strong Dispel Only/nSpirit[6]：Petrified duration +1s, and damage taken by Petrified enemy units is increased by 100%.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1012,
+     "name_en": "Stone Spirit",
+     "name_zh": "岩之灵",
+     "quality": "1"
+    },
+    {
+     "chessId": 1098,
+     "name_en": "Light Spirit",
+     "name_zh": "光之灵",
+     "quality": "1"
+    },
+    {
+     "chessId": 1029,
+     "name_en": "Thunder Spirit",
+     "name_zh": "雷之灵",
+     "quality": "3"
+    },
+    {
+     "chessId": 1054,
+     "name_en": "Dark Spirit",
+     "name_zh": "暗之灵",
+     "quality": "3"
+    },
+    {
+     "chessId": 1097,
+     "name_en": "Fire Spirit",
+     "name_zh": "火之灵",
+     "quality": "4"
+    },
+    {
+     "chessId": 1025,
+     "name_en": "Water Spirit",
+     "name_zh": "水之灵",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_213.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_213.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 214,
+   "name_en": "Divinity",
+   "name_zh": "神族",
+   "racialSkills": "Divinity[2]：Reduces ability CD of ally pieces by 30%./nDivinity[4]：Reduces ability CD of ally pieces by 30%./nDivinity[6]：Abilities that consume Mana reduce the remaining CD of your active abilities and items by 50%.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1057,
+     "name_en": "God of War",
+     "name_zh": "天界战神",
+     "quality": "1"
+    },
+    {
+     "chessId": 1069,
+     "name_en": "Goddess of Light",
+     "name_zh": "光之女神",
+     "quality": "2"
+    },
+    {
+     "chessId": 1064,
+     "name_en": "Grand Herald",
+     "name_zh": "神使",
+     "quality": "3"
+    },
+    {
+     "chessId": 1091,
+     "name_en": "Khan",
+     "name_zh": "烈日可汗",
+     "quality": "4"
+    },
+    {
+     "chessId": 1060,
+     "name_en": "God of Thunder",
+     "name_zh": "雷神",
+     "quality": "5"
+    },
+    {
+     "chessId": 1107,
+     "name_en": "Primeval Whisper",
+     "name_zh": "暮林旧神",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_214.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_214.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 215,
+   "name_en": "Insectoid",
+   "name_zh": "虫族",
+   "racialSkills": "Insectoid[2]：When there are duplicate allies if non-Insectoid ally pieces die, generates 1 Insectoid Heirs based on the highest cost among the living duplicates, lasting for 10-20 seconds./nInsectoid[4]：When an ally Insectoid piece dies and an ally piece with the same name exists on the field, generates 1 Insectoid Heirs based on the highest cost +1 among the living duplicates, lasting for 10-20 seconds.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1027,
+     "name_en": "Poisonous Worm",
+     "name_zh": "魔化毒虫",
+     "quality": "3"
+    },
+    {
+     "chessId": 1033,
+     "name_en": "Lord of Sand",
+     "name_zh": "沙地之主",
+     "quality": "3"
+    },
+    {
+     "chessId": 1073,
+     "name_en": "Spider Queen",
+     "name_zh": "沼泽蛛后",
+     "quality": "4"
+    },
+    {
+     "chessId": 1074,
+     "name_en": "Thorn Predator",
+     "name_zh": "荆棘掠食者",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_215.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_215.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 217,
+   "name_en": "Pandaman",
+   "name_zh": "熊猫人",
+   "racialSkills": "Pandaman[1]：At the beginning of a round, there is a 10% chance to invite an off-field piece of the same Race as any ally piece on the field./nPandaman[2]：At the beginning of a round, each ally Pandaman on the field has a 12% chance to invite a same-named Pandaman piece.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1084,
+     "name_en": "Heaven Brew",
+     "name_zh": "熊猫酒仙",
+     "quality": "1"
+    },
+    {
+     "chessId": 1082,
+     "name_en": "Thunder Trace",
+     "name_zh": "雷影之贤",
+     "quality": "4"
+    },
+    {
+     "chessId": 1083,
+     "name_en": "Ember Blade",
+     "name_zh": "黯焰之刃",
+     "quality": "4"
+    },
+    {
+     "chessId": 1086,
+     "name_en": "Jade General",
+     "name_zh": "玉石之军",
+     "quality": "4"
+    },
+    {
+     "chessId": 1094,
+     "name_en": "Dualplot",
+     "name_zh": "晦暗之谋",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_217.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_217.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 218,
+   "name_en": "Horn",
+   "name_zh": "犀族",
+   "racialSkills": "Horn[2]：Summons a Horn Totem./nHorn[4]：Summons a Horn Totem, a Sunchaser Totem, and a Skydome Totem when battle starts.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1087,
+     "name_en": "Sunchaser Servant",
+     "name_zh": "逐日侍卫",
+     "quality": "1"
+    },
+    {
+     "chessId": 1088,
+     "name_en": "Sunchaser Shaman",
+     "name_zh": "逐日祭司",
+     "quality": "3"
+    },
+    {
+     "chessId": 1091,
+     "name_en": "Khan",
+     "name_zh": "烈日可汗",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_218.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_218.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 219,
+   "name_en": "Civet",
+   "name_zh": "灵猫族",
+   "racialSkills": "Civet[1]：Extra activation condition: Two or more identical Civet pieces exist on the ally field. Summons a Golem dealing 100% damage for each pair of identical pieces./nCivet[2]：Extra activation condition: Two or more identical Civet pieces exist on the ally field. Summons a Golem dealing 100% damage for each pair of identical pieces, and the Golem will also copy the Item effect at the same time.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1089,
+     "name_en": "Gem Artisan",
+     "name_zh": "宝石魔匠",
+     "quality": "2"
+    },
+    {
+     "chessId": 1101,
+     "name_en": "Empress Light",
+     "name_zh": "晖光女帝",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_219.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_219.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 220,
+   "name_en": "the Greater",
+   "name_zh": "太古族",
+   "racialSkills": "the Greater[2]：When the synergy effect triggers only for the Greater, all ally pieces become immune to negative effects generated during the battle.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1112,
+     "name_en": "Unknown Horror-？？？",
+     "name_zh": "未知怖物-？？？",
+     "quality": "1"
+    },
+    {
+     "chessId": 1090,
+     "name_en": "Dominator",
+     "name_zh": "太古支配者",
+     "quality": "2"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_220.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_220.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 221,
+   "name_en": "Soul Clan",
+   "name_zh": "魂族",
+   "racialSkills": "Soul Clan[2]：Turns 2 grids on the Chessboard into Soul Springs.\nSoul Spring: Pieces placed on the Soul Spring before the battle can get the HP bonus equal to 25% of the total basic max HP of ally Soul Clan pieces on the board",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_221.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_221.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 222,
+   "name_en": "Half-Orc",
+   "name_zh": "半兽人",
+   "racialSkills": "Half-Orc[2]：When all ally Half-Orc pieces start to battle, they will release a charge impact effect towards the target with the most surrounding enemy units./nHalf-Orc[4]：When all ally Half-Orc pieces start to battle, they will release a charge impact effect towards the target with the most surrounding enemy units. Every move of ally melee pieces triggers a charge impact effect.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1002,
+     "name_en": "Unicorn",
+     "name_zh": "独角兽",
+     "quality": "1"
+    },
+    {
+     "chessId": 1104,
+     "name_en": "Sandbound Aegis",
+     "name_zh": "活砂圣女",
+     "quality": "2"
+    },
+    {
+     "chessId": 1103,
+     "name_en": "Evernight Wactcher",
+     "name_zh": "永夜守望者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1107,
+     "name_en": "Primeval Whisper",
+     "name_zh": "暮林旧神",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_222.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_222.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 223,
+   "name_en": "Night Demon",
+   "name_zh": "夜魔",
+   "racialSkills": "Night Demon[2]：Ally Night Demon pieces gain the effect: If there are more than 1 enemies nearby, they will lose control due to fear.The effect of fear has a built-in CD of 5 seconds and cannot trigger consecutively.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1112,
+     "name_en": "Unknown Horror-？？？",
+     "name_zh": "未知怖物-？？？",
+     "quality": "1"
+    },
+    {
+     "chessId": 1108,
+     "name_en": "Mist Phantom King",
+     "name_zh": "雾霭魔君",
+     "quality": "3"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_223.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_223.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 224,
+   "name_en": "Ancestor",
+   "name_zh": "先民",
+   "racialSkills": "Ancestor[2]：All Ancestor pieces steal (50 + 2% of max HP) HP every 5 seconds from the nearest enemy to heal themselves./nAncestor[4]：All allies gain the effect: Whenever total healing received exceeds 100, nearby enemies take pure damage equal to the total healing received.Damage is caped at 300 with a 4-second CD.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1006,
+     "name_en": "Soul Breaker",
+     "name_zh": "刺魂者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1111,
+     "name_en": "Penitent Bishop",
+     "name_zh": "讨罪司教",
+     "quality": "1"
+    },
+    {
+     "chessId": 1110,
+     "name_en": "Dark Lord",
+     "name_zh": "黑暗领主",
+     "quality": "2"
+    },
+    {
+     "chessId": 1109,
+     "name_en": "Goddess of War",
+     "name_zh": "女武神",
+     "quality": "3"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_224.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_224.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  },
+  {
+   "id": 225,
+   "name_en": "Watcher",
+   "name_zh": "守望者",
+   "racialSkills": "Watcher[2]：All allies gain the effect: Unit-targeted abilities cast on enemies can affect +1 additional targets./nWatcher[4]：All allies gain the effect: Unit-targeted abilities cast on enemies can affect +1 additional targets.",
+   "racialStory": "敬请期待",
+   "attribute": "种族属性",
+   "effects": [],
+   "members": [
+    {
+     "chessId": 1113,
+     "name_en": "Hawk-Falcon",
+     "name_zh": "猎鹰-隼",
+     "quality": "1"
+    },
+    {
+     "chessId": 1093,
+     "name_en": "Resentful Murk",
+     "name_zh": "怨影",
+     "quality": "2"
+    },
+    {
+     "chessId": 1114,
+     "name_en": "Ronin-Nue",
+     "name_zh": "浪客-鵺",
+     "quality": "3"
+    }
+   ],
+   "icon": "https://zizouqi-open-global.oss-cn-hongkong.aliyuncs.com/zhongzu/junei_zhiyezhongzu_225.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_225.png",
+   "cardImg": "",
+   "attack": "攻击",
+   "defense": "防御",
+   "control": "控制",
+   "restrictedRace": "克制种族",
+   "beRestrained": "被克制种族"
+  }
+ ],
+ "career": [
+  {
+   "id": 101,
+   "name_en": "Warrior",
+   "name_zh": "战士",
+   "careerEffect": "Warrior[3]：All allied Warriors gain +3 Armor./nWarrior[6]：Armor of all ally Warriors +15. /nWarrior[9]：Ally Warriors gain +15 Armor, and allied pieces gain the effect: When receiving Physical Damage or Magical Damage, reflect Pure Damage equal to 170% of the piece's Armor value.",
+   "effects": [
+    {
+     "num": "3",
+     "effect": "Warrior[3]：All allied Warriors gain +3 Armor."
+    },
+    {
+     "num": "6",
+     "effect": "Warrior[6]：Armor of all ally Warriors +15. "
+    },
+    {
+     "num": "9",
+     "effect": "Warrior[9]：Ally Warriors gain +15 Armor, and allied pieces gain the effect: When receiving Physical Damage or Magical Damage, reflect Pure Damage equal to 170% of the piece's Armor value."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1001,
+     "name_en": "Redaxe Chief",
+     "name_zh": "赤斧酋长",
+     "quality": "1"
+    },
+    {
+     "chessId": 1004,
+     "name_en": "Tusk Champion",
+     "name_zh": "海象拳王",
+     "quality": "1"
+    },
+    {
+     "chessId": 1012,
+     "name_en": "Stone Spirit",
+     "name_zh": "岩之灵",
+     "quality": "1"
+    },
+    {
+     "chessId": 1057,
+     "name_en": "God of War",
+     "name_zh": "天界战神",
+     "quality": "1"
+    },
+    {
+     "chessId": 1015,
+     "name_en": "Swordman",
+     "name_zh": "剑客",
+     "quality": "2"
+    },
+    {
+     "chessId": 1104,
+     "name_en": "Sandbound Aegis",
+     "name_zh": "活砂圣女",
+     "quality": "2"
+    },
+    {
+     "chessId": 1020,
+     "name_en": "Abyssal Guard",
+     "name_zh": "海渊守卫",
+     "quality": "3"
+    },
+    {
+     "chessId": 1026,
+     "name_en": "Werewolf",
+     "name_zh": "狼人",
+     "quality": "3"
+    },
+    {
+     "chessId": 1068,
+     "name_en": "Ghost Kid",
+     "name_zh": "鬼灵萝莉",
+     "quality": "3"
+    },
+    {
+     "chessId": 1077,
+     "name_en": "Sacred Lancer",
+     "name_zh": "冰川武士",
+     "quality": "3"
+    },
+    {
+     "chessId": 1040,
+     "name_en": "Doom Arbiter",
+     "name_zh": "末日审判官",
+     "quality": "4"
+    },
+    {
+     "chessId": 1041,
+     "name_en": "Pirate Captain",
+     "name_zh": "海盗船长",
+     "quality": "4"
+    },
+    {
+     "chessId": 1042,
+     "name_en": "Berserker",
+     "name_zh": "狂战士",
+     "quality": "5"
+    },
+    {
+     "chessId": 1063,
+     "name_en": "Rogue Guard",
+     "name_zh": "沉沦守卫",
+     "quality": "5"
+    },
+    {
+     "chessId": 1105,
+     "name_en": "Mountain Chief",
+     "name_zh": "山魁",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_101.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_101.png",
+   "memberCount": 15
+  },
+  {
+   "id": 102,
+   "name_en": "Hunter",
+   "name_zh": "猎人",
+   "careerEffect": "Hunter[3]：When an ally Hunter performs a basic attack, there is a 50% chance of landing a guaranteed hit and reducing the target's armor by 5 for 5 seconds./nHunter[6]：When an ally Hunter performs a basic attack, there is a 80% chance of landing a guaranteed hit and reducing the target's armor by 8 for 10 seconds./nHunter[9]：Basic attacks of ally Hunters will knock back the target, and launch an additional attack.",
+   "effects": [
+    {
+     "num": "3",
+     "effect": "Hunter[3]：When an ally Hunter performs a basic attack, there is a 50% chance of landing a guaranteed hit and reducing the target's armor by 5 for 5 seconds."
+    },
+    {
+     "num": "6",
+     "effect": "Hunter[6]：When an ally Hunter performs a basic attack, there is a 80% chance of landing a guaranteed hit and reducing the target's armor by 8 for 10 seconds."
+    },
+    {
+     "num": "9",
+     "effect": "Hunter[9]：Basic attacks of ally Hunters will knock back the target, and launch an additional attack."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1006,
+     "name_en": "Soul Breaker",
+     "name_zh": "刺魂者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1058,
+     "name_en": "Shining Archer",
+     "name_zh": "光羽弩手",
+     "quality": "1"
+    },
+    {
+     "chessId": 1014,
+     "name_en": "Skull Hunter",
+     "name_zh": "独眼猎手",
+     "quality": "2"
+    },
+    {
+     "chessId": 1030,
+     "name_en": "Wind Ranger",
+     "name_zh": "逐风游侠",
+     "quality": "2"
+    },
+    {
+     "chessId": 1035,
+     "name_en": "Dwarf Sniper",
+     "name_zh": "矮人火枪手",
+     "quality": "2"
+    },
+    {
+     "chessId": 1106,
+     "name_en": "Underworld Enforcer",
+     "name_zh": "冥界执法官",
+     "quality": "2"
+    },
+    {
+     "chessId": 1005,
+     "name_en": "Egersis Ranger",
+     "name_zh": "不眠游侠",
+     "quality": "3"
+    },
+    {
+     "chessId": 1026,
+     "name_en": "Werewolf",
+     "name_zh": "狼人",
+     "quality": "3"
+    },
+    {
+     "chessId": 1066,
+     "name_en": "Umbra",
+     "name_zh": "影",
+     "quality": "3"
+    },
+    {
+     "chessId": 1095,
+     "name_en": "Otter Hunter",
+     "name_zh": "獭獭猎手",
+     "quality": "3"
+    },
+    {
+     "chessId": 1048,
+     "name_en": "Siren",
+     "name_zh": "海妖",
+     "quality": "4"
+    },
+    {
+     "chessId": 1073,
+     "name_en": "Spider Queen",
+     "name_zh": "沼泽蛛后",
+     "quality": "4"
+    },
+    {
+     "chessId": 1053,
+     "name_en": "Tsunami Stalker",
+     "name_zh": "海啸追猎者",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_102.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_102.png",
+   "memberCount": 13
+  },
+  {
+   "id": 103,
+   "name_en": "Knight",
+   "name_zh": "骑士",
+   "careerEffect": "Knight[2]：Allied Knights have a 25% chance to gain a damage reduction shield every 3 seconds, lasting for 3 seconds./nKnight[4]：Ally pieces have a 25% chance to gain a damage reduction shield every 3 seconds, lasting for 3 seconds./nKnight[6]：Ally pieces have a 25% chance to gain a damage reduction shield every 3 seconds, lasting for 3 seconds. Activating any damage reduction shield restores 300 HP.",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Knight[2]：Allied Knights have a 25% chance to gain a damage reduction shield every 3 seconds, lasting for 3 seconds."
+    },
+    {
+     "num": "4",
+     "effect": "Knight[4]：Ally pieces have a 25% chance to gain a damage reduction shield every 3 seconds, lasting for 3 seconds."
+    },
+    {
+     "num": "6",
+     "effect": "Knight[6]：Ally pieces have a 25% chance to gain a damage reduction shield every 3 seconds, lasting for 3 seconds. Activating any damage reduction shield restores 300 HP."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1009,
+     "name_en": "Frost Knight",
+     "name_zh": "冰霜骑士",
+     "quality": "1"
+    },
+    {
+     "chessId": 1032,
+     "name_en": "Evil Knight",
+     "name_zh": "邪灵骑士",
+     "quality": "1"
+    },
+    {
+     "chessId": 1021,
+     "name_en": "Hell Knight",
+     "name_zh": "炼狱骑士",
+     "quality": "2"
+    },
+    {
+     "chessId": 1023,
+     "name_en": "Lightblade Knight",
+     "name_zh": "灵刃骑士",
+     "quality": "2"
+    },
+    {
+     "chessId": 1079,
+     "name_en": "Avenge Knight",
+     "name_zh": "复仇骑士",
+     "quality": "3"
+    },
+    {
+     "chessId": 1109,
+     "name_en": "Goddess of War",
+     "name_zh": "女武神",
+     "quality": "3"
+    },
+    {
+     "chessId": 1049,
+     "name_en": "Dragon Knight",
+     "name_zh": "龙骑士",
+     "quality": "4"
+    },
+    {
+     "chessId": 1080,
+     "name_en": "Cannon Granny",
+     "name_zh": "火器大师",
+     "quality": "4"
+    },
+    {
+     "chessId": 1028,
+     "name_en": "Argali Knight",
+     "name_zh": "盘羊骑士",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_103.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_103.png",
+   "memberCount": 9
+  },
+  {
+   "id": 104,
+   "name_en": "Assassin",
+   "name_zh": "潜行者",
+   "careerEffect": "Assassin[3]：Ally Assassins have a 20% chance to deal 200% damage with their base attacks./nAssassin[6]：Ally Assassins have a 20% chance to deal 400% damage with their base attacks./nAssassin[9]：After an allied Assassin kills a target, they gain one jump move and the next attack is a guaranteed Crit.",
+   "effects": [
+    {
+     "num": "3",
+     "effect": "Assassin[3]：Ally Assassins have a 20% chance to deal 200% damage with their base attacks."
+    },
+    {
+     "num": "6",
+     "effect": "Assassin[6]：Ally Assassins have a 20% chance to deal 400% damage with their base attacks."
+    },
+    {
+     "num": "9",
+     "effect": "Assassin[9]：After an allied Assassin kills a target, they gain one jump move and the next attack is a guaranteed Crit."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1087,
+     "name_en": "Sunchaser Servant",
+     "name_zh": "逐日侍卫",
+     "quality": "1"
+    },
+    {
+     "chessId": 1034,
+     "name_en": "Abyssalcrawler",
+     "name_zh": "海渊夜行者",
+     "quality": "2"
+    },
+    {
+     "chessId": 1090,
+     "name_en": "Dominator",
+     "name_zh": "太古支配者",
+     "quality": "2"
+    },
+    {
+     "chessId": 1033,
+     "name_en": "Lord of Sand",
+     "name_zh": "沙地之主",
+     "quality": "3"
+    },
+    {
+     "chessId": 1036,
+     "name_en": "Venom",
+     "name_zh": "毒液",
+     "quality": "3"
+    },
+    {
+     "chessId": 1108,
+     "name_en": "Mist Phantom King",
+     "name_zh": "雾霭魔君",
+     "quality": "3"
+    },
+    {
+     "chessId": 1114,
+     "name_en": "Ronin-Nue",
+     "name_zh": "浪客-鵺",
+     "quality": "3"
+    },
+    {
+     "chessId": 1031,
+     "name_en": "Shadowcrawler",
+     "name_zh": "幽影夜行者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1074,
+     "name_en": "Thorn Predator",
+     "name_zh": "荆棘掠食者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1083,
+     "name_en": "Ember Blade",
+     "name_zh": "黯焰之刃",
+     "quality": "4"
+    },
+    {
+     "chessId": 1092,
+     "name_en": "Redfox Swordsman",
+     "name_zh": "赤狐剑士",
+     "quality": "4"
+    },
+    {
+     "chessId": 1103,
+     "name_en": "Evernight Wactcher",
+     "name_zh": "永夜守望者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1017,
+     "name_en": "Phantom Queen",
+     "name_zh": "魅影女王",
+     "quality": "5"
+    },
+    {
+     "chessId": 1025,
+     "name_en": "Water Spirit",
+     "name_zh": "水之灵",
+     "quality": "5"
+    },
+    {
+     "chessId": 1045,
+     "name_en": "Shining Assassin",
+     "name_zh": "光羽斥候",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_104.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_104.png",
+   "memberCount": 15
+  },
+  {
+   "id": 105,
+   "name_en": "Warlock",
+   "name_zh": "术士",
+   "careerEffect": "Warlock[2]：Ally Base Attack Overall Lifesteal +10%, Ability Overall Lifesteal +10%./nWarlock[4]：Ally Base Attack Overall Lifesteal +30%, Ability Overall Lifesteal +30%./nWarlock[6]：Ally Base Attack Overall Lifesteal +30%, Ability Overall Lifesteal +30%. Whenever a piece dies, the ally Warlock piece with the lowest HP percentage will absorb 30% of its max HP.",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Warlock[2]：Ally Base Overall Attack Lifesteal +10%, Ability Overall Lifesteal +10%."
+    },
+    {
+     "num": "4",
+     "effect": "Warlock[4]：Ally Base Attack Overall Lifesteal +30%, Ability Overall Lifesteal +30%."
+    },
+    {
+     "num": "6",
+     "effect": "Warlock[6]：Ally Base Attack Overall Lifesteal +30%, Ability Overall Lifesteal +30%. Whenever a piece dies, the ally Warlock piece with the lowest HP percentage will absorb 30% of its max HP."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1112,
+     "name_en": "Unknown Horror-？？？",
+     "name_zh": "未知怖物-？？？",
+     "quality": "1"
+    },
+    {
+     "chessId": 1019,
+     "name_en": "Desperate Doctor",
+     "name_zh": "绝命巫医",
+     "quality": "2"
+    },
+    {
+     "chessId": 1110,
+     "name_en": "Dark Lord",
+     "name_zh": "黑暗领主",
+     "quality": "2"
+    },
+    {
+     "chessId": 1027,
+     "name_en": "Poisonous Worm",
+     "name_zh": "魔化毒虫",
+     "quality": "3"
+    },
+    {
+     "chessId": 1037,
+     "name_en": "Shadow Devil",
+     "name_zh": "暗影魔王",
+     "quality": "3"
+    },
+    {
+     "chessId": 1054,
+     "name_en": "Dark Spirit",
+     "name_zh": "暗之灵",
+     "quality": "3"
+    },
+    {
+     "chessId": 1046,
+     "name_en": "Venomancer",
+     "name_zh": "萃毒者",
+     "quality": "4"
+    },
+    {
+     "chessId": 1059,
+     "name_en": "Nightmare",
+     "name_zh": "梦魇",
+     "quality": "4"
+    },
+    {
+     "chessId": 1044,
+     "name_en": "Soul Reaper",
+     "name_zh": "灵魂收割者",
+     "quality": "5"
+    },
+    {
+     "chessId": 1075,
+     "name_en": "Bad Omen",
+     "name_zh": "灾祸之兆",
+     "quality": "5"
+    },
+    {
+     "chessId": 1117,
+     "name_en": "Fel Titan",
+     "name_zh": "邪能泰坦",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_105.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_105.png",
+   "memberCount": 11
+  },
+  {
+   "id": 106,
+   "name_en": "Mage",
+   "name_zh": "法师",
+   "careerEffect": "Mage[3]：All Enemy lose 30% Magic Resistance./nMage[6]：All Enemy lose 80% Magic Resistance./nMage[9]：All enemy pieces lose 80% magic resistance and freeze when taking magical damage. Freeze duration is actual magical damage/300 seconds.",
+   "effects": [
+    {
+     "num": "3",
+     "effect": "Mage[3]：All Enemy lose 30% Magic Resistance."
+    },
+    {
+     "num": "6",
+     "effect": "Mage[6]：All Enemy lose 80% Magic Resistance."
+    },
+    {
+     "num": "9",
+     "effect": "Mage[9]：All enemy pieces lose 80% magic resistance and freeze when taking magical damage. Freeze duration is actual magical damage/300 seconds."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1013,
+     "name_en": "The Source",
+     "name_zh": "魔力之源",
+     "quality": "1"
+    },
+    {
+     "chessId": 1062,
+     "name_en": "Winter Chiropteran",
+     "name_zh": "冰蝠",
+     "quality": "1"
+    },
+    {
+     "chessId": 1113,
+     "name_en": "Hawk-Falcon",
+     "name_zh": "猎鹰-隼",
+     "quality": "1"
+    },
+    {
+     "chessId": 1018,
+     "name_en": "Shining Dragon",
+     "name_zh": "光鳞龙",
+     "quality": "2"
+    },
+    {
+     "chessId": 1038,
+     "name_en": "Flame Wizard",
+     "name_zh": "焰灵法师",
+     "quality": "2"
+    },
+    {
+     "chessId": 1003,
+     "name_en": "Ogre Mage",
+     "name_zh": "食人魔法师",
+     "quality": "3"
+    },
+    {
+     "chessId": 1043,
+     "name_en": "Tortola Elder",
+     "name_zh": "龟甲长老",
+     "quality": "4"
+    },
+    {
+     "chessId": 1052,
+     "name_en": "Blight Sorcerer",
+     "name_zh": "凋零法师",
+     "quality": "4"
+    },
+    {
+     "chessId": 1082,
+     "name_en": "Thunder Trace",
+     "name_zh": "雷影之贤",
+     "quality": "4"
+    },
+    {
+     "chessId": 1097,
+     "name_en": "Fire Spirit",
+     "name_zh": "火之灵",
+     "quality": "4"
+    },
+    {
+     "chessId": 1060,
+     "name_en": "God of Thunder",
+     "name_zh": "雷神",
+     "quality": "5"
+    },
+    {
+     "chessId": 1067,
+     "name_en": "Frostblaze Dragon",
+     "name_zh": "霜炽龙",
+     "quality": "5"
+    },
+    {
+     "chessId": 1070,
+     "name_en": "The Scryer",
+     "name_zh": "占星者",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_106.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_106.png",
+   "memberCount": 13
+  },
+  {
+   "id": 107,
+   "name_en": "Shaman",
+   "name_zh": "萨满",
+   "careerEffect": "Shaman[3]：All ally Shamans gain the effect: After casting an active ability or active Item, transform into the Illusion Form worth +2 more than their own selling price after 2 seconds. The Illusion Form's value cannot exceed the chessplayer's current level. The Illusion Form effect lasts for 19 seconds./nShaman[6]：All ally Shamans gain the effect: After casting an active ability or active Item, transform into the Illusion Form worth +2 more than their own selling price after 2 seconds. The Illusion Form's value cannot exceed the chessplayer's current level. The Illusion Form effect lasts for 19 seconds. Meanwhile the carried Item will also transform into random Item of +2 quality.\n",
+   "effects": [
+    {
+     "num": "3",
+     "effect": "Shaman[3]：All ally Shamans gain the effect: After casting an active ability or active Item, transform into the Illusion Form worth +2 more than their own selling price after 2 seconds. The Illusion Form's value cannot exceed the chessplayer's current level. The Illusion Form effect lasts for 19 seconds."
+    },
+    {
+     "num": "6",
+     "effect": "Shaman[6]：All ally Shamans gain the effect: After casting an active ability or active Item, transform into the Illusion Form worth +2 more than their own selling price after 2 seconds. The Illusion Form's value cannot exceed the chessplayer's current level. The Illusion Form effect lasts for 19 seconds. Meanwhile the carried Item will also transform into random Item of +2 quality.\n"
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1008,
+     "name_en": "Defector",
+     "name_zh": "背叛者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1076,
+     "name_en": "Lava Shaman",
+     "name_zh": "熔岩萨满",
+     "quality": "2"
+    },
+    {
+     "chessId": 1029,
+     "name_en": "Thunder Spirit",
+     "name_zh": "雷之灵",
+     "quality": "3"
+    },
+    {
+     "chessId": 1088,
+     "name_en": "Sunchaser Shaman",
+     "name_zh": "逐日祭司",
+     "quality": "3"
+    },
+    {
+     "chessId": 1086,
+     "name_en": "Jade General",
+     "name_zh": "玉石之军",
+     "quality": "4"
+    },
+    {
+     "chessId": 1047,
+     "name_en": "Storm Shaman",
+     "name_zh": "风暴萨满",
+     "quality": "5"
+    },
+    {
+     "chessId": 1101,
+     "name_en": "Empress Light",
+     "name_zh": "晖光女帝",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_107.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_107.png",
+   "memberCount": 7
+  },
+  {
+   "id": 108,
+   "name_en": "Druid",
+   "name_zh": "德鲁伊",
+   "careerEffect": "Druid[2]：1 less chess pieces are required for upgrading 1-Star Druid./nDruid[4]：Require 1 less pieces when upgrading Druid./nDruid[6]：Having 2 identical 3-star Druids on the board upgrades them into a Super Strange Egg. It gains stacks of [Strange Power] equal to the value of the 3-star Druids and destroys all remaining Druid units in the chess pool.Each stack of [Strange Power] grants 10% Damage Reduction and 10% Damage Bonus, which is shared with allied Druid pieces via the Strange Egg's ability [Soul Link].",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Druid[2]：1 less chess pieces are required for upgrading 1-Star Druid.."
+    },
+    {
+     "num": "4",
+     "effect": "Druid[4]：Require 1 less pieces when upgrading Druid.."
+    },
+    {
+     "num": "6",
+     "effect": "Druid[6]：Having 2 identical 3-star Druids on the board upgrades them into a Super Strange Egg. It gains stacks of [Strange Power] equal to the value of the 3-star Druids and destroys all remaining Druid units in the chess pool.Each stack of [Strange Power] grants 10% Damage Reduction and 10% Damage Bonus, which is shared with allied Druid pieces via the Strange Egg's ability [Soul Link]."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1002,
+     "name_en": "Unicorn",
+     "name_zh": "独角兽",
+     "quality": "1"
+    },
+    {
+     "chessId": 1024,
+     "name_en": "Whisper Seer",
+     "name_zh": "慧语先知",
+     "quality": "2"
+    },
+    {
+     "chessId": 1022,
+     "name_en": "Warpwood Sage",
+     "name_zh": "扭木贤者",
+     "quality": "3"
+    },
+    {
+     "chessId": 1050,
+     "name_en": "Razorclaw",
+     "name_zh": "利爪",
+     "quality": "4"
+    },
+    {
+     "chessId": 1091,
+     "name_en": "Khan",
+     "name_zh": "烈日可汗",
+     "quality": "4"
+    },
+    {
+     "chessId": 1107,
+     "name_en": "Primeval Whisper",
+     "name_zh": "暮林旧神",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_108.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_108.png",
+   "memberCount": 6
+  },
+  {
+   "id": 109,
+   "name_en": "Witcher",
+   "name_zh": "猎魔人",
+   "careerEffect": "Witcher[2]：Views ally Demons as one type./nWitcher[4]：All damage dealt by all allied pieces is converted into Pure Damage.",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Witcher[2]：Views ally Demons as one type."
+    },
+    {
+     "num": "4",
+     "effect": "Witcher[4]：All damage dealt by all allied pieces is converted into Pure Damage."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1093,
+     "name_en": "Resentful Murk",
+     "name_zh": "怨影",
+     "quality": "2"
+    },
+    {
+     "chessId": 1039,
+     "name_en": "Fallen Witcher",
+     "name_zh": "堕落猎魔人",
+     "quality": "3"
+    },
+    {
+     "chessId": 1011,
+     "name_en": "Taboo Witcher",
+     "name_zh": "禁忌猎魔人",
+     "quality": "4"
+    },
+    {
+     "chessId": 1072,
+     "name_en": "Soul Blade",
+     "name_zh": "亡魂之刃",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_109.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_109.png",
+   "memberCount": 4
+  },
+  {
+   "id": 110,
+   "name_en": "Mech",
+   "name_zh": "工匠",
+   "careerEffect": "Mech[3]：After winning a battle, if at least 1 ally Mechs survive, gets Heart of Mech x1./nMech[6]：After winning a battle, if at least 1 ally Mechs survive, gets Golden Heart of Mech x1.",
+   "effects": [
+    {
+     "num": "3",
+     "effect": "Mech[3]：After winning a battle, if at least 1 ally Mechs survive, gets Heart of Mech x1."
+    },
+    {
+     "num": "6",
+     "effect": "Mech[6]：After winning a battle, if at least 1 ally Mechs survive, gets Golden Heart of Mech x1."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1007,
+     "name_en": "Sky Breaker",
+     "name_zh": "霸天者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1010,
+     "name_en": "Heaven Bomber",
+     "name_zh": "轰天者",
+     "quality": "1"
+    },
+    {
+     "chessId": 1016,
+     "name_en": "Ripper",
+     "name_zh": "撕裂者",
+     "quality": "2"
+    },
+    {
+     "chessId": 1089,
+     "name_en": "Gem Artisan",
+     "name_zh": "宝石魔匠",
+     "quality": "2"
+    },
+    {
+     "chessId": 1051,
+     "name_en": "Helicopter",
+     "name_zh": "矮人直升机",
+     "quality": "5"
+    },
+    {
+     "chessId": 1055,
+     "name_en": "Devastator",
+     "name_zh": "毁灭者",
+     "quality": "5"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_110.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_110.png",
+   "memberCount": 6
+  },
+  {
+   "id": 111,
+   "name_en": "Priest",
+   "name_zh": "牧师",
+   "careerEffect": "Wizard[2]：If there are not enough pieces on the board, the Chess Player gains Green Essence x1 every time taking damage./nWizard[4]：If there are not enough pieces on the board, the Chess Player gains Green Essence x1 every time taking damage, and each Priest piece will control a enemy whose value is not higher than its own at the beginning of the battle for {1} seconds, and it can control up to (the number of pieces on the board) pieces.",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Wizard[2]：If there are not enough pieces on the board, the Chess Player gains Green Essence x1 every time taking damage."
+    },
+    {
+     "num": "4",
+     "effect": "Wizard[4]：If there are not enough pieces on the board, the Chess Player gains Green Essence x1 every time taking damage, and each Priest piece will control a enemy whose value is not higher than its own at the beginning of the battle for {1} seconds, and it can control up to (the number of pieces on the board) pieces."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1061,
+     "name_en": "Fortune Teller",
+     "name_zh": "占卜师",
+     "quality": "1"
+    },
+    {
+     "chessId": 1098,
+     "name_en": "Light Spirit",
+     "name_zh": "光之灵",
+     "quality": "1"
+    },
+    {
+     "chessId": 1111,
+     "name_en": "Penitent Bishop",
+     "name_zh": "讨罪司教",
+     "quality": "1"
+    },
+    {
+     "chessId": 1069,
+     "name_en": "Goddess of Light",
+     "name_zh": "光之女神",
+     "quality": "2"
+    },
+    {
+     "chessId": 1102,
+     "name_en": "Eclipse of Darkness",
+     "name_zh": "蚀光之暗",
+     "quality": "3"
+    },
+    {
+     "chessId": 1071,
+     "name_en": "Cave Prodigy",
+     "name_zh": "猪猪牧师",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_111.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_111.png",
+   "memberCount": 6
+  },
+  {
+   "id": 112,
+   "name_en": "Wizard",
+   "name_zh": "巫师",
+   "careerEffect": "Wizard[2]：1 less chess pieces are required for activating synergy with at least 4 pieces./nWizard[4]：1 less chess piece(s) are required for activating synergy with at least 4 unique chess pieces; if your deployed chess pieces activate only one synergy of a race/class other than the Wizard synergy",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Wizard[2]：1 less chess pieces are required for activating synergy with at least 4 pieces."
+    },
+    {
+     "num": "4",
+     "effect": "Wizard[4]：1 less chess piece(s) are required for activating synergy with at least 4 unique chess pieces; if your deployed chess pieces activate only one synergy of a race/class other than the Wizard synergy"
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1081,
+     "name_en": "Blossom Elf",
+     "name_zh": "花灵",
+     "quality": "1"
+    },
+    {
+     "chessId": 1065,
+     "name_en": "Grimtouch",
+     "name_zh": "墨客",
+     "quality": "2"
+    },
+    {
+     "chessId": 1100,
+     "name_en": "Deep Dive",
+     "name_zh": "深潜之音",
+     "quality": "2"
+    },
+    {
+     "chessId": 1064,
+     "name_en": "Grand Herald",
+     "name_zh": "神使",
+     "quality": "3"
+    },
+    {
+     "chessId": 1078,
+     "name_en": "Soul Devourer",
+     "name_zh": "恶魔巫师",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/relation_96_1029/junei_zhiyezhongzu_112.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_112.png",
+   "memberCount": 5
+  },
+  {
+   "id": 113,
+   "name_en": "Martialist",
+   "name_zh": "武师",
+   "careerEffect": "Martialist[2]：All ally Martialists have a chance to instantly kill enemy pieces with HP lower than 50% when dealing damage. The lower the target's HP and the higher the damage, the higher the chance of being killed instantly./nMartialist[4]：All ally Martialists have a chance to halve the current HP of enemy pieces when dealing damage. The higher the damage, the higher the chance. The same target can only be inflicted with this effect once within 3 seconds.",
+   "effects": [
+    {
+     "num": "2",
+     "effect": "Martialist[2]：All ally Martialists have a chance to instantly kill enemy pieces with HP lower than 50% when dealing damage. The lower the target's HP and the higher the damage, the higher the chance of being killed instantly."
+    },
+    {
+     "num": "4",
+     "effect": "Martialist[4]：All ally Martialists have a chance to halve the current HP of enemy pieces when dealing damage. The higher the damage, the higher the chance. The same target can only be inflicted with this effect once within 3 seconds."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1084,
+     "name_en": "Heaven Brew",
+     "name_zh": "熊猫酒仙",
+     "quality": "1"
+    },
+    {
+     "chessId": 1099,
+     "name_en": "Plume Warrior",
+     "name_zh": "风羽武者",
+     "quality": "3"
+    },
+    {
+     "chessId": 1085,
+     "name_en": "Space Walker",
+     "name_zh": "齐天大圣",
+     "quality": "4"
+    },
+    {
+     "chessId": 1094,
+     "name_en": "Dualplot",
+     "name_zh": "晦暗之谋",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://zzb-dl.dragonest.com/data/chess/chess-info/pandaman/junei_zhiyezhongzu_113.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_113.png",
+   "memberCount": 4
+  },
+  {
+   "id": 116,
+   "name_en": "Armed Stance",
+   "name_zh": "武装姿态",
+   "careerEffect": "Armed Stance[1]：Pieces will change their Class based on their positioning on the field, becoming a Warrior when in the front two rows, and transforming into an Assassin when in the back two rows.",
+   "effects": [
+    {
+     "num": "1",
+     "effect": "Armed Stance[1]：Pieces will change their Class based on their positioning on the field, becoming a Warrior when in the front two rows, and transforming into an Assassin when in the back two rows."
+    }
+   ],
+   "members": [
+    {
+     "chessId": 1116,
+     "name_en": "The Exile",
+     "name_zh": "流亡者",
+     "quality": "4"
+    }
+   ],
+   "icon": "https://ddchess-dl.dragonest.com/Res/NotVer/zhiye/junei_zhiyezhongzu_116.png",
+   "icon_local": "img/zzq/rel_junei_zhiyezhongzu_116.png",
+   "memberCount": 1
+  }
+ ]
+}

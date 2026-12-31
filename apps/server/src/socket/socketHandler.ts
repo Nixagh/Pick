@@ -716,10 +716,16 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 14d. Ranking: mỗi đợt quay tộc/hệ là một trận, host xếp hạng 1..N
-    safeOn(socket, 'SAVE_RANKING', async ({ roomCode, roundNumber, playerIds }, callback) => {
+    safeOn(socket, 'SAVE_RANKING', async ({ roomCode, roundNumber, playerIds, pvpId }, callback) => {
       try {
         const { player } = requireHost(socket, roomCode);
-        const updatedRoom = await roomService.saveRankedMatch(roomCode, roundNumber, playerIds, player.id);
+        const updatedRoom = await roomService.saveRankedMatch(
+          roomCode,
+          roundNumber,
+          playerIds,
+          player.id,
+          pvpId
+        );
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
         if (callback) callback({ success: true });
       } catch (err: any) {
@@ -728,10 +734,16 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
-    safeOn(socket, 'LOCK_RANKING', async ({ roomCode, roundNumber, playerIds }, callback) => {
+    safeOn(socket, 'LOCK_RANKING', async ({ roomCode, roundNumber, playerIds, pvpId }, callback) => {
       try {
         const { player } = requireHost(socket, roomCode);
-        const updatedRoom = await roomService.lockRankedMatch(roomCode, roundNumber, playerIds, player.id);
+        const updatedRoom = await roomService.lockRankedMatch(
+          roomCode,
+          roundNumber,
+          playerIds,
+          player.id,
+          pvpId
+        );
         io.to(roomCode.toUpperCase()).emit('ROOM_STATE_UPDATE', { state: updatedRoom });
         if (callback) callback({ success: true });
       } catch (err: any) {

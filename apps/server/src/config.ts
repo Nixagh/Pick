@@ -1,6 +1,10 @@
 import path from 'path';
 import dotenv from 'dotenv';
-dotenv.config();
+// Nạp .env của workspace trước rồi tới .env gốc repo (dotenv không ghi đè biến đã có, biến
+// thật trong process.env luôn thắng). Chạy dev bằng npm workspace có cwd = apps/server nên
+// nếu chỉ gọi dotenv.config() suông sẽ bỏ sót các biến đặt ở .env gốc (GAME_API_*, DATABASE_URL…).
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -63,4 +67,10 @@ export const config = {
   avatarUploadDir:
     process.env.AVATAR_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/avatars'),
   avatarMaxFileBytes: parsePositiveInt(process.env.AVATAR_MAX_FILE_MB, 3) * 1024 * 1024,
+  // Tài khoản game riêng cho Round statistics (chỉ dùng để login lấy session gọi /combat/round).
+  gameApiUsername: (process.env.GAME_API_USERNAME || '').trim(),
+  gameApiPassword: process.env.GAME_API_PASSWORD || '',
+  // Catalog + ảnh mirror của Round statistics (đóng gói cùng repo).
+  roundStatsDir:
+    process.env.ROUND_STATS_DIR?.trim() || path.resolve(__dirname, '../assets/round-stats'),
 };

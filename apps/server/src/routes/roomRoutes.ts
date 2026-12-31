@@ -108,6 +108,13 @@ roomRouter.get('/history', async (req, res) => {
               lockedMatches: Array.isArray(ranking.matches)
                 ? ranking.matches.filter((m: any) => m.status === 'LOCKED').length
                 : 0,
+              // pvpId theo từng đợt (1..3) để mở Round statistics từ lịch sử.
+              pvpIds: [1, 2, 3].map((roundNumber) => {
+                const match = Array.isArray(ranking.matches)
+                  ? ranking.matches.find((m: any) => m?.roundNumber === roundNumber)
+                  : null;
+                return typeof match?.pvpId === 'string' && match.pvpId ? match.pvpId : null;
+              }),
               team1Points:
                 rankingTeamResults.find((t) => t.teamId === 'team_1')?.totalPoints ?? null,
               team2Points:

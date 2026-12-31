@@ -295,6 +295,8 @@ export interface RankedMatch {
   entries: RankedMatchEntry[];
   teamResults: RankedTeamResult[];
   winningTeamId?: string | null;
+  /** pvpId của ván game thật cho đợt này (lấy từ đồng bộ rank); dùng mở Round statistics. */
+  pvpId?: string;
   enteredBy?: string;
   updatedAt: number;
   lockedAt?: number;

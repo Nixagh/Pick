@@ -656,10 +656,11 @@ export class RoomService {
     roomCode: string,
     roundNumber: number,
     playerIds: string[],
-    actor: string
+    actor: string,
+    pvpId?: string
   ): Promise<RoomState> {
     const room = this.requireRoom(roomCode);
-    saveRankingDraft(room, roundNumber, playerIds, actor);
+    saveRankingDraft(room, roundNumber, playerIds, actor, { pvpId });
     return this.persistRanking(room);
   }
 
@@ -667,10 +668,11 @@ export class RoomService {
     roomCode: string,
     roundNumber: number,
     playerIds: string[],
-    actor: string
+    actor: string,
+    pvpId?: string
   ): Promise<RoomState> {
     const room = this.requireRoom(roomCode);
-    lockRankingRound(room, roundNumber, playerIds, actor);
+    lockRankingRound(room, roundNumber, playerIds, actor, { pvpId });
     return this.persistRanking(room);
   }
 

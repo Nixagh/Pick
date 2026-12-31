@@ -16,3 +16,4 @@ export { SPIN_V2_TIMELINE, SPIN_V2_TIMELINE_OVERRIDES, getSpinV2DurationMs, spin
 export * from './spinEvents';
 export * from './spinDialogue';
 export * from './seasons';
+export * from './roundStats';
