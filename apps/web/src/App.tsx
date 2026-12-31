@@ -21,6 +21,7 @@ import { LeaderboardView } from './views/LeaderboardView';
 import { AccountView } from './views/AccountView';
 import { PaymentCalculatorView, PaymentScreenMode } from './views/PaymentCalculatorView';
 import { ChangelogView } from './views/ChangelogView';
+import { RecapView } from './views/RecapView';
 import { LiveDanmakuOverlay } from './components/LiveDanmakuOverlay';
 import { RoomChatDock } from './components/RoomChatDock';
 import { RoomBackdrop } from './components/RoomBackdrop';
@@ -87,6 +88,7 @@ export const App: React.FC = () => {
     if (pathname === '/leaderboard') return 'LEADERBOARD';
     if (pathname === '/account') return 'ACCOUNT';
     if (pathname.startsWith('/payment')) return 'PAYMENT';
+    if (pathname.startsWith('/recap')) return 'RECAP';
     if (CHANGELOG_PATTERN.test(pathname)) return 'CHANGELOG';
     if (initialUrlRoom) return 'JOIN';
     return 'CREATE';
@@ -512,8 +514,7 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      {activeTab === 'CHANGELOG' && (
-        <main className="flex-1 pb-16">
+      {activeTab === 'CHANGELOG' && (        <main className="flex-1 pb-16">
           <ChangelogView
             slug={changelogSlug}
             onSelect={(value) => {
@@ -526,6 +527,12 @@ export const App: React.FC = () => {
       )}
 
       {activeTab === 'ADMIN' && <AdminView />}
+
+      {activeTab === 'RECAP' && (
+        <main className="flex-1 pb-16">
+          <RecapView />
+        </main>
+      )}
 
       {(activeTab === 'CREATE' || activeTab === 'JOIN') && (
         <main className="flex-1 relative flex justify-center px-4 py-10 md:py-14">

@@ -54,7 +54,8 @@ export interface LeaderboardViewResult {
   total: number;
   /** Số series đã chốt toàn hệ thống — mẫu số của cột Skip. */
   seriesTotal: number;
-  window: number;
+  /** null = điểm TB đang tính trên toàn bộ trận. */
+  window: number | null;
   sort: LeaderboardSort;
 }
 
@@ -139,14 +140,15 @@ export interface CheatSheetMatch {
 export type CheatSheetPlayer = Omit<LeaderboardEntry, 'rank'>;
 
 export interface CheatSheetOptions {
-  windowSize?: number;
+  /** null = toàn bộ trận; bỏ trống thì giữ mặc định 5. */
+  windowSize?: number | null;
   limit?: number;
   from?: number;
   to?: number;
 }
 
 export interface CheatSheetResult {
-  window: number;
+  window: number | null;
   players: CheatSheetPlayer[];
   matches: CheatSheetMatch[];
 }

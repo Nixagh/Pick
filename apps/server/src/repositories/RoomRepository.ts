@@ -1,6 +1,24 @@
 import { RoomModel, IRoom } from '../models/Room.model';
-import { RoomState, RoomStatus } from '@banpick/shared';
+import { RoomState, type SeasonRange } from '@banpick/shared';
 import { Types } from 'mongoose';
+
+/**
+ * Điều kiện Mongo cho lịch sử trận theo mùa: dùng thời điểm hoàn tất trận (finishedAt)
+ * để phân trang ở DB vẫn gọn; bảng xếp hạng lọc theo lockedAt của series nên hai bên
+ * gần như trùng nhau (trận đã chốt ranking có finalizedAt ≈ finishedAt).
+ */
+export const buildFinishedHistoryQuery = (
+  range?: SeasonRange | null,
+): Record<string, any> => {
+  const query: Record<string, any> = { status: 'FINISHED' };
+  if (range) {
+    query['matchSummary.finishedAt'] =
+      range.end === Number.POSITIVE_INFINITY
+        ? { $gte: range.start }
+        : { $gte: range.start, $lt: range.end };
+  }
+  return query;
+};
 
 export class RoomRepository {
   async findByCode(code: string): Promise<any | null> {
@@ -40,8 +58,8 @@ export class RoomRepository {
     );
   }
 
-  async findFinishedRooms(): Promise<any[]> {
-    const query: { status: RoomStatus } = { status: 'FINISHED' };
+  async findFinishedRooms(range?: SeasonRange | null): Promise<any[]> {
+    const query = buildFinishedHistoryQuery(range);
     const roomDocs = await RoomModel.find(query).sort({ 'matchSummary.finishedAt': -1, createdAt: -1 }).limit(100).lean();
     return roomDocs.map(doc => this.mapToRoomState(doc));
   }
@@ -102,12 +120,13 @@ export class RoomRepository {
 
   /**
    * Bản nhẹ cho ô chọn trận của bảng chia tiền: dropdown chỉ cần mã, thời điểm chốt và tên đội,
-   * không phải tải kèo/hạng/poster của cả trang.
+   * không phải tải kèo/hạng/poster của cả trang. Lọc theo mùa bằng finishedAt như lịch sử trận.
    */
   async findFinishedRoomSummaries(
-    limit: number
+    limit: number,
+    range?: SeasonRange | null,
   ): Promise<Array<{ id: string; code: string; finishedAt: number; teams: Array<{ id: string; name: string }> }>> {
-    const roomDocs = await RoomModel.find({ status: 'FINISHED' })
+    const roomDocs = await RoomModel.find(buildFinishedHistoryQuery(range))
       .select('code matchSummary.finishedAt teams.id teams.name teams.teamIndex')
       .sort({ 'matchSummary.finishedAt': -1, createdAt: -1, code: 1 })
       .limit(Math.max(1, Math.trunc(limit)))
@@ -124,8 +143,12 @@ export class RoomRepository {
     }));
   }
 
-  async findFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
-    const query: { status: RoomStatus } = { status: 'FINISHED' };
+  async findFinishedRoomsPaginated(
+    page: number,
+    limit: number,
+    range?: SeasonRange | null,
+  ): Promise<{ rooms: any[]; total: number }> {
+    const query = buildFinishedHistoryQuery(range);
     const [total, roomDocs] = await Promise.all([
       RoomModel.countDocuments(query),
       RoomModel.find(query)

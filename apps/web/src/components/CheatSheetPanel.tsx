@@ -18,6 +18,7 @@ import type { PlayerCosmetics } from '@banpick/shared';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { CACHE_TTL, queryKeys } from '../lib/queryKeys';
+import { useSeasons } from '../lib/seasonApi';
 import {
   AVERAGE_COLUMN_WIDTH,
   GAME_COLUMN_WIDTH,
@@ -58,7 +59,8 @@ interface CheatSheetMatch {
 }
 
 interface CheatSheetResponse {
-  window: number;
+  window: number | null;
+  windowAll: boolean;
   players: CheatSheetPlayer[];
   matches: CheatSheetMatch[];
 }
@@ -107,17 +109,20 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
+  const [season, setSeason] = useState('current');
+  const { seasons, activeKey } = useSeasons();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const lastRefreshKeyRef = useRef(refreshKey);
 
   const cheatSheetQuery = useCachedQuery<CheatSheetResponse>({
-    key: queryKeys.cheatSheet(5, limit, fromDate, toDate),
+    key: queryKeys.cheatSheet(limit, fromDate, toDate, season),
     ttlMs: CACHE_TTL.cheatSheet,
     revalidateOnFocus: true,
     focusMinAgeMs: 60_000,
     fetcher: async () => {
-      const params = new URLSearchParams({ window: '5', limit: String(limit) });
+      // Không gửi window: server tự áp cửa sổ tính điểm/tier admin đã cấu hình.
+      const params = new URLSearchParams({ limit: String(limit), season });
       if (fromDate) {
         params.set('from', String(new Date(`${fromDate}T00:00:00`).getTime()));
       }
@@ -131,8 +136,10 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
       );
       if (!res.ok) throw new Error('Không thể tải cheat sheet');
       const payload = await res.json();
+      const windowAll = payload.windowAll === true || payload.window === null;
       return {
-        window: Number(payload.window) || 5,
+        window: windowAll ? null : Number(payload.window) || 5,
+        windowAll,
         players: Array.isArray(payload.players) ? payload.players : [],
         matches: Array.isArray(payload.matches) ? payload.matches : [],
       };
@@ -163,7 +170,8 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
     return players.filter((player) => normalizeName(player.displayName).includes(keyword));
   }, [data, search]);
 
-  const windowSize = data?.window || 5;
+  const windowAll = data?.windowAll === true || data?.window === null;
+  const windowSize = data?.window ?? null;
   const matches = data?.matches || [];
   /** Cột giãn hấp thụ phần dư, nên bảng luôn chiếm hết thẻ như tab bên kia. */
   const sheetMinWidth =
@@ -201,6 +209,28 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
               placeholder="Tìm người chơi..."
               className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-brand-500 focus:outline-none"
             />
+          </label>
+
+          <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Mùa
+            <select
+              value={season}
+              onChange={(event) => setSeason(event.target.value)}
+              aria-label="Chọn mùa xem cheat sheet"
+              className="rounded-xl border border-slate-700 bg-slate-950/70 px-2.5 py-1.5 text-xs text-slate-200 focus:border-brand-500 focus:outline-none"
+            >
+              <option value="current">
+                Mùa hiện tại{activeKey ? ` · ${activeKey}` : ''}
+              </option>
+              {seasons
+                .filter((item) => item.endedAt !== undefined || item.key !== activeKey)
+                .map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.name}
+                  </option>
+                ))}
+              <option value="all">Toàn thời gian</option>
+            </select>
           </label>
 
           <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
@@ -363,7 +393,7 @@ export const CheatSheetPanel: React.FC<CheatSheetPanelProps> = ({ refreshKey = 0
                     >
                       Điểm TB
                       <span className="block text-[9px] font-medium normal-case tracking-normal text-emerald-500">
-                        {windowSize} trận
+                        {windowAll || windowSize === null ? 'tất cả' : `${windowSize} trận`}
                       </span>
                     </th>
                   </tr>

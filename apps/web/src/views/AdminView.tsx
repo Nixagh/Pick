@@ -17,6 +17,7 @@ import { AdminBgmTab } from './admin/AdminBgmTab';
 import { AdminBadgesTab } from './admin/AdminBadgesTab';
 import { AdminCosmeticsTab } from './admin/AdminCosmeticsTab';
 import { AdminPresetsTab } from './admin/AdminPresetsTab';
+import { AdminSeasonsPanel } from './admin/AdminSeasonsPanel';
 
 type AdminTab = 'USERS' | 'HISTORY' | 'CLANS' | 'SPIN' | 'BET' | 'PAYMENT' | 'PRESETS' | 'BGM' | 'BADGES' | 'COSMETICS';
 
@@ -122,6 +123,8 @@ export const AdminView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <AdminSeasonsPanel />
 
       <div
         className="flex items-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto"

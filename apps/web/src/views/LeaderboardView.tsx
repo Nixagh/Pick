@@ -26,6 +26,7 @@ import { PlayerBadgesModal } from "../components/PlayerBadgesModal";
 import { useAuthStore } from "../store/useAuthStore";
 import { useCachedQuery } from "../hooks/useCachedQuery";
 import { CACHE_TTL, queryKeys } from "../lib/queryKeys";
+import { useSeasons } from "../lib/seasonApi";
 import {
   AVERAGE_COLUMN_WIDTH,
   BADGE_COLUMN_WIDTH,
@@ -131,36 +132,51 @@ export const LeaderboardView: React.FC = () => {
   }, [initialized, fetchMe]);
 
   const activeSort = sort ?? DEFAULT_SORT;
+  const [season, setSeason] = useState<string>("current");
+  const { seasons, activeKey } = useSeasons();
   const leaderboardQuery = useCachedQuery<{
     players: LeaderboardEntry[];
-    window: number;
+    window: number | null;
+    windowAll: boolean;
     seriesTotal: number;
+    season: { key: string; name: string } | null;
+    seasonAll: boolean;
   }>({
-    key: queryKeys.leaderboard(5, 100, activeSort.key, activeSort.order),
+    key: queryKeys.leaderboard(100, activeSort.key, activeSort.order, season),
     ttlMs: CACHE_TTL.leaderboard,
     revalidateOnFocus: true,
     focusMinAgeMs: 60_000,
     fetcher: async () => {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || "";
+      // Không gửi window: server tự áp cửa sổ tính điểm/tier admin đã cấu hình.
       const params = new URLSearchParams({
-        window: "5",
         limit: "100",
         sort: activeSort.key,
         order: activeSort.order,
+        season,
       });
       const res = await fetch(`${serverUrl}/api/leaderboard?${params.toString()}`);
       if (!res.ok) throw new Error("Không thể tải bảng xếp hạng");
       const data = await res.json();
+      const windowAll = data.windowAll === true || data.window === null;
       return {
         players: Array.isArray(data.players) ? data.players : [],
-        window: Number(data.window) || 5,
+        window: windowAll ? null : Number(data.window) || 5,
+        windowAll,
         seriesTotal: Number(data.seriesTotal) || 0,
+        season: data.season || null,
+        seasonAll: data.seasonAll === true,
       };
     },
   });
 
   const players = leaderboardQuery.data?.players || EMPTY_PLAYERS;
-  const windowSize = leaderboardQuery.data?.window || 5;
+  const windowAll = leaderboardQuery.data?.windowAll === true;
+  const windowSize = leaderboardQuery.data?.window ?? null;
+  const windowLabel = windowAll || windowSize === null ? "toàn bộ trận" : `${windowSize} trận gần nhất`;
+  const seasonInfo = leaderboardQuery.data?.season || null;
+  const seasonAll = leaderboardQuery.data?.seasonAll === true;
+  const seasonPrefix = seasonAll ? "Toàn thời gian · " : seasonInfo ? `${seasonInfo.name} · ` : "";
   const seriesTotal = leaderboardQuery.data?.seriesTotal || 0;
   const loading = leaderboardQuery.loading;
   const error = leaderboardQuery.error;
@@ -226,18 +242,46 @@ export const LeaderboardView: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             {isAverageTab
-              ? `Trung bình ${windowSize} trận gần nhất · mỗi trận là 1 phòng (tổng 3 đợt) · điểm thấp hơn xếp trên`
-              : `Lưới toàn bộ tài khoản · mỗi nhóm là 1 trận (3 game) · điểm TB luôn tính ${windowSize} trận gần nhất`}
+              ? `${seasonPrefix}Trung bình ${windowLabel} · mỗi trận là 1 phòng (tổng 3 đợt) · điểm thấp hơn xếp trên`
+              : `${seasonPrefix}Lưới toàn bộ tài khoản · mỗi nhóm là 1 trận (3 game) · điểm TB luôn tính ${windowLabel}`}
           </p>
         </div>
-        <button
-          onClick={() => {
-            if (isAverageTab) void leaderboardQuery.refresh(true);
-            else setRefreshKey((key) => key + 1);
-          }}
-          disabled={isAverageTab && (loading || leaderboardQuery.refreshing)}
-          className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
-        >
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <label className="flex flex-col gap-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Mùa
+            <select
+              value={season}
+              onChange={(event) => setSeason(event.target.value)}
+              aria-label="Chọn mùa xem xếp hạng"
+              className="min-w-[160px] rounded-xl border border-slate-700 bg-slate-950/70 px-2.5 py-2 text-[11px] font-bold normal-case tracking-normal text-slate-200 focus:border-brand-500 focus:outline-none"
+            >
+              <option value="current">
+                Mùa hiện tại{activeKey ? ` · ${activeKey}` : ''}
+              </option>
+              {seasons
+                .filter((item) => item.endedAt !== undefined || item.key !== activeKey)
+                .map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.name}
+                  </option>
+                ))}
+              <option value="all">Toàn thời gian</option>
+            </select>
+          </label>
+          <a
+            href={`/recap/${new Date().getFullYear()}`}
+            className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 self-end"
+          >
+            Recap năm
+          </a>
+          <button
+            onClick={() => {
+              if (isAverageTab) void leaderboardQuery.refresh(true);
+              else setRefreshKey((key) => key + 1);
+            }}
+            disabled={isAverageTab && (loading || leaderboardQuery.refreshing)}
+            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer self-end"
+          >
           <RefreshCw
             className={`w-4 h-4 ${
               isAverageTab && (loading || leaderboardQuery.refreshing)
@@ -247,6 +291,7 @@ export const LeaderboardView: React.FC = () => {
           />
           <span className="hidden sm:inline">Làm mới</span>
         </button>
+        </div>
       </div>
 
       <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1">
@@ -506,7 +551,7 @@ export const LeaderboardView: React.FC = () => {
                                     : "text-slate-300"
                                 }`}
                               >
-                                {player.windowMatches}/{windowSize}
+                                {player.windowMatches}/{windowAll || windowSize === null ? "tất cả" : windowSize}
                               </span>
                               <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
                             </div>
@@ -522,13 +567,17 @@ export const LeaderboardView: React.FC = () => {
 
           <p className="text-center text-[11px] text-slate-500">
             Chỉ hiển thị tài khoản đã đăng ký. Mỗi phòng hoàn tất 3 đợt được
-            tính là 1 trận; người chưa đủ {windowSize} trận được đánh dấu "tạm
-            thời". Huy hiệu được tính trên toàn bộ dữ liệu, không thay đổi theo bộ lọc.
+            tính là 1 trận
+            {windowAll || windowSize === null
+              ? "; điểm TB và Tier đang tính trên toàn bộ trận."
+              : `; người chưa đủ ${windowSize} trận được đánh dấu "tạm thời".`}{" "}
+            Huy hiệu được tính trên toàn bộ dữ liệu, không thay đổi theo bộ lọc.
           </p>
 
           {selectedUserId && (
             <AccountStatsModal
               userId={selectedUserId}
+              season={season}
               onClose={() => setSelectedUserId(null)}
             />
           )}

@@ -14,20 +14,23 @@ export const CACHE_TTL = {
   userRoster: 5 * 60_000,
   // Tệp tĩnh của tab Cập nhật hiếm đổi nên giữ lâu; người dùng reload là lại lấy bản mới.
   changelog: 10 * 60_000,
+  seasons: 5 * 60_000,
 } as const;
 
 export const queryKeys = {
-  leaderboard: (window: number, limit: number, sort: string, order: string): string =>
-    `leaderboard:${window}:${limit}:${sort}:${order}`,
-  cheatSheet: (window: number, limit: number, from: string, to: string): string =>
-    `cheatsheet:${window}:${limit}:${from}:${to}`,
-  history: (page: number): string => `history:${page}`,
+  seasons: (): string => 'seasons',
+  // Cửa sổ tính điểm/tier do admin cấu hình phía server nên khóa cache không nhúng số trận.
+  leaderboard: (limit: number, sort: string, order: string, season = 'current'): string =>
+    `leaderboard:${limit}:${sort}:${order}:${season}`,
+  cheatSheet: (limit: number, from: string, to: string, season = 'current'): string =>
+    `cheatsheet:${limit}:${from}:${to}:${season}`,
+  history: (page: number, season = 'current'): string => `history:${page}:${season}`,
   historyDetail: (roomCode: string): string => `historyDetail:${roomCode.toUpperCase()}`,
   idleRoster: (roomCode: string): string => `idleRoster:${roomCode.toUpperCase()}`,
-  accountStats: (userId: string, window: number): string =>
-    `accountStats:${userId}:${window}`,
-  rivals: (userId: string, page: number, only: string, search: string): string =>
-    `rivals:${userId}:${page}:${only}:${search.trim().toLowerCase()}`,
+  accountStats: (userId: string, window: number, season = 'current'): string =>
+    `accountStats:${userId}:${window}:${season}`,
+  rivals: (userId: string, page: number, only: string, search: string, season = 'current'): string =>
+    `rivals:${userId}:${page}:${only}:${search.trim().toLowerCase()}:${season}`,
   profileForm: (userId: string, page: number, filters: string): string =>
     `profileForm:${userId}:${page}:${filters}`,
   adminUsers: (page: number, search: string): string =>

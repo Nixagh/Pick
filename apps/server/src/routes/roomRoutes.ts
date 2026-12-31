@@ -11,6 +11,8 @@ import { invalidateLeaderboardSourceCache } from '../services/leaderboard/source
 import { emitDataChanged } from '../services/dataEvents';
 import { UserRepository } from '../repositories/UserRepository';
 import { applyCurrentHistoryProfiles, collectHistoryProfileIds } from '../services/historyProfiles';
+import { seasonService } from '../services/seasons/seasonService';
+import { HttpError } from '../utils/httpError';
 
 export const roomRouter = Router();
 const roomService = new RoomService();
@@ -49,16 +51,17 @@ roomRouter.get('/history', async (req, res) => {
     const usePagination = Number.isFinite(rawPage) && Number.isFinite(rawLimit);
     const page = usePagination ? Math.min(Math.max(1, rawPage), 10_000) : 1;
     const limit = usePagination ? Math.min(100, Math.max(1, rawLimit)) : 0;
+    const scope = await seasonService.resolveScope(req.query.season);
 
     let rooms: any[];
     let total: number;
 
     if (usePagination) {
-      const result = await mongoStore.getFinishedRoomsPaginated(page, limit);
+      const result = await mongoStore.getFinishedRoomsPaginated(page, limit, scope.range);
       rooms = result.rooms;
       total = result.total;
     } else {
-      rooms = await mongoStore.getAllFinishedRooms();
+      rooms = await mongoStore.getAllFinishedRooms(scope.range);
       total = rooms.length;
     }
 
@@ -125,9 +128,12 @@ roomRouter.get('/history', async (req, res) => {
       total,
       page: page || 1,
       totalPages: limit ? Math.ceil(total / limit) : 1,
+      season: scope.season,
+      seasonAll: scope.season === null,
     });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    const status = err instanceof HttpError ? err.statusCode : 500;
+    return res.status(status).json({ error: err.message });
   }
 });
 
@@ -137,9 +143,15 @@ roomRouter.get('/history/summary', async (req, res) => {
   try {
     const rawLimit = Number.parseInt(req.query.limit as string, 10);
     const limit = Number.isFinite(rawLimit) ? Math.min(200, Math.max(1, rawLimit)) : 100;
-    return res.json({ rooms: await mongoStore.getFinishedRoomSummaries(limit) });
+    const scope = await seasonService.resolveScope(req.query.season);
+    return res.json({
+      rooms: await mongoStore.getFinishedRoomSummaries(limit, scope.range),
+      season: scope.season,
+      seasonAll: scope.season === null,
+    });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    const status = err instanceof HttpError ? err.statusCode : 500;
+    return res.status(status).json({ error: err.message });
   }
 });
 

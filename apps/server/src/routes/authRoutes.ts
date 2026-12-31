@@ -1,10 +1,12 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { authService } from '../services/authService';
 import { requireAuth, AuthedRequest, optionalAuth } from '../middleware/auth';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie';
 import { HttpError } from '../utils/httpError';
 import { invalidateLeaderboardSourceCache } from '../services/leaderboard/sourceCache';
 import { emitDataChanged } from '../services/dataEvents';
+import { config } from '../config';
+import { saveAvatarImage } from '../services/avatarStorage';
 
 export const authRouter = Router();
 
@@ -116,8 +118,29 @@ authRouter.patch('/profile', requireAuth, async (req, res) => {
   }
 });
 
-authRouter.post('/change-password', requireAuth, async (req, res) => {
-  if (!allowRequest(`password:${clientKey(req)}`, 10)) {
+// Chỉ lưu tệp và trả URL; ảnh thành ảnh đại diện khi hồ sơ được lưu (PATCH /profile
+// hoặc UPDATE_PLAYER_PROFILE trong phòng), nhờ vậy nút "Hủy" ở màn hồ sơ không ghi gì.
+authRouter.post(
+  '/avatar',
+  requireAuth,
+  express.raw({ type: () => true, limit: config.avatarMaxFileBytes }),
+  async (req, res) => {
+    if (!allowRequest(`avatar:${clientKey(req)}`, 40)) {
+      return res.status(429).json({ error: 'Quá nhiều lần tải ảnh, vui lòng thử lại sau ít phút' });
+    }
+    try {
+      const avatarUrl = await saveAvatarImage({
+        data: req.body,
+        mimeType: req.header('content-type'),
+      });
+      return res.status(201).json({ avatarUrl });
+    } catch (err: any) {
+      return sendError(res, err);
+    }
+  }
+);
+
+authRouter.post('/change-password', requireAuth, async (req, res) => {  if (!allowRequest(`password:${clientKey(req)}`, 10)) {
     return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau ít phút' });
   }
   try {

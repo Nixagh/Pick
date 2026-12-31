@@ -88,7 +88,8 @@ export const buildCheatSheet = (
   accounts: AccountLookup,
   options: CheatSheetOptions = {}
 ): CheatSheetResult => {
-  const window = clampLeaderboardWindow(options.windowSize ?? 5);
+  const window =
+    options.windowSize === undefined ? 5 : clampLeaderboardWindow(options.windowSize);
   const limit = Math.min(Math.max(Math.trunc(Number(options.limit)) || 5, 1), 50);
   const histories = collectAccountHistories(rooms, accounts);
 

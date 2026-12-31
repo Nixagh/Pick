@@ -6,7 +6,7 @@ import { AccountMenu } from './AccountMenu';
 import { useAuthStore } from '../store/useAuthStore';
 import { GachaModal } from './cosmetics/GachaModal';
 
-export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' | 'PAYMENT' | 'CHANGELOG';
+export type SiteTab = 'JOIN' | 'CREATE' | 'ADMIN' | 'HISTORY' | 'LEADERBOARD' | 'ACCOUNT' | 'PAYMENT' | 'CHANGELOG' | 'RECAP';
 
 interface SiteHeaderProps {
   activeTab: SiteTab;

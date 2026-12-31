@@ -13,6 +13,8 @@ import { validateDto, ValidationError } from '../dtos/validation';
 import { OfflineMatchSchema } from '../dtos/offlineMatch';
 import { RoomPresetInputSchema } from '../dtos/roomPreset';
 import { roomPresetService } from '../services/roomPresetService';
+import { seasonService } from '../services/seasons/seasonService';
+import { emitDataChanged } from '../services/dataEvents';
 
 export const adminRouter = Router();
 const adminService = new AdminService();
@@ -153,11 +155,26 @@ adminRouter.post('/spin-config', async (req, res) => {
   try {
     const config = spinConfigService.update(req.body);
     await spinConfigService.persist();
+    // Đổi cửa sổ tính tier thì bảng xếp hạng và tier trong phòng phải tính lại theo cấu hình mới.
+    emitDataChanged(['leaderboard', 'account']);
     return res.json({ success: true, config });
   } catch (err: any) {
     const isValidationError =
       /không hợp lệ|Xác suất|Tổng xác suất|phải bằng 100|phải từ 0 đến 100|Hạng thắng kèo|Hệ số chấp|Chính sách đồng điểm|chia tiền|mức %|Cách tính tiền|Cách xử lý phần bet thua/.test(err.message || '');
     return res.status(isValidationError ? 400 : 500).json({ error: err.message });
+  }
+});
+
+// Mở mùa mới thủ công: đóng mùa đang mở tại bây giờ và mở mùa kế tiếp.
+adminRouter.post('/seasons/open', async (req, res) => {
+  try {
+    const name = typeof req.body?.name === 'string' ? req.body.name : undefined;
+    const actor = String((req as any).authUser?.id || 'admin');
+    const result = await seasonService.openNewSeason(name, actor);
+    emitDataChanged(['leaderboard', 'account']);
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
   }
 });
 

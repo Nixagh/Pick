@@ -68,6 +68,7 @@ import { padImage, padImageBlob } from '../lib/qrImage';
 import { copyImageBlob, copyText as copyPlainText } from '../lib/browser';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { authFetch, readApiError } from '../lib/authApi';
+import { useSeasons } from '../lib/seasonApi';
 import { playSfx } from '../lib/sfx';
 import { CACHE_TTL } from '../lib/queryKeys';
 
@@ -216,7 +217,8 @@ const MatchDropdown: React.FC<{
   listError: string;
   onRetry: () => void;
   onPick: (roomId: string) => void;
-}> = ({ rooms, listLoading, listError, onRetry, onPick }) => {
+  emptyText?: string;
+}> = ({ rooms, listLoading, listError, onRetry, onPick, emptyText = 'Chưa có trận nào đã kết thúc' }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -270,7 +272,7 @@ const MatchDropdown: React.FC<{
                 ? listError
                 : sorted.length
                   ? `${sorted.length} trận đã kết thúc — chọn để nạp bảng`
-                  : 'Chưa có trận nào đã kết thúc'}
+                  : emptyText}
           </span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -1552,6 +1554,8 @@ export const PaymentCalculatorView: React.FC<{
     shareCode ? [] : editorDraft?.members ?? []
   );
   const [codeInput, setCodeInput] = useState('');
+  const [matchSeason, setMatchSeason] = useState('current');
+  const { seasons, activeKey } = useSeasons();
   const [loading, setLoading] = useState(false);
   const [loadingCode, setLoadingCode] = useState('');
   const [busy, setBusy] = useState<'save' | 'rotate' | 'sheet' | null>(null);
@@ -1669,18 +1673,30 @@ export const PaymentCalculatorView: React.FC<{
   }, [shareCode]);
 
   /** Bản nhẹ `/history/summary`: dropdown chỉ cần mã, ngày chốt và tên đội nên không tải cả kèo/hạng. */
-  const historyQuery = useCachedQuery<{ rooms: HistoryListItem[] }>({
-    key: 'payment:recent-matches',
+  const historyQuery = useCachedQuery<{
+    rooms: HistoryListItem[];
+    season: { key: string; name: string } | null;
+    seasonAll: boolean;
+  }>({
+    key: `payment:recent-matches:${matchSeason}`,
     ttlMs: CACHE_TTL.history,
     enabled: mode === 'edit' && !shareCode,
     fetcher: async () => {
-      const res = await fetch(`${serverUrl}/api/rooms/history/summary?limit=100`);
+      const res = await fetch(
+        `${serverUrl}/api/rooms/history/summary?limit=100&season=${encodeURIComponent(matchSeason)}`
+      );
       if (!res.ok) throw new Error('Không tải được danh sách trận đã kết thúc');
       const data = await res.json().catch(() => ({}));
-      return { rooms: Array.isArray(data.rooms) ? data.rooms : [] };
+      return {
+        rooms: Array.isArray(data.rooms) ? data.rooms : [],
+        season: data.season || null,
+        seasonAll: data.seasonAll === true,
+      };
     },
   });
   const rooms = historyQuery.data?.rooms ?? [];
+  const matchSeasonInfo = historyQuery.data?.season || null;
+  const matchSeasonAll = historyQuery.data?.seasonAll === true;
 
   /** Danh tính toàn hệ thống: gợi ý ngoại lệ là người **không có mặt trong phòng**, không phải người vắng Top. */
   const rosterQuery = useCachedQuery<{ users: PaymentOutsiderSuggestion[] }>({
@@ -1975,13 +1991,43 @@ export const PaymentCalculatorView: React.FC<{
                     Nạp từ mã trận
                   </button>
                 </div>
-                <MatchDropdown
-                  rooms={rooms}
-                  listLoading={historyQuery.loading}
-                  listError={historyQuery.error}
-                  onRetry={() => void historyQuery.refresh(true)}
-                  onPick={(roomId) => void loadRoom(roomId)}
-                />
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Mùa
+                    <select
+                      value={matchSeason}
+                      onChange={(event) => setMatchSeason(event.target.value)}
+                      aria-label="Chọn mùa xem danh sách trận"
+                      className="rounded-lg border border-slate-700 bg-slate-950/70 px-2.5 py-2 text-[11px] font-bold normal-case tracking-normal text-slate-200 focus:border-brand-500 focus:outline-none"
+                    >
+                      <option value="current">
+                        Mùa hiện tại{activeKey ? ` · ${activeKey}` : ''}
+                      </option>
+                      {seasons
+                        .filter((item) => item.endedAt !== undefined || item.key !== activeKey)
+                        .map((item) => (
+                          <option key={item.key} value={item.key}>
+                            {item.name}
+                          </option>
+                        ))}
+                      <option value="all">Toàn thời gian</option>
+                    </select>
+                  </label>
+                  <div className="min-w-[220px] flex-1">
+                    <MatchDropdown
+                      rooms={rooms}
+                      listLoading={historyQuery.loading}
+                      listError={historyQuery.error}
+                      onRetry={() => void historyQuery.refresh(true)}
+                      onPick={(roomId) => void loadRoom(roomId)}
+                      emptyText={
+                        matchSeasonAll || !matchSeasonInfo
+                          ? 'Chưa có trận nào đã kết thúc'
+                          : `Chưa có trận nào trong ${matchSeasonInfo.name}`
+                      }
+                    />
+                  </div>
+                </div>
               </>
             ) : null}
           </div>

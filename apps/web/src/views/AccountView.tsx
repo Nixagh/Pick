@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Award, KeyRound, Loader2, LogOut, Sparkles, Trophy, UserRound } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { notify } from '../store/useToastStore';
@@ -12,6 +12,7 @@ import { IdentityPreview } from '../components/preview/IdentityPreview';
 import { ProfilePlacementStats } from '../components/ProfilePlacementStats';
 import { ProfileFormHistoryModal } from '../components/ProfileFormHistoryModal';
 import { changePasswordRequest, fetchMyStats, AccountStatsView } from '../lib/authApi';
+import { useSeasons, formatSeasonDate } from '../lib/seasonApi';
 import { queryCache } from '@banpick/shared';
 import { queryKeys } from '../lib/queryKeys';
 
@@ -24,6 +25,8 @@ export const AccountView: React.FC = () => {
   const userGameId = user?.gameId;
 
   const [myStats, setMyStats] = useState<AccountStatsView | null>(null);
+  const [statsSeason, setStatsSeason] = useState('current');
+  const { seasons, activeKey } = useSeasons();
   const [statsLoading, setStatsLoading] = useState(false);
   const [showMyForm, setShowMyForm] = useState(false);
   const [selectedStatsUserId, setSelectedStatsUserId] = useState<string | null>(null);
@@ -31,6 +34,7 @@ export const AccountView: React.FC = () => {
 
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [avatarInput, setAvatarInput] = useState('');
+  const syncedAvatarKeyRef = useRef<string | null>(null);
   const [gameIdInput, setGameIdInput] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [previewDraft, setPreviewDraft] = useState(true);
@@ -51,10 +55,17 @@ export const AccountView: React.FC = () => {
       setDisplayNameInput('');
       setAvatarInput('');
       setGameIdInput('');
+      syncedAvatarKeyRef.current = null;
       return;
     }
     setDisplayNameInput(userDisplayName || '');
-    setAvatarInput(userAvatarUrl || '');
+    // fetchMe() chạy lại mỗi lần vào trang; chỉ nhận ảnh server khi giá trị server đổi
+    // để kết quả vừa chọn/cắt không bị ghi đè trong lúc effect chạy lại.
+    const serverAvatarKey = `${userId}:${userAvatarUrl || ''}`;
+    if (syncedAvatarKeyRef.current !== serverAvatarKey) {
+      syncedAvatarKeyRef.current = serverAvatarKey;
+      setAvatarInput(userAvatarUrl || '');
+    }
     setGameIdInput(userGameId || '');
   }, [userId, userDisplayName, userAvatarUrl, userGameId]);
 
@@ -66,7 +77,7 @@ export const AccountView: React.FC = () => {
     let cancelled = false;
     const load = (force = false) => {
       setStatsLoading(true);
-      fetchMyStats(5, { force })
+      fetchMyStats(5, { force, season: statsSeason })
         .then((account) => {
           if (!cancelled) setMyStats(account);
         })
@@ -79,7 +90,7 @@ export const AccountView: React.FC = () => {
     };
 
     load();
-    const accountKey = queryKeys.accountStats('me', 5);
+    const accountKey = queryKeys.accountStats('me', 5, statsSeason);
     const unsubscribe = queryCache.subscribe((prefix) => {
       if (prefix && accountKey.startsWith(prefix)) load(true);
     });
@@ -87,7 +98,7 @@ export const AccountView: React.FC = () => {
       cancelled = true;
       unsubscribe();
     };
-  }, [userId, userDisplayName, userScore, userAvatarUrl]);
+  }, [userId, userDisplayName, userScore, userAvatarUrl, statsSeason]);
 
   if (!initialized) {
     return (
@@ -305,7 +316,10 @@ export const AccountView: React.FC = () => {
               avatarUrl={avatarInput}
               onAvatarChange={setAvatarInput}
             />
-            <p className="mt-1 text-[11px] text-slate-500">Ảnh chỉ được lưu khi bấm “Lưu thay đổi”.</p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              Ảnh tĩnh mở trình cắt/xoay trước khi tải; GIF giữ nguyên khung gốc. Ảnh chỉ được lưu
+              khi bấm “Lưu thay đổi”.
+            </p>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
@@ -390,7 +404,7 @@ export const AccountView: React.FC = () => {
       {activeTab === 'OVERVIEW' && (
       <>
       <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-white">
               <Trophy className="h-4 w-4 text-amber-400" />
@@ -398,15 +412,47 @@ export const AccountView: React.FC = () => {
             </h3>
             <p className="mt-1 text-xs text-slate-400">
               Điểm trung bình 5 trận gần nhất, tính từ các trận đã khóa của tài khoản này.
+              {myStats?.seasonAll
+                ? ' Đang xem: toàn thời gian.'
+                : myStats?.season
+                  ? ` Đang xem: ${myStats.season.name}.`
+                  : ''}
             </p>
           </div>
-          <button
-            onClick={() => setSelectedStatsUserId(user.id)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 cursor-pointer"
-          >
-            <Trophy className="h-3.5 w-3.5 text-amber-400" />
-            Xem chi tiết
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <select
+              aria-label="Chọn mùa thống kê"
+              value={statsSeason === 'current' ? 'current' : statsSeason}
+              onChange={(event) => setStatsSeason(event.target.value)}
+              className="rounded-xl border border-slate-700 bg-slate-950/70 px-2.5 py-2 text-[11px] font-bold text-slate-200 focus:border-brand-500 focus:outline-none"
+              title="Xem thống kê theo mùa"
+            >
+              <option value="current">
+                Mùa hiện tại{activeKey ? ` · ${activeKey}` : ''}
+              </option>
+              {seasons
+                .filter((season) => season.endedAt !== undefined || season.key !== activeKey)
+                .map((season) => (
+                  <option key={season.key} value={season.key}>
+                    {season.name} ({formatSeasonDate(season.startedAt)})
+                  </option>
+                ))}
+              <option value="all">Toàn thời gian</option>
+            </select>
+            <a
+              href={`/recap/${new Date().getFullYear()}`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700"
+            >
+              Recap năm
+            </a>
+            <button
+              onClick={() => setSelectedStatsUserId(user.id)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-700 cursor-pointer"
+            >
+              <Trophy className="h-3.5 w-3.5 text-amber-400" />
+              Xem chi tiết
+            </button>
+          </div>
         </div>
 
         {statsLoading ? (
@@ -464,6 +510,7 @@ export const AccountView: React.FC = () => {
               <ProfileFormHistoryModal
                 userId={myStats.userId}
                 displayName={myStats.displayName}
+                season={statsSeason}
                 onClose={() => setShowMyForm(false)}
               />
             )}
@@ -507,6 +554,7 @@ export const AccountView: React.FC = () => {
       {selectedStatsUserId && (
         <AccountStatsModal
           userId={selectedStatsUserId}
+          season={statsSeason}
           onClose={() => setSelectedStatsUserId(null)}
         />
       )}

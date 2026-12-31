@@ -31,6 +31,8 @@ export interface ISpinConfig extends Document {
   randomSquadCaptainDraft?: boolean;
   betRules?: Partial<Record<ResolvedTeamFormat, BetFormatRules>>;
   paymentRules?: Partial<Record<ResolvedTeamFormat, PaymentFormatRules>>;
+  /** Số trận gần nhất dùng để tính điểm TB và tier, hoặc 'ALL' = toàn bộ trận. */
+  tierWindowSize?: number | 'ALL';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -72,6 +74,8 @@ const SpinConfigSchema = new Schema<ISpinConfig>(
     randomSquadCaptainDraft: { type: Boolean, default: undefined },
     betRules: { type: BetRulesByFormatSchema, default: undefined },
     paymentRules: { type: PaymentRulesByFormatSchema, default: undefined },
+    // Mixed vì nhận cả số (số trận) lẫn chuỗi 'ALL'; hydrate tự chuẩn hoá giá trị cũ.
+    tierWindowSize: { type: Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, versionKey: false },
 );

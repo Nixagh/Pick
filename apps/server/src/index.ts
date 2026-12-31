@@ -11,6 +11,8 @@ import { roomPresetRouter } from "./routes/roomPresetRoutes";
 import { adminRouter } from "./routes/adminRoutes";
 import { clanRouter } from "./routes/clanRoutes";
 import { leaderboardRouter } from "./routes/leaderboardRoutes";
+import { seasonRouter } from "./routes/seasonRoutes";
+import { recapRouter } from "./routes/recapRoutes";
 import { authRouter } from "./routes/authRoutes";
 import { accountRouter } from "./routes/accountRoutes";
 import { rankSyncRouter } from "./routes/rankSyncRoutes";
@@ -24,6 +26,7 @@ import { setupSocketHandlers } from "./socket/socketHandler";
 import { RoomStore } from "./store/roomStore";
 import { TimerManager } from "./services/timerManager";
 import { spinConfigService } from "./services/spinConfigService";
+import { seasonService } from "./services/seasons/seasonService";
 import { refreshGlobalTierMap } from "./services/leaderboard/globalTiers";
 import { refreshRoomTiers } from "./services/room/tiers";
 import { dataEvents } from "./services/dataEvents";
@@ -157,6 +160,21 @@ app.use(
 );
 app.use("/media/cosmetics", (_req, res) => res.status(404).end());
 
+// Ảnh đại diện người dùng tải lên; tên tệp theo mẫu duy nhất nên cache dài được.
+app.use("/media/avatars", (_req, res, next) => {
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
+app.use(
+  "/media/avatars",
+  express.static(config.avatarUploadDir, {
+    maxAge: "30d",
+    immutable: true,
+    index: false,
+  }),
+);
+app.use("/media/avatars", (_req, res) => res.status(404).end());
+
 // routes
 app.use("/api/rooms", roomRouter);
 app.use("/api/room-presets", roomPresetRouter);
@@ -167,6 +185,8 @@ app.use("/api/cosmetics", cosmeticRouter);
 app.use("/api/payment-sheets", paymentSheetRouter);
 app.use("/api/clans", clanRouter);
 app.use("/api/leaderboard", leaderboardRouter);
+app.use("/api/seasons", seasonRouter);
+app.use("/api/recap", recapRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/accounts", accountRouter);
 app.use("/api/users", userRouter);
@@ -245,6 +265,8 @@ const startServer = async () => {
 
     // Cấu hình Spin method lưu trong DB, nạp vào cache trước khi nhận request
     await spinConfigService.hydrate();
+    // Danh sách mùa (mặc định tự theo năm dương lịch); chưa có thì tự tạo khi đọc.
+    await seasonService.hydrate();
 
     try {
       await refreshGlobalTierMap();

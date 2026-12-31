@@ -1,15 +1,12 @@
 import { Player, RoomState } from '@banpick/shared';
+import { isValidAvatarValue } from '../avatarStorage';
 
-const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
 // maxPlayers là "Top N vào draft", không phải sức chứa lobby; đây là chặn cứng để tránh phòng phình vô hạn
 export const MAX_ROOM_PLAYERS = 20;
 
 export const validateAvatarUrl = (avatarUrl: string): string => {
   if (avatarUrl === '') return avatarUrl;
-  if (
-    avatarUrl.length > MAX_AVATAR_DATA_URL_LENGTH ||
-    !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(avatarUrl)
-  ) {
+  if (!isValidAvatarValue(avatarUrl)) {
     throw new Error('Ảnh đại diện không hợp lệ hoặc vượt quá dung lượng cho phép');
   }
   return avatarUrl;

@@ -23,7 +23,7 @@ import {
 const toEntry = (
   account: AccountInfo,
   matches: RecentMatchRecord[],
-  window: number,
+  window: number | null,
   seriesTotal: number
 ): Omit<LeaderboardEntry, 'rank'> => ({
   playerKey: `account:${account.id}`,
@@ -49,7 +49,8 @@ const sortValue = (entry: Omit<LeaderboardEntry, 'rank'>, key: LeaderboardSort['
 };
 
 export interface BuildLeaderboardOptions {
-  windowSize?: number;
+  /** null = toàn bộ trận; bỏ trống thì giữ mặc định 5 như trước. */
+  windowSize?: number | null;
   limit?: number;
   sort?: LeaderboardSort;
   badgesByUser?: Map<string, BadgeView[]>;
@@ -61,7 +62,8 @@ export const buildLeaderboardView = (
   accounts: AccountLookup,
   options: BuildLeaderboardOptions = {}
 ): LeaderboardViewResult => {
-  const window = clampLeaderboardWindow(options.windowSize ?? 5);
+  const window =
+    options.windowSize === undefined ? 5 : clampLeaderboardWindow(options.windowSize);
   const limit = Math.max(1, Math.trunc(options.limit ?? 50));
   const sort = options.sort ?? { key: 'avg', order: 'asc' };
   const histories = collectAccountHistories(rooms, accounts);
@@ -109,7 +111,7 @@ export const buildAccountStats = (
   rooms: any[],
   account: AccountInfo,
   accounts: AccountLookup,
-  windowSize = 5
+  windowSize: number | null = 5
 ): PlayerWindowStats & { recentMatches: RecentMatchRecord[] } => {
   const records = collectSeriesRecords(rooms);
   const seriesTotal = new Set(records.map((record) => record.roomId)).size;

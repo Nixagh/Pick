@@ -2,6 +2,7 @@ import { Response, Router } from 'express';
 import { requireAuth, AuthedRequest } from '../middleware/auth';
 import { createRateLimiter } from '../middleware/rateLimit';
 import { paymentSheetService } from '../services/paymentSheetService';
+import { seasonService } from '../services/seasons/seasonService';
 import { HttpError } from '../utils/httpError';
 
 export const paymentSheetRouter = Router();
@@ -63,13 +64,18 @@ paymentSheetRouter.get('/me', requireAuth, async (req, res) => {
 paymentSheetRouter.get('/', requireAuth, listLimiter, async (req, res) => {
   try {
     const user = (req as AuthedRequest).authUser!;
+    const scope = await seasonService.resolveScope(req.query.season);
     const result = await paymentSheetService.list(user.id, {
       page: req.query.page,
       limit: req.query.limit,
       search: req.query.q ?? req.query.search,
-    }, { ownerOnly: String(req.query.scope ?? '') === 'mine', withOwnerNames: true });
+    }, {
+      ownerOnly: String(req.query.scope ?? '') === 'mine',
+      withOwnerNames: true,
+      range: scope.range,
+    });
     res.set('Cache-Control', 'no-store');
-    return res.json(result);
+    return res.json({ ...result, season: scope.season, seasonAll: scope.season === null });
   } catch (err) {
     return sendError(res, err);
   }

@@ -67,7 +67,11 @@ export interface SpinConfig {
   betRules: BetRulesByFormat;
   /** Mẫu chia tiền riêng cho từng thể thức: % theo hạng và cách trừ phần bet thua. */
   paymentRules: PaymentRulesByFormat;
+  /** Cửa sổ tính điểm TB và tier: số trận gần nhất, hoặc 'ALL' = toàn bộ trận. */
+  tierWindowSize: number | 'ALL';
 }
+
+export const TIER_WINDOW_DEFAULT = 5;
 
 const EVENT_KEYS = SPIN_EVENT_TYPES;
 
@@ -85,6 +89,7 @@ const DEFAULT_SPIN_CONFIG: SpinConfig = {
   randomSquadCaptainDraft: RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT,
   betRules: defaultBetRulesByFormat(),
   paymentRules: defaultPaymentRulesByFormat(),
+  tierWindowSize: TIER_WINDOW_DEFAULT,
 };
 
 function cloneConfig(config: SpinConfig): SpinConfig {
@@ -102,8 +107,24 @@ function cloneConfig(config: SpinConfig): SpinConfig {
     randomSquadCaptainDraft: config.randomSquadCaptainDraft,
     betRules: cloneBetRules(config.betRules),
     paymentRules: clonePaymentRulesByFormat(config.paymentRules),
+    tierWindowSize: config.tierWindowSize,
   };
 }
+
+/** Đọc giá trị đã lưu: bản ghi cũ thiếu field hoặc rác thì về mặc định 5 trận. */
+const normalizeTierWindowSize = (value: unknown): number | 'ALL' => {
+  if (value === 'ALL') return 'ALL';
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1) return value;
+  return TIER_WINDOW_DEFAULT;
+};
+
+const parseTierWindowSize = (value: unknown): number | 'ALL' => {
+  if (value === 'ALL') return 'ALL';
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1) {
+    return value;
+  }
+  throw new Error('Số trận tính tier không hợp lệ: phải là số nguyên từ 1 trở lên hoặc "ALL"');
+};
 
 const readTheme = (value: unknown): SpinTheme =>
   value === 'DAY' || value === 'NIGHT' || value === 'GLOOMY' ? value : DEFAULT_SPIN_CONFIG.defaultTheme;
@@ -380,6 +401,8 @@ export const spinConfigService = {
         randomSquadCaptainDraft: doc.randomSquadCaptainDraft !== false,
         betRules: normalizeBetRulesByFormat(doc.betRules),
         paymentRules: normalizePaymentRulesByFormat(doc.paymentRules),
+        // Bản ghi cũ chưa có field này ⇒ giữ mặc định 5 trận như trước đây.
+        tierWindowSize: normalizeTierWindowSize(doc.tierWindowSize),
       };
     } catch (err) {
       console.error('Không đọc được cấu hình spin từ DB, dùng cấu hình mặc định:', err);
@@ -414,6 +437,7 @@ export const spinConfigService = {
       randomSquadCaptainDraft?: unknown;
       betRules?: unknown;
       paymentRules?: unknown;
+      tierWindowSize?: unknown;
     };
     const next = cloneConfig(currentConfig);
 
@@ -488,6 +512,10 @@ export const spinConfigService = {
     // Cờ tắt cũng phải ghi xuống được nên chỉ nhận đúng true, mọi giá trị khác coi như tắt.
     if (body.randomSquadCaptainDraft !== undefined) {
       next.randomSquadCaptainDraft = body.randomSquadCaptainDraft === true;
+    }
+
+    if (body.tierWindowSize !== undefined) {
+      next.tierWindowSize = parseTierWindowSize(body.tierWindowSize);
     }
 
     // Đổi N trong cùng một lần lưu thì dãy phải co giãn theo N mới.

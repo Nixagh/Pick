@@ -4,10 +4,12 @@ import {
   sanitizePaymentSheetPayload,
   sanitizeSheetExceptionIds,
   PaymentSheetPayload,
+  type SeasonRange,
 } from '@banpick/shared';
 import { IPaymentSheet, PaymentSheetModel } from '../models/PaymentSheet.model';
 import { RoomModel } from '../models/Room.model';
 import { UserModel } from '../models/User.model';
+import { buildFinishedHistoryQuery } from '../repositories/RoomRepository';
 import { escapeRegex } from '../utils/playerName';
 import { HttpError } from '../utils/httpError';
 
@@ -120,6 +122,26 @@ export const buildSheetListFilter = (rawSearch?: string): Record<string, any> =>
   const dates = parseDateQuery(search);
   if (dates) or.push({ createdAt: { $gte: dates.from, $lt: dates.to } });
   return { $or: or };
+};
+
+/**
+ * Điều kiện lọc link chia tiền theo mùa: link gắn trận thuộc mùa nếu trận nằm trong
+ * khoảng finishedAt của mùa; link không gắn trận (nhập tay) xếp theo ngày tạo.
+ */
+export const buildSheetSeasonFilter = (
+  range: SeasonRange,
+  seasonRoomCodes: string[],
+): Record<string, any> => {
+  const createdAt =
+    range.end === Number.POSITIVE_INFINITY
+      ? { $gte: new Date(range.start) }
+      : { $gte: new Date(range.start), $lt: new Date(range.end) };
+  return {
+    $or: [
+      { roomCode: { $in: seasonRoomCodes } },
+      { roomCode: { $in: [null, undefined] }, createdAt },
+    ],
+  };
 };
 
 /** Một dòng trong kho link: siêu dữ liệu thôi, payload để mở từng bảng kẻo danh sách lộ tên & tiền. */
@@ -284,7 +306,13 @@ export const paymentSheetService = {
   async list(
     viewerId: string,
     query: { page?: unknown; limit?: unknown; search?: unknown },
-    opts: { withOwnerNames?: boolean; ownerOnly?: boolean; asAdmin?: boolean } = {}
+    opts: {
+      withOwnerNames?: boolean;
+      ownerOnly?: boolean;
+      asAdmin?: boolean;
+      /** `null` = toàn thời gian; bỏ trống cũng như toàn thời gian. */
+      range?: SeasonRange | null;
+    } = {}
   ): Promise<SheetListResult> {
     const { page, limit } = clampListQuery(query);
     const filter = buildSheetListFilter(String(query.search ?? ''));
@@ -295,6 +323,13 @@ export const paymentSheetService = {
     const and: Record<string, any>[] = [live];
     if (opts.ownerOnly) and.push({ ownerId: viewerId });
     if (Object.keys(filter).length) and.push(filter);
+    if (opts.range) {
+      const seasonCodes = ((await RoomModel.distinct(
+        'code',
+        buildFinishedHistoryQuery(opts.range),
+      )) as string[]).map((code) => String(code || '').toUpperCase());
+      and.push(buildSheetSeasonFilter(opts.range, seasonCodes));
+    }
     const match = and.length === 1 ? and[0] : { $and: and };
 
     const [total, docs] = await Promise.all([

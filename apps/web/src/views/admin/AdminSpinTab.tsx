@@ -102,6 +102,8 @@ export const AdminSpinTab: React.FC = () => {
   const [randomSquadCaptainDraft, setRandomSquadCaptainDraft] = useState(
     RANDOM_SQUAD_CAPTAIN_DRAFT_DEFAULT
   );
+  const [tierWindowSize, setTierWindowSize] = useState(5);
+  const [tierWindowAll, setTierWindowAll] = useState(false);
   const [saving, setSaving] = useState(false);
   const randomFormatTotal = RANDOM_FORMAT_TYPES.reduce(
     (sum, format) => sum + (Number(randomFormatWeights[format]) || 0),
@@ -130,6 +132,15 @@ export const AdminSpinTab: React.FC = () => {
         }
         setSelectionZeroGuarantee(data.config.selectionZeroGuarantee === true);
         setRandomSquadCaptainDraft(data.config.randomSquadCaptainDraft === true);
+        if (data.config.tierWindowSize === 'ALL') {
+          setTierWindowAll(true);
+        } else if (
+          Number.isSafeInteger(data.config.tierWindowSize) &&
+          data.config.tierWindowSize >= 1
+        ) {
+          setTierWindowSize(data.config.tierWindowSize);
+          setTierWindowAll(false);
+        }
         setSelectionLossStreakRest(data.config.selectionLossStreakRest !== false);
         if (Number.isInteger(data.config.selectionLossStreakCount)) {
           setSelectionLossStreakCount(data.config.selectionLossStreakCount);
@@ -196,6 +207,10 @@ export const AdminSpinTab: React.FC = () => {
       );
       return;
     }
+    if (!tierWindowAll && (!Number.isSafeInteger(tierWindowSize) || tierWindowSize < 1)) {
+      notify.warning('Số trận tính tier phải là số nguyên từ 1 trở lên, hoặc chọn "Toàn bộ trận"');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -214,6 +229,7 @@ export const AdminSpinTab: React.FC = () => {
           selectionLossStreakCount,
           randomFormatWeights,
           randomSquadCaptainDraft,
+          tierWindowSize: tierWindowAll ? 'ALL' : tierWindowSize,
         }),
       });
       if (res.ok) {
@@ -443,6 +459,44 @@ export const AdminSpinTab: React.FC = () => {
               className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-50"
             />
           </label>
+        </div>
+
+        <div className="border-t border-slate-800 pt-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-bold text-white">Tính điểm xếp hạng &amp; Tier</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Cửa sổ trận gần nhất dùng cho Điểm TB, cột Tier ở bảng xếp hạng, Cheat Sheet và
+              tier hiển thị trong phòng. Mặc định 5 trận. Đổi cửa sổ sẽ tính lại tier toàn hệ
+              thống, kể cả phòng đang chạy.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="block text-xs font-semibold text-slate-300 max-w-xs">
+              Số trận gần nhất dùng tính điểm &amp; tier
+              <input
+                type="number"
+                min={1}
+                step={1}
+                disabled={tierWindowAll}
+                value={tierWindowAll ? '' : tierWindowSize}
+                onChange={(e) => setTierWindowSize(Number(e.target.value))}
+                className="mt-1.5 w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-brand-500 disabled:opacity-50"
+              />
+            </label>
+            <label className="inline-flex items-center gap-2 pb-2.5 text-xs font-semibold text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={tierWindowAll}
+                onChange={(e) => setTierWindowAll(e.target.checked)}
+                className="accent-brand-500"
+              />
+              Toàn bộ trận
+            </label>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Hiện tại: tính trung bình {tierWindowAll ? 'toàn bộ trận' : `${tierWindowSize || '?'} trận gần nhất`}.
+            Chọn "Toàn bộ trận" thì không còn nhãn tạm thời và cột số trận hiển thị /tất cả.
+          </p>
         </div>
 
         <div>

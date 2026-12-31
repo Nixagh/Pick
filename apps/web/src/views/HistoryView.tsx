@@ -7,11 +7,14 @@ import { getTeamPalette } from '../lib/teamUi';
 import { queryCache, resolveEffectiveMatchResult } from '@banpick/shared';
 import { useCachedQuery } from '../hooks/useCachedQuery';
 import { CACHE_TTL, queryKeys } from '../lib/queryKeys';
+import { useSeasons } from '../lib/seasonApi';
 
 export const HistoryView: React.FC = () => {
   const [selectedRoom, setSelectedRoom] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [season, setSeason] = useState('current');
+  const { seasons, activeKey } = useSeasons();
   const pageSize = 8;
   const detailRequestRef = useRef(0);
 
@@ -19,15 +22,17 @@ export const HistoryView: React.FC = () => {
     rooms: any[];
     total: number;
     totalPages: number;
+    season: { key: string; name: string } | null;
+    seasonAll: boolean;
   }>({
-    key: queryKeys.history(currentPage),
+    key: queryKeys.history(currentPage, season),
     ttlMs: CACHE_TTL.history,
     revalidateOnFocus: true,
     focusMinAgeMs: 60_000,
     fetcher: async () => {
       const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
       const res = await fetch(
-        `${serverUrl}/api/rooms/history?page=${currentPage}&limit=${pageSize}`,
+        `${serverUrl}/api/rooms/history?page=${currentPage}&limit=${pageSize}&season=${encodeURIComponent(season)}`,
       );
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -39,6 +44,8 @@ export const HistoryView: React.FC = () => {
         rooms: Array.isArray(data.rooms) ? data.rooms : [],
         total,
         totalPages: Math.max(1, data.totalPages ?? Math.ceil(total / pageSize)),
+        season: data.season || null,
+        seasonAll: data.seasonAll === true,
       };
     },
   });
@@ -46,8 +53,14 @@ export const HistoryView: React.FC = () => {
   const history = historyQuery.data?.rooms ?? [];
   const totalItems = historyQuery.data?.total ?? 0;
   const totalPages = historyQuery.data?.totalPages ?? 1;
+  const seasonInfo = historyQuery.data?.season || null;
+  const seasonAll = historyQuery.data?.seasonAll === true;
   const loading = historyQuery.loading;
   const error = historyQuery.error;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [season]);
 
   useEffect(() => {
     if (historyQuery.data && currentPage > totalPages) {
@@ -110,22 +123,47 @@ export const HistoryView: React.FC = () => {
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-white">Các Trận Đã Hoàn Tất</h2>
           <p className="text-xs sm:text-sm text-slate-400">
+            {seasonAll ? 'Toàn thời gian · ' : seasonInfo ? `${seasonInfo.name} · ` : ''}
             Xem lại kết quả chia đội, thành viên tham gia và lựa chọn Tộc/Hệ (Sắp xếp mới nhất)
           </p>
         </div>
 
-        <button
-          onClick={() => void historyQuery.refresh(true)}
-          disabled={loading || historyQuery.refreshing}
-          className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
-        >
-          <RefreshCw
-            className={`w-4 h-4 ${
-              loading || historyQuery.refreshing ? 'animate-spin' : ''
-            }`}
-          />
-          <span className="hidden sm:inline">Làm mới</span>
-        </button>
+        <div className="flex shrink-0 items-end gap-2">
+          <label className="flex flex-col gap-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            Mùa
+            <select
+              value={season}
+              onChange={(event) => setSeason(event.target.value)}
+              aria-label="Chọn mùa xem lịch sử trận"
+              className="min-w-[150px] rounded-xl border border-slate-700 bg-slate-950/70 px-2.5 py-2 text-[11px] font-bold normal-case tracking-normal text-slate-200 focus:border-brand-500 focus:outline-none"
+            >
+              <option value="current">
+                Mùa hiện tại{activeKey ? ` · ${activeKey}` : ''}
+              </option>
+              {seasons
+                .filter((item) => item.endedAt !== undefined || item.key !== activeKey)
+                .map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.name}
+                  </option>
+                ))}
+              <option value="all">Toàn thời gian</option>
+            </select>
+          </label>
+          <button
+            onClick={() => void historyQuery.refresh(true)}
+            disabled={loading || historyQuery.refreshing}
+            aria-label="Làm mới lịch sử trận đấu"
+            className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
+          >
+            <RefreshCw
+              className={`w-4 h-4 ${
+                loading || historyQuery.refreshing ? 'animate-spin' : ''
+              }`}
+            />
+            <span className="hidden sm:inline">Làm mới</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -153,9 +191,13 @@ export const HistoryView: React.FC = () => {
           <div className="w-12 h-12 mx-auto rounded-full bg-slate-800/80 text-slate-500 flex items-center justify-center">
             <HistoryIcon className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-white">Chưa có trận đấu nào được lưu</h3>
+          <h3 className="text-base font-bold text-white">
+            {seasonAll ? 'Chưa có trận đấu nào được lưu' : 'Chưa có trận đấu nào trong mùa này'}
+          </h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            Khi các phòng hoàn tất giai đoạn Ban/Pick, lịch sử trận đấu sẽ tự động lưu lại tại đây.
+            {seasonAll
+              ? 'Khi các phòng hoàn tất giai đoạn Ban/Pick, lịch sử trận đấu sẽ tự động lưu lại tại đây.'
+              : 'Chọn "Toàn thời gian" để xem các trận của những mùa khác.'}
           </p>
         </div>
       ) : (

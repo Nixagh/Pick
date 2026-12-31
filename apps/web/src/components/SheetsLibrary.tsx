@@ -5,6 +5,7 @@ import { notify } from '../store/useToastStore';
 import { useConfirmStore } from '../store/useConfirmStore';
 import { readApiError } from '../lib/authApi';
 import { copyText as copyPlainText } from '../lib/browser';
+import { useSeasons } from '../lib/seasonApi';
 
 export interface SavedSheetRow {
   shareCode: string;
@@ -65,6 +66,8 @@ export const SheetsLibrary: React.FC<SheetsLibraryProps> = ({
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [scope, setScope] = useState<'all' | 'mine'>('all');
+  const [season, setSeason] = useState('current');
+  const { seasons, activeKey } = useSeasons();
   const [draft, setDraft] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -86,7 +89,7 @@ export const SheetsLibrary: React.FC<SheetsLibraryProps> = ({
     setEditingCode('');
     const url = `${baseUrl}?page=${page}&limit=${PAGE_SIZE}&q=${encodeURIComponent(search)}${
       scopeToggle ? `&scope=${scope}` : ''
-    }`;
+    }&season=${encodeURIComponent(season)}`;
     request(url)
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
@@ -109,7 +112,7 @@ export const SheetsLibrary: React.FC<SheetsLibraryProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [baseUrl, page, search, scope, scopeToggle, request, refreshToken]);
+  }, [baseUrl, page, search, scope, scopeToggle, season, request, refreshToken]);
 
   const copyLink = (shareCode: string): void => {
     const link = `${window.location.origin}/payment/${shareCode}`;
@@ -227,6 +230,30 @@ export const SheetsLibrary: React.FC<SheetsLibraryProps> = ({
             ))}
           </div>
         )}
+        <label className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          Mùa
+          <select
+            value={season}
+            onChange={(event) => {
+              setSeason(event.target.value);
+              setPage(1);
+            }}
+            aria-label="Chọn mùa xem kho link chia tiền"
+            className="rounded-lg border border-slate-700 bg-slate-950/70 px-2 py-1 text-[11px] font-bold normal-case tracking-normal text-slate-200 focus:border-brand-500 focus:outline-none"
+          >
+            <option value="current">
+              Mùa hiện tại{activeKey ? ` · ${activeKey}` : ''}
+            </option>
+            {seasons
+              .filter((item) => item.endedAt !== undefined || item.key !== activeKey)
+              .map((item) => (
+                <option key={item.key} value={item.key}>
+                  {item.name}
+                </option>
+              ))}
+            <option value="all">Toàn thời gian</option>
+          </select>
+        </label>
         <label className="ml-auto flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2 focus-within:border-brand-500">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           <input

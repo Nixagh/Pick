@@ -6,8 +6,17 @@ import {
   SeriesRecord,
 } from './types';
 
-export const clampLeaderboardWindow = (value: number): number =>
-  Math.min(Math.max(Math.trunc(value) || 5, 1), 20);
+export const TIER_WINDOW_DEFAULT = 5;
+
+/**
+ * Cửa sổ tính điểm trung bình/tier: `null` nghĩa là toàn bộ trận (cấu hình "ALL" của admin).
+ * Số hợp lệ vẫn kẹp trong 1..20 như trước để giữ hành vi ?window= cũ.
+ */
+export const clampLeaderboardWindow = (value: number | null | undefined): number | null => {
+  if (value === null || value === undefined) return null;
+  if (!Number.isFinite(value)) return TIER_WINDOW_DEFAULT;
+  return Math.min(Math.max(Math.trunc(value) || TIER_WINDOW_DEFAULT, 1), 20);
+};
 
 export const manualCounts = (manual?: ManualRankingData): ManualCounts => ({
   wins: Math.max(0, Math.trunc(Number(manual?.wins) || 0)),
@@ -64,7 +73,7 @@ export const uniqueRealMatches = (matches: RecentMatchRecord[]): RecentMatchReco
 
 export const aggregatePlayerWindow = (
   matches: RecentMatchRecord[],
-  windowSize: number,
+  windowSize: number | null,
   manual?: ManualRankingData,
   seriesTotal = 0
 ): PlayerWindowStats => {
@@ -73,10 +82,10 @@ export const aggregatePlayerWindow = (
   const counts = manualCounts(manual);
   const manualMatchCount = Math.max(counts.wins + counts.losses + counts.draws, counts.points.length);
 
-  // Điểm nhập tay được xem là các trận cũ nhất; khi có trận thật mới chúng dần rời cửa sổ 5 trận.
-  const recentMatches = [...realMatches, ...manualRecords(manual)]
-    .sort(byRecency)
-    .slice(0, window);
+  // Điểm nhập tay được xem là các trận cũ nhất; khi có trận thật mới chúng dần rời cửa sổ.
+  // Cửa sổ "toàn bộ trận" (null) lấy hết, không còn khái niệm tạm thời.
+  const allMatches = [...realMatches, ...manualRecords(manual)].sort(byRecency);
+  const recentMatches = window === null ? allMatches : allMatches.slice(0, window);
   const totalPoints = recentMatches.reduce((sum, match) => sum + match.points, 0);
 
   return {
@@ -91,7 +100,7 @@ export const aggregatePlayerWindow = (
     // Chỉ đếm series thật vì kèo nhập tay không thuộc "tổng trận toàn hệ thống" nào.
     skipped: seriesTotal > 0 ? Math.max(0, seriesTotal - realMatches.length) : 0,
     manualMatches: manualMatchCount,
-    provisional: recentMatches.length < window,
+    provisional: window !== null && recentMatches.length < window,
     lastMatchAt: recentMatches.reduce((max, match) => Math.max(max, match.lockedAt), 0),
   };
 };

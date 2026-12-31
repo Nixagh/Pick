@@ -1,5 +1,6 @@
 import { Response, Router } from 'express';
 import { paymentSheetService } from '../services/paymentSheetService';
+import { seasonService } from '../services/seasons/seasonService';
 import { HttpError } from '../utils/httpError';
 
 export const adminPaymentSheetRouter = Router();
@@ -22,13 +23,14 @@ const ADMIN_ACTOR = { id: '', isAdmin: true };
 
 adminPaymentSheetRouter.get('/', async (req, res) => {
   try {
+    const scope = await seasonService.resolveScope(req.query.season);
     const result = await paymentSheetService.list(ADMIN_ACTOR.id, {
       page: req.query.page,
       limit: req.query.limit,
       search: req.query.search ?? req.query.q,
-    }, { withOwnerNames: true, asAdmin: true });
+    }, { withOwnerNames: true, asAdmin: true, range: scope.range });
     res.set('Cache-Control', 'no-store');
-    return res.json(result);
+    return res.json({ ...result, season: scope.season, seasonAll: scope.season === null });
   } catch (err) {
     return sendError(res, err);
   }

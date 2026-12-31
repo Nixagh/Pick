@@ -9,6 +9,7 @@ import {
   isDuplicateGameIdError,
   normalizeGameId,
 } from '../utils/gameId';
+import { deleteAvatarImage, isValidAvatarValue } from './avatarStorage';
 
 const userRepository = new UserRepository();
 
@@ -16,8 +17,6 @@ const USERNAME_REGEX = /^[a-zA-Z0-9._-]{3,24}$/;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 const MAX_DISPLAY_NAME_LENGTH = 40;
-const MAX_AVATAR_DATA_URL_LENGTH = 200_000;
-const AVATAR_DATA_URL_REGEX = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 export interface AuthUserView {
   id: string;
@@ -80,7 +79,7 @@ const assertDisplayName = (raw: string): string => {
 const normalizeAvatar = (raw: unknown): string | null => {
   const value = typeof raw === 'string' ? raw.trim() : '';
   if (!value) return null;
-  if (value.length > MAX_AVATAR_DATA_URL_LENGTH || !AVATAR_DATA_URL_REGEX.test(value)) {
+  if (!isValidAvatarValue(value)) {
     throw new HttpError('Ảnh đại diện không hợp lệ hoặc vượt quá dung lượng cho phép', 400);
   }
   return value;
@@ -216,6 +215,12 @@ export const authService = {
       throw err;
     }
     if (!updated) throw new HttpError('Không thể cập nhật hồ sơ', 500);
+
+    // Ảnh tải lên giờ nằm trên đĩa: đổi sang ảnh khác thì dọn tệp cũ cho khỏi phình.
+    const previousAvatar = typeof current.avatarUrl === 'string' ? current.avatarUrl : undefined;
+    if (avatarChanged && previousAvatar && previousAvatar !== avatarUrl) {
+      void deleteAvatarImage(previousAvatar);
+    }
 
     return buildUserView(updated);
   },

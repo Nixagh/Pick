@@ -1,5 +1,5 @@
 import { queryCache } from '@banpick/shared';
-import type { BadgeView, PlayerCosmetics } from '@banpick/shared';
+import type { BadgeView, PlayerCosmetics, SeasonInfo } from '@banpick/shared';
 import { CACHE_TTL, queryKeys } from './queryKeys';
 
 const serverUrl = import.meta.env.VITE_BACKEND_URL || '';
@@ -117,6 +117,8 @@ export interface AccountStatsView {
   displayName: string;
   avatarUrl?: string;
   cosmetics?: PlayerCosmetics;
+  season?: SeasonInfo | null;
+  seasonAll?: boolean;
   stats: AccountStats;
   profile?: AccountProfileStats;
   rivals?: AccountRivalSummary[];
@@ -224,31 +226,36 @@ const loadAccountStats = async (
 export const fetchAccountStats = async (
   userId: string,
   windowSize = 5,
-  options: { force?: boolean } = {}
-): Promise<AccountStatsView> =>
-  loadAccountStats(
-    queryKeys.accountStats(userId, windowSize),
-    `/api/accounts/${encodeURIComponent(userId)}/stats?window=${windowSize}`,
+  options: { force?: boolean; season?: string } = {}
+): Promise<AccountStatsView> => {
+  const season = options.season || 'current';
+  return loadAccountStats(
+    queryKeys.accountStats(userId, windowSize, season),
+    `/api/accounts/${encodeURIComponent(userId)}/stats?window=${windowSize}&season=${encodeURIComponent(season)}`,
     'Không thể tải thống kê người chơi',
     options.force === true
   );
+};
 
 export const fetchMyStats = async (
   windowSize = 5,
-  options: { force?: boolean } = {}
-): Promise<AccountStatsView> =>
-  loadAccountStats(
-    queryKeys.accountStats('me', windowSize),
-    `/api/accounts/me/stats?window=${windowSize}`,
+  options: { force?: boolean; season?: string } = {}
+): Promise<AccountStatsView> => {
+  const season = options.season || 'current';
+  return loadAccountStats(
+    queryKeys.accountStats('me', windowSize, season),
+    `/api/accounts/me/stats?window=${windowSize}&season=${encodeURIComponent(season)}`,
     'Không thể tải thống kê của bạn',
     options.force === true
   );
+};
 
 export interface RivalBoardParams {
   page?: number;
   pageSize?: number;
   only?: 'met' | 'unmet';
   search?: string;
+  season?: string;
 }
 
 const buildQuery = (params: Record<string, unknown>): string => {
@@ -279,8 +286,8 @@ export const fetchRivalBoard = async (
   const only = params.only ?? 'all';
   const search = params.search ?? '';
   return loadPaged<RivalBoardPage>(
-    queryKeys.rivals(userId, page, only, search),
-    `/api/accounts/${encodeURIComponent(userId)}/rivals${buildQuery({ ...params, page, only: params.only })}`,
+    queryKeys.rivals(userId, page, only, search, params.season || 'current'),
+    `/api/accounts/${encodeURIComponent(userId)}/rivals${buildQuery({ ...params, page, only: params.only, season: params.season || 'current' })}`,
     'Không thể tải danh sách đối đầu',
     CACHE_TTL.rivals
   );
@@ -294,6 +301,7 @@ export interface ProfileFormParams {
   room?: string;
   from?: number;
   to?: number;
+  season?: string;
 }
 
 export const fetchProfileForm = async (
@@ -301,6 +309,7 @@ export const fetchProfileForm = async (
   params: ProfileFormParams = {}
 ): Promise<ProfileFormPage> => {
   const page = params.page ?? 0;
+  const season = params.season || 'current';
   const filters = JSON.stringify([
     params.result ?? '',
     params.format ?? '',
@@ -308,10 +317,11 @@ export const fetchProfileForm = async (
     params.pageSize ?? 20,
     params.from ?? '',
     params.to ?? '',
+    season,
   ]);
   return loadPaged<ProfileFormPage>(
     queryKeys.profileForm(userId, page, filters),
-    `/api/accounts/${encodeURIComponent(userId)}/form${buildQuery({ ...params, page })}`,
+    `/api/accounts/${encodeURIComponent(userId)}/form${buildQuery({ ...params, page, season })}`,
     'Không thể tải lịch sử phong độ',
     CACHE_TTL.profileForm
   );
@@ -358,4 +368,17 @@ export const updateProfileRequest = async (input: {
   });
   const data = await parseJson<{ user: AuthUser }>(res, 'Không thể cập nhật hồ sơ');
   return data.user;
+};
+
+/** Gửi ảnh thô lên server, trả URL /media/avatars/... — không đi qua authFetch vì cần Content-Type ảnh. */
+export const uploadAvatar = async (file: Blob): Promise<string> => {
+  const res = await fetch(`${serverUrl}/api/auth/avatar`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  });
+  const data = await parseJson<{ avatarUrl?: string }>(res, 'Không thể tải ảnh đại diện');
+  if (!data?.avatarUrl) throw new Error('Máy chủ không trả về đường dẫn ảnh');
+  return data.avatarUrl;
 };

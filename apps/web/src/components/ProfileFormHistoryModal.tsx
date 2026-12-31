@@ -8,6 +8,7 @@ import { useModalA11y } from '../hooks/useModalA11y';
 interface Props {
   userId: string;
   displayName: string;
+  season?: string;
   onClose: () => void;
 }
 
@@ -48,7 +49,7 @@ const formatDate = (timestamp: number): string =>
 const selectClass =
   'rounded-lg border border-slate-700 bg-slate-950/60 px-2 py-1 text-[11px] font-bold text-slate-200 focus:border-brand-500 focus:outline-none';
 
-export const ProfileFormHistoryModal: React.FC<Props> = ({ userId, displayName, onClose }) => {
+export const ProfileFormHistoryModal: React.FC<Props> = ({ userId, displayName, season, onClose }) => {
   const [data, setData] = useState<ProfileFormPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -73,6 +74,7 @@ export const ProfileFormHistoryModal: React.FC<Props> = ({ userId, displayName, 
       result: (result || undefined) as any,
       format: (format || undefined) as any,
       from: days ? Date.now() - days * 86_400_000 : undefined,
+      season: season || 'current',
     })
       .then((next) => {
         if (alive) setData(next);
@@ -86,7 +88,7 @@ export const ProfileFormHistoryModal: React.FC<Props> = ({ userId, displayName, 
     return () => {
       alive = false;
     };
-  }, [userId, page, result, format, range]);
+  }, [userId, page, result, format, range, season]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 

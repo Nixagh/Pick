@@ -18,6 +18,8 @@ import { useModalA11y } from '../hooks/useModalA11y';
 interface AccountStatsModalProps {
   userId: string;
   onClose: () => void;
+  /** 'current' (mặc định), 'all' hoặc key mùa — thống kê và các bảng con đi cùng mùa này. */
+  season?: string;
 }
 
 const resultLabel: Record<string, string> = {
@@ -41,7 +43,11 @@ const formatDate = (timestamp: number): string => {
   });
 };
 
-export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, onClose }) => {
+export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({
+  userId,
+  onClose,
+  season = 'current',
+}) => {
   const [detail, setDetail] = useState<AccountStatsView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,7 +66,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
     setLoading(true);
     setError('');
     try {
-      setDetail(await fetchAccountStats(userId, 5, { force }));
+      setDetail(await fetchAccountStats(userId, 5, { force, season }));
     } catch (err: any) {
       setError(err.message || 'Không thể tải thống kê');
     } finally {
@@ -76,7 +82,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
     setRivalSearch('');
     setRivalDebounced('');
     setRivalOnly('all');
-  }, [userId]);
+  }, [userId, season]);
 
   // Gõ tên không đợi từng ký tự gọi lại endpoint; đối đầu có thể vài trăm dòng.
   useEffect(() => {
@@ -97,6 +103,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
       pageSize: 20,
       search: rivalDebounced || undefined,
       only: rivalOnly === 'all' ? undefined : rivalOnly,
+      season,
     })
       .then((next) => {
         if (alive) setRivals(next);
@@ -110,7 +117,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
     return () => {
       alive = false;
     };
-  }, [tab, userId, rivalPage, rivalDebounced, rivalOnly]);
+  }, [tab, userId, rivalPage, rivalDebounced, rivalOnly, season]);
 
   return createPortal(
     <div
@@ -151,6 +158,13 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
               </h3>
               {detail?.username && (
                 <p className="text-[11px] text-slate-400">@{detail.username}</p>
+              )}
+              {detail && (
+                <p className="text-[11px] text-slate-500">
+                  {detail.seasonAll || !detail.season
+                    ? 'Toàn thời gian'
+                    : `Mùa: ${detail.season.name}`}
+                </p>
               )}
             </div>
           </div>
@@ -475,6 +489,7 @@ export const AccountStatsModal: React.FC<AccountStatsModalProps> = ({ userId, on
           <ProfileFormHistoryModal
             userId={detail.userId}
             displayName={detail.displayName}
+            season={season}
             onClose={() => setShowForm(false)}
           />
         )}

@@ -59,4 +59,8 @@ export const config = {
   // Ảnh ngoại trang tĩnh (khung avatar/vật phẩm) được đóng gói cùng repo.
   cosmeticsDir:
     process.env.COSMETICS_DIR?.trim() || path.resolve(__dirname, '../assets/cosmetics'),
+  // Ảnh đại diện người dùng tải lên (PNG/JPEG/WebP/GIF), phục vụ qua /media/avatars.
+  avatarUploadDir:
+    process.env.AVATAR_UPLOAD_DIR?.trim() || path.resolve(__dirname, '../uploads/avatars'),
+  avatarMaxFileBytes: parsePositiveInt(process.env.AVATAR_MAX_FILE_MB, 3) * 1024 * 1024,
 };

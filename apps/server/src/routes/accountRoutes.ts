@@ -20,6 +20,12 @@ import {
   type RivalBoardQuery,
 } from '../services/leaderboard/placements';
 import { badgeService } from '../services/badges/badgeService';
+import { seasonService } from '../services/seasons/seasonService';
+import {
+  filterRoomsBySeasonRange,
+  scopeAccountsManualBySeason,
+} from '../services/leaderboard/seasonScope';
+import type { SeasonInfo, SeasonRange } from '@banpick/shared';
 import { RoomService } from '../services/roomService';
 import { buildIdleRoster } from '../services/room/idleRoster';
 
@@ -32,21 +38,26 @@ const ROOM_CODE_REGEX = /^[A-Z0-9]{6}$/;
 
 const readWindow = (raw: unknown): number => {
   const value = Number(raw);
-  return clampLeaderboardWindow(Number.isFinite(value) ? value : 5);
+  return clampLeaderboardWindow(Number.isFinite(value) ? value : 5) ?? 5;
 };
 
-/** Index dựng từ snapshot leaderboard; dựng lại theo version để modal phân trang không lặp lại O(N). */
+/** Index dựng từ snapshot leaderboard; dựng lại theo version + mùa để modal phân trang không lặp lại O(N). */
 let placementIndex: {
-  version: number;
+  key: string;
   placements: Map<string, PlacementSummary>;
   totalSeries: number;
 } | null = null;
 
-const getPlacementIndex = (source: { rooms: any[]; version: number }) => {
-  if (!placementIndex || placementIndex.version !== source.version) {
-    const placements = buildPlacementMap(source.rooms);
+const getPlacementIndex = (
+  source: { rooms: any[]; version: number },
+  range: SeasonRange | null,
+) => {
+  const key = `${source.version}:${range ? `${range.start}:${range.end}` : 'all'}`;
+  if (!placementIndex || placementIndex.key !== key) {
+    const rooms = filterRoomsBySeasonRange(source.rooms, range);
+    const placements = buildPlacementMap(rooms);
     placementIndex = {
-      version: source.version,
+      key,
       placements,
       totalSeries: countPlacementSeries(placements),
     };
@@ -70,15 +81,21 @@ const readPageParams = (query: Record<string, unknown>): RivalBoardQuery & Profi
   room: typeof query.room === 'string' && query.room.trim() ? query.room.trim().toUpperCase() : undefined,
 });
 
-const buildAccountStatsView = async (userId: string, windowSize: number) => {
+const buildAccountStatsView = async (
+  userId: string,
+  windowSize: number,
+  season: { range: SeasonRange | null; season: SeasonInfo | null },
+) => {
   const [source, badges] = await Promise.all([
     getLeaderboardSource(),
     badgeService.getBadgeViewsForUser(userId),
   ]);
-  const accounts = buildAccountLookup(source.users);
+  const rooms = filterRoomsBySeasonRange(source.rooms, season.range);
+  const scopedAccounts = scopeAccountsManualBySeason(buildAccountLookup(source.users), season.range);
+  const accounts = scopedAccounts;
   const account = accounts.byId.get(userId);
   if (!account) throw new HttpError('Không tìm thấy tài khoản', 404);
-  const index = getPlacementIndex(source);
+  const index = getPlacementIndex(source, season.range);
   const rivalProfiles = new Map(
     [...accounts.byId].map(([id, entry]) => [
       id,
@@ -92,9 +109,11 @@ const buildAccountStatsView = async (userId: string, windowSize: number) => {
     displayName: account.displayName,
     avatarUrl: account.avatarUrl,
     cosmetics: account.cosmetics,
-    stats: buildAccountStats(source.rooms, account, accounts, windowSize),
+    season: season.season,
+    seasonAll: season.season === null,
+    stats: buildAccountStats(rooms, account, accounts, windowSize),
     profile: buildAccountProfileStats(index.placements, userId, { totalSeries: index.totalSeries }),
-    rivals: buildRivals(source.rooms, rivalProfiles, userId, 6),
+    rivals: buildRivals(rooms, rivalProfiles, userId, 6),
     totalSeries: index.totalSeries,
     badges,
   };
@@ -161,7 +180,10 @@ accountRouter.get('/badges', async (req, res) => {  try {
 accountRouter.get('/me/stats', requireAuth, async (req, res) => {
   try {
     const user = (req as AuthedRequest).authUser!;
-    return res.json({ account: await buildAccountStatsView(user.id, readWindow(req.query.window)) });
+    const season = await seasonService.resolveScope(req.query.season);
+    return res.json({
+      account: await buildAccountStatsView(user.id, readWindow(req.query.window), season),
+    });
   } catch (err: any) {
     return sendError(res, err);
   }
@@ -171,7 +193,10 @@ accountRouter.get('/:id/stats', async (req, res) => {
   try {
     const userId = String(req.params.id);
     if (!OBJECT_ID_REGEX.test(userId)) throw new HttpError('Không tìm thấy tài khoản', 404);
-    return res.json({ account: await buildAccountStatsView(userId, readWindow(req.query.window)) });
+    const season = await seasonService.resolveScope(req.query.season);
+    return res.json({
+      account: await buildAccountStatsView(userId, readWindow(req.query.window), season),
+    });
   } catch (err: any) {
     return sendError(res, err);
   }
@@ -183,18 +208,19 @@ accountRouter.get('/:id/rivals', async (req, res) => {
     const userId = String(req.params.id);
     if (!OBJECT_ID_REGEX.test(userId)) throw new HttpError('Không tìm thấy tài khoản', 404);
     const source = await getLeaderboardSource();
-    const accounts = buildAccountLookup(source.users);
+    const season = await seasonService.resolveScope(req.query.season);
+    const accounts = scopeAccountsManualBySeason(buildAccountLookup(source.users), season.range);
     if (!accounts.byId.get(userId)) throw new HttpError('Không tìm thấy tài khoản', 404);
     const profiles = new Map(
       [...accounts.byId].map(([id, entry]) => [id, { displayName: entry.displayName, avatarUrl: entry.avatarUrl }])
     );
     const board = buildRivalBoard(
-      source.rooms,
+      filterRoomsBySeasonRange(source.rooms, season.range),
       profiles,
       userId,
       readPageParams(req.query as Record<string, unknown>)
     );
-    return res.json(board);
+    return res.json({ ...board, season: season.season, seasonAll: season.season === null });
   } catch (err: any) {
     return sendError(res, err);
   }
@@ -209,7 +235,7 @@ accountRouter.get('/:id/form', async (req, res) => {
     if (!buildAccountLookup(source.users).byId.get(userId)) {
       throw new HttpError('Không tìm thấy tài khoản', 404);
     }
-    const index = getPlacementIndex(source);
+    const index = getPlacementIndex(source, (await seasonService.resolveScope(req.query.season)).range);
     const query = readPageParams(req.query as Record<string, unknown>);
     return res.json({
       ...buildProfileFormPage(index.placements, userId, { ...query, pageSize: Number.isFinite(Number(req.query.pageSize)) ? Number(req.query.pageSize) : 20 }),

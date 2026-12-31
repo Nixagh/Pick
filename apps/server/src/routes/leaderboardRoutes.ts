@@ -8,8 +8,30 @@ import {
 import { LeaderboardSort } from '../services/leaderboard/types';
 import { getLeaderboardSource } from '../services/leaderboard/sourceCache';
 import { badgeService } from '../services/badges/badgeService';
+import { spinConfigService } from '../services/spinConfigService';
+import { seasonService } from '../services/seasons/seasonService';
+import {
+  filterRoomsBySeasonRange,
+  scopeAccountsManualBySeason,
+} from '../services/leaderboard/seasonScope';
+import { HttpError } from '../utils/httpError';
 
 export const leaderboardRouter = Router();
+
+/** ?window = số trận gần nhất, 'all' = toàn bộ trận, bỏ trống = theo cấu hình admin. */
+const parseWindowQuery = (raw: unknown): number | null | undefined => {
+  if (raw === undefined) return undefined;
+  const text = String(raw).trim().toLowerCase();
+  if (!text) return undefined;
+  if (text === 'all') return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? clampLeaderboardWindow(value) : undefined;
+};
+
+const configuredTierWindow = (): number | null => {
+  const value = spinConfigService.get().tierWindowSize;
+  return value === 'ALL' ? null : value;
+};
 
 const parseSort = (query: Record<string, unknown>): LeaderboardSort => {
   const rawKey = String(query.sort || 'avg');
@@ -28,14 +50,17 @@ const parseSort = (query: Record<string, unknown>): LeaderboardSort => {
 
 leaderboardRouter.get('/', async (req, res) => {
   try {
-    const windowParam = Number(req.query.window);
+    const explicitWindow = parseWindowQuery(req.query.window);
     const limitParam = Number(req.query.limit);
-    const windowSize = clampLeaderboardWindow(Number.isFinite(windowParam) ? windowParam : 5);
+    const windowSize =
+      explicitWindow === undefined ? configuredTierWindow() : explicitWindow;
     const limit = Math.min(Math.max(Math.trunc(limitParam) || 50, 1), 200);
+    const scope = await seasonService.resolveScope(req.query.season);
 
     const source = await getLeaderboardSource();
-    const accounts = buildAccountLookup(source.users);
-    const result = buildLeaderboardView(source.rooms, accounts, {
+    const rooms = filterRoomsBySeasonRange(source.rooms, scope.range);
+    const accounts = scopeAccountsManualBySeason(buildAccountLookup(source.users), scope.range);
+    const result = buildLeaderboardView(rooms, accounts, {
       windowSize,
       limit,
       sort: parseSort(req.query as unknown as Record<string, unknown>),
@@ -52,6 +77,9 @@ leaderboardRouter.get('/', async (req, res) => {
 
     return res.json({
       window: result.window,
+      windowAll: result.window === null,
+      season: scope.season,
+      seasonAll: scope.season === null,
       players,
       badges: badgeCatalog,
       badgeCatalog,
@@ -61,7 +89,8 @@ leaderboardRouter.get('/', async (req, res) => {
       generatedAt: Date.now(),
     });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    const status = err instanceof HttpError ? err.statusCode : 500;
+    return res.status(status).json({ error: err.message });
   }
 });
 
@@ -73,19 +102,30 @@ const parseTimestamp = (raw: unknown): number | undefined => {
 
 leaderboardRouter.get('/cheatsheet', async (req, res) => {
   try {
-    const windowParam = Number(req.query.window);
+    const explicitWindow = parseWindowQuery(req.query.window);
     const limitParam = Number(req.query.limit);
-    const windowSize = clampLeaderboardWindow(Number.isFinite(windowParam) ? windowParam : 5);
+    const windowSize =
+      explicitWindow === undefined ? configuredTierWindow() : explicitWindow;
     const limit = Math.min(Math.max(Math.trunc(limitParam) || 5, 1), 50);
     const from = parseTimestamp(req.query.from);
     const to = parseTimestamp(req.query.to);
+    const scope = await seasonService.resolveScope(req.query.season);
 
     const source = await getLeaderboardSource();
-    const accounts = buildAccountLookup(source.users);
-    const sheet = buildCheatSheet(source.rooms, accounts, { windowSize, limit, from, to });
+    const rooms = filterRoomsBySeasonRange(source.rooms, scope.range);
+    const accounts = scopeAccountsManualBySeason(buildAccountLookup(source.users), scope.range);
+    const sheet = buildCheatSheet(rooms, accounts, { windowSize, limit, from, to });
 
-    return res.json({ ...sheet, limit, generatedAt: Date.now() });
+    return res.json({
+      ...sheet,
+      windowAll: sheet.window === null,
+      season: scope.season,
+      seasonAll: scope.season === null,
+      limit,
+      generatedAt: Date.now(),
+    });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    const status = err instanceof HttpError ? err.statusCode : 500;
+    return res.status(status).json({ error: err.message });
   }
 });

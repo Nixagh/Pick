@@ -1,5 +1,6 @@
 import { RoomRepository } from '../repositories/RoomRepository';
 import { UserRepository } from '../repositories/UserRepository';
+import type { SeasonRange } from '@banpick/shared';
 
 export class MongoStore {
   private static instance: MongoStore;
@@ -29,8 +30,8 @@ export class MongoStore {
     }
   }
 
-  public async getAllFinishedRooms(): Promise<any[]> {
-    return await this.roomRepository.findFinishedRooms();
+  public async getAllFinishedRooms(range?: SeasonRange | null): Promise<any[]> {
+    return await this.roomRepository.findFinishedRooms(range);
   }
 
   public async findRecentParticipationRooms(windowSize: number, excludedCode?: string): Promise<any[]> {
@@ -50,12 +51,19 @@ export class MongoStore {
     return await this.roomRepository.findAllFinishedBadgeActivity();
   }
 
-  public async getFinishedRoomSummaries(limit: number): Promise<any[]> {
-    return await this.roomRepository.findFinishedRoomSummaries(limit);
+  public async getFinishedRoomSummaries(
+    limit: number,
+    range?: SeasonRange | null,
+  ): Promise<any[]> {
+    return await this.roomRepository.findFinishedRoomSummaries(limit, range);
   }
 
-  public async getFinishedRoomsPaginated(page: number, limit: number): Promise<{ rooms: any[]; total: number }> {
-    return await this.roomRepository.findFinishedRoomsPaginated(page, limit);
+  public async getFinishedRoomsPaginated(
+    page: number,
+    limit: number,
+    range?: SeasonRange | null,
+  ): Promise<{ rooms: any[]; total: number }> {
+    return await this.roomRepository.findFinishedRoomsPaginated(page, limit, range);
   }
 
   public async getFinishedRoomById(id: string): Promise<any | null> {
